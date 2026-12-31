@@ -230,6 +230,8 @@ export class BlockAnsicht extends Widget {
       sounds: false,
       media: './',
       trashcan: false,
+      // Sonst legt die Taste D oder Einfügen einen zweiten Start an, der sich nicht löschen lässt.
+      maxInstances: { start: 1 },
       // Mit dem Mausrad soll man weiter durch das Notebook scrollen.
       move: { wheel: false, drag: true, scrollbars: true },
       zoom: { wheel: false, controls: false, pinch: true, startScale: matchMedia('(pointer: coarse)').matches ? 0.85 : 0.8, minScale: 0.4, maxScale: 1.5 }

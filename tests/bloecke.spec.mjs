@@ -50,7 +50,7 @@ async function pruefen(titel, tun, geraet = {}) {
   seite.on('pageerror', e => meldungen.push(String(e)));
   seite.on('console', m => m.type() === 'error' && meldungen.push(m.text()));
   try {
-    await seite.goto(`${basis}/${geraet.app ?? 'lab'}/index.html?path=Bloecke.ipynb&ansicht=${geraet.ansicht ?? 'experte'}`);
+    await seite.goto(`${basis}/lab/index.html?path=Bloecke.ipynb&ansicht=${geraet.ansicht ?? 'experte'}`);
     await zelle(seite, 0).waitFor({ timeout: 60_000 });
     await tun(seite);
     console.log(`ok      ${titel} (${((Date.now() - start) / 1000).toFixed(1)} s)`);
@@ -216,9 +216,7 @@ const ziehen = async (seite, n, gruppe, muster, ziel, dx = 0, dy = 0) => {
   }),
   pruefe('Handy mit Touch', async seite => {
     await zelle(seite, 1).locator('.cm-content').tap();
-    const knopf = seite.locator('.jp-Toolbar-item[data-jp-item-name=bloecke]');
-    if (!(await knopf.isVisible())) await seite.locator('.jp-Toolbar-responsive-opener').first().tap();
-    await knopf.tap();
+    await seite.locator('.binf-notebookleiste').getByRole('button', { name: 'Blöcke' }).tap();
     await zelle(seite, 1).locator('.blocklySvg .blocklyText', { hasText: 'Start' }).waitFor();
     await seite.waitForTimeout(400);
     await seite.screenshot({ path: 'test-results/bloecke-handy.png' });
@@ -235,7 +233,7 @@ const ziehen = async (seite, n, gruppe, muster, ziel, dx = 0, dy = 0) => {
     await bis(seite, 1, 'print("Hallo")');
     await seite.waitForTimeout(400);
     await seite.screenshot({ path: 'test-results/bloecke-handy-fertig.png' });
-  }, { app: 'notebooks', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 })
+  }, { ansicht: 'einfach', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 })
 ];
 await Promise.all([1, 2, 3].map(async () => {
   while (warteschlange.length) await pruefen(...warteschlange.shift());
