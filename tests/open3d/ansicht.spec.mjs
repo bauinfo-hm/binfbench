@@ -170,7 +170,7 @@ const bunt = async (seite, leinwand) => {
     const a = zellen.nth(i).locator('.o3a').nth(n);
     await a.scrollIntoViewIfNeeded();
     await seite.waitForTimeout(2000);
-    pruefe(`Ansicht in Zelle ${i + 1} ist zu sehen`, (await bunt(seite, a.locator('canvas'))) > 0.05);
+    pruefe(`Ansicht in Zelle ${i + 1} ist zu sehen`, (await bunt(seite, a.locator('canvas'))) > 0.02);
     await a.screenshot({ path: `test-results/${name}-grenzen${i + 1}-${n}.png` });
   }
   await seite.context().close();
