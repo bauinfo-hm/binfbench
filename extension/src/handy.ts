@@ -7,10 +7,10 @@ import { BoxLayout, Widget } from '@lumino/widgets';
 import { type Symbol, symbol } from './symbole';
 
 const KLEIN = '(max-width: 700px), (max-height: 500px) and (pointer: coarse)';
-/** Ab hier passen Menü und Knöpfe nicht mehr in eine Zeile. */
-const SCHMAL = '(max-width: 1060px)';
-/** Dasselbe, solange auch noch der Knopf „Neue Version laden“ da steht */
-const SCHMAL_MIT_VERSION = '(max-width: 1480px)';
+/** Bis zu dieser Breite passen Menü und Knöpfe nicht in eine Zeile. */
+const SCHMAL = { einfach: 1135, experte: 1365 };
+/** So viel mehr braucht der Knopf „Neue Version laden“. */
+const VERSION = 420;
 /** Was der große Knopf unten startet, je nachdem, was vorn liegt */
 const AUSFUEHREN = ['notebook:run-cell-and-select-next', 'binfbench-sql:ausfuehren'];
 
@@ -27,8 +27,6 @@ export const handy: JupyterFrontEndPlugin<void> = {
   activate: (app: JupyterFrontEnd, shell: ILabShell, docs: IDocumentManager, dateien: IDefaultFileBrowser | null) => {
     const { commands } = app;
     const klein = matchMedia(KLEIN);
-    const schmal = matchMedia(SCHMAL);
-    const schmalMitVersion = matchMedia(SCHMAL_MIT_VERSION);
 
     const istAktiv = (id: string) => commands.hasCommand(id) && commands.isEnabled(id);
 
@@ -85,9 +83,12 @@ export const handy: JupyterFrontEndPlugin<void> = {
     let doppelklick: boolean | null = null;
     const kennzeichnen = () => {
       document.body.classList.toggle('binf-klein', klein.matches);
-      document.body.classList.toggle(
-        'binf-schmal', schmal.matches || (schmalMitVersion.matches && document.body.classList.contains('binf-version-da'))
-      );
+      const grenze = SCHMAL[document.body.dataset.ansicht === 'experte' ? 'experte' : 'einfach'];
+      const version = document.body.classList.contains('binf-version-da') ? VERSION : 0;
+      const schmal = innerWidth <= grenze + version;
+      const neu = schmal !== document.body.classList.contains('binf-schmal');
+      document.body.classList.toggle('binf-schmal', schmal);
+      return neu;
     };
     kennzeichnen(); // sofort, denn die Ansichten richten sich beim Start danach
     // Die schmalen Randleisten machen Platz. Alles darin steht auch im Menü „Anzeigen“ der Expertenansicht.
@@ -138,14 +139,16 @@ export const handy: JupyterFrontEndPlugin<void> = {
     void shell.restored.then(() => {
       anpassen();
       klein.addEventListener('change', anpassen);
-      schmal.addEventListener('change', anpassen);
-      schmalMitVersion.addEventListener('change', anpassen);
+      window.addEventListener('resize', () => kennzeichnen() && shell.fit());
       window.addEventListener('binf-version', () => {
         kennzeichnen();
         shell.fit();
       });
       // Die Expertenansicht braucht auf schmalen Bildschirmen eine zweite Zeile für das Menü.
-      new MutationObserver(() => shell.fit()).observe(document.body, { attributeFilter: ['data-ansicht'] });
+      new MutationObserver(() => {
+        kennzeichnen();
+        shell.fit();
+      }).observe(document.body, { attributeFilter: ['data-ansicht'] });
     });
 
     // Das iPhone vergrößert die Seite sonst bei jedem Tipp in eine Zelle. Von Hand zoomen geht weiterhin.

@@ -78,6 +78,8 @@ for (const [geraet, soll] of [['light', 'hell'], ['dark', 'dunkel']]) {
     await lesbar(seite, 'KI fragen');
     await seite.locator('#binf-seiten button', { hasText: 'Variablen' }).click();
     await lesbar(seite, 'Variablen');
+    await seite.locator('#binf-seiten button', { hasText: 'Hilfe' }).click();
+    await lesbar(seite, 'Hilfe');
     await seite.locator('.binf-notebookleiste button', { hasText: 'Blöcke' }).click();
     await seite.locator('.binf-bl').first().waitFor();
     await lesbar(seite, 'Blöcke');
@@ -96,6 +98,7 @@ for (const [geraet, soll] of [['light', 'hell'], ['dark', 'dunkel']]) {
     await seite.keyboard.insertText('laenge = 5\nlaenge / 0');
     await seite.keyboard.press('Shift+Enter');
     await zelle.locator('.ansi-red-fg').first().waitFor({ timeout: 60_000 });
+    await zelle.locator('.binf-erklaerung').waitFor();
     await lesbar(seite, 'Fehlermeldung');
     await seite.locator('#binf-umschalter').click();
     await lesbar(seite, 'Expertenansicht');
