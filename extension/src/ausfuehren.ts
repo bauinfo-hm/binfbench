@@ -1,5 +1,6 @@
 import type { JupyterFrontEndPlugin } from '@jupyterlab/application';
 import type { ISessionContext } from '@jupyterlab/apputils';
+import { Laufanzeige } from './lauf';
 import { INotebookCellExecutor, runCell } from '@jupyterlab/notebook';
 
 const HOECHSTENS = 5 * 60_000;
@@ -17,6 +18,29 @@ async function warten(kontext: ISessionContext): Promise<void> {
   }
 }
 
+type Optionen = Parameters<INotebookCellExecutor['runCell']>[0];
+
+async function ausfuehrenMitAnzeige(optionen: Optionen, sessionContext: ISessionContext, anzeige: Laufanzeige): Promise<boolean> {
+  const { cell } = optionen;
+  if (!istBereit(sessionContext) && !sessionContext.isTerminating) {
+    anzeige.setzen('python');
+    cell.setPrompt('*');
+    // Alle Zellen warten auf dasselbe Versprechen, damit die Reihenfolge erhalten bleibt.
+    let bereit = wartend.get(sessionContext);
+    if (!bereit) {
+      bereit = warten(sessionContext).finally(() => wartend.delete(sessionContext));
+      wartend.set(sessionContext, bereit);
+    }
+    await bereit;
+    if (cell.isDisposed) {
+      return false;
+    }
+  }
+  anzeige.setzen('wartet');
+  anzeige.verfolgen(sessionContext.session?.kernel);
+  return runCell(optionen);
+}
+
 /**
  * JupyterLab verwirft Zellen, die vor dem Start von Python ausgeführt werden.
  * Hier warten sie stattdessen mit [*], bis Python bereit ist.
@@ -29,20 +53,15 @@ export const ausfuehren: JupyterFrontEndPlugin<INotebookCellExecutor> = {
   activate: () => ({
     runCell: async optionen => {
       const { cell, sessionContext } = optionen;
-      if (cell.model.type === 'code' && sessionContext && !istBereit(sessionContext) && !sessionContext.isTerminating) {
-        cell.setPrompt('*');
-        // Alle Zellen warten auf dasselbe Versprechen, damit die Reihenfolge erhalten bleibt.
-        let bereit = wartend.get(sessionContext);
-        if (!bereit) {
-          bereit = warten(sessionContext).finally(() => wartend.delete(sessionContext));
-          wartend.set(sessionContext, bereit);
-        }
-        await bereit;
-        if (cell.isDisposed) {
-          return false;
-        }
+      if (cell.model.type !== 'code' || !sessionContext) {
+        return runCell(optionen);
       }
-      return runCell(optionen);
+      const anzeige = new Laufanzeige(cell, sessionContext);
+      try {
+        return await ausfuehrenMitAnzeige(optionen, sessionContext, anzeige);
+      } finally {
+        anzeige.ende();
+      }
     }
   })
 };

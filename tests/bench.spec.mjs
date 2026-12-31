@@ -437,6 +437,29 @@ await pruefe('Neue Version: Hinweis, sichern und neu laden', async () => {
   await frisch.close();
 });
 
+await pruefe('Ring zeigt rechnende und wartende Zellen, Anhalten geht', async () => {
+  const seite = await oeffnen(NB);
+  await tippen(seite, 1, 'while True: pass');
+  await tippen(seite, 2, '1 + 1');
+  const lauf = stand => seite.locator(`.binf-lauf[data-stand="${stand}"]`);
+  await zelle(seite, 1).locator('.cm-content').click();
+  await seite.keyboard.press('Shift+Enter');
+  await zelle(seite, 2).locator('.cm-content').click();
+  await seite.keyboard.press('Shift+Enter');
+  await lauf('rechnet').waitFor({ timeout: 60_000 });
+  await lauf('wartet').waitFor();
+  await seite.locator('.binf-lauf-zeit', { hasText: /^3 s$/ }).waitFor();
+  gleich(await lauf('rechnet').count(), 1, 'rechnende Zellen');
+  if (process.env.BILD) await seite.screenshot({ path: process.env.BILD });
+  await lauf('rechnet').locator('button').click();
+  await seite.locator('.jp-Dialog button', { hasText: 'Anhalten' }).click();
+  await seite.waitForFunction(() => !document.querySelector('.binf-lauf'), null, { timeout: 30_000 });
+  await tippen(seite, 2, '20 + 3');
+  await seite.keyboard.press('Shift+Enter');
+  await seite.locator('.jp-OutputArea-output', { hasText: /^\s*23\s*$/ }).waitFor({ timeout: 60_000 });
+  await seite.close();
+});
+
 await pruefe('Zurücksetzen holt die Kursfassung und behält eine Kopie', async () => {
   const seite = await oeffnen(NB);
   await seite.click('#binf-leiste button:text-is("Zurücksetzen")');
