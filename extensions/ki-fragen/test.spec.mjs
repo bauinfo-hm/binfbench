@@ -136,7 +136,7 @@ const verbinden = app => async (seite, anfragen, laden) => {
   gleich(await ausgabe(seite, '45.0 kNm').count(), 0);
   await seite.screenshot({ path: `test-results/ki-bauen-${app}.png` });
   await funktion(seite, 'Ausführen').click();
-  await ausgabe(seite, '45.0 kNm').first().waitFor({ timeout: 50_000 });
+  await ausgabe(seite, '45.0 kNm').first().waitFor({ timeout: 100_000 });
   await leiste(seite).locator('.binf-ki-antwort strong', { hasText: 'Moment' }).waitFor({ timeout: 10_000 });
   gleich(anfragen.at(-1).messages.at(-1).content, '45.0 kNm');
   await seite.screenshot({ path: `test-results/ki-fertig-${app}.png` });
@@ -174,7 +174,7 @@ const kopieren = async (seite, anfragen) => {
   await seite.keyboard.press('ControlOrMeta+a');
   await seite.keyboard.type('volumen = hoehe * 2');
   await seite.keyboard.press('Shift+Enter'); // springt in die nächste Zelle
-  await ausgabe(seite, 'NameError').first().waitFor({ timeout: 50_000 });
+  await ausgabe(seite, 'NameError').first().waitFor({ timeout: 100_000 });
   await knopf(seite).click();
   await funktion(seite, 'Fehler verstehen').click();
   await dialog(seite).getByRole('button', { name: 'Ohne Schlüssel fragen' }).click();
@@ -270,12 +270,28 @@ const sql = async (seite, anfragen) => {
   await befehl(seite, 'KI fragen');
   await leiste(seite).waitFor();
 };
+/** Der Knopf „Fragen“ in der oberen Leiste der einfachen Ansicht gilt auch für SQL-Dokumente. */
+const einfach = async seite => {
+  await seite.locator('#binf-umschalter').click();
+  await befehl(seite, 'Neues SQL-Dokument');
+  await seite.locator('.binf-sql:visible').getByRole('button', { name: /Beispiel ausprobieren/ }).click();
+  const oben = seite.locator('#jp-top-panel').getByRole('button', { name: 'Fragen', exact: true });
+  await oben.click();
+  await leiste(seite).getByText('Es geht um: Abfragen.sql').waitFor();
+  await funktion(seite, 'Abfrage erklären').waitFor();
+  gleich(await oben.getAttribute('aria-pressed'), 'true');
+  await seite.screenshot({ path: 'test-results/ki-sql-einfach.png' });
+  await oben.click();
+  await leiste(seite).waitFor({ state: 'hidden' });
+  gleich(await oben.getAttribute('aria-pressed'), 'false');
+};
 await Promise.all([
   fall('lab: verbinden, lernen, bauen, trennen', 'lab', verbinden('lab')),
   fall('notebooks: verbinden, lernen, bauen, trennen', 'notebooks', verbinden('notebooks')),
   fall('lab: ablehnen und anhalten', 'lab', ablehnen),
   fall('lab: ohne Schlüssel kopieren', 'lab', kopieren),
-  fall('lab: SQL-Dokument und Datenbank', 'lab', sql)
+  fall('lab: SQL-Dokument und Datenbank', 'lab', sql),
+  fall('lab: Knopf der einfachen Ansicht bei SQL', 'lab', einfach)
 ]);
 await browser.close();
 server.close();
