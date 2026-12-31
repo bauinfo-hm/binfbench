@@ -5,6 +5,7 @@ import { IDocumentManager } from '@jupyterlab/docmanager';
 import { Widget } from '@lumino/widgets';
 import { unzipSync, zipSync } from 'fflate';
 
+import { absturz } from './absturz';
 import { ausfuehren } from './ausfuehren';
 import { auflisten, Bytes, gleich, istEigen, lesen, mitZusatz, original, schreiben, zeitstempel } from './dateien';
 import { Abgleich, Entscheidung, gemerkterOrdner, IOrdner, kannOrdner, ordnerVergessen, ordnerWaehlen } from './ordner';
@@ -295,7 +296,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
           kannOrdner()
             ? 'Deine Dateien liegen nur in diesem Browser. Mit „Ordner verbinden“ oder „Sichern“ bewahrst du sie dauerhaft auf.'
             : 'Deine Dateien liegen nur in diesem Browser. Mit „Sichern“ bewahrst du sie dauerhaft auf.',
-          { autoClose: 12_000 }
+          { autoClose: 8_000 }
         );
       }
     }).catch(console.error);
@@ -321,4 +322,4 @@ function liste(einleitung: string, pfade: string[]): Widget {
   return widget;
 }
 
-export default [plugin, ausfuehren];
+export default [plugin, ausfuehren, absturz];

@@ -1,6 +1,6 @@
 // Prüft die gebaute Seite im echten Browser: node tests/bench.spec.mjs [chromium|firefox|webkit] [dist]
 import { createServer } from 'node:http';
-import { createReadStream, readFileSync, readdirSync, statSync } from 'node:fs';
+import { createReadStream, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 import * as playwright from 'playwright';
 
@@ -15,7 +15,7 @@ const server = createServer((anfrage, antwort) => {
   const pfad = decodeURIComponent(new URL(anfrage.url, 'http://x').pathname);
   if (pfad === '/moodle') {
     antwort.setHeader('Content-Type', 'text/html');
-    return antwort.end(`<a id="a" target="_blank" rel="noopener" href="${PFAD}lab/index.html?path=BINF1%2F01_Einstieg.ipynb">Öffnen</a>`);
+    return antwort.end(`<a id="a" target="_blank" rel="noopener" href="${PFAD}lab/index.html?path=Willkommen.ipynb">Öffnen</a>`);
   }
   let datei = normalize(join(wurzel, pfad.slice(PFAD.length - 1)));
   try {
@@ -68,11 +68,11 @@ const ausfuehren = async (seite, n, eingaben = []) => {
   await z.locator('.cm-content').click();
   await seite.keyboard.press('Shift+Enter');
   for (const text of eingaben) {
-    const feld = z.locator('input.jp-Stdin-input');
+    const feld = z.locator('input.jp-Stdin-input').last();
     await feld.waitFor({ timeout: 90_000 });
     await feld.fill(text);
     await feld.press('Enter');
-    await seite.waitForTimeout(300);
+    await seite.waitForTimeout(500);
   }
   await seite.waitForFunction(
     i => {
@@ -87,15 +87,12 @@ const ausfuehren = async (seite, n, eingaben = []) => {
   return (await z.locator('.jp-OutputArea').innerText().catch(() => '')).trim();
 };
 
-await pruefe('Startseite listet alle Notebooks', async () => {
+await pruefe('Startseite und Links für Moodle', async () => {
   const seite = await kontext.newPage();
   await seite.goto(basis + PFAD);
-  await seite.locator('.kurse li').first().waitFor();
-  const anzahl = ['BINF1', 'BINF2'].flatMap(k => readdirSync(join(wurzel, 'files', k)).filter(d => d.endsWith('.ipynb'))).length;
-  gleich(await seite.locator('.kurse li').count(), anzahl, 'Notebooks');
+  gleich(await seite.locator('a.knopf').getAttribute('href'), 'lab/index.html', 'Startknopf');
   await seite.goto(basis + PFAD + 'moodle.html');
-  await seite.locator('#datei').selectOption('BINF1/04_Funktionen.ipynb');
-  gleich(await seite.locator('#url').inputValue(), `${basis}${PFAD}lab/index.html?path=BINF1%2F04_Funktionen.ipynb`, 'Link');
+  gleich(await seite.locator('#url').inputValue(), `${basis}${PFAD}lab/index.html`, 'Link');
   await seite.close();
 });
 
@@ -104,27 +101,42 @@ await pruefe('Klick in Moodle öffnet das Notebook', async () => {
   await moodle.goto(basis + '/moodle');
   const [seite] = await Promise.all([kontext.waitForEvent('page'), moodle.click('#a')]);
   await zelle(seite, 0).waitFor({ timeout: 60_000 });
-  gleich(await ausfuehren(seite, 0), 'Hallo Bauinformatik!', 'Ausgabe');
+  gleich(await ausfuehren(seite, 0), 'Fläche: 16.0 m²', 'Ausgabe');
   await seite.close();
   await moodle.close();
 });
 
-const eingaben = { 'BINF1/02_Variablen_und_Eingabe.ipynb': { 0: ['Stütze', '98.1'] } };
-const ohneNetz = new Set(['BINF2/03_REST.ipynb']); // hängt an einem fremden Dienst
-for (const kurs of ['BINF1', 'BINF2']) {
-  for (const datei of readdirSync(join(wurzel, 'files', kurs)).filter(d => d.endsWith('.ipynb')).sort()) {
-    const pfad = `${kurs}/${datei}`;
-    if (ohneNetz.has(pfad)) continue;
-    await pruefe(`${pfad} läuft durch`, async () => {
-      const seite = await oeffnen(pfad);
-      const zellen = JSON.parse(readFileSync(join(wurzel, 'files', pfad))).cells.filter(z => z.cell_type === 'code');
-      for (let i = 0; i < zellen.length; i++) await ausfuehren(seite, i, eingaben[pfad]?.[i]);
-      if (datei.startsWith('07')) await seite.locator('.jp-RenderedImage img').first().waitFor();
-      if (datei.startsWith('08')) await seite.locator('.widget-slider, .jupyter-widgets').first().waitFor();
-      if (datei.startsWith('05_Punkt')) await seite.locator('.js-plotly-plot').first().waitFor({ timeout: 30_000 });
-      await seite.close();
-    });
-  }
+// Notebooks unter tests/material hochladen, wie Studierende es über die Dateiliste tun.
+const hochladen = async dateien => {
+  const seite = await oeffnen('');
+  const [wahl] = await Promise.all([
+    seite.waitForEvent('filechooser'),
+    seite.locator('.jp-FileBrowser jp-button:has(svg[data-icon="ui-components:file-upload"])').first().click()
+  ]);
+  await wahl.setFiles(dateien.map(d => join('tests/material', d)));
+  const nb = dateien[0].split('/').pop();
+  await seite.locator('.jp-DirListing-item', { hasText: nb }).dblclick();
+  await zelle(seite, 0).waitFor({ timeout: 30_000 });
+  return seite;
+};
+for (const [datei, eingaben, danach] of [
+  ['kurs/Eingabe.ipynb', { 0: ['Stütze', '98.1'] }],
+  ['kurs/Regler.ipynb', {}, '.widget-slider, .jupyter-widgets'],
+  ['kurs/Punktwolken.ipynb', {}, '.js-plotly-plot'],
+  ['Pakete.ipynb', {}, '.tkf button.el']
+]) {
+  await pruefe(`${datei} läuft durch`, async () => {
+    const seite = await hochladen([datei]);
+    const zellen = JSON.parse(readFileSync(join('tests/material', datei))).cells.filter(z => z.cell_type === 'code');
+    for (let i = 0; i < zellen.length; i++) await ausfuehren(seite, i, eingaben[i]);
+    if (danach) await seite.locator(danach).first().waitFor({ timeout: 30_000 });
+    if (datei === 'Pakete.ipynb') {
+      await seite.click('.tkf button.el');
+      await seite.locator('.tkf .label', { hasText: '1' }).waitFor();
+      await seite.locator('.tkf > pre', { hasText: 'Klick 1' }).waitFor();
+    }
+    await seite.close();
+  });
 }
 
 const tippen = async (seite, n, text) => {
@@ -132,7 +144,7 @@ const tippen = async (seite, n, text) => {
   await seite.keyboard.press('ControlOrMeta+a');
   await seite.keyboard.type(text);
 };
-const NB = 'BINF1/03_Kontrollstrukturen.ipynb';
+const NB = 'Willkommen.ipynb';
 let sicherung;
 
 await pruefe('Eigene Änderungen überstehen das Neuladen', async () => {
@@ -154,7 +166,7 @@ await pruefe('Zurücksetzen holt die Kursfassung und behält eine Kopie', async 
   await seite.click('#binf-leiste button:text-is("Zurücksetzen")');
   await seite.click('.jp-Dialog button:has-text("Zurücksetzen")');
   await seite.waitForFunction(() => !document.querySelector('.jp-Notebook')?.innerText.includes('mein_stand'), null, { timeout: 15_000 });
-  await seite.locator('.jp-DirListing-item', { hasText: /03_Kontrollstrukturen_\d{4}/ }).first().waitFor({ timeout: 15_000 });
+  await seite.locator('.jp-DirListing-item', { hasText: /Willkommen_\d{4}/ }).first().waitFor({ timeout: 15_000 });
   await seite.close();
 });
 
@@ -203,8 +215,7 @@ if (name === 'chromium') {
       if (i > 20) throw new Error('Änderung kam nicht im Ordner an');
       await seite.waitForTimeout(500);
     }
-    gleich(await lesen('BINF1/01_Einstieg.ipynb'), '', 'unveränderte Kursdatei im Ordner');
-    await seite.locator('.jp-DirListing-item', { hasText: 'BINF1' }).first().waitFor().catch(() => {});
+    gleich(await lesen('gibt_es_nicht.ipynb'), '', 'fehlende Datei');
     const inhalt = await seite.evaluate(() => fetch('about:blank').catch(() => null).then(() => new Promise(r => {
       const o = indexedDB.open('binfbench-inhalte');
       o.onsuccess = () => {
@@ -219,8 +230,8 @@ if (name === 'chromium') {
 }
 
 await pruefe('Notebook-Ansicht läuft', async () => {
-  const seite = await oeffnen('BINF1/01_Einstieg.ipynb', 'notebooks');
-  gleich(await ausfuehren(seite, 0), 'Hallo Bauinformatik!', 'Ausgabe');
+  const seite = await oeffnen('Willkommen.ipynb', 'notebooks');
+  gleich(await ausfuehren(seite, 0), 'Fläche: 16.0 m²', 'Ausgabe');
   await seite.close();
 });
 

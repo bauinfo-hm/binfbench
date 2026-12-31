@@ -90,3 +90,6 @@ body[data-jp-theme-light='true'] {
   background: var(--binf-schwarz);
   color: #fff;
 }
+
+/* Hinweise unten links, damit sie keine Eingabefelder in der rechten Seitenleiste verdecken */
+.Toastify__toast-container--bottom-right { right: auto; left: 3em; }

@@ -1,0 +1,3 @@
+# Reine Python-Pakete, die auf PyPI nur als Quelltext liegen. Die Räder baut pyodide_holen.py.
+# odfpy braucht ifctester (IDS-Prüfung).
+odfpy==1.4.1
