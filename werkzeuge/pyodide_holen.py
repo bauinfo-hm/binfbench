@@ -28,9 +28,9 @@ from packaging.utils import canonicalize_name
 WURZEL = Path(__file__).resolve().parent.parent
 CDN = f"https://cdn.jsdelivr.net/pyodide/v{PYODIDE_VERSION}/full/"
 KERN = f"https://registry.npmjs.org/pyodide/-/pyodide-{PYODIDE_VERSION}.tgz"
-KERN_DATEIEN = ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"]
+KERN_DATEIEN = ["pyodide.js", "pyodide.mjs", "pyodide.asm.js", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"]
 UMGEBUNG = {
-    "python_version": "3.14", "python_full_version": "3.14.2", "sys_platform": "emscripten",
+    "python_version": "3.13", "python_full_version": "3.13.2", "sys_platform": "emscripten",
     "platform_system": "Emscripten", "platform_machine": "wasm32", "os_name": "posix",
     "implementation_name": "cpython", "platform_python_implementation": "CPython", "extra": "",
 }
@@ -138,14 +138,22 @@ def main() -> None:
         if name not in gewollt:
             pakete[schluessel]["file_name"] = CDN + pakete[schluessel]["file_name"]
 
-    # 2. Reine Python-Pakete von PyPI und das eigene Hilfspaket
+    # 2. Pakete von PyPI, einzelne Wheels von anderen Stellen und das eigene Hilfspaket
     raeder = cache / "pypi"
     shutil.rmtree(raeder, ignore_errors=True)
     pip = [sys.executable, "-m", "pip", "--disable-pip-version-check"]
-    subprocess.run([*pip, "download", "-q", "--no-deps", "--only-binary=:all:", "--python-version", "3.14",
+    subprocess.run([*pip, "download", "-q", "--no-deps", "--only-binary=:all:", "--python-version", "3.13",
                     "--platform", "any", "-d", raeder, "-r", WURZEL / "pakete" / "pypi.txt"], check=True)
     subprocess.run([*pip, "wheel", "-q", "--no-deps", "--no-build-isolation", "-w", raeder,
                     WURZEL / "pakete" / "binf"], check=True)
+    for zeile in liste(WURZEL / "pakete" / "wheels.txt"):
+        url, pruefsumme = zeile.split()
+        ablage = cache / url.rsplit("/", 1)[1]
+        if not ablage.exists():
+            ablage.write_bytes(laden(url))
+        if hashlib.sha256(ablage.read_bytes()).hexdigest() != pruefsumme:
+            sys.exit(f"Prüfsumme von {ablage.name} stimmt nicht")
+        shutil.copy(ablage, raeder)
     alle = sorted(raeder.glob("*.whl"))
     bekannt = set(nach_name) | {canonicalize_name(p.name.split("-")[0]) for p in alle}
     for pfad in alle:
@@ -155,7 +163,7 @@ def main() -> None:
 
     (ziel / "pyodide-lock.json").write_text(json.dumps(lock), "utf-8")
     groesse = sum(p.stat().st_size for p in ziel.iterdir()) / 1e6
-    print(f"Pyodide {PYODIDE_VERSION}: {len(gewollt)} Pakete + {len(alle)} von PyPI, {groesse:.0f} MB")
+    print(f"Pyodide {PYODIDE_VERSION}: {len(gewollt)} Pakete + {len(alle)} eigene, {groesse:.0f} MB")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,3 @@
+# Fertige Wheels von anderen Stellen: Adresse und SHA-256.
+# IfcOpenShell gibt es für den Browser nur hier und nur für Python 3.13.
+https://ifcopenshell.github.io/wasm-wheels/ifcopenshell-0.9.0.post1-cp313-cp313-pyodide_2025_0_wasm32.whl 5b3b46dc9e79ae030cc8d044a0844f4ba0a954c4f1b43f243d7bb840b183c209

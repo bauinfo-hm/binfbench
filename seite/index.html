@@ -15,7 +15,6 @@
     <h1>Python direkt im Browser</h1>
     <p class="einleitung">Ohne Installation und ohne Anmeldung. Der erste Start lädt Python herunter und dauert je nach Verbindung etwas länger, danach geht es schneller.</p>
     <a class="knopf" href="lab/index.html">Programmierumgebung öffnen</a>
-    <div class="kurse" id="kurse"></div>
     <section class="speichern">
       <h2>Wo liegen meine Dateien?</h2>
       <ul>
@@ -26,23 +25,5 @@
     </section>
   </main>
   <footer>Python läuft mit JupyterLite und Pyodide auf deinem eigenen Gerät. <a href="moodle.html">Links für Moodle erstellen</a></footer>
-  <script type="module">
-    const kurse = await (await fetch('kurse.json')).json();
-    for (const kurs of kurse) {
-      const teil = document.createElement('section');
-      const titel = Object.assign(document.createElement('h2'), { textContent: kurs.titel });
-      const text = Object.assign(document.createElement('p'), { textContent: kurs.text });
-      const liste = document.createElement('ul');
-      for (const datei of kurs.dateien) {
-        const zeile = document.createElement('li');
-        zeile.append(Object.assign(document.createElement('a'), {
-          href: `lab/index.html?path=${encodeURIComponent(datei.pfad)}`, textContent: datei.titel
-        }));
-        liste.append(zeile);
-      }
-      teil.append(titel, text, liste);
-      document.getElementById('kurse').append(teil);
-    }
-  </script>
 </body>
 </html>

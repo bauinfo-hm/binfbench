@@ -5,6 +5,26 @@
     "contentsStorageName": "binfbench-inhalte",
     "settingsStorageName": "binfbench-einstellungen",
     "workspacesStorageName": "binfbench-arbeitsbereich",
-    "disabledExtensions": ["@jupyterlab/application-extension:logo", "@jupyter-notebook/application-extension:logo"]
+    "disabledExtensions": [
+      "@jupyterlab/application-extension:logo",
+      "@jupyter-notebook/application-extension:logo"
+    ],
+    "litePluginSettings": {
+      "@jupyterlite/pyodide-kernel-extension:kernel": {
+        "loadPyodideOptions": {
+          "packages": [
+            "micropip",
+            "sqlite3",
+            "jedi",
+            "ipython",
+            "comm",
+            "binf"
+          ],
+          "env": {
+            "PYTHONSTARTUP": "/lib/python3.13/site-packages/binf/start.py"
+          }
+        }
+      }
+    }
   }
 }

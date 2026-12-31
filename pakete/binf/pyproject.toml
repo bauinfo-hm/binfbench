@@ -5,6 +5,11 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "binf"
 version = "0.1.0"
-description = "Kleine Helfer für die Übungen in Bauinformatik"
+description = "Macht vorhandene Kursnotebooks im Browser lauffähig"
 requires-python = ">=3.11"
-dependencies = ["ipython", "pandas"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+tkinter = ["fenster.js"]

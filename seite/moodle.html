@@ -11,13 +11,6 @@
   <header><a href="index.html"><img src="logo.svg" alt="">BINF Bench</a></header>
   <main class="werkzeug">
     <h1>Links für Moodle</h1>
-    <label for="datei">Was soll sich öffnen?</label>
-    <select id="datei"><option value="">Nur die Programmierumgebung</option></select>
-    <label for="ansicht">Ansicht</label>
-    <select id="ansicht">
-      <option value="lab">Vollständig, mit Dateiliste und mehreren Fenstern</option>
-      <option value="notebooks">Nur das eine Notebook</option>
-    </select>
     <label for="url">Adresse für die Aktivität „Link/URL“</label>
     <textarea id="url" rows="2" readonly></textarea>
     <button class="knopf" data-kopiere="url">Adresse kopieren</button>
@@ -28,28 +21,14 @@
   </main>
   <script type="module">
     const $ = id => document.getElementById(id);
-    for (const kurs of await (await fetch('kurse.json')).json()) {
-      const gruppe = Object.assign(document.createElement('optgroup'), { label: kurs.titel });
-      gruppe.append(...kurs.dateien.map(d => new Option(d.titel, d.pfad)));
-      $('datei').append(gruppe);
-    }
-    const zeigen = () => {
-      const pfad = $('datei').value;
-      $('ansicht').disabled = !pfad;
-      const url = new URL(`${pfad ? $('ansicht').value : 'lab'}/index.html`, location.href);
-      if (pfad) url.searchParams.set('path', pfad);
-      $('url').value = url.href;
-      const titel = pfad ? $('datei').selectedOptions[0].text : 'Programmierumgebung';
-      const a = document.createElement('a');
-      a.href = url.href;
-      a.target = '_blank';
-      a.rel = 'noopener';
-      a.style.cssText = 'display:inline-block;padding:12px 20px;background:#161616;color:#fff;text-decoration:none';
-      a.textContent = `${titel} öffnen`;
-      $('html').value = a.outerHTML;
-    };
-    $('datei').onchange = $('ansicht').onchange = zeigen;
-    zeigen();
+    $('url').value = new URL('lab/index.html', location.href).href;
+    const a = document.createElement('a');
+    a.href = $('url').value;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.style.cssText = 'display:inline-block;padding:12px 20px;background:#161616;color:#fff;text-decoration:none';
+    a.textContent = 'Programmierumgebung öffnen';
+    $('html').value = a.outerHTML;
     for (const knopf of document.querySelectorAll('[data-kopiere]')) {
       knopf.onclick = async () => {
         await navigator.clipboard.writeText($(knopf.dataset.kopiere).value);

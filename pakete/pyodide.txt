@@ -3,6 +3,9 @@
 # Browser bei Bedarf vom Pyodide-CDN nach.
 micropip
 ipython
+jedi
+sqlite3
+ssl
 matplotlib-inline
 numpy
 pandas
@@ -17,5 +20,11 @@ lxml
 beautifulsoup4
 requests
 jsonschema
+sqlalchemy
+jinja2
+narwhals
+pyparsing
+python-dateutil
+xyzservices
 xlrd
 tzdata
