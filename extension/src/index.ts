@@ -1,8 +1,9 @@
 import type { JupyterFrontEnd, JupyterFrontEndPlugin } from '@jupyterlab/application';
-import { Dialog, ICommandPalette, InputDialog, Notification, showDialog, showErrorMessage } from '@jupyterlab/apputils';
+import { Dialog, ICommandPalette, InputDialog, IWindowResolver, Notification, showDialog, showErrorMessage } from '@jupyterlab/apputils';
 import { PageConfig } from '@jupyterlab/coreutils';
 import { IDocumentManager } from '@jupyterlab/docmanager';
 import { ILauncher } from '@jupyterlab/launcher';
+import { IStateDB } from '@jupyterlab/statedb';
 import { Widget } from '@lumino/widgets';
 import { unzipSync, zipSync } from 'fflate';
 
@@ -27,8 +28,8 @@ const plugin: JupyterFrontEndPlugin<void> = {
   description: 'Hochschulstil und Sicherung der eigenen Dateien',
   autoStart: true,
   requires: [IDocumentManager],
-  optional: [ICommandPalette, ILauncher],
-  activate: (app: JupyterFrontEnd, docs: IDocumentManager, palette: ICommandPalette | null, launcher: ILauncher | null) => {
+  optional: [ICommandPalette, ILauncher, IStateDB, IWindowResolver],
+  activate: (app: JupyterFrontEnd, docs: IDocumentManager, palette: ICommandPalette | null, launcher: ILauncher | null, zustand: IStateDB | null, fenster: IWindowResolver | null) => {
     const { commands, shell } = app;
     const contents = app.serviceManager.contents;
     const eingebettet = window.self !== window.top;
@@ -87,7 +88,13 @@ const plugin: JupyterFrontEndPlugin<void> = {
         }
       }
     };
-    versionshinweis(app, docs, async () => {
+    const tabsMerken = async () => {
+      if (zustand && fenster) {
+        const id = fenster.name;
+        await app.serviceManager.workspaces.save(id, { data: (await zustand.toJSON()) as never, metadata: { id } });
+      }
+    };
+    versionshinweis(app, docs, tabsMerken, async () => {
       await allesSpeichern();
       await abgleich?.ausgeben();
     });
