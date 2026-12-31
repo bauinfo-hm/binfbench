@@ -234,3 +234,8 @@ Du bist im Modus "Bauen". Ihr schreibt zusammen SQL, und die Studierenden sollen
 };
 
 export const anweisung = (thema: Thema, modus: Modus): string => (thema === 'python' ? ANWEISUNG_PYTHON : ANWEISUNG_SQL)[modus];
+
+export const UEBEN = {
+  einleitung: 'Übe für die Prüfung mit Aufgaben zu deinen Notebooks. Die KI sieht nur den gewählten Bereich und deine Lösung. Sie kennt die Prüfung nicht und kann sich irren.',
+  eingabe: 'Deine Antwort oder eine Frage zur Aufgabe'
+};

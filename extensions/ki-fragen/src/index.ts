@@ -20,12 +20,12 @@ const plugin: JupyterFrontEndPlugin<void> = {
     palette: ICommandPalette | null,
     restorer: ILayoutRestorer | null
   ) => {
-    const leiste = new Leiste(app.shell, notebooks, rendermime);
+    const leiste = new Leiste(app, notebooks, rendermime);
     app.shell.add(leiste, 'right', { rank: 100 });
     restorer?.add(leiste, leiste.id);
     app.commands.addCommand(BEFEHL, {
       label: 'KI fragen',
-      caption: 'KI fragen: erklären lassen, Tipp holen, gemeinsam bauen',
+      caption: 'KI fragen: erklären lassen, Tipp holen, gemeinsam bauen, für die Prüfung üben',
       icon: symbol,
       isToggled: () => leiste.isVisible,
       describedBy: { args: { type: 'object', properties: {} } },

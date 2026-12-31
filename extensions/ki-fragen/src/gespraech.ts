@@ -22,6 +22,7 @@ export class Gespraech {
     this.verlauf = [];
   }
 
+  /** Liefert den Text der letzten Antwort. */
   async fragen(
     zugang: IZugang,
     arbeit: IArbeit,
@@ -29,7 +30,7 @@ export class Gespraech {
     frage: string,
     anzeige: IAnzeige,
     abbruch: AbortSignal
-  ): Promise<void> {
+  ): Promise<string> {
     const anfang = this.verlauf.length;
     this.verlauf.push({ role: 'user', content: frage });
     try {
@@ -37,7 +38,7 @@ export class Gespraech {
         const antwort = await this.anfragen(zugang, arbeit, modus, anzeige, abbruch);
         this.verlauf.push(antwort);
         if (!antwort.tool_calls) {
-          return;
+          return antwort.content;
         }
         for (const aufruf of antwort.tool_calls) {
           abbruch.throwIfAborted();
@@ -47,6 +48,7 @@ export class Gespraech {
         abbruch.throwIfAborted();
       }
       anzeige.hinweis('Die KI macht hier eine Pause. Schreib „weiter“, wenn sie fortfahren soll.');
+      return '';
     } catch (fehler) {
       // Halbe Schritte würden die nächste Anfrage ungültig machen.
       this.verlauf.length = anfang;
@@ -75,7 +77,7 @@ export class Gespraech {
     anzeige: IAnzeige,
     signal: AbortSignal
   ): Promise<Nachricht & { role: 'assistant' }> {
-    const system = `${anweisung(arbeit.thema, modus)}\n\n${arbeit.abschrift()}`;
+    const system = `${arbeit.anweisung ?? anweisung(arbeit.thema, modus)}\n\n${arbeit.abschrift()}`;
     let antwort: Response;
     try {
       antwort = await fetch(`${zugang.url}/chat/completions`, {

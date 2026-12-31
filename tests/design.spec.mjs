@@ -76,6 +76,9 @@ for (const [geraet, soll] of [['light', 'hell'], ['dark', 'dunkel']]) {
     await lesbar(seite, 'Notebook');
     await seite.locator('#binf-seiten button', { hasText: 'Fragen' }).click();
     await lesbar(seite, 'KI fragen');
+    await seite.locator('#binf-ki-leiste [data-modus=ueben]').click();
+    await seite.locator('#binf-ki-leiste .binf-ki-ja:enabled').waitFor();
+    await lesbar(seite, 'Üben');
     await seite.locator('#binf-seiten button', { hasText: 'Variablen' }).click();
     await lesbar(seite, 'Variablen');
     await seite.locator('#binf-seiten button', { hasText: 'Hilfe' }).click();
