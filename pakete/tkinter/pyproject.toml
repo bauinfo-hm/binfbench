@@ -6,6 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "tkinter"
 version = "0.1.0"
 description = "tkinter-Fenster im Notebook"
+license = "BSD-3-Clause"
 dependencies = ["anywidget"]
 
 [tool.setuptools.packages.find]

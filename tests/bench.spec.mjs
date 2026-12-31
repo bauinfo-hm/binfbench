@@ -102,6 +102,16 @@ await pruefe('Startseite und Links für Moodle', async () => {
   gleich(await seite.locator('a.knopf').getAttribute('href'), 'lab/index.html', 'Startknopf');
   await seite.goto(basis + PFAD + 'moodle.html');
   gleich(await seite.locator('#url').inputValue(), `${basis}${PFAD}lab/index.html`, 'Link');
+  for (const name of ['Datenschutz', 'Lizenzen', 'Impressum']) {
+    await seite.click(`footer >> text=${name}`);
+    gleich(await seite.locator('h1').innerText(), name, 'Seite');
+  }
+  await seite.goto(basis + PFAD + 'lab/index.html?ansicht=einfach');
+  await seite.locator('#binf-mehr').waitFor({ timeout: 60_000 });
+  const [impressum] = await Promise.all([kontext.waitForEvent('page'), mehr(seite, 'Impressum und Datenschutz')]);
+  await impressum.waitForLoadState();
+  gleich(await impressum.locator('h1').innerText(), 'Impressum', 'aus der Umgebung');
+  await impressum.close();
   await seite.close();
 });
 
