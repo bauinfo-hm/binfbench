@@ -187,7 +187,7 @@ Jede Änderung im Zweig `main` baut GitHub Actions und veröffentlicht sie nach 
 ## Entwickeln
 
 ```
-pip install -r requirements-build.txt
+pip install --require-hashes -r requirements-build.txt
 python werkzeuge/bauen.py
 node tests/bench.spec.mjs chromium dist
 node tests/app.spec.mjs chromium dist
@@ -210,6 +210,14 @@ node tests/lektion.spec.mjs chromium dist Bildschirme   # mit drei nachgestellte
 - `seite/`: Startseite, Linkgenerator, Installation als App und Rechtsseiten
 - `werkzeuge/texte.json`: deutsche Texte, die im Sprachpaket von JupyterLab fehlen
 - `inhalte/`: Notebooks, die alle beim ersten Öffnen sehen
+
+## Sicherheit
+
+- Lücken bitte vertraulich melden, siehe [SECURITY.md](SECURITY.md).
+- Gespeicherte Ausgaben mit HTML oder JavaScript laufen beim Öffnen nur, wenn das Notebook in diesem Browser gespeichert wurde (`extension/src/vertrauen.ts`). Sonst zeigt JupyterLab sie gefiltert, bis man die Zellen selbst ausführt.
+- `?repo=`-Links zu Repos, die nicht in `kurse.json` stehen, fragen beim ersten Mal nach.
+- Zugänge zu KI, GitLab und Microsoft liegen im Browser. Code, den jemand selbst ausführt, kann sie lesen. Neue Funktionen dürfen deshalb nie von sich aus fremden Code ausführen.
+- Actions sind auf Commits festgelegt, die Werkzeuge in `requirements-build.txt` auf Prüfsummen. Geändert wird nur `requirements-build.in`, der Befehl dazu steht dort. Bei einer neuen Pyodide-Version `KERN_SHA256` in `werkzeuge/pyodide_holen.py` anpassen.
 
 ## Impressum, Datenschutz und Lizenz
 

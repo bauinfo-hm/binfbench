@@ -1,6 +1,6 @@
 /** Geht ein Arbeits-Notebook Schritt für Schritt durch. Alle Werkzeuge der BINF Bench wirken weiter auf dieselben Zellen. */
 import type { JupyterFrontEnd } from '@jupyterlab/application';
-import { Dialog, showDialog } from '@jupyterlab/apputils';
+import { Dialog, Notification, showDialog } from '@jupyterlab/apputils';
 import { type Cell, CodeCell } from '@jupyterlab/cells';
 import { NotebookActions, type NotebookPanel } from '@jupyterlab/notebook';
 import type { KernelMessage } from '@jupyterlab/services';
@@ -43,6 +43,9 @@ export class Ablauf {
   private beschaeftigt = false;
   /** Zellen, die das laufende Python schon kennt */
   private gelaufen = new Set<string>();
+  /** Code früherer Schritte läuft beim Öffnen nur von selbst nach, wenn das Notebook aus diesem Browser stammt. */
+  private erlaubt = false;
+  private gefragt = false;
   private innen = el('div', 'binf-lektion-innen');
 
   constructor(private app: JupyterFrontEnd, readonly panel: NotebookPanel, private beenden: () => void, private vorfuehrenStarten: (zweiBildschirme: boolean) => void) {
@@ -58,6 +61,7 @@ export class Ablauf {
     (panel.layout as BoxLayout).addWidget(this.fuss);
     BoxLayout.setStretch(this.fuss, 0);
     panel.addClass('binf-lektion');
+    this.erlaubt = [...panel.context.model.cells].some(z => z.trusted);
 
     // Das Layout kennt nur feste Höhen, der Text darin ist mal lang und mal kurz.
     const messen = new ResizeObserver(() => requestAnimationFrame(() => {
@@ -94,7 +98,7 @@ export class Ablauf {
       if (['restarting', 'autorestarting', 'dead', 'terminating'].includes(status)) {
         this.gelaufen.clear();
       } else if (status === 'idle' && !this.gelaufen.size) {
-        this.nachholen();
+        this.erlaubt ? this.nachholen() : this.fragen();
       }
     }, this);
     content.model?.cells.changed.connect(() => setTimeout(() => panel.isDisposed || this.verdecken()), this);
@@ -195,6 +199,7 @@ export class Ablauf {
     this.ergebnisse = null;
     this.meldung = '';
     this.arbeit.weiteste = Math.max(this.arbeit.weiteste ?? 0, this.arbeit.schritt);
+    this.erlauben();
     this.merken();
     this.zeigen();
     this.panel.content.node.querySelector('.jp-WindowedPanel-outer')?.scrollTo(0, 0);
@@ -231,6 +236,32 @@ export class Ablauf {
     } else if (this.arbeit.schritt > 0) {
       this.gehe(this.arbeit.schritt - 1, this.vorfuehren ? -1 : 0);
     }
+  }
+
+  /** Wer in der Lektion weitergeht, führt ihren Code aus. Gespeichertes HTML in Ausgaben bleibt trotzdem gefiltert. */
+  private erlauben(): void {
+    this.erlaubt = true;
+    for (const zelle of this.panel.context.model.cells) {
+      if (zelle.type === 'code' && !(zelle.toJSON().outputs as unknown[]).length) {
+        zelle.trusted = true;
+      }
+    }
+  }
+
+  /** Eine fremde Datei kann bei einem späteren Schritt beginnen. Von selbst läuft davon nichts. */
+  private fragen(): void {
+    if (this.gefragt || this.aus || !this.arbeit.schritt) {
+      return;
+    }
+    this.gefragt = true;
+    Notification.info('Diese Lektion wurde nicht in diesem Browser begonnen. Sollen die Zellen der früheren Schritte laufen? Sag nur Ja, wenn du weißt, woher die Datei kommt.', {
+      autoClose: false, actions: [{ label: 'Ja, ausführen', callback: () => {
+        if (!this.panel.isDisposed) {
+          this.erlauben();
+          this.nachholen();
+        }
+      } }]
+    });
   }
 
   /** Führt den Code früherer Schritte unsichtbar nach, damit jeder Schritt für sich läuft, auch nach einem Sprung. */

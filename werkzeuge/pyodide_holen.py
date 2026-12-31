@@ -29,6 +29,7 @@ from packaging.utils import canonicalize_name
 WURZEL = Path(__file__).resolve().parent.parent
 CDN = f"https://cdn.jsdelivr.net/pyodide/v{PYODIDE_VERSION}/full/"
 KERN = f"https://registry.npmjs.org/pyodide/-/pyodide-{PYODIDE_VERSION}.tgz"
+KERN_SHA256 = "924f3167d6bf5e553bda392615eaa82edd82a9cffc32a1cc49853a926b148c5c"  # bei neuer Pyodide-Version mit anpassen
 KERN_DATEIEN = ["pyodide.js", "pyodide.mjs", "pyodide.asm.js", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"]
 UMGEBUNG = {
     "python_version": "3.13", "python_full_version": "3.13.2", "sys_platform": "emscripten",
@@ -113,6 +114,9 @@ def main() -> None:
     kern = cache / "kern.tgz"
     if not kern.exists():
         kern.write_bytes(laden(KERN))
+    if hashlib.sha256(kern.read_bytes()).hexdigest() != KERN_SHA256:
+        kern.unlink()
+        sys.exit(f"Prüfsumme von {KERN} stimmt nicht")
     with tarfile.open(fileobj=io.BytesIO(kern.read_bytes())) as archiv:
         for name in KERN_DATEIEN:
             (ziel / name).write_bytes(archiv.extractfile(f"package/{name}").read())

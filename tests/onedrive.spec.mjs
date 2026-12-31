@@ -492,6 +492,7 @@ pruefe('Kursmaterial kommt aus dem Repo, nur Eigenes aus dem OneDrive', async (w
   };
   const a = await geraet({ vorher });
   await a.laden('?repo=https://github.com/hm/kurs&datei=Aufgabe.ipynb');
+  await a.seite.locator('.jp-Dialog button', { hasText: 'Laden' }).click({ timeout: 30_000 });
   await a.seite.locator('.Toastify__toast', { hasText: 'Kursmaterial ist da' }).waitFor({ timeout: 30_000 });
   await a.verbunden();
   gleich(wolke.pfade(), [], 'unverändertes Material bleibt draußen');

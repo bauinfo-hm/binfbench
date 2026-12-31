@@ -117,7 +117,7 @@ def main() -> None:
     lauf(sys.executable, "werkzeuge/pyodide_holen.py", *sys.argv[1:])
     for ordner in [WURZEL / "extension", *sorted((WURZEL / "extensions").iterdir())]:
         if not (ordner / "node_modules").exists():
-            lauf("npm", "ci", "--no-audit", "--no-fund", ordner=ordner)
+            lauf("npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund", ordner=ordner)
         lauf("npm", "run", "build", ordner=ordner)
 
     shutil.rmtree(DIST, ignore_errors=True)
