@@ -1,11 +1,12 @@
 {
-  "title": "KI-Hilfe",
-  "description": "Knopf „KI-Hilfe“ in der Notebook-Leiste",
+  "title": "KI fragen",
+  "description": "Knopf „Fragen“ in der Notebook-Leiste",
   "jupyter.lab.toolbars": {
     "Notebook": [
       {
         "name": "ki-fragen",
         "command": "binfbench-ki:fragen",
+        "label": "Fragen",
         "rank": 45
       }
     ]

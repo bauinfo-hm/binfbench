@@ -126,6 +126,6 @@ node tests/bloecke.spec.mjs
 
 - `pakete/`: mitgelieferte Pakete und eigene Pakete (`binf`, `tkinter`, `open3d`)
 - `extension/`: Hochschulstil, Sicherung, Terminal und Git
-- `extensions/`: Editor mit Debugger, Blöcke, KI-Hilfe, SQL und Datenbanken
+- `extensions/`: Editor mit Debugger, Blöcke, KI fragen, SQL und Datenbanken
 - `seite/`: Startseite und Linkgenerator
 - `inhalte/`: Notebooks, die alle beim ersten Öffnen sehen
