@@ -1,0 +1,208 @@
+import { ILayoutRestorer, type JupyterFrontEnd, type JupyterFrontEndPlugin } from '@jupyterlab/application';
+import { Dialog, ICommandPalette, Notification, showDialog, showErrorMessage, WidgetTracker } from '@jupyterlab/apputils';
+import { PathExt } from '@jupyterlab/coreutils';
+import { IDocumentManager } from '@jupyterlab/docmanager';
+import { ABCWidgetFactory, type DocumentRegistry, DocumentWidget } from '@jupyterlab/docregistry';
+import { INotebookTracker, type NotebookPanel } from '@jupyterlab/notebook';
+import { LabIcon } from '@jupyterlab/ui-components';
+import { Widget } from '@lumino/widgets';
+
+import { Ablauf } from './ablauf.ts';
+import { el, knopf } from './bau.ts';
+import { LektionSeite } from './bearbeiten.ts';
+import { entwurf, type IArbeit, lesen, MERKMAL, schreiben, verloren, zusammenbauen } from './format.ts';
+import { beiWechsel, istDozent, schalten } from './dozent.ts';
+import { Vorfuehrung } from './vorfuehren.ts';
+
+const ID = 'binfbench-lektion';
+const symbol = new LabIcon({
+  name: 'binfbench:lektion',
+  svgstr: '<svg xmlns="http://www.w3.org/2000/svg" width="16" viewBox="0 0 24 24"><g class="jp-icon3" fill="none" stroke="#616161" stroke-width="2"><path d="M3 4h18v12H3zM12 16v4M8 21l4-3 4 3M10 7.500v5l4-2.500z"/></g></svg>'
+});
+
+type Dokument = DocumentWidget<LektionSeite>;
+
+class Fabrik extends ABCWidgetFactory<Dokument> {
+  constructor(optionen: DocumentRegistry.IWidgetFactoryOptions<Dokument>, private bauen: (context: DocumentRegistry.Context) => LektionSeite) {
+    super(optionen);
+  }
+  protected createNewWidget(context: DocumentRegistry.Context): Dokument {
+    const widget = new DocumentWidget({ content: this.bauen(context), context });
+    widget.toolbar.hide();
+    widget.title.icon = symbol;
+    return widget;
+  }
+}
+
+const plugin: JupyterFrontEndPlugin<void> = {
+  id: `${ID}:plugin`,
+  description: 'Notebooks als geführte Lektion durchgehen und vorführen',
+  autoStart: true,
+  requires: [IDocumentManager, INotebookTracker],
+  optional: [ICommandPalette, ILayoutRestorer],
+  activate: (app: JupyterFrontEnd, docs: IDocumentManager, notebooks: INotebookTracker, palette: ICommandPalette | null, restorer: ILayoutRestorer | null) => {
+    const { commands, docRegistry, shell } = app;
+    const { contents } = docs.services;
+
+    const gibtEs = async (pfad: string): Promise<boolean> => {
+      const ordner = await contents.get(PathExt.dirname(pfad), { content: true });
+      return (ordner.content as { name: string }[]).some(d => d.name === PathExt.basename(pfad));
+    };
+    const vorfuehren = (panel: NotebookPanel, zweiBildschirme: boolean) => {
+      const ablauf = Ablauf.von(panel);
+      if (ablauf) {
+        if (ablauf.aus) {
+          ablauf.schalten(false);
+        }
+        Vorfuehrung.starten(app, ablauf, zweiBildschirme);
+      }
+    };
+    const einrichten = (panel: NotebookPanel) => {
+      if (!panel.isDisposed && !Ablauf.von(panel) && panel.context.model.getMetadata(MERKMAL)?.schritte) {
+        new Ablauf(app, panel, () => Vorfuehrung.beenden(), zwei => vorfuehren(panel, zwei));
+      }
+    };
+
+    /** Öffnet das Arbeits-Notebook zur Lektion und legt es beim ersten Mal an. */
+    const starten = async (pfad: string, beamer: false | 'eins' | 'zwei'): Promise<void> => {
+      const lektion = lesen(String((await contents.get(pfad, { content: true, type: 'file', format: 'text' })).content));
+      const quelle = await contents.get(PathExt.join(PathExt.dirname(pfad), lektion.notebook), { content: true, type: 'notebook' });
+      const weg = verloren(lektion, quelle.content);
+      if (weg.length) {
+        Notification.warning(`${weg.length === 1 ? 'Eine Zelle' : `${weg.length} Zellen`} der Lektion gibt es im Notebook nicht mehr (Schritt ${[...new Set(weg.map(w => w.schritt))].join(', ')}). Unter „Bearbeiten“ wählst du sie neu.`, { autoClose: 12000 });
+      }
+      const neu = zusammenbauen(lektion, quelle.content, () => crypto.randomUUID().slice(0, 13));
+      // Eigene Datei für die Vorführung, damit sie den eigenen Lernstand nicht überschreibt.
+      const ziel = pfad.replace(/\.lektion$/, beamer ? '_vorfuehrung.ipynb' : '_meine_lektion.ipynb');
+      let anlegen = true;
+      if (await gibtEs(ziel)) {
+        const alt = (await contents.get(ziel, { content: true, type: 'notebook' })).content.metadata?.[MERKMAL] as IArbeit | undefined;
+        const veraltet = !!alt && alt.fassung !== (neu.metadata[MERKMAL] as unknown as IArbeit).fassung;
+        const { button } = await showDialog({
+          title: beamer ? 'Vorführung fortsetzen?' : 'Lektion fortsetzen?',
+          body: veraltet
+            ? 'Die Lektion wurde inzwischen geändert. Wenn du neu beginnst, bekommst du die neue Fassung. Dein bisheriger Stand bleibt als Datei daneben.'
+            : `Du warst zuletzt bei Schritt ${Math.min((alt?.schritt ?? 0) + 1, lektion.schritte.length)}. Wenn du neu beginnst, bleibt dein bisheriger Stand als Datei daneben.`,
+          buttons: [Dialog.cancelButton({ label: 'Abbrechen' }), Dialog.warnButton({ label: 'Neu beginnen' }), Dialog.okButton({ label: 'Fortsetzen' })],
+          defaultButton: 2
+        });
+        if (!button.accept) {
+          return;
+        }
+        anlegen = button.label === 'Neu beginnen';
+        if (anlegen) {
+          const offen = docs.findWidget(ziel);
+          if (offen) {
+            await docs.contextForWidget(offen)?.save();
+            await docs.closeFile(ziel);
+          }
+          const zeit = new Date().toLocaleString('sv').replace(/[: ]/g, '-');
+          await contents.rename(ziel, ziel.replace(/\.ipynb$/, `_bis_${zeit}.ipynb`));
+        }
+      }
+      if (anlegen) {
+        await contents.save(ziel, { type: 'notebook', format: 'json', name: PathExt.basename(ziel), path: ziel, content: neu });
+      }
+      const panel = (await commands.execute('docmanager:open', { path: ziel, factory: 'Notebook' })) as NotebookPanel;
+      await panel.context.ready;
+      await panel.revealed;
+      einrichten(panel);
+      if (beamer) {
+        vorfuehren(panel, beamer === 'zwei');
+      }
+    };
+    const sicherStarten = (pfad: string, beamer: false | 'eins' | 'zwei') => starten(pfad, beamer).catch(fehler => {
+      console.error(fehler);
+      return showErrorMessage('Lektion starten', fehler as Error);
+    });
+
+    // ---- Datei -------------------------------------------------------------------------
+    docRegistry.addFileType({ name: 'lektion', displayName: 'Lektion', extensions: ['.lektion'], mimeTypes: ['application/json'], fileFormat: 'text', contentType: 'file', icon: symbol });
+    const fabrik = new Fabrik({ name: 'Lektion', label: 'Lektion', modelName: 'text', fileTypes: ['lektion'], defaultFor: ['lektion'] },
+      context => new LektionSeite(context, contents, beamer => sicherStarten(context.path, beamer)));
+    docRegistry.addWidgetFactory(fabrik);
+    const offene = new WidgetTracker<Dokument>({ namespace: ID });
+    fabrik.widgetCreated.connect((_, widget) => {
+      widget.context.pathChanged.connect(() => void offene.save(widget));
+      void offene.add(widget);
+    });
+    void restorer?.restore(offene, { command: 'docmanager:open', args: w => ({ path: w.context.path, factory: 'Lektion' }), name: w => w.context.path });
+
+    // ---- Notebooks -----------------------------------------------------------------------
+    /** Gibt es zu einem Notebook eine Lektion, steht das darüber. */
+    const hinweis = async (panel: NotebookPanel) => {
+      const pfad = panel.context.path.replace(/\.ipynb$/, '.lektion');
+      if (!(await gibtEs(pfad).catch(() => false)) || panel.isDisposed || [...panel.contentHeader.children()].some(w => w.hasClass('binf-lektion-hinweis'))) {
+        return;
+      }
+      const zeile = new Widget();
+      zeile.addClass('binf-lektion-kopf');
+      zeile.addClass('binf-lektion-hinweis');
+      zeile.node.append(el('span', '', 'Zu diesem Notebook gibt es eine Lektion.'),
+        el('div', 'binf-lektion-rechts', knopf('Lektion öffnen', () => commands.execute('docmanager:open', { path: pfad }))));
+      panel.contentHeader.insertWidget(0, zeile);
+    };
+    const beobachten = (panel: NotebookPanel) => {
+      void panel.context.ready.then(() => {
+        if (panel.isDisposed) {
+          return;
+        }
+        if (panel.context.model.getMetadata(MERKMAL)) {
+          void app.restored.then(() => einrichten(panel));
+        } else {
+          void hinweis(panel);
+        }
+      });
+    };
+    notebooks.forEach(beobachten);
+    notebooks.widgetAdded.connect((_, panel) => beobachten(panel));
+
+    const vorne = () => {
+      const panel = notebooks.currentWidget;
+      return panel && panel === shell.currentWidget && !Ablauf.von(panel) ? panel : null;
+    };
+    commands.addCommand(`${ID}:erstellen`, {
+      label: 'Lektion zu diesem Notebook …',
+      caption: 'Legt fest, in welchen Schritten man durch das Notebook geht, zum Üben und zum Vorführen',
+      icon: symbol,
+      describedBy: { args: { type: 'object', properties: {} } },
+      isVisible: () => istDozent() && !!vorne(),
+      isEnabled: () => !!vorne(),
+      execute: async () => {
+        const panel = vorne()!;
+        try {
+          if (panel.context.model.dirty) {
+            await panel.context.save();
+          }
+          const pfad = panel.context.path.replace(/\.ipynb$/, '.lektion');
+          if (!(await gibtEs(pfad))) {
+            const vorschlag = entwurf(panel.context.model.toJSON() as any, panel.context.path);
+            await contents.save(pfad, { type: 'file', format: 'text', name: PathExt.basename(pfad), path: pfad, content: schreiben(vorschlag) });
+          }
+          const widget = (await commands.execute('docmanager:open', { path: pfad })) as Dokument;
+          widget.content.bearbeitenZeigen();
+          void hinweis(panel);
+        } catch (fehler) {
+          await showErrorMessage('Lektion erstellen', fehler as Error);
+        }
+      }
+    });
+    commands.addCommand(`${ID}:dozent`, {
+      label: () => (istDozent() ? 'Dozentenmodus ausschalten' : 'Dozentenmodus einschalten'),
+      caption: 'Lektionen erstellen, bearbeiten und mit Referentenansicht vorführen',
+      describedBy: { args: { type: 'object', properties: {} } },
+      execute: () => {
+        schalten();
+        if (istDozent()) {
+          Notification.success('Dozentenmodus ist an. Lektionen kannst du jetzt vorführen und bearbeiten. Neue legst du im geöffneten Notebook unter „Mehr“ an.', { autoClose: 9000 });
+        }
+      }
+    });
+    beiWechsel(() => [`${ID}:erstellen`, `${ID}:dozent`].forEach(id => commands.notifyCommandChanged(id)));
+    palette?.addItem({ command: `${ID}:dozent`, category: 'BINF Bench' });
+    palette?.addItem({ command: `${ID}:erstellen`, category: 'BINF Bench' });
+    shell.currentChanged?.connect(() => commands.notifyCommandChanged(`${ID}:erstellen`));
+  }
+};
+
+export default plugin;

@@ -1,0 +1,269 @@
+/** Die Lektionsdatei als Seite: starten, vorführen und in einem Formular bearbeiten. */
+import type { INotebookContent } from '@jupyterlab/nbformat';
+import type { DocumentRegistry } from '@jupyterlab/docregistry';
+import type { Contents } from '@jupyterlab/services';
+import { PathExt } from '@jupyterlab/coreutils';
+import { Widget } from '@lumino/widgets';
+
+import { el, herunterladen, knopf, satz } from './bau.ts';
+import { beiWechsel, istDozent } from './dozent.ts';
+import { ARTEN, type Art, type ILektion, type ISchritt, type IVerweis, finden, lesen, ohneNotizen, quelltext, schreiben, verloren, verweis } from './format.ts';
+
+export class LektionSeite extends Widget {
+  private lektion: ILektion | null = null;
+  private notebook: INotebookContent | null = null;
+  private offen = -1;
+  private bearbeiten = false;
+  private eigen = false;
+
+  constructor(private context: DocumentRegistry.Context, private contents: Contents.IManager, private starten: (vorfuehren: false | 'eins' | 'zwei') => Promise<void>) {
+    super();
+    this.addClass('binf-lektion-seite');
+    this.node.tabIndex = -1;
+    this.disposed.connect(beiWechsel(() => this.lektion && this.malen()));
+    void context.ready.then(() => {
+      if (!this.isDisposed) {
+        void this.laden();
+        context.model.contentChanged.connect(() => this.eigen || void this.laden(), this);
+      }
+    });
+  }
+
+  private get notebookPfad(): string {
+    return PathExt.join(PathExt.dirname(this.context.path), this.lektion!.notebook);
+  }
+
+  bearbeitenZeigen(): void {
+    this.bearbeiten = true;
+    if (this.lektion) {
+      this.malen();
+    }
+  }
+
+  private async laden(): Promise<void> {
+    try {
+      this.lektion = lesen(this.context.model.toString());
+      this.notebook = (await this.contents.get(this.notebookPfad, { content: true, type: 'notebook' }).catch(() => null))?.content ?? null;
+      if (!this.isDisposed) {
+        this.malen();
+      }
+    } catch (fehler) {
+      this.lektion = null;
+      this.node.replaceChildren(el('h1', '', 'Lektion'), el('p', 'binf-lektion-meldung', (fehler as Error).message),
+        el('p', '', 'Rechtsklick auf die Datei, „Öffnen mit“, „Editor“ zeigt den Text zum Ausbessern.'));
+    }
+  }
+
+  private speichern(): void {
+    this.eigen = true;
+    this.context.model.fromString(schreiben(this.lektion!));
+    this.eigen = false;
+  }
+
+  private malen(): void {
+    const { scrollTop } = this.node;
+    const l = this.lektion!;
+    const dozent = istDozent();
+    const bearbeiten = this.bearbeiten && dozent;
+    const teile: HTMLElement[] = [el('h1', '', l.titel || 'Lektion')];
+    if (!this.notebook) {
+      teile.push(el('p', 'binf-lektion-meldung', `Das Notebook „${l.notebook}“ fehlt. Es gehört in denselben Ordner wie die Lektion.`));
+    }
+    if (l.ziele?.length && !bearbeiten) {
+      teile.push(el('p', '', 'Das kannst du danach:'), el('ul', '', ...l.ziele.map(z => el('li', '', ...satz(z).childNodes))));
+    }
+    const los = async (vorfuehren: false | 'eins' | 'zwei') => {
+      await this.context.save();
+      await this.starten(vorfuehren);
+    };
+    const start = knopf('Lektion starten', () => los(false), 'binf-lektion-haupt', 'Schritt für Schritt im eigenen Tempo');
+    const zwei = knopf('Vorführen', () => los('zwei'), '', 'Referentenansicht hier, Publikumsfenster auf dem Beamer');
+    const eins = knopf('Vorführen auf einem Bildschirm', () => los('eins'), '', 'Große Schrift, ohne Notizen, wenn der Beamer deinen Bildschirm spiegelt');
+    start.disabled = zwei.disabled = eins.disabled = !this.notebook || !l.schritte.length;
+    teile.push(el('div', 'binf-lektion-leiste', start, ...(dozent ? [zwei, eins, knopf(bearbeiten ? 'Fertig' : 'Bearbeiten', () => {
+      this.bearbeiten = !bearbeiten;
+      this.malen();
+    }), knopf('Für Studierende herunterladen', () => herunterladen(PathExt.basename(this.context.path), schreiben(ohneNotizen(l))), '', 'Die Lektion ohne deine Notizen, Hinweise und den Zeitplan')] : [])));
+    if (bearbeiten) {
+      teile.push(...this.formular());
+    } else {
+      teile.push(el('p', '', `${l.schritte.length} Schritte. Das Original-Notebook bleibt, wie es ist, du arbeitest in einer eigenen Datei.`));
+      teile.push(el('ol', 'binf-lektion-schritte', ...l.schritte.map(s => el('li', '', el('span', 'binf-lektion-art', ARTEN[s.art].name), ` ${s.titel}`))));
+    }
+    this.node.replaceChildren(...teile);
+    this.node.scrollTop = scrollTop;
+  }
+
+  // ---- Formular -------------------------------------------------------------------------
+
+  private feld(name: string, wert: string, setzen: (text: string) => void, zeilen = 1, hilfe = ''): HTMLElement {
+    const f = zeilen > 1 ? el('textarea') : el('input');
+    if (f instanceof HTMLTextAreaElement) {
+      f.rows = Math.max(zeilen, wert.split('\n').length);
+    }
+    f.value = wert;
+    f.addEventListener('input', () => {
+      setzen(f.value);
+      this.speichern();
+    });
+    return el('label', '', name, f, ...(hilfe ? [el('small', '', hilfe)] : []));
+  }
+
+  private formular(): HTMLElement[] {
+    const l = this.lektion!;
+    const zeilen = (text: string) => text.split('\n').map(z => z.trim()).filter(Boolean);
+    const teile: HTMLElement[] = [
+      this.feld('Titel', l.titel, t => (l.titel = t)),
+      this.feld('Lernziele', (l.ziele ?? []).join('\n'), t => (l.ziele = zeilen(t)), 2, 'Eine Zeile je Ziel, zum Beispiel: eine Funktion mit Rückgabewert schreiben')
+    ];
+    if (this.notebook) {
+      const weg = verloren(l, this.notebook);
+      if (weg.length) {
+        teile.push(el('div', 'binf-lektion-meldung', 'Diese Zellen gibt es im Notebook nicht mehr. Wähle sie im Schritt neu aus:',
+          el('ul', '', ...weg.map(w => el('li', '', `Schritt ${w.schritt}: Zelle ${w.verweis.zelle}, „${w.verweis.beginnt}“`)))));
+      }
+    }
+    teile.push(el('h2', '', 'Schritte'));
+    l.schritte.forEach((s, i) => teile.push(this.schritt(s, i, zeilen)));
+    teile.push(knopf('Schritt hinzufügen', () => {
+      l.schritte.push({ art: 'erklaeren', titel: 'Neuer Schritt', zellen: [] });
+      this.offen = l.schritte.length - 1;
+      this.speichern();
+      this.malen();
+    }));
+    return teile;
+  }
+
+  private schritt(s: ISchritt, i: number, zeilen: (text: string) => string[]): HTMLElement {
+    const { schritte } = this.lektion!;
+    const box = el('section', 'binf-lektion-schritt');
+    const neuMalen = () => {
+      this.speichern();
+      this.malen();
+    };
+    const schieben = (um: number) => {
+      schritte.splice(i + um, 0, ...schritte.splice(i, 1));
+      this.offen = this.offen === i ? i + um : -1;
+      neuMalen();
+    };
+    const kopf = knopf(`${i + 1}. ${s.titel}`, () => {
+      this.offen = this.offen === i ? -1 : i;
+      this.malen();
+    }, 'binf-lektion-titel');
+    kopf.prepend(el('span', 'binf-lektion-art', ARTEN[s.art].name));
+    kopf.setAttribute('aria-expanded', String(this.offen === i));
+    const hoch = knopf('↑', () => schieben(-1), '', 'Nach oben');
+    const runter = knopf('↓', () => schieben(1), '', 'Nach unten');
+    hoch.setAttribute('aria-label', 'Nach oben');
+    runter.setAttribute('aria-label', 'Nach unten');
+    hoch.disabled = !i;
+    runter.disabled = i === schritte.length - 1;
+    box.append(el('div', 'binf-lektion-zeile1', kopf, hoch, runter));
+    if (this.offen !== i) {
+      return box;
+    }
+
+    const art = el('select');
+    for (const [id, { name, zweck }] of Object.entries(ARTEN)) {
+      art.append(new Option(`${name}: ${zweck}`, id));
+    }
+    art.value = s.art;
+    art.addEventListener('change', () => {
+      s.art = art.value as Art;
+      neuMalen();
+    });
+    const aufgabe = s.art === 'veraendern' || s.art === 'loesen';
+    const teile: HTMLElement[] = [
+      el('label', '', 'Was passiert in diesem Schritt?', art),
+      this.feld('Titel', s.titel, t => (s.titel = t)),
+      this.zellenWahl('Diese Zellen zeigen', s.zellen, v => (s.zellen = v))
+    ];
+    if (s.art === 'vorhersagen' || s.frage) {
+      teile.push(this.feld('Frage', s.frage ?? '', t => (s.frage = t), 2));
+    }
+    if (s.art === 'vorhersagen') {
+      teile.push(
+        this.feld('Antworten zur Auswahl', (s.antworten ?? []).join('\n'), t => (s.antworten = zeilen(t)), 3, 'Eine Zeile je Antwort. Leer heißt: Studierende tippen ihre Vorhersage selbst.'),
+        this.feld('Nummer der richtigen Antwort', s.richtig ? String(s.richtig) : '', t => (s.richtig = Number(t) || undefined))
+      );
+    }
+    if (aufgabe) {
+      teile.push(this.feld('Auftrag', s.auftrag ?? '', t => (s.auftrag = t), 3, 'Nur wenn er nicht schon im Notebook steht.'));
+      if (s.art === 'loesen') {
+        teile.push(this.feld('Code zum Anfangen', s.start ?? '', t => (s.start = t), 3));
+      }
+      teile.push(
+        this.zellenWahl('Lösung, bis zum Aufdecken verborgen', s.loesung ?? [], v => (s.loesung = v), true),
+        this.feld('Teilschritte oder Tipps', (s.tipps ?? []).join('\n'), t => (s.tipps = zeilen(t)), 3, 'Eine Zeile je Tipp. Sie erscheinen einzeln.'),
+        this.feld('Prüfungen', (s.pruefungen ?? []).map(p => [p.ausdruck, p.erwartet, p.hinweis].filter(Boolean).join(' => ')).join('\n'),
+          t => (s.pruefungen = zeilen(t).map(z => z.split('=>').map(x => x.trim())).filter(z => z[0] && z[1]).map(([ausdruck, erwartet, hinweis]) => ({ ausdruck, erwartet, ...(hinweis ? { hinweis } : {}) }))),
+          3, 'Eine Zeile je Prüfung: beton(2) => (0.6, 1.0, 0.4). Dahinter geht mit => noch ein eigener Hinweis.')
+      );
+    } else {
+      teile.push(this.feld('Erklärungen', (s.erklaerungen ?? []).map(e => (e.zeile ? `${e.zeile}: ` : '') + e.text).join('\n'),
+        t => (s.erklaerungen = zeilen(t).map(z => {
+          const m = z.match(/^(\d+)\s*:\s*(.+)$/);
+          return m ? { zeile: Number(m[1]), text: m[2] } : { text: z };
+        })), 4, 'Eine Zeile je Erklärung, sie erscheinen einzeln. Mit „3: Text“ wird dabei Zeile 3 des Codes hervorgehoben.'));
+    }
+    teile.push(
+      this.varianten(s),
+      this.feld('Hinweise zum Einblenden', (s.hinweise ?? []).join('\n'), t => (s.hinweise = zeilen(t)), 2, 'Eine Zeile je Hinweis. Beim Vorführen blendest du sie nur ein, wenn du sie brauchst.'),
+      this.feld('Merke', s.merke ?? '', t => (s.merke = t), 2, 'Ein Satz, der hängen bleiben soll. Er steht auch im Rückblick.'),
+      this.feld('Notiz für dich', s.notiz ?? '', t => (s.notiz = t), 2, 'Beim Vorführen steht sie nur in deiner Referentenansicht. Geheim ist sie nicht, sie liegt lesbar in der Datei.'),
+      this.feld('Geplante Minuten', s.minuten ? String(s.minuten) : '', t => (s.minuten = Number(t.replace(',', '.')) || undefined), 1, 'Dann siehst du beim Vorführen, ob du im Plan liegst.'),
+      el('div', 'binf-lektion-leiste', knopf('Schritt löschen', () => {
+        schritte.splice(i, 1);
+        this.offen = -1;
+        neuMalen();
+      }))
+    );
+    box.append(el('div', 'binf-lektion-felder', ...teile));
+    return box;
+  }
+
+  private varianten(s: ISchritt): HTMLElement {
+    const liste = s.varianten ?? [];
+    const setzen = (neu: typeof liste) => {
+      s.varianten = neu;
+      this.speichern();
+      this.malen();
+    };
+    return el('fieldset', '', el('legend', '', 'Varianten: Was wäre, wenn …'),
+      ...liste.map((v, i) => el('div', 'binf-lektion-variante',
+        this.feld('Name', v.name, t => (v.name = t)), this.feld('Code', v.code, t => (v.code = t), 3),
+        knopf('Variante löschen', () => setzen(liste.filter((_, j) => j !== i))))),
+      knopf('Variante hinzufügen', () => {
+        // Meist ändert man nur eine Stelle, deshalb steht der Code des Schritts schon da.
+        const code = s.start || s.zellen.map(z => this.notebook?.cells[finden(this.notebook.cells, z)]).filter(z => z?.cell_type === 'code').map(z => quelltext(z!)).at(-1) || '';
+        setzen([...liste, { name: `Variante ${liste.length + 1}`, code }]);
+      }),
+      el('small', 'binf-lektion-darunter', 'Beim Vorführen setzt ein Klick den Code in die Zelle. „Zurück zum Ausgang“ holt den alten wieder.'));
+  }
+
+  private zellenWahl(name: string, gewaehlt: IVerweis[], setzen: (v: IVerweis[]) => void, nurCode = false): HTMLElement {
+    const gruppe = el('fieldset', '', el('legend', '', name));
+    const zellen = this.notebook?.cells ?? [];
+    const an = new Set(gewaehlt.map(v => finden(zellen, v)));
+    const liste = el('div', 'binf-lektion-zellen');
+    zellen.forEach((z, i) => {
+      const text = quelltext(z).trim();
+      if (!text || (nurCode && z.cell_type !== 'code')) {
+        return;
+      }
+      const kasten = el('input');
+      kasten.type = 'checkbox';
+      kasten.checked = an.has(i);
+      kasten.addEventListener('change', () => {
+        kasten.checked ? an.add(i) : an.delete(i);
+        setzen([...an].filter(x => x >= 0).sort((a, b) => a - b).map(x => verweis(zellen, x)));
+        this.speichern();
+      });
+      const zeile = el('label', '', kasten, el('span', '', `${i + 1}`), el(z.cell_type === 'code' ? 'code' : 'span', '', text.split('\n').slice(0, 2).join(' ⏎ ').slice(0, 110)));
+      zeile.title = text.slice(0, 1500);
+      liste.append(zeile);
+    });
+    gruppe.append(liste);
+    return gruppe;
+  }
+}

@@ -1,0 +1,350 @@
+// Prüft Lektionen im Browser: node tests/lektion.spec.mjs [chromium|firefox|webkit] [dist] [Titel]
+import { createServer } from 'node:http';
+import { readFileSync, createReadStream, mkdirSync, statSync } from 'node:fs';
+import { extname, join, normalize, resolve } from 'node:path';
+import * as playwright from 'playwright';
+
+const [name = 'chromium', dist = 'dist', nur = ''] = process.argv.slice(2);
+const wurzel = resolve(dist);
+const arten = {
+  '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
+  '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml'
+};
+const server = createServer((anfrage, antwort) => {
+  const pfad = decodeURIComponent(new URL(anfrage.url, 'http://x').pathname);
+  const datei = normalize(join(wurzel, pfad));
+  if (!datei.startsWith(wurzel) || !statSync(datei, { throwIfNoEntry: false })?.isFile()) {
+    antwort.statusCode = 404;
+    return antwort.end();
+  }
+  antwort.setHeader('Content-Type', arten[extname(datei)] ?? 'application/octet-stream');
+  if (pfad === '/jupyter-lite.json') {
+    const text = JSON.parse(readFileSync(datei, 'utf8'));
+    text['jupyter-config-data'].exposeAppInBrowser = true;
+    return antwort.end(JSON.stringify(text));
+  }
+  createReadStream(datei).pipe(antwort);
+}).listen(0);
+await new Promise(r => server.once('listening', r));
+const basis = `http://localhost:${server.address().port}`;
+mkdirSync('test-results', { recursive: true });
+
+const material = datei => readFileSync(new URL(`material/lektion/${datei}`, import.meta.url), 'utf8');
+const NOTEBOOK = '04_python_funktionen.ipynb';
+const LEKTION = '04_python_funktionen.lektion';
+const browser = await playwright[name].launch();
+let fehler = 0;
+const wahr = (bedingung, was) => {
+  if (!bedingung) throw new Error(was);
+};
+
+const pruefe = async (titel, tun, { ohneLektion = false, dozent = false, ...optionen } = {}) => {
+  if (!titel.includes(nur)) return;
+  const kontext = await browser.newContext({ locale: 'de-DE', viewport: { width: 1360, height: 850 }, deviceScaleFactor: process.env.BILDER ? 2 : 1, serviceWorkers: 'block', ...optionen });
+  const seite = await kontext.newPage();
+  const start = Date.now();
+  const kaputt = [];
+  try {
+    await seite.goto(`${basis}/lab/index.html${dozent ? '?modus=dozent' : ''}`);
+    await seite.waitForFunction(() => window.jupyterapp?.shell.widgets('main').next().value, null, { timeout: 60_000 });
+    await seite.evaluate(async dateien => {
+      const c = window.jupyterapp.serviceManager.contents;
+      for (const [path, content] of dateien) {
+        await c.save(path, path.endsWith('.ipynb') ? { type: 'notebook', format: 'json', content: JSON.parse(content), path, name: path } : { type: 'file', format: 'text', content, path, name: path });
+      }
+    }, [[NOTEBOOK, material(NOTEBOOK)], ...(ohneLektion ? [] : [[LEKTION, material(LEKTION)]])]);
+    // JupyterLab selbst meldet beim Start Fehler ohne Text, WebKit dort manchmal auch ein fehlendes Element.
+    await seite.waitForFunction(() => window.jupyterapp.restored.then(() => true));
+    seite.on('pageerror', e => !/^\[?undefined\]?$/.test(e?.message) && (kaputt.push(String(e?.message)), process.env.LAUT && console.log(titel.slice(0, 12), Date.now() - start, e)));
+    await tun(seite, kontext);
+    wahr(!kaputt.length, `Fehler auf der Seite: ${kaputt.join(' | ')}`);
+    console.log(`ok      ${titel} (${((Date.now() - start) / 1000).toFixed(1)} s)`);
+  } catch (e) {
+    fehler++;
+    console.log(`FEHLER  ${titel}\n        ${String(e.message ?? e).split('\n').slice(0, 20).join('\n        ')}`);
+    await seite.screenshot({ path: `test-results/lektion-${name}-${fehler}.png` }).catch(() => {});
+  }
+  await kontext.close();
+};
+const oeffnen = (seite, path) => seite.evaluate(p => window.jupyterapp.commands.execute('docmanager:open', { path: p }), path).catch(() => {});
+const bild = async (seite, was) => process.env.BILDER && seite.screenshot({ path: `${process.env.BILDER}/${was}.png` });
+const fuss = seite => seite.locator('.binf-lektion-fuss');
+const weiter = async seite => {
+  await seite.locator('.binf-lektion-fuss [data-tun=weiter]:enabled').click();
+};
+const springe = (seite, nr) => seite.getByLabel('Zu einem Schritt springen').selectOption(String(nr - 1));
+const sichtbar = seite => seite.locator('.jp-NotebookPanel:visible .jp-Cell:visible').allInnerTexts().then(t => t.join('\n'));
+/** Schreibt in die letzte sichtbare Codezelle. */
+const schreibe = async (seite, code) => {
+  await seite.locator('.jp-NotebookPanel:visible .jp-CodeCell:visible .cm-content').last().click();
+  await seite.keyboard.press('ControlOrMeta+A');
+  await seite.keyboard.insertText(code);
+};
+
+await Promise.all([
+  pruefe('Selbststudium: vorhersagen, springen, prüfen, Lösung, Rückblick', async seite => {
+    await oeffnen(seite, LEKTION);
+    await seite.getByRole('button', { name: 'Lektion starten' }).waitFor();
+    wahr(!(await seite.getByRole('button', { name: /Vorführen|Bearbeiten/ }).count()), 'Studierende sehen den Dozentenmodus');
+    await seite.getByRole('button', { name: 'Lektion starten' }).click();
+    await fuss(seite).getByText('Das kannst du danach').waitFor({ timeout: 30_000 });
+    wahr(!(await sichtbar(seite)).includes('printHello'), 'Späterer Code ist schon zu sehen');
+    await weiter(seite); // Merke
+    await fuss(seite).getByText('Merke:').waitFor();
+    await weiter(seite);
+    await fuss(seite).getByRole('button', { name: /Eine Fehlermeldung/ }).click();
+    await bild(seite, 'vorhersagen');
+    await weiter(seite);
+    await fuss(seite).getByText('Das kam anders heraus').waitFor({ timeout: 90_000 });
+    await weiter(seite);
+    await seite.locator('.binf-lektion-zeile').waitFor();
+    await bild(seite, 'erklaerung');
+
+    // Sprung zur Aufgabe: Vorheriges ist nachgeholt, die Lösung bleibt verborgen.
+    await springe(seite, 11);
+    wahr(!(await sichtbar(seite)).includes('0.3 * volumen'), 'Lösung ist zu sehen');
+    await schreibe(seite, 'def beton_mischung(volumen):\n    return 0,3 * volumen, 0.5 * volumen, 0.2 * volumen');
+    await fuss(seite).getByRole('button', { name: 'Prüfen', exact: true }).click();
+    await fuss(seite).getByText('0 von 3 Prüfungen stimmen').waitFor({ timeout: 60_000 });
+    await schreibe(seite, 'def beton_mischung(volumen):\n    return 0.3 * volumen, 0.5 * volumen, 0.2 * volumen');
+    await fuss(seite).getByRole('button', { name: 'Tipp zeigen' }).click();
+    await fuss(seite).getByText('Zerlege die Aufgabe').waitFor();
+    await fuss(seite).getByRole('button', { name: 'Prüfen', exact: true }).click();
+    await fuss(seite).getByText('Alle Prüfungen stimmen').waitFor({ timeout: 60_000 });
+    await bild(seite, 'pruefen');
+    await fuss(seite).getByRole('button', { name: 'Lösung zeigen' }).click();
+    wahr((await sichtbar(seite)).includes('Eine mögliche Lösung'), 'Lösung fehlt');
+
+    await springe(seite, 12);
+    await fuss(seite).getByRole('button', { name: 'Prüfen', exact: true }).click();
+    await fuss(seite).getByText('Kommazahlen schreibt man in Python mit Punkt').first().waitFor({ timeout: 60_000 });
+
+    // Der Schritt nutzt nichts aus früheren Zellen, aber eigene Einträge bleiben nach dem Neuladen.
+    await seite.getByLabel('Zu einem Schritt springen').selectOption({ label: 'Rückblick' });
+    await fuss(seite).getByText('Das nimmst du mit').waitFor();
+    await fuss(seite).getByRole('button', { name: /Schritt 12/ }).waitFor();
+    wahr(!(await fuss(seite).innerText()).includes('Schritt 11:'), 'Gelöste Aufgabe steht noch offen');
+    await bild(seite, 'rueckblick');
+    await seite.evaluate(() => window.jupyterapp.commands.execute('docmanager:save'));
+    await seite.reload();
+    await fuss(seite).getByText('Das nimmst du mit').waitFor({ timeout: 60_000 });
+    const original = await seite.evaluate(async p => JSON.stringify((await window.jupyterapp.serviceManager.contents.get(p, { content: true })).content), NOTEBOOK);
+    wahr(!original.includes('binf_lektion'), 'Das Original wurde verändert');
+  }),
+
+  pruefe('Nach dem Sprung kennt Python die früheren Schritte', async seite => {
+    await oeffnen(seite, LEKTION);
+    await seite.getByRole('button', { name: 'Lektion starten' }).click();
+    await fuss(seite).waitFor({ timeout: 30_000 });
+    await springe(seite, 13);
+    await schreibe(seite, 'print(plusThree(1), beton_mischung(2))');
+    await seite.keyboard.press('Shift+Enter');
+    await seite.locator('.jp-OutputArea-output', { hasText: 'input: 1' }).first().waitFor({ timeout: 90_000 });
+    wahr((await sichtbar(seite)).includes('0.4'), await sichtbar(seite));
+    await seite.getByRole('button', { name: 'Alles zeigen' }).click();
+    wahr((await sichtbar(seite)).includes('printHello'), 'Alles zeigen');
+    await seite.getByRole('button', { name: 'Als Lektion zeigen' }).click();
+    wahr(!(await sichtbar(seite)).includes('printHello'), 'Zurück zur Lektion');
+  }),
+
+  pruefe('Referentenansicht: Publikumsfenster zeigt live mit, Notizen bleiben hier', async (seite, kontext) => {
+    await oeffnen(seite, LEKTION);
+    const [beamer] = await Promise.all([kontext.waitForEvent('page', { timeout: 30_000 }), seite.getByRole('button', { name: 'Vorführen', exact: true }).click()]);
+    await beamer.setViewportSize({ width: 1600, height: 900 });
+    const regie = seite.locator('#binf-regie');
+    await regie.getByText('Wo rechnet ihr im Studium').waitFor();
+    wahr(/\d\d:\d\d/.test(await regie.locator('.binf-regie-zeit strong').innerText()), 'Uhrzeit fehlt');
+    wahr(/geplant 55 min/.test(await regie.locator('.binf-regie-zeit').innerText()), await regie.locator('.binf-regie-zeit').innerText());
+    await beamer.getByText('Was ist eine Funktion?').first().waitFor();
+    wahr(!(await beamer.locator('body').innerText()).includes('Wo rechnet ihr'), 'Notiz ist auf dem Beamer');
+
+    // Auflösen, erklären, eine Variante zeigen, einen Hinweis einblenden
+    await regie.getByRole('button', { name: /^4\. / }).click();
+    await beamer.getByText('Schritt 4 von 13').waitFor();
+    await seite.keyboard.press('PageDown');
+    await beamer.locator('.jp-OutputArea-output', { hasText: '6' }).waitFor({ timeout: 90_000 });
+    await beamer.keyboard.press('PageDown'); // auch wenn das Fenster auf dem Beamer vorn liegt
+    await beamer.locator('.binf-lektion-zeile').waitFor();
+    await regie.getByText('Zeile 2:').waitFor();
+    await bild(seite, 'regie');
+    await bild(beamer, 'beamer');
+    await regie.getByRole('button', { name: 'return fehlt' }).click();
+    await beamer.locator('.jp-CodeCell .cm-content', { hasText: 'result = 3', hasNotText: 'return' }).waitFor();
+    await regie.getByRole('button', { name: /gibt eine Funktion/ }).click();
+    await beamer.getByText('Das heißt: kein Wert').waitFor();
+    await regie.getByRole('button', { name: 'Zurück zum Ausgang' }).click();
+    await beamer.locator('.jp-CodeCell .cm-content', { hasText: 'return 3' }).waitFor();
+
+    // Live programmieren, Zeiger, schwarzer Bildschirm, Variablen
+    await regie.getByRole('button', { name: /^11\. / }).click();
+    wahr((await regie.innerText()).includes('0.3 * volumen'), 'Lösung fehlt in der Referentenansicht');
+    wahr(!(await beamer.locator('body').innerText()).includes('0.3 * volumen'), 'Lösung ist auf dem Beamer');
+    await schreibe(seite, 'x = 41 + 1');
+    await beamer.locator('.jp-CodeCell .cm-content', { hasText: 'x = 41 + 1' }).waitFor();
+    await regie.getByRole('button', { name: 'Zeiger' }).click();
+    await seite.locator('.jp-NotebookPanel:visible .jp-CodeCell:visible .cm-line').last().hover();
+    await beamer.locator('.binf-publikum-punkt.binf-an').waitFor();
+    const punkt = await beamer.locator('.binf-publikum-punkt').boundingBox();
+    const zeile = await beamer.locator('.jp-CodeCell .cm-line').last().boundingBox();
+    wahr(Math.abs(punkt.y + punkt.height / 2 - (zeile.y + zeile.height / 2)) < zeile.height, `Zeiger daneben: ${JSON.stringify([punkt, zeile])}`);
+    await seite.keyboard.press('Shift+Enter');
+    await regie.getByRole('button', { name: 'Variablen' }).click();
+    await beamer.locator('.binf-publikum-seite', { hasText: '42' }).waitFor({ timeout: 60_000 });
+    await bild(beamer, 'beamer-variablen');
+    await regie.getByRole('button', { name: 'Schwarz' }).click();
+    await beamer.locator('.binf-publikum-schwarz').waitFor();
+    await regie.getByRole('button', { name: 'Schwarz' }).click();
+    await beamer.locator('.binf-publikum-schwarz').waitFor({ state: 'hidden' });
+    await beamer.close();
+    await regie.getByRole('button', { name: 'Publikumsfenster öffnen' }).waitFor();
+    await regie.getByRole('button', { name: 'Beenden' }).click();
+    await regie.waitFor({ state: 'detached' });
+  }, { dozent: true }),
+
+  pruefe('Ganze Vorlesung: jeder Schritt mit der Fernbedienung, Pannen, Arbeitszeit, Mitschrift', async (seite, kontext) => {
+    await oeffnen(seite, LEKTION);
+    const [beamer] = await Promise.all([kontext.waitForEvent('page', { timeout: 30_000 }), seite.getByRole('button', { name: 'Vorführen', exact: true }).click()]);
+    await beamer.setViewportSize({ width: 1600, height: 900 });
+    const regie = seite.locator('#binf-regie');
+    const { schritte } = JSON.parse(material(LEKTION));
+    const notizen = schritte.map(s => s.notiz).filter(Boolean);
+    const bereit = () => seite.locator('.binf-lektion-fuss [data-tun=weiter]:enabled, .binf-lektion-fuss button:has-text("von vorn")').first().waitFor({ timeout: 90_000 });
+    const gesehen = new Set();
+    let gezeigt = false;
+    for (let i = 0; i < 90 && !gesehen.has('Rückblick'); i++) {
+      await bereit();
+      await beamer.waitForTimeout(90);
+      const text = await beamer.locator('body').innerText();
+      const loesung = beamer.locator('.jp-CodeCell .cm-line', { hasText: 'Eine mögliche Lösung' });
+      if (await loesung.count()) {
+        await beamer.waitForTimeout(200);
+        const unten = await beamer.locator('footer').boundingBox();
+        const { y } = await beamer.locator('.jp-CodeCell').last().locator('.cm-line').nth(5).boundingBox();
+        wahr(y > 40 && y < unten.y, `Lösung ist auf dem Beamer nicht im Bild: ${y}`);
+        gezeigt = true;
+      }
+      gesehen.add(text.match(/Schritt \d+ von 13|Rückblick/)[0]);
+      wahr(!notizen.some(n => text.includes(n)), 'Notiz ist auf dem Beamer');
+      if (process.env.BILDER) await beamer.screenshot({ path: `${process.env.BILDER}/gang-${String(i).padStart(2, '0')}.png` });
+      if (!gesehen.has('Rückblick')) await seite.keyboard.press('PageDown');
+    }
+    wahr(gezeigt, 'Lösung kam nicht');
+    wahr(gesehen.size === 14, `Nicht alle Schritte: ${[...gesehen].join(', ')}`);
+
+    // Endlosschleife beim Vorprogrammieren: Neustart, danach läuft auch der nächste Schritt wieder.
+    await regie.getByRole('button', { name: /^10\. / }).click();
+    await schreibe(seite, 'while True:\n    pass');
+    await seite.keyboard.press('Shift+Enter');
+    await seite.waitForTimeout(1500);
+    await seite.getByRole('button', { name: 'Neustart' }).click();
+    await seite.locator('.jp-Dialog button.jp-mod-accept, .jp-Dialog button.jp-mod-warn').last().click({ timeout: 5000 }).catch(() => {});
+    await regie.getByRole('button', { name: /^4\. / }).click();
+    await seite.locator('.jp-NotebookPanel:visible .jp-OutputArea-output:visible').first().waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+    await schreibe(seite, 'print("läuft", 6 * 7)');
+    await fuss(seite).getByRole('button', { name: /Ausführen/ }).first().click();
+    await beamer.locator('.jp-OutputArea-output', { hasText: 'läuft 42' }).waitFor({ timeout: 60_000 });
+
+    // Zeit zum Arbeiten
+    await regie.getByRole('button', { name: '5 min', exact: true }).click();
+    await beamer.getByText(/Noch (5:00|4:5\d)/).waitFor();
+    await regie.getByRole('button', { name: '+1 min' }).click();
+    await beamer.getByText(/Noch 5:5\d/).waitFor();
+    await bild(beamer, 'beamer-zeit');
+    await regie.getByRole('button', { name: 'Zeit beenden' }).click();
+    await beamer.locator('.binf-publikum-uhr').waitFor({ state: 'hidden' });
+
+    // Mitschrift: live geschriebener Code ja, Notizen nein
+    const [datei] = await Promise.all([seite.waitForEvent('download'), regie.getByRole('button', { name: 'Mitschrift herunterladen' }).click()]);
+    wahr(datei.suggestedFilename() === '04_python_funktionen_mitschrift.ipynb', datei.suggestedFilename());
+    const heft = readFileSync(await datei.path(), 'utf8');
+    wahr(heft.includes('6 * 7') && heft.includes('**Merke:**') && !heft.includes('binf_lektion'), 'Mitschrift stimmt nicht');
+    wahr(!notizen.some(n => heft.includes(n)), 'Notiz in der Mitschrift');
+
+    // Seite versehentlich neu geladen: An derselben Stelle geht es weiter, die Zeit läuft weiter.
+    await seite.evaluate(() => window.jupyterapp.commands.execute('docmanager:save'));
+    await seite.reload();
+    await fuss(seite).waitFor({ timeout: 60_000 });
+    await seite.locator('.binf-lektion-kopf').getByRole('button', { name: 'Vorführen' }).click();
+    await regie.locator('[aria-current]', { hasText: '4. ' }).waitFor({ timeout: 30_000 });
+    wahr(!/^0:0\d/.test(await regie.locator('.binf-regie-zeit span').first().innerText()), 'Zeit beginnt von vorn');
+  }, { dozent: true }),
+
+  pruefe('Ein Bildschirm: große Schrift, Tipps und Lösung mit Weiter', async seite => {
+    await oeffnen(seite, LEKTION);
+    await seite.getByRole('button', { name: 'Vorführen auf einem Bildschirm' }).click();
+    await seite.locator('body.binf-vorfuehren').waitFor({ timeout: 30_000, state: 'attached' });
+    await fuss(seite).waitFor();
+    wahr(!(await seite.locator('#jp-top-panel').isVisible()), 'Kopfzeile stört');
+    wahr((await seite.locator('.binf-lektion-inhalt').evaluate(e => parseFloat(getComputedStyle(e).fontSize))) >= 24, 'Schrift ist klein');
+    await seite.keyboard.press('PageDown');
+    await fuss(seite).getByText('Merke:').waitFor();
+    await seite.keyboard.press('ArrowRight');
+    await fuss(seite).getByText('Was siehst du, wenn').waitFor();
+    await bild(seite, 'ein-bildschirm');
+    await seite.keyboard.press('PageUp');
+    await fuss(seite).getByText('Merke:').waitFor();
+    await springe(seite, 11);
+    for (let i = 0; i < 5; i++) await seite.keyboard.press('PageDown');
+    await seite.locator('.jp-CodeCell:visible', { hasText: '0.3 * volumen' }).waitFor({ timeout: 15_000 });
+    await seite.getByRole('button', { name: 'Beenden' }).click();
+    await seite.locator('#jp-top-panel').waitFor();
+  }, { dozent: true }),
+
+  pruefe('Nachvollziehen: Debugger zeigt die Zeile in der Lektion', async seite => {
+    await oeffnen(seite, LEKTION);
+    await seite.getByRole('button', { name: 'Lektion starten' }).click();
+    await fuss(seite).waitFor({ timeout: 30_000 });
+    await springe(seite, 5);
+    await fuss(seite).getByRole('button', { name: 'Schrittweise ausführen' }).click();
+    await seite.locator('.binf-werkbank').getByText('Angehalten').waitFor({ timeout: 90_000 });
+    await bild(seite, 'nachvollziehen');
+    await seite.locator('.binf-werkbank').getByRole('button', { name: 'Weiterlaufen' }).click();
+    await seite.locator('.jp-OutputArea-output:visible', { hasText: 'the result is 8' }).waitFor();
+  }, { serviceWorkers: 'allow' }), // Darüber läuft die Rückfrage des Debuggers.
+
+  pruefe('Lektion erstellen, bearbeiten, erneut starten', async seite => {
+    await oeffnen(seite, NOTEBOOK);
+    await seite.locator('.jp-NotebookPanel:visible .jp-Cell').first().waitFor();
+    await seite.locator('#binf-mehr').click();
+    await seite.locator('.lm-Menu-item', { hasText: 'Lektion zu diesem Notebook' }).click();
+    const s = seite.locator('.binf-lektion-seite');
+    await s.getByRole('heading', { name: 'Schritte' }).waitFor();
+    await s.locator('.binf-lektion-titel').nth(1).click();
+    await s.getByLabel(/Merke/).fill('Mein Satz');
+    await s.getByLabel(/^Was passiert/).selectOption('vorhersagen');
+    await s.getByLabel(/Antworten zur Auswahl/).fill('3\n6');
+    await s.getByLabel(/Nummer der richtigen/).fill('2');
+    await s.getByLabel(/^Notiz für dich/).fill('Nur für mich');
+    await bild(seite, 'bearbeiten');
+    const [weg] = await Promise.all([seite.waitForEvent('download'), s.getByRole('button', { name: 'Für Studierende herunterladen' }).click()]);
+    const ohne = readFileSync(await weg.path(), 'utf8');
+    wahr(ohne.includes('Mein Satz') && !ohne.includes('Nur für mich'), 'Notiz in der Fassung für Studierende');
+    await s.getByRole('button', { name: 'Fertig' }).click();
+    await s.getByRole('button', { name: 'Lektion starten' }).click();
+    await fuss(seite).waitFor({ timeout: 30_000 });
+    const datei = JSON.parse(await seite.evaluate(async p => (await window.jupyterapp.serviceManager.contents.get(p, { content: true, type: 'file', format: 'text' })).content, LEKTION));
+    wahr(datei.schritte[1].merke === 'Mein Satz' && datei.schritte[1].richtig === 2, JSON.stringify(datei.schritte[1]));
+    // Noch einmal starten: fortsetzen oder neu, der alte Stand bleibt.
+    await oeffnen(seite, LEKTION);
+    await s.getByRole('button', { name: 'Lektion starten' }).click();
+    await seite.getByRole('button', { name: 'Neu beginnen' }).click();
+    await fuss(seite).last().waitFor({ timeout: 30_000 });
+    const namen = await seite.evaluate(async () => (await window.jupyterapp.serviceManager.contents.get('', { content: true })).content.map(d => d.name));
+    wahr(namen.filter(n => n.includes('_meine_lektion')).length === 2, namen.join(', '));
+  }, { ohneLektion: true, dozent: true }),
+
+  pruefe('Handy und dunkles Design', async seite => {
+    await oeffnen(seite, LEKTION);
+    await seite.getByRole('button', { name: 'Lektion starten' }).click();
+    await fuss(seite).getByText('Das kannst du danach').waitFor({ timeout: 30_000 });
+    await springe(seite, 2);
+    await fuss(seite).getByText('Was siehst du').waitFor();
+    await bild(seite, 'handy');
+    const breite = await seite.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    wahr(breite <= 0, `Seite ragt ${breite} Punkte hinaus`);
+    wahr(await seite.locator('.binf-lektion-fuss [data-tun=weiter]').isVisible(), 'Weiter ist nicht zu sehen');
+  }, { viewport: { width: 390, height: 780 }, colorScheme: 'dark', ...(name === 'firefox' ? {} : { hasTouch: true }) })
+]);
+await browser.close();
+server.close();
+process.exit(fehler ? 1 : 0);

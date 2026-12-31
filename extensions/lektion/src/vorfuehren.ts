@@ -1,0 +1,167 @@
+/**
+ * Vorführen, mit zwei Bildschirmen wie bei PowerPoint: hier die Referentenansicht, auf dem Beamer das Publikumsfenster.
+ * Oder auf einem Bildschirm: große Schrift und nichts als die Lektion.
+ */
+import type { ILabShell, JupyterFrontEnd } from '@jupyterlab/application';
+import { Notification } from '@jupyterlab/apputils';
+import type { Widget } from '@lumino/widgets';
+
+import type { Ablauf } from './ablauf.ts';
+import { el, knopf } from './bau.ts';
+import { Publikum } from './publikum.ts';
+import { Regie } from './regie.ts';
+
+const GROESSE = 'binfbench-lektion-groesse';
+
+export class Vorfuehrung {
+  private static laufende: Vorfuehrung | null = null;
+  private versteckt: Widget[] = [];
+  private publikum: Publikum | null = null;
+  private regie: Regie | null = null;
+  private wach: WakeLockSentinel | null = null;
+  private links: boolean;
+  private shell: ILabShell;
+
+  static starten(app: JupyterFrontEnd, ablauf: Ablauf, zweiBildschirme: boolean): void {
+    Vorfuehrung.laufende?.beenden();
+    Vorfuehrung.laufende = new Vorfuehrung(app, ablauf, zweiBildschirme);
+  }
+  static beenden(): void {
+    Vorfuehrung.laufende?.beenden();
+  }
+
+  private constructor(private app: JupyterFrontEnd, private ablauf: Ablauf, zweiBildschirme: boolean) {
+    const shell = (this.shell = app.shell as ILabShell);
+    const { panel } = ablauf;
+    this.links = !shell.leftCollapsed;
+    shell.activateById(panel.id);
+    shell.collapseLeft();
+    shell.collapseRight();
+    ablauf.vorfuehren = true;
+    ablauf.beiWechsel = () => (this.regie ? this.regie.zeigen() : this.leiste());
+    document.addEventListener('keydown', this.taste, true);
+    window.addEventListener('pagehide', this.schliessen);
+    panel.disposed.connect(this.beenden, this);
+    if (zweiBildschirme) {
+      this.publikum = new Publikum(ablauf, this.taste, () => this.regie?.zeigen());
+      this.regie = new Regie(ablauf, this.publikum, {
+        publikum: () => void this.publikumZeigen(),
+        variablen: app.commands.hasCommand('binfbench-editor:variablen') ? () => this.variablen() : null,
+        beenden: () => this.beenden()
+      });
+      shell.add(this.regie, 'main', { mode: 'split-right', ref: panel.id, activate: false });
+      void this.publikumZeigen();
+    } else {
+      // Verstecken statt ausblenden per CSS, damit JupyterLab den Platz neu verteilt.
+      const oben = ['jp-top-panel', 'jp-menu-panel', 'jp-bottom-panel'];
+      const kinder = [...(shell.layout ?? [])].flatMap(w => [w, ...(w.layout ?? [])]);
+      for (const w of [...kinder.filter(w => oben.includes(w.id)), panel.toolbar, ...[...panel.contentHeader.children()].filter(w => w.hasClass('binf-notebookleiste'))]) {
+        if (!w.isHidden) {
+          w.hide();
+          this.versteckt.push(w);
+        }
+      }
+      document.body.classList.add('binf-vorfuehren');
+      this.groesse(0);
+      // Manche Browser erlauben Vollbild nicht. Dann geht es ohne weiter.
+      void document.documentElement.requestFullscreen?.().catch(() => undefined);
+    }
+    void this.wachhalten();
+    document.addEventListener('visibilitychange', this.wachhalten);
+    ablauf.gehe(ablauf.lektion.schritt);
+  }
+
+  /** Der Bildschirm soll nicht ausgehen, während die Studierenden arbeiten. Ohne diese Fähigkeit des Browsers geht es auch. */
+  private wachhalten = async () => {
+    if (document.visibilityState === 'visible') {
+      this.wach = (await navigator.wakeLock?.request('screen').catch(() => null)) ?? null;
+      if (Vorfuehrung.laufende !== this) {
+        void this.wach?.release();
+      }
+    }
+  };
+
+  beenden(): void {
+    const { ablauf, shell } = this;
+    if (Vorfuehrung.laufende !== this) {
+      return;
+    }
+    Vorfuehrung.laufende = null;
+    document.removeEventListener('visibilitychange', this.wachhalten);
+    void this.wach?.release();
+    document.removeEventListener('keydown', this.taste, true);
+    window.removeEventListener('pagehide', this.schliessen);
+    this.schliessen();
+    this.regie?.dispose();
+    this.regie = null;
+    document.body.classList.remove('binf-vorfuehren');
+    document.body.style.removeProperty('--binf-lektion-schrift');
+    this.versteckt.forEach(w => w.isDisposed || w.show());
+    if (this.links) {
+      shell.activateById('filebrowser');
+    }
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => undefined);
+    }
+    ablauf.vorfuehren = false;
+    ablauf.beiWechsel = null;
+    if (!ablauf.panel.isDisposed) {
+      ablauf.panel.disposed.disconnect(this.beenden, this);
+      shell.activateById(ablauf.panel.id);
+      ablauf.gehe(ablauf.lektion.schritt);
+      requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    }
+  }
+
+  private schliessen = () => this.publikum?.schliessen();
+
+  private async publikumZeigen(): Promise<void> {
+    if (!(await this.publikum!.oeffnen())) {
+      Notification.info('Klick rechts auf „Publikumsfenster öffnen“. Blockiert der Browser es weiter, erlaube Pop-ups für diese Seite.', { autoClose: 10000 });
+    }
+    this.regie?.zeigen();
+  }
+
+  private taste = (e: KeyboardEvent) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.jp-Dialog')) {
+      return;
+    }
+    const ziel = e.target as HTMLElement;
+    const schreibt = !!ziel.closest?.('.cm-content, input, textarea, select, [contenteditable=true]');
+    const { ablauf, publikum } = this;
+    const tun = e.key === 'PageDown' || (e.key === 'ArrowRight' && !schreibt) ? () => void ablauf.weiter()
+      : e.key === 'PageUp' || (e.key === 'ArrowLeft' && !schreibt) ? () => ablauf.zurueck()
+        : !schreibt && publikum?.offen && /^[b.]$/i.test(e.key) ? () => { publikum.verdunkeln(); this.regie?.zeigen(); }
+          : e.key === 'Escape' && !schreibt && !publikum ? () => this.beenden()
+            : null;
+    if (tun) {
+      e.preventDefault();
+      e.stopPropagation();
+      tun();
+    }
+  };
+
+  private groesse(um: number): void {
+    const neu = Math.max(16, Math.min(40, Number(localStorage.getItem(GROESSE) ?? 24) + um));
+    localStorage.setItem(GROESSE, String(neu));
+    document.body.style.setProperty('--binf-lektion-schrift', `${neu}px`);
+    // Der Editor misst seine Zeilen erst bei einer Größenänderung neu.
+    requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+  }
+
+  private variablen(): void {
+    const { shell } = this;
+    void (shell.rightCollapsed ? this.app.commands.execute('binfbench-editor:variablen') : shell.collapseRight());
+    setTimeout(() => this.publikum?.planen(), 100);
+  }
+
+  /** Auf einem Bildschirm stehen die Knöpfe unauffällig unten rechts. */
+  private leiste(): void {
+    this.ablauf.fuss.node.querySelector('.binf-lektion-leiste')?.append(el('div', 'binf-lektion-rechts',
+      knopf('A−', () => this.groesse(-2), '', 'Schrift kleiner'),
+      knopf('A+', () => this.groesse(2), '', 'Schrift größer'),
+      ...(this.app.commands.hasCommand('binfbench-editor:variablen') ? [knopf('Variablen', () => this.variablen(), '', 'Zeigt rechts alle Variablen mit ihrem Wert')] : []),
+      ...(document.fullscreenElement ? [] : [knopf('Vollbild', () => document.documentElement.requestFullscreen?.().then(() => this.ablauf.zeigen()))])
+    ));
+  }
+}
