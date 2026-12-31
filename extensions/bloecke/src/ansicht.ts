@@ -153,8 +153,8 @@ export class BlockAnsicht extends Widget {
       k.addEventListener('click', () => this.zeigen(modus));
       wahl.append(k);
     }
-    const knopf = (text: string, hilfe: string, tun: () => void, klasse = '') => {
-      const k = el('button', klasse, text);
+    const knopf = (text: string, hilfe: string, tun: () => void) => {
+      const k = el('button', '', text);
       k.title = hilfe;
       k.addEventListener('click', tun);
       return k;
@@ -162,8 +162,7 @@ export class BlockAnsicht extends Widget {
     kopf.append(
       wahl,
       knopf('Rückgängig', 'Letzten Schritt in den Blöcken zurücknehmen (Strg+Z)', () => this.arbeit.undo(false)),
-      knopf('Löschen', 'Markierten Block löschen (Entf). Du kannst Blöcke auch zurück in die Leiste ziehen.', () => this.loeschen()),
-      knopf('Ausführen', 'Zelle ausführen (Strg+Enter)', () => this.ausfuehren(), 'binf-bl-haupt')
+      knopf('Löschen', 'Markierten Block löschen (Entf). Du kannst Blöcke auch zurück in die Leiste ziehen.', () => this.loeschen())
     );
     return kopf;
   }

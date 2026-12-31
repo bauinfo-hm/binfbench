@@ -50,7 +50,7 @@ async function pruefen(titel, tun, geraet = {}) {
   seite.on('pageerror', e => meldungen.push(String(e)));
   seite.on('console', m => m.type() === 'error' && meldungen.push(m.text()));
   try {
-    await seite.goto(`${basis}/${geraet.app ?? 'lab'}/index.html?path=Bloecke.ipynb`);
+    await seite.goto(`${basis}/${geraet.app ?? 'lab'}/index.html?path=Bloecke.ipynb&ansicht=${geraet.ansicht ?? 'experte'}`);
     await zelle(seite, 0).waitFor({ timeout: 60_000 });
     await tun(seite);
     console.log(`ok      ${titel} (${((Date.now() - start) / 1000).toFixed(1)} s)`);
@@ -115,7 +115,8 @@ const ziehen = async (seite, n, gruppe, muster, ziel, dx = 0, dy = 0) => {
     await seite.screenshot({ path: 'test-results/bloecke-gezogen.png' });
     await kopf(seite, 0, 'Rückgängig').click();
     await bis(seite, 0, 'Hallo', false);
-    await kopf(seite, 0, 'Ausführen').click();
+    await block(seite, 0, 'Start').click();
+    await seite.keyboard.press('Control+Enter');
     await zelle(seite, 0).locator('.jp-OutputArea-output', { hasText: 'Summe: 20' }).waitFor({ timeout: 45_000 });
   }),
   pruefe('Getippter Code ändert die Blöcke', async seite => {
@@ -183,6 +184,23 @@ const ziehen = async (seite, n, gruppe, muster, ziel, dx = 0, dy = 0) => {
     await bis(seite, 3, 'f(4)');
     gleich(await text(seite, 3), vorher.replace('f(3)', 'f(4)'));
   }),
+  pruefe('Einfache Ansicht und Startkarte', async seite => {
+    await zelle(seite, 0).locator('.cm-content').click();
+    await seite.locator('.binf-notebookleiste').getByRole('button', { name: 'Blöcke' }).click();
+    await block(seite, 0, 'Start').waitFor();
+    await seite.waitForTimeout(600);
+    await seite.screenshot({ path: 'test-results/bloecke-einfach.png' });
+    // Ohne Notebook öffnet die Startkarte ein neues mit Blöcken.
+    await seite.locator('.lm-TabBar-tabCloseIcon').first().click();
+    const verwerfen = seite.locator('.jp-Dialog-button', { hasText: 'Verwerfen' });
+    await verwerfen.or(seite.locator('.binf-start')).first().waitFor();
+    if (await verwerfen.isVisible()) await verwerfen.click();
+    await seite.locator('.binf-start').getByText('Mit Blöcken programmieren').click();
+    await block(seite, 0, 'Start').waitFor();
+    enthaelt(await meldung(seite, 0), 'Zieh Blöcke');
+    await seite.waitForTimeout(600);
+    await seite.screenshot({ path: 'test-results/bloecke-startkarte.png' });
+  }, { ansicht: 'einfach' }),
   pruefe('Debugger zeigt den Block', async seite => {
     await oeffnen(seite, 0);
     await zelle(seite, 0).locator('.jp-InputPrompt').click();

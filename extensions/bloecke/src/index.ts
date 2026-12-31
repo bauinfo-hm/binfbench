@@ -1,9 +1,9 @@
 import type { JupyterFrontEnd, JupyterFrontEndPlugin } from '@jupyterlab/application';
 import { ICommandPalette, Notification } from '@jupyterlab/apputils';
 import { CodeCell } from '@jupyterlab/cells';
-import { INotebookTracker, NotebookActions, type NotebookPanel } from '@jupyterlab/notebook';
+import { INotebookTracker, NotebookActions, NotebookPanel } from '@jupyterlab/notebook';
 
-const BEFEHL = 'binfbench-bloecke:umschalten';
+const BEFEHL = 'binfbench:bloecke';
 const MERKMAL = 'binf_bloecke';
 
 const plugin: JupyterFrontEndPlugin<void> = {
@@ -29,13 +29,13 @@ const plugin: JupyterFrontEndPlugin<void> = {
     app.commands.addCommand(BEFEHL, {
       label: 'Blöcke',
       caption: 'Codezelle aus Blöcken zusammenbauen und den Python-Code daneben sehen',
-      className: 'binf-einfach',
       describedBy: { args: { type: 'object', properties: {} } },
       execute: async () => {
-        const panel = notebooks.currentWidget;
-        if (!panel) {
-          return;
-        }
+        // Ohne geöffnetes Notebook, etwa von der Startseite aus, beginnt ein neues.
+        const vorne = app.shell.currentWidget;
+        const panel: NotebookPanel =
+          vorne instanceof NotebookPanel ? vorne : await app.commands.execute('notebook:create-new', { kernelName: 'python' });
+        await panel.context.ready;
         if (panel.content.activeCell?.model.type !== 'code') {
           NotebookActions.insertBelow(panel.content);
         }

@@ -69,9 +69,7 @@
 }
 
 .binf-bl-kopf [aria-pressed='true'],
-.binf-bl-kopf .binf-bl-haupt,
-.binf-bl-kopf [aria-pressed='true']:hover,
-.binf-bl-kopf .binf-bl-haupt:hover {
+.binf-bl-kopf [aria-pressed='true']:hover {
   border-color: var(--jp-brand-color1);
   background: var(--jp-brand-color1);
   color: #fff;
@@ -146,7 +144,7 @@ body:has(.binf-bl-aktiv) .jp-Completer {
 
 /* Die Knöpfe der Zelle lägen sonst über der Kopfzeile. */
 .jp-Cell:has(.binf-bl) .jp-cell-toolbar {
-  display: none;
+  top: 60px;
 }
 
 /* Schmale Leiste, damit auch auf dem Handy Platz für die Blöcke bleibt */
