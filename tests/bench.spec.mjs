@@ -169,6 +169,7 @@ await pruefe('Einfache Ansicht und Expertenansicht', async () => {
     await sichtbar('.binf-notebookleiste', ja);
   };
   await einfach(true);
+  gleich(await seite.locator('#binf-marke img').evaluate(i => i.complete && i.naturalWidth > 0), true, 'Logo oben links');
   const ki = seite.locator('#binf-seiten button', { hasText: 'Fragen' });
   await ki.click();
   await seite.locator('#binf-ki-leiste').waitFor();

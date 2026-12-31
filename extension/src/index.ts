@@ -41,7 +41,8 @@ const plugin: JupyterFrontEndPlugin<void> = {
     const link = marke.node as HTMLAnchorElement;
     link.href = PageConfig.getBaseUrl();
     link.title = 'Zur Kursübersicht';
-    link.innerHTML = '<span class="binf-quadrat"></span>BINF&nbsp;Bench';
+    link.setAttribute('aria-label', 'BINF Bench, zur Kursübersicht');
+    link.innerHTML = `<img src="${PageConfig.getBaseUrl()}logo.svg" alt="">BINF&nbsp;Bench`;
     shell.add(marke, 'top', { rank: 0 });
 
     const leiste = new Widget();

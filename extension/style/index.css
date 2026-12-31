@@ -48,10 +48,9 @@ body[data-jp-theme-light='true'] {
   white-space: nowrap;
 }
 
-.binf-quadrat {
-  width: 16px;
-  height: 16px;
-  background: var(--binf-rot);
+#binf-marke img {
+  width: 24px;
+  height: 24px;
 }
 
 #binf-leiste {

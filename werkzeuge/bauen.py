@@ -52,10 +52,15 @@ def seite_anpassen() -> None:
         text = ersetzen(text, r"initial-scale=1\"", 'initial-scale=1, interactive-widget=resizes-content"', seite)
         if app != "tree":
             text = ersetzen(text, r"Loading JupyterLite\.\.\.", f"{logo}<p>Programmierumgebung wird geladen …</p>", seite)
+        text = ersetzen(text, r"</title>", '</title>\n    <link rel="apple-touch-icon" href="../logo-180.png" />', seite)
         seite.write_text(text, "utf-8")
+        shutil.copy(WURZEL / "seite" / "favicon.ico", DIST / app)
 
-    for datei in ["index.html", "moodle.html", "anmelden-gitlab.html", "stil.css", "logo.svg"]:
+    for datei in ["index.html", "moodle.html", "anmelden-gitlab.html", "stil.css", "logo.svg",
+                  "logo-180.png", "logo-512.png", "favicon.ico", "manifest.webmanifest"]:
         shutil.copy(WURZEL / "seite" / datei, DIST)
+    for datei in DIST.glob("icon-*.png"):
+        datei.unlink()  # Logos von JupyterLite
     kurse_pruefen()
     shutil.copy(WURZEL / "kurse.json", DIST)
     (DIST / ".nojekyll").touch()

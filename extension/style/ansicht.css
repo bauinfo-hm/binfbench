@@ -125,3 +125,4 @@ body[data-ansicht='einfach'] #binf-leiste { margin-left: 0; }
 .binf-schmal[data-ansicht='einfach'] #jp-top-panel .binf-symbol + span { margin-left: 0; }
 .binf-schmal[data-ansicht='einfach'] #jp-top-panel button { padding: 0 8px !important; }
 .binf-schmal[data-ansicht='einfach'] #binf-version button span { display: none; }
+body[data-ansicht='experte'] .binf-symbol + span { margin-left: 0; }
