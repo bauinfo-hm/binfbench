@@ -201,7 +201,7 @@ const sql = async (seite, anfragen) => {
   await seite.evaluate(z => localStorage.setItem('binfbench-ki-zugang', JSON.stringify(z)), zugang);
   await knopf(seite).click();
   await leiste(seite).getByText('Es geht um: Willkommen.ipynb').waitFor();
-  await befehl(seite, 'Neues SQL-Dokument');
+  await befehl(seite, 'Neue SQL-Datei');
   const flaeche = seite.locator('.binf-sql:visible .binf-sql-flaeche');
   await flaeche.getByRole('button', { name: /Beispiel ausprobieren/ }).click();
   await seite.locator('.binf-sql:visible .binf-sql-stand', { hasText: 'Gespeichert' }).waitFor({ timeout: 40_000 });
@@ -260,7 +260,7 @@ const sql = async (seite, anfragen) => {
   await seite.screenshot({ path: 'test-results/ki-datenbank.png' });
   await funktion(seite, 'Bauen').click();
   gleich(await funktion(seite, 'Senden').isDisabled(), true);
-  await funktion(seite, 'SQL-Dokument öffnen').click();
+  await funktion(seite, 'SQL-Datei öffnen').click();
   await leiste(seite).getByText('Es geht um: Baustellen.sql').waitFor({ timeout: 15_000 });
   await funktion(seite, 'Neue Abfrage').waitFor();
 
@@ -273,7 +273,7 @@ const sql = async (seite, anfragen) => {
 /** Der Knopf „Fragen“ in der oberen Leiste der einfachen Ansicht gilt auch für SQL-Dokumente. */
 const einfach = async seite => {
   await seite.locator('#binf-umschalter').click();
-  await befehl(seite, 'Neues SQL-Dokument');
+  await befehl(seite, 'Neue SQL-Datei');
   await seite.locator('.binf-sql:visible').getByRole('button', { name: /Beispiel ausprobieren/ }).click();
   const oben = seite.locator('#jp-top-panel').getByRole('button', { name: 'Fragen', exact: true });
   await oben.click();

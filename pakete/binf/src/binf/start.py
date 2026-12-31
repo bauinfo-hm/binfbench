@@ -103,7 +103,7 @@ def _einrichten():
                     inhalt = html.escape(datei.read())
                 display(HTML(
                     f'<iframe srcdoc="{inhalt}" sandbox="allow-scripts allow-popups" '
-                    'style="width:100%;height:620px;border:0"></iframe>'
+                    'style="width:100%;height:620px;border:0;background:#fff"></iframe>'
                 ))
             else:
                 return False

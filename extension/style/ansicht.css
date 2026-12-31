@@ -19,15 +19,15 @@
   outline: 2px solid var(--jp-brand-color1);
   outline-offset: -2px;
 }
-#binf-einfach-links button[aria-expanded='true'] { box-shadow: inset 0 -2px var(--jp-brand-color1); }
 #binf-einfach-rechts #binf-umschalter { height: 28px; border: 1px solid var(--jp-border-color1); font-size: 13px; }
 
 body[data-ansicht='experte'] #binf-einfach-links,
 body[data-ansicht='experte'] #binf-seiten,
-body[data-ansicht='experte'] .binf-symbol,
+body[data-ansicht='experte'] #jp-top-panel .binf-symbol:not(#binf-design *),
 body[data-ansicht='experte'] #binf-mehr,
 body[data-ansicht='einfach'] #binf-leiste button:not([data-befehl='binfbench:sichern'], [data-zustand='offen'], [data-zustand='aktiv']),
-body[data-ansicht='einfach'] .lm-TabBar-addButton { display: none; }
+body[data-ansicht='einfach'] .lm-TabBar-addButton,
+body[data-ansicht='einfach'] .lm-Menu-item[data-command='application:clear-browser-data'] { display: none; }
 body[data-ansicht='einfach'] #binf-leiste { padding-right: 0; }
 body[data-ansicht='einfach'] #binf-leiste button { height: 32px; padding: 0 12px; font-size: 14px; }
 
@@ -43,14 +43,14 @@ body[data-ansicht='einfach'] #binf-leiste button { height: 32px; padding: 0 12px
   border-bottom: 1px solid var(--jp-border-color2);
 }
 .binf-notebookleiste.lm-mod-hidden { display: none; }
-.binf-notebookleiste button.binf-haupt { background: var(--jp-brand-color1); color: #fff; font-weight: 600; }
-.binf-notebookleiste button.binf-haupt:hover { background: var(--jp-brand-color0); }
+.binf-notebookleiste button.binf-haupt { background: var(--binf-flaeche); color: #fff; font-weight: 600; }
+.binf-notebookleiste button.binf-haupt:hover { background: var(--binf-flaeche-dunkler); }
 .binf-trenner { width: 1px; height: 22px; margin: 0 4px; flex: none; background: var(--jp-border-color2); }
 .binf-rechts { display: flex; align-items: center; gap: 4px; margin-left: auto; }
 .binf-stand { padding: 0 8px; font: 13px var(--binf-schrift); white-space: nowrap; }
-.binf-stand::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: #1b873f; }
+.binf-stand::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: var(--binf-gruen); }
 .binf-stand[data-stand='startet']::before, .binf-stand[data-stand='rechnet']::before { background: #d97706; }
-.binf-stand[data-stand='beendet']::before { background: #c62828; }
+.binf-stand[data-stand='beendet']::before { background: var(--binf-rot-kraeftig); }
 
 /* Zellen: nach oben, nach unten und löschen reichen. Links startet ein Klick die Zelle. */
 body[data-ansicht='einfach'] .jp-cell-toolbar > :is([data-jp-item-name='duplicate-cell'], [data-jp-item-name='insert-cell-above'], [data-jp-item-name='insert-cell-below']) { display: none; }
@@ -66,7 +66,7 @@ body[data-ansicht='einfach'] .jp-CodeCell:is(.jp-mod-active, :hover) .jp-InputPr
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: var(--jp-brand-color1);
+  background: var(--binf-flaeche);
   color: #fff;
   font-size: 11px;
 }
@@ -75,20 +75,20 @@ body[data-ansicht='einfach'] .jp-CodeCell:is(.jp-mod-active, :hover) .jp-InputPr
 body[data-ansicht='einfach'] #filebrowser .jp-Toolbar > :is([data-jp-item-name='new-launcher'], [data-jp-item-name='refresh'], [data-jp-item-name='toggle-file-filter'], [data-jp-item-name='fileNameSearcher']) { display: none; }
 
 body[data-ansicht='einfach'] #filebrowser .jp-Toolbar { height: auto; }
-body[data-ansicht='einfach'] #filebrowser :is([data-jp-item-name='new-directory'], [data-jp-item-name='uploader'])::after { align-self: center; margin-right: 8px; font: 13px var(--binf-schrift); pointer-events: none; }
-body[data-ansicht='einfach'] #filebrowser [data-jp-item-name='new-directory']::after { content: 'Ordner'; }
+body[data-ansicht='einfach'] #filebrowser :is([data-jp-item-name='new-directory'], [data-jp-item-name='uploader'])::after { align-self: center; margin-right: 4px; font: 13px var(--binf-schrift); pointer-events: none; }
+body[data-ansicht='einfach'] #filebrowser [data-jp-item-name='new-directory']::after { content: 'Neuer Ordner'; }
 body[data-ansicht='einfach'] #filebrowser [data-jp-item-name='uploader']::after { content: 'Hochladen'; }
 #binf-seiten { margin-left: auto; }
 body[data-ansicht='einfach'] #binf-leiste { margin-left: 0; }
 #binf-seiten button[aria-disabled='true'] { opacity: 0.45; }
-#binf-seiten button[aria-pressed='true'] { background: var(--jp-brand-color4); color: var(--jp-brand-color1); }
+#binf-einfach-links button[aria-pressed='true'], #binf-seiten button[aria-pressed='true'] { background: var(--jp-brand-color4); color: var(--jp-brand-color1); }
 
 .binf-start { overflow: auto; padding: 48px 32px; background: var(--jp-layout-color1); color: var(--jp-ui-font-color1); font: 15px/1.5 var(--binf-schrift); }
 .binf-start > * { max-width: 760px; margin-inline: auto; }
 .binf-start h1 { margin-block: 0 24px; font: 600 28px/1.2 var(--binf-schrift); }
 .binf-start > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
 .binf-start button { display: flex; flex-direction: column; gap: 6px; padding: 18px; border: 1px solid var(--jp-border-color1); background: var(--jp-layout-color1); color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.binf-start button:first-child { background: var(--jp-brand-color1); border-color: var(--jp-brand-color1); color: #fff; }
+.binf-start button:first-child { background: var(--binf-flaeche); border-color: var(--binf-flaeche); color: #fff; }
 .binf-start button strong { font-size: 17px; }
 .binf-start button:hover, .binf-start button:focus-visible { outline: 2px solid var(--jp-brand-color1); outline-offset: 2px; }
 .binf-start p { margin-top: 24px; }
@@ -96,17 +96,24 @@ body[data-ansicht='einfach'] #binf-leiste { margin-left: 0; }
 .binf-notebookleiste { container-type: inline-size; }
 .binf-rechts { position: sticky; right: -12px; padding-right: 4px; background: var(--jp-layout-color1); }
 @container (max-width: 900px) {
+  /* Wort unter das Symbol statt weglassen: So versteht man die Knöpfe auch neben einer offenen Seitenleiste. */
   .binf-notebookleiste, .binf-rechts { gap: 0; }
-  .binf-notebookleiste button { padding: 0 8px; }
-  .binf-notebookleiste .binf-trenner, .binf-stand span, .binf-notebookleiste button:not(.binf-haupt) > span { display: none; }
-  .binf-stand { padding: 0 4px; }
+  .binf-notebookleiste button:not(.binf-haupt) { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 44px; padding: 0 7px; font-size: 12px; line-height: 1; }
+  .binf-notebookleiste button:not(.binf-haupt) .binf-symbol + span { margin-left: 0; }
+  .binf-notebookleiste button.binf-haupt { margin-right: 6px; padding: 0 10px; }
+  .binf-notebookleiste .binf-trenner, .binf-stand span { display: none; }
+  .binf-stand { padding: 0 6px; }
+}
+@container (max-width: 560px) {
+  .binf-notebookleiste button:not(.binf-haupt) { padding: 0 5px; }
+  .binf-notebookleiste button:not(.binf-haupt) .binf-lang { display: none; }
 }
 #jp-MainMenu .lm-MenuBar-content { height: 38px; align-items: center; }
 
 .binf-start h2 { margin: 0 0 12px; font: 600 18px/1.3 var(--binf-schrift); }
 .binf-start section { margin-bottom: 28px; }
 .binf-start section > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; }
-.binf-start section button { background: var(--jp-brand-color1); border-color: var(--jp-brand-color1); color: #fff; }
+.binf-start section button { background: var(--binf-flaeche); border-color: var(--binf-flaeche); color: #fff; }
 .binf-start section button { padding: 22px; }
 .binf-start section button strong { font-size: 24px; line-height: 1.2; }
 .binf-start section .binf-fach { font-size: 14px; font-weight: 600; }
@@ -117,12 +124,12 @@ body[data-ansicht='einfach'] #binf-leiste { margin-left: 0; }
 .binf-start.binf-mit-kursen > div button:first-child { background: var(--jp-layout-color1); border-color: var(--jp-border-color1); color: inherit; }
 
 .binf-symbol { width: 18px; height: 18px; flex: none; vertical-align: -4px; fill: none; stroke: currentColor; stroke-width: 2; }
-.binf-symbol .voll { fill: currentColor; stroke: none; }
 .binf-symbol + span { margin-left: 7px; }
 #binf-leiste .binf-symbol { margin-right: 7px; }
 /* Auf Tablets reicht der Platz nur für eins. Wörter versteht man ohne Tooltip. */
-.binf-schmal[data-ansicht='einfach'] #jp-top-panel .binf-symbol { display: none; }
+.binf-schmal[data-ansicht='einfach'] #jp-top-panel .binf-symbol:not(#binf-design *) { display: none; }
+.binf-schmal #binf-design button span, body[data-ansicht='experte'] #binf-design button span { display: none; }
 .binf-schmal[data-ansicht='einfach'] #jp-top-panel .binf-symbol + span { margin-left: 0; }
 .binf-schmal[data-ansicht='einfach'] #jp-top-panel button { padding: 0 8px !important; }
 .binf-schmal[data-ansicht='einfach'] #binf-version button span { display: none; }
-body[data-ansicht='experte'] .binf-symbol + span { margin-left: 0; }
+body[data-ansicht='experte'] #jp-top-panel .binf-symbol:not(#binf-design *) + span { margin-left: 0; }

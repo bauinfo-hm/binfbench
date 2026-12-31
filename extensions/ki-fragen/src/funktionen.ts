@@ -149,7 +149,7 @@ const DATENBANK: Record<Modus, IFunktion[]> = {
   ],
   bauen: [
     {
-      name: 'SQL-Dokument öffnen',
+      name: 'SQL-Datei öffnen',
       hilfe: 'Darin schreibt ihr zusammen Abfragen für diese Datenbank',
       text: '',
       sqlOeffnen: true
@@ -170,7 +170,7 @@ export const EINLEITUNG: Record<Thema, Record<Modus, string>> = {
   },
   datenbank: {
     lernen: 'Die KI erklärt dir diese Datenbank. Sie sieht den Aufbau der Tabellen, aber nicht deren Zeilen.',
-    bauen: 'Zum gemeinsamen Bauen brauchst du ein SQL-Dokument zu dieser Datenbank.'
+    bauen: 'Zum gemeinsamen Bauen brauchst du eine SQL-Datei zu dieser Datenbank.'
   }
 };
 

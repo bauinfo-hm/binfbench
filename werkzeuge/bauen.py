@@ -41,12 +41,49 @@ def kurse_pruefen() -> None:
         sys.exit("kurse.json: Jede „id“ darf nur einmal vorkommen.")
 
 
+def uebersetzen() -> None:
+    """Ergänzt die deutsche Übersetzung von JupyterLab um werkzeuge/texte.json. Mehrzahl steht dort als Liste."""
+    datei = DIST / "api" / "translations" / "de_DE.json"
+    inhalt = json.loads(datei.read_text("utf-8"))
+    texte = json.loads((WURZEL / "werkzeuge" / "texte.json").read_text("utf-8"))
+    lab = inhalt["data"]["jupyterlab"]
+    for englisch, deutsch in texte.items():
+        # Derselbe Text steht je nach Fundstelle mit oder ohne Zusammenhang im Verzeichnis.
+        for zusammenhang in ["", "menu\x04", "schema\x04"]:
+            lab[zusammenhang + englisch] = deutsch if isinstance(deutsch, list) else [deutsch]
+    for wert in lab.values():
+        if isinstance(wert, list):
+            wert[:] = [w.replace("Asugewählten", "Ausgewählten") for w in wert]
+    # JupyterLite und die Notebook-Ansicht fragen unter eigenem Namen nach denselben Texten.
+    for bereich in ["jupyterlite", "notebook"]:
+        inhalt["data"][bereich] = {**lab, **inhalt["data"].get(bereich, {})}
+    datei.write_text(json.dumps(inhalt, ensure_ascii=False), "utf-8")
+
+
+# Vor dem ersten Bild: Design wählen, damit der Ladebildschirm nicht hell aufblitzt. Danach übernimmt extension/src/design.ts.
+DESIGN = """<script>
+      try {
+        document.documentElement.dataset.design = localStorage.getItem('binfbench-design')
+          ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dunkel' : 'hell');
+      } catch {}
+    </script>
+    <style>
+      #jupyterlite-loading-indicator .jupyterlite-loading-indicator-spinner { border-top-color: #fc5555; }
+      [data-design='dunkel'] body { background-color: #1c1c1f; }
+      [data-design='dunkel'] body .jupyterlite-loading-indicator-text { color: #ececf0 !important; }
+      [data-design='dunkel'] .jupyterlite-loading-indicator-spinner { border-color: #4a4a52; }
+    </style>
+  </head>"""
+
+
 def seite_anpassen() -> None:
     # Ladebildschirm und Fenstertitel
     logo = (WURZEL / "seite" / "logo.svg").read_text("utf-8")
     for app in ["lab", "notebooks", "tree", "edit", "consoles"]:
         seite = DIST / app / "index.html"
         text = seite.read_text("utf-8")
+        text = ersetzen(text, r"<html[^>]*>", '<html lang="de">', seite)
+        text = ersetzen(text, r"</head>", DESIGN, seite)
         text = ersetzen(text, r"<title>.*?</title>", "<title>BINF Bench</title>", seite)
         # Die Bildschirmtastatur soll auf dem Handy nichts verdecken, sondern die Seite verkleinern.
         text = ersetzen(text, r"initial-scale=1\"", 'initial-scale=1, interactive-widget=resizes-content"', seite)
@@ -56,11 +93,12 @@ def seite_anpassen() -> None:
         seite.write_text(text, "utf-8")
         shutil.copy(WURZEL / "seite" / "favicon.ico", DIST / app)
 
-    for datei in ["index.html", "moodle.html", "anmelden-gitlab.html", "stil.css", "logo.svg",
+    for datei in ["index.html", "moodle.html", "anmelden-gitlab.html", "stil.css", "design.js", "logo.svg",
                   "logo-180.png", "logo-512.png", "favicon.ico", "manifest.webmanifest"]:
         shutil.copy(WURZEL / "seite" / datei, DIST)
     for datei in DIST.glob("icon-*.png"):
         datei.unlink()  # Logos von JupyterLite
+    uebersetzen()
     kurse_pruefen()
     shutil.copy(WURZEL / "kurse.json", DIST)
     (DIST / ".nojekyll").touch()

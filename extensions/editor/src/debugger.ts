@@ -238,7 +238,7 @@ export class Werkbank extends Widget {
     if (!lauf) {
       this.node.replaceChildren(...this.ruhe());
     } else if (!this.antworten || !zustand) {
-      this.node.replaceChildren(el('h2', '', 'Debugger'), el('p', 'binf-lage', 'Das Programm läuft …'));
+      this.node.replaceChildren(el('h2', '', 'Schrittweise ausführen'), el('p', 'binf-lage', 'Das Programm läuft …'));
     } else {
       this.node.replaceChildren(...this.angehalten(zustand));
     }
@@ -249,16 +249,20 @@ export class Werkbank extends Widget {
     const liste = panel && this.variablen.get(panel);
     const teile: HTMLElement[] = [el('h2', '', 'Variablen')];
     if (liste?.length) {
-      teile.push(this.tabelle(liste, (panel && this.zuletzt.get(panel)) ?? []));
+      const tabelle = this.tabelle(liste, (panel && this.zuletzt.get(panel)) ?? []);
+      teile.push(tabelle);
+      if (tabelle.querySelector('.binf-neu')) {
+        teile.push(el('p', 'binf-legende', 'neu oder geändert'));
+      }
     } else {
       teile.push(el('p', '', 'Führ eine Zelle aus. Dann stehen hier deine Variablen mit ihrem Wert.'));
     }
     const hilfe = el('div', 'binf-hilfe');
-    const knopf = el('button', 'binf-haupt', 'Zelle debuggen');
+    const knopf = el('button', 'binf-haupt', 'Schrittweise ausführen');
     knopf.addEventListener('click', () => void this.debuggen());
     hilfe.append(
-      el('h2', '', 'Debugger'),
-      el('p', '', 'Schau deinem Programm Zeile für Zeile zu und sieh, wie sich die Variablen ändern.'),
+      el('h2', '', 'Schrittweise ausführen'),
+      el('p', '', 'Schau deinem Programm Zeile für Zeile zu und sieh, wie sich die Variablen ändern. Das Werkzeug dafür heißt Debugger.'),
       knopf,
       el('p', '', 'Tipp: Klick links neben eine Zeile, um einen Haltepunkt zu setzen. Das Programm läuft dann bis dorthin.')
     );
@@ -269,7 +273,7 @@ export class Werkbank extends Widget {
   private angehalten(z: IZustand): HTMLElement[] {
     const { schritte, blick } = this.lauf!;
     const jetzt = blick === schritte.length - 1;
-    const teile: HTMLElement[] = [el('h2', '', 'Debugger')];
+    const teile: HTMLElement[] = [el('h2', '', 'Schrittweise ausführen')];
 
     const knoepfe = el('div', 'binf-knoepfe');
     for (const [tun, text, taste, hilfe] of TASTEN) {
@@ -335,9 +339,10 @@ export class Werkbank extends Widget {
     );
 
     if (jetzt) {
+      teile.push(el('h3', '', 'Ausdruck prüfen'));
       const formular = el('form', 'binf-ausdruck');
       const feld = el('input');
-      feld.placeholder = 'Ausdruck prüfen, zum Beispiel x * 2';
+      feld.placeholder = 'Zum Beispiel x * 2';
       feld.setAttribute('aria-label', 'Ausdruck prüfen');
       feld.value = this.ausdruck;
       formular.append(feld, el('button', '', 'Prüfen'));

@@ -4,6 +4,8 @@ import { IDocumentManager } from '@jupyterlab/docmanager';
 import { IDefaultFileBrowser } from '@jupyterlab/filebrowser';
 import { BoxLayout, Widget } from '@lumino/widgets';
 
+import { type Symbol, symbol } from './symbole';
+
 const KLEIN = '(max-width: 700px), (max-height: 500px) and (pointer: coarse)';
 /** Ab hier passen Menü und Knöpfe nicht mehr in eine Zeile. */
 const SCHMAL = '(max-width: 1060px)';
@@ -46,23 +48,21 @@ export const handy: JupyterFrontEndPlugin<void> = {
     const leiste = new Widget();
     leiste.id = 'binf-handy-leiste';
     BoxLayout.setStretch(leiste, 0);
-    const knopf = (zeichen: string, text: string, tun: () => unknown) => {
+    const knopf = (zeichen: Symbol, text: string, tun: () => unknown) => {
       const b = document.createElement('button');
-      const bild = document.createElement('span');
-      bild.textContent = zeichen;
-      bild.setAttribute('aria-hidden', 'true');
-      b.append(bild, text);
+      b.type = 'button';
+      b.append(symbol(zeichen), text);
       b.addEventListener('click', () => void tun());
       leiste.node.append(b);
       return b;
     };
-    const ausfuehren = knopf('▶', 'Ausführen', () => {
+    const ausfuehren = knopf('ausfuehren', 'Ausführen', () => {
       schliessen();
       return commands.execute(AUSFUEHREN.find(istAktiv) ?? AUSFUEHREN[0]);
     });
-    knopf('▤', 'Dateien', () => umschalten('filebrowser', () => sichtbar('filebrowser')));
-    knopf('✦', 'Fragen', () => umschalten('binf-ki-leiste', () => sichtbar('binf-ki-leiste')));
-    knopf('x=', 'Variablen', () => umschalten('binf-werkbank', () => sichtbar('binf-werkbank')));
+    knopf('dateien', 'Dateien', () => umschalten('filebrowser', () => sichtbar('filebrowser')));
+    knopf('fragen', 'Fragen', () => umschalten('binf-ki-leiste', () => sichtbar('binf-ki-leiste')));
+    knopf('variablen', 'Variablen', () => umschalten('binf-werkbank', () => sichtbar('binf-werkbank')));
     leiste.hide();
     shell.add(leiste, 'bottom', { rank: 0 });
 

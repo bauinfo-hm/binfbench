@@ -52,7 +52,8 @@ export class SqlEditor {
         Prec.highest(this.sprache.of(this.fuer([]))),
         autocompletion({ icons: false }),
         fehlerFeld,
-        aktuelleAnweisung
+        aktuelleAnweisung,
+        EditorView.contentAttributes.of({ 'aria-label': 'SQL-Anweisungen' })
       ])
     });
   }

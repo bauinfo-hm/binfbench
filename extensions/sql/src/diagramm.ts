@@ -56,7 +56,7 @@ export function diagramm(schema: ITabelle[], oeffnen: (tabelle: string) => void)
     x += b + LUECKE_X;
   }
   const weite = x - LUECKE_X + 20;
-  const svg = s('svg', { viewBox: `0 0 ${weite} ${hoehe}`, width: weite, height: hoehe, role: 'img', 'aria-label': 'Tabellen und ihre Beziehungen' });
+  const svg = s('svg', { viewBox: `0 0 ${weite} ${hoehe}`, width: weite, height: hoehe, role: 'group', 'aria-label': 'Tabellen und ihre Beziehungen' });
   const marke = s('marker', { id: 'binf-sql-pfeil', viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 8, markerHeight: 8, orient: 'auto' });
   marke.append(s('path', { d: 'M0 0L8 4L0 8z' }));
   svg.append(marke);
