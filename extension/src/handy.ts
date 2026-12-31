@@ -163,6 +163,14 @@ export const handy: JupyterFrontEndPlugin<void> = {
       }).observe(document.body, { attributeFilter: ['data-ansicht'] });
     });
 
+    // Wer auf dem Handy Code markiert, will kopieren und einfügen. Das bietet das Gerät selbst an, das lange
+    // Menü von JupyterLab läge darüber. Es öffnet sich weiter über den Bereich neben und unter dem Code.
+    window.addEventListener('contextmenu', e => {
+      if (klein.matches && (e.target as Element).closest?.('.cm-content')) {
+        e.stopImmediatePropagation();
+      }
+    }, true);
+
     // Auf iPhone und iPad gibt es kein Kontextmenü. Langes Drücken auf eine Datei öffnet es wie auf Android.
     if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
       let halten = 0;
