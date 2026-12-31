@@ -61,8 +61,11 @@ for (const [geraet, soll] of [['light', 'hell'], ['dark', 'dunkel']]) {
     await seite.goto(`${adresse}/index.html`);
     gleich(await design(seite), soll, 'Startseite');
     await lesbar(seite, 'Startseite');
-    await seite.goto(`${adresse}/moodle.html`);
-    await lesbar(seite, 'Linkgenerator');
+    for (const datei of ['moodle', 'impressum', 'datenschutz', 'lizenzen']) {
+      await seite.goto(`${adresse}/${datei}.html`);
+      gleich(await design(seite), soll, datei);
+      await lesbar(seite, datei);
+    }
     await seite.goto(`${adresse}/lab/index.html`);
     await seite.locator('.binf-start button').first().waitFor({ timeout: 60_000 });
     await wartenAuf(seite, soll);

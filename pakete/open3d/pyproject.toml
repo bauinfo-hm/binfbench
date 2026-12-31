@@ -6,6 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "open3d"
 version = "0.20.0+browser"
 description = "Nachbau gängiger Open3D-Befehle für den Browser. Nicht das originale Open3D."
+license = "BSD-3-Clause"
 requires-python = ">=3.11"
 dependencies = ["numpy", "scipy", "anywidget"]
 

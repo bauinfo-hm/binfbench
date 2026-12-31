@@ -48,6 +48,12 @@ Kurse auf einem GitLab-Server müssen nicht öffentlich sein. Die BINF Bench fra
 4. Die „Application ID“ in `kurse.json` unter `anmeldung` beim Server eintragen. Sie ist nicht geheim. Das „Secret“ wird nicht gebraucht und gehört nicht ins Repo.
 5. Das Kurs-Repo in GitLab unter Settings, General, Visibility auf „Internal“ stellen. Dann sehen es alle, die dort ein Konto haben und nicht als extern geführt werden. Bei „Private“ musst du die Studierenden als Mitglieder eintragen.
 
+### Wenn ein Server nicht antwortet
+
+Das LRZ-GitLab ist zeitweise nur im Netz der Hochschule oder mit VPN erreichbar. Die BINF Bench wartet höchstens 12 Sekunden auf eine Antwort und sagt dann, was zu tun ist. Die Texte dafür und die Schritte zur Anmeldung stehen in `kurse.json` unter `hinweise`. Eine vorübergehende Einschränkung trägst du dort unter `aktuell` ein. Sie verschwindet nach dem Tag `bis` von selbst.
+
+Als Ausweg kannst du das Kursmaterial als ZIP in Moodle stellen: im GitLab-Repo auf „Code“, dann „zip“. Studierende öffnen es ohne Anmeldung über „ZIP öffnen“ in der Fehlermeldung oder über „Laden“. Es landet im selben Kursordner wie sonst, eigene Änderungen bleiben, und der nächste Abgleich mit GitLab macht dort weiter.
+
 ## Git im Terminal
 
 ```
@@ -129,3 +135,10 @@ node tests/bloecke.spec.mjs
 - `extensions/`: Editor mit Debugger, Blöcke, KI fragen, SQL und Datenbanken
 - `seite/`: Startseite und Linkgenerator
 - `inhalte/`: Notebooks, die alle beim ersten Öffnen sehen
+
+## Impressum, Datenschutz und Lizenz
+
+- `seite/impressum.html` und `seite/datenschutz.html` beschreiben, was die Umgebung wirklich tut. Kommt ein Dienst, ein Speicher oder eine Anmeldung dazu, muss die Änderung auch dort hinein.
+- `lizenzen.html` entsteht beim Bauen aus den Lizenztexten aller Bausteine (`werkzeuge/lizenzen.py`). Fehlt bei einem neuen Paket der Text, stoppt der Bau.
+
+Der Code steht unter der [BSD-3-Clause-Lizenz](LICENSE). Ausgenommen sind Namen, Logos und Erscheinungsbild des iabi e.V. und der Hochschule München, Kursmaterial aus anderen Repos und die eingebauten Bausteine, für die ihre eigenen Lizenzen gelten. IfcOpenShell enthält in der Browser-Fassung Teile unter der GPL-3.0. Wer die gebaute Seite selbst veröffentlicht, muss deshalb auch den Verweis auf dessen Quellcode behalten.

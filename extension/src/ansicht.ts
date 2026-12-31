@@ -34,7 +34,8 @@ const MEHR: [string, string][] = [
   ['binfbench:zuruecksetzen', 'Diese Aufgabe zurücksetzen …'],
   ['binfbench:terminal', 'Terminal öffnen'],
   ['binfbench:gitlab-abmelden', 'Vom LRZ-GitLab abmelden'],
-  ['binfbench:ansicht', 'Zur Expertenansicht wechseln'] // nur auf dem Handy, sonst steht der Knopf daneben
+  ['binfbench:ansicht', 'Zur Expertenansicht wechseln'], // nur auf dem Handy, sonst steht der Knopf daneben
+  ['binfbench:impressum', 'Impressum und Datenschutz']
 ];
 
 function knopf(text: string, hilfe: string, tun: () => unknown, klasse = '', zeichen?: Symbol): HTMLButtonElement {

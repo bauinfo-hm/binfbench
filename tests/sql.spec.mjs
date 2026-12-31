@@ -171,7 +171,7 @@ await pruefe('Datenbank ansehen und ändern, CSV', async h => {
 await pruefe('Lange Abfrage abbrechen', async h => {
   await kurs(h);
   await h.schreiben('-- Datenbank: kurs.db\nWITH RECURSIVE z(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM z) SELECT count(*) FROM z;');
-  await h.knopf('▶ Ausführen').click();
+  await h.knopf(/^Ausführen/).click();
   await h.knopf('Abbrechen').click({ timeout: 5000 });
   await h.flaeche.getByText('Die Abfrage wurde abgebrochen.').waitFor({ timeout: 5000 });
   await h.sql('SELECT count(*) FROM benutzer;');

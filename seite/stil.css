@@ -66,3 +66,12 @@ textarea { font: 14px/1.5 monospace; resize: vertical; }
 .design { display: flex; align-items: center; gap: 8px; height: 40px; margin-left: auto; padding: 0 12px; border: 0; background: none; color: inherit; font: 15px 'Untitled Sans', Arial, Helvetica, sans-serif; cursor: pointer; }
 .design:hover { background: var(--grau); }
 .design svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; }
+.text > * { max-width: 760px; }
+.text h1 { font-size: clamp(32px, 5vw, 48px); overflow-wrap: anywhere; }
+.text h2 { margin: 40px 0 8px; font-size: 24px; }
+.text p, .text ul { margin: 0 0 14px; }
+.text ul { padding-left: 20px; }
+.text li { margin-bottom: 6px; }
+.text pre { padding: 16px; background: var(--grau); font: 13px/1.5 monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.text summary { padding: 6px 0; cursor: pointer; }
+.text summary span { opacity: .75; }
