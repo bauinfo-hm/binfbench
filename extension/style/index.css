@@ -389,3 +389,14 @@ html.binf-design-wechsel body { visibility: hidden; }
 
 /* Auch in der Dateiliste zeigt ein Rahmen, wo die Tastatur steht. */
 .jp-DirListing-item:has(.jp-DirListing-itemText:focus-visible) { outline: 2px solid var(--jp-layout-color1); outline-offset: -4px; }
+
+/* Farben in Fehlermeldungen: Das Rot und Grün von JupyterLab ist auf rosa Grund kaum zu lesen. */
+body { --jp-rendermime-error-background: var(--binf-rosa); }
+body[data-jp-theme-light='false'] { --jp-rendermime-error-background: #3a1a1a; }
+body .jp-RenderedText :is(.ansi-red-fg, .ansi-red-intense-fg) { color: light-dark(#b3261e, #ff9a94); }
+body .jp-RenderedText :is(.ansi-green-fg, .ansi-green-intense-fg) { color: light-dark(#11662f, #6fd48d); }
+body .jp-RenderedText :is(.ansi-yellow-fg, .ansi-yellow-intense-fg) { color: light-dark(#7a5200, #e8c95a); }
+body .jp-RenderedText :is(.ansi-blue-fg, .ansi-blue-intense-fg) { color: light-dark(#0033cc, #a3b7ff); }
+body .jp-RenderedText :is(.ansi-magenta-fg, .ansi-magenta-intense-fg) { color: light-dark(#8a2a8a, #e3a0e3); }
+body .jp-RenderedText :is(.ansi-cyan-fg, .ansi-cyan-intense-fg) { color: light-dark(#0b6068, #7fd0d8); }
+body .jp-RenderedText [class*='ansi-yellow'][class*='-bg'] { background-color: #f2d14b; color: #161616; }

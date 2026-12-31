@@ -125,6 +125,8 @@ export class Werkbank extends Widget {
 
   // ---- Ablauf ----------------------------------------------------------------
 
+  private wartet = false;
+
   async debuggen(): Promise<void> {
     const panel = this.notebooks.currentWidget;
     const zelle = panel?.content.activeCell;
@@ -140,7 +142,23 @@ export class Werkbank extends Widget {
     const kernel = panel.sessionContext.session?.kernel;
     const leitung = kernel && this.leitungen.get(kernel.id);
     if (!leitung) {
-      Notification.info('Python startet noch. Versuch es gleich noch einmal.', { autoClose: 5000 });
+      // Kein „versuch es noch einmal“: Sobald Python bereit ist, geht es von selbst los.
+      if (!this.wartet) {
+        this.wartet = true;
+        const meldung = Notification.info('Python startet noch. Gleich geht es von selbst los.', { autoClose: false });
+        const bereit = () => {
+          const k = panel.sessionContext.session?.kernel;
+          return !!k && this.leitungen.has(k.id) && k.status === 'idle';
+        };
+        for (let i = 0; i < 600 && !panel.isDisposed && !bereit(); i++) {
+          await new Promise(weiter => setTimeout(weiter, 200));
+        }
+        Notification.dismiss(meldung);
+        this.wartet = false;
+        if (!panel.isDisposed && bereit() && this.notebooks.currentWidget === panel && panel.content.activeCell === zelle) {
+          return this.debuggen();
+        }
+      }
       return;
     }
     if (kernel.status !== 'idle') {

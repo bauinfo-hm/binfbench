@@ -1,5 +1,5 @@
 // Hell oder dunkel für Startseite und Linkgenerator. Die Umgebung (extension/src/design.ts) nutzt dieselbe Ablage.
-// Im <head> einbinden, damit die Seite nicht erst hell aufblitzt.
+// Im <head> vor stil.css einbinden, damit die Seite nicht erst hell aufblitzt.
 (() => {
   const ablage = 'binfbench-design';
   const geraet = matchMedia('(prefers-color-scheme: dark)');

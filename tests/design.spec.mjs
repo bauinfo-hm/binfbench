@@ -48,6 +48,7 @@ const wartenAuf = (seite, soll) => seite.waitForFunction(
   s => document.documentElement.dataset.design === s && document.body.dataset.jpThemeLight === String(s === 'hell'), soll, { timeout: 15_000 });
 const lesbar = async (seite, wo) => {
   await seite.waitForTimeout(400);
+  await seite.screenshot(); // WebKit ohne Fenster rechnet manche Farben erst beim Zeichnen aus
   await seite.evaluate(kontrast);
   const { n, aus } = await seite.evaluate(() => window.kontrast());
   // Die Nummer der gewählten Zelle ist absichtlich unsichtbar, dort steht der Startknopf.
@@ -88,6 +89,14 @@ for (const [geraet, soll] of [['light', 'hell'], ['dark', 'dunkel']]) {
     await lesbar(seite, 'SQL');
     await seite.locator('.binf-sql-reiter button', { hasText: 'Beziehungen' }).click();
     await lesbar(seite, 'Beziehungen');
+    // Fehlermeldungen von Python sind für Anfänger das Wichtigste.
+    await seite.locator('#binf-einfach-links button', { hasText: 'Neues Notebook' }).click();
+    const zelle = seite.locator('.jp-Notebook:visible .jp-CodeCell').first();
+    await zelle.locator('.cm-content').click();
+    await seite.keyboard.insertText('laenge = 5\nlaenge / 0');
+    await seite.keyboard.press('Shift+Enter');
+    await zelle.locator('.ansi-red-fg').first().waitFor({ timeout: 60_000 });
+    await lesbar(seite, 'Fehlermeldung');
     await seite.locator('#binf-umschalter').click();
     await lesbar(seite, 'Expertenansicht');
   });

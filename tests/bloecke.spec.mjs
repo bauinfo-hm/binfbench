@@ -204,7 +204,7 @@ const ziehen = async (seite, n, gruppe, muster, ziel, dx = 0, dy = 0) => {
   pruefe('Debugger zeigt den Block', async seite => {
     await oeffnen(seite, 0);
     await zelle(seite, 0).locator('.jp-InputPrompt').click();
-    await seite.waitForTimeout(8000);
+    // Gleich nach dem Öffnen: Der Debugger wartet selbst, bis Python bereit ist.
     await seite.getByRole('button', { name: 'Debuggen' }).click();
     await seite.locator('.binf-lage', { hasText: 'Zeile' }).waitFor({ timeout: 45_000 });
     for (let i = 0; i < 2; i++) {
