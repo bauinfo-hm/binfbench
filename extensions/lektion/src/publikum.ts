@@ -4,7 +4,9 @@
  */
 import type { Ablauf } from './ablauf.ts';
 import { el, knopf } from './bau.ts';
+import type { IBildschirm } from './bildschirme.ts';
 
+const VOLLBILD = 'binf-vollbild';
 const ZOOM = 'binfbench-lektion-zoom';
 /** Teile einer Zelle, die einzeln erneuert werden. So flackert eine Karte in der Ausgabe nicht beim Tippen. */
 const TEILE = '.jp-Cell-inputWrapper, .jp-Cell-outputWrapper';
@@ -42,32 +44,27 @@ export class Publikum {
   private schrittZuletzt = -1;
   private anzahl = 0;
   private punkt: HTMLElement | null = null;
+  /** Liegt schon auf dem richtigen Bildschirm und wird beim nächsten Klick zum Vollbild. */
+  private wartet = false;
   schwarz = false;
   /** Bis wann die Studierenden arbeiten, 0 heißt aus */
   uhr = 0;
   zeiger = false;
 
-  constructor(private ablauf: Ablauf, private taste: (e: KeyboardEvent) => void, private geschlossen: () => void) {}
+  constructor(private ablauf: Ablauf, private taste: (e: KeyboardEvent) => void, private geaendert: () => void) {}
 
   get offen(): boolean {
     return !!this.fenster && !this.fenster.closed;
   }
 
-  /** Öffnet das Fenster, wenn möglich gleich als Vollbild auf dem zweiten Bildschirm. */
-  async oeffnen(): Promise<boolean> {
+  /** Öffnet das Fenster, auf dem gewählten Bildschirm oder zum Hinziehen. */
+  oeffnen(ziel: IBildschirm | null): boolean {
+    this.wartet = !!ziel;
     if (this.offen) {
-      this.fenster!.focus();
+      this.verschieben(ziel);
       return true;
     }
-    let wo = 'popup,width=1280,height=720';
-    const w = window as unknown as { getScreenDetails?(): Promise<{ screens: any[]; currentScreen: any }> };
-    if ((screen as unknown as { isExtended?: boolean }).isExtended && w.getScreenDetails) {
-      const { screens, currentScreen } = await w.getScreenDetails().catch(() => ({ screens: [], currentScreen: null }));
-      const anderer = screens.find(s => s !== currentScreen);
-      if (anderer) {
-        wo = `popup,fullscreen,left=${anderer.availLeft},top=${anderer.availTop},width=${anderer.availWidth},height=${anderer.availHeight}`;
-      }
-    }
+    const wo = ziel ? `popup,left=${ziel.availLeft},top=${ziel.availTop},width=${ziel.availWidth},height=${ziel.availHeight}` : 'popup,width=1280,height=720';
     this.fenster = window.open('', 'binf-publikum', wo);
     if (!this.fenster) {
       return false;
@@ -85,7 +82,16 @@ export class Publikum {
     d.body.replaceChildren(el('header', 'binf-publikum-kopf', el('span'), el('em', 'binf-publikum-uhr'), el('strong')), buehne, unten, vollbild, this.punkt, el('div', 'binf-publikum-schwarz'));
     d.addEventListener('keydown', this.taste, true);
     this.fenster.addEventListener('resize', () => this.planen());
-    d.addEventListener('fullscreenchange', () => this.planen());
+    this.fenster.addEventListener('message', e => {
+      if (e.source === window && e.data === VOLLBILD) {
+        // Tippen soll weiter im Notebook landen, nicht im Fenster für den Beamer.
+        void d.documentElement.requestFullscreen?.().then(() => window.focus(), () => undefined);
+      }
+    });
+    d.addEventListener('fullscreenchange', () => {
+      this.planen();
+      this.geaendert();
+    });
     this.fenster.addEventListener('pagehide', () => setTimeout(() => this.offen || this.ende(), 50));
 
     this.teile.clear();
@@ -110,6 +116,37 @@ export class Publikum {
     return true;
   }
 
+  private verschieben(ziel: IBildschirm | null): void {
+    const w = this.fenster!;
+    if (!ziel) {
+      w.focus();
+      return;
+    }
+    const hin = () => {
+      w.moveTo(ziel.availLeft, ziel.availTop);
+      w.resizeTo(ziel.availWidth, ziel.availHeight);
+    };
+    if (w.document.fullscreenElement) {
+      void w.document.exitFullscreen().then(hin, hin);
+    } else {
+      hin();
+    }
+  }
+
+  get voll(): boolean {
+    return this.offen && !!this.fenster!.document.fullscreenElement;
+  }
+  /**
+   * Vollbild geht nur nach einem Klick. Der passiert hier, das Recht dazu wandert mit der Nachricht in das andere Fenster.
+   * Ohne „jetzt“ nur beim ersten Klick nach dem Öffnen: Wer das Vollbild verlässt, will es nicht gleich wieder.
+   */
+  vollbild(jetzt = false): void {
+    if (this.offen && !this.voll && (jetzt || this.wartet) && navigator.userActivation?.isActive !== false) {
+      this.wartet = false;
+      this.fenster!.postMessage(VOLLBILD, { targetOrigin: location.origin, delegate: 'fullscreen' } as WindowPostMessageOptions);
+    }
+  }
+
   schliessen(): void {
     this.fenster?.close();
     this.ende();
@@ -129,7 +166,7 @@ export class Publikum {
     node.removeEventListener('pointermove', this.zeigen);
     node.removeEventListener('pointerleave', this.verbergen);
     this.ablauf.panel.content.node.removeEventListener('scroll', this.rollen, { capture: true });
-    this.geschlossen();
+    this.geaendert();
   }
 
   get zoom(): number {
@@ -209,7 +246,7 @@ export class Publikum {
     d.body.classList.add('binf-publikum');
     d.body.classList.toggle('binf-dunkel', this.schwarz);
     d.body.style.setProperty('--binf-zoom', String(this.zoom));
-    d.body.classList.toggle('binf-voll', !!d.fullscreenElement || w.innerHeight >= w.screen.height - 1);
+    d.body.classList.toggle('binf-voll', this.wartet || !!d.fullscreenElement || w.innerHeight >= w.screen.height - 1);
 
     const s = lektion.schritte[lektion.schritt];
     d.querySelector('.binf-publikum-kopf span')!.textContent = s ? s.titel : lektion.titel;

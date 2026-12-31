@@ -124,9 +124,28 @@ export class Ablauf {
     const { beginn } = this.arbeit;
     if (!beginn || Date.now() - beginn > 4 * 3600_000) {
       this.arbeit.beginn = Date.now();
+      delete this.arbeit.pause;
       this.merken();
     }
     return this.arbeit.beginn!;
+  }
+  /** Uhr der Vorführung anhalten, weiterlaufen lassen oder auf null stellen */
+  uhr(tun: 'halten' | 'null'): void {
+    const { beginn = Date.now(), pause } = this.arbeit;
+    if (tun === 'null') {
+      this.arbeit.beginn = Date.now();
+      delete this.arbeit.pause;
+    } else if (pause) {
+      this.arbeit.beginn = beginn + Date.now() - pause;
+      delete this.arbeit.pause;
+    } else {
+      this.arbeit.pause = Date.now();
+    }
+    this.merken();
+  }
+  /** Code eines Schritts für die Vorschau */
+  codeVon(schritt: number): string {
+    return this.panel.content.widgets.filter((z, i) => z.model.type === 'code' && this.schrittVon(i) === schritt).map(z => z.model.sharedModel.getSource().trim()).filter(Boolean).join('\n\n');
   }
   get stufeJetzt(): number {
     return this.stufe;

@@ -85,6 +85,8 @@ export interface IArbeitsschritt extends Omit<ISchritt, 'zellen' | 'loesung'> {
 export interface IArbeit {
   /** Beginn der Vorführung, damit die Zeit nach dem Neuladen weiterläuft */
   beginn?: number;
+  /** Seit wann die Uhr angehalten ist */
+  pause?: number;
   /** Der letzte Schritt, der schon zu sehen war */
   weiteste?: number;
   titel: string;

@@ -101,7 +101,7 @@ Alles zum Erstellen und Vorführen erscheint erst im Dozentenmodus: „Mehr“, 
 
 1. Notebook öffnen, „Mehr“, „Lektion zu diesem Notebook …“. Ein Vorschlag für die Schritte steht schon da.
 2. Schritte im Formular anpassen, dazu Notizen, geplante Minuten, Varianten und Hinweise zum Einblenden.
-3. „Vorführen“ öffnet die Referentenansicht und ein zweites Fenster für den Beamer. Den Bildschirm vorher auf „Erweitern“ stellen, nicht auf „Duplizieren“. „Vorführen auf einem Bildschirm“ zeigt stattdessen alles groß und ohne Notizen.
+3. Den Bildschirm auf „Erweitern“ stellen, nicht auf „Duplizieren“, dann „Vorführen“. Eine Skizze zeigt die Bildschirme, dort wählt man, wo die Studierenden zusehen und wo die Referentenansicht steht. Der erste Klick auf „Weiter“ macht das Bild für die Studierenden zum Vollbild. Unter „Bildschirme“ lässt es sich jederzeit ändern. Das geht in Chrome und Edge. Firefox und Safari verraten die Bildschirme nicht, dort zieht man das Fenster auf den Beamer und klickt darin. „Vorführen auf einem Bildschirm“ zeigt stattdessen alles groß und ohne Notizen.
 4. Am Ende „Mitschrift herunterladen“: ein gewöhnliches Notebook mit allem, was zu sehen war, auch dem live geschriebenen Code.
 
 Weiter und zurück geht es mit Bild ab und Bild auf, also auch mit einem Presenter. B schaltet den Beamer schwarz.
@@ -110,7 +110,7 @@ Lösungen und Notizen stehen lesbar in den Dateien. „Für Studierende herunter
 
 ### Aufbau
 
-`extensions/lektion/src/format.ts` beschreibt das Format und baut daraus das Arbeits-Notebook, `ablauf.ts` geht die Schritte durch, `publikum.ts` spiegelt sie in das Fenster für den Beamer, `regie.ts` ist die Referentenansicht. Der Selbstcheck liegt in `pakete/binf/src/binf/lektion.py`. Eine Zelle wird über ihre Nummer und ihren Anfang gefunden, kleine Änderungen am Notebook stören also nicht. Ein Beispiel liegt in `tests/material/lektion`.
+`extensions/lektion/src/format.ts` beschreibt das Format und baut daraus das Arbeits-Notebook, `ablauf.ts` geht die Schritte durch, `publikum.ts` spiegelt sie in das Fenster für den Beamer, `regie.ts` ist die Referentenansicht, `bildschirme.ts` die Auswahl der Bildschirme. Der Selbstcheck liegt in `pakete/binf/src/binf/lektion.py`. Eine Zelle wird über ihre Nummer und ihren Anfang gefunden, kleine Änderungen am Notebook stören also nicht. Ein Beispiel liegt in `tests/material/lektion`.
 
 ## SQL und Datenbanken
 
@@ -201,6 +201,7 @@ node tests/hilfe.mjs
 node tests/hilfe.spec.mjs chromium dist
 node tests/lektion.mjs
 node tests/lektion.spec.mjs chromium dist
+node tests/lektion.spec.mjs chromium dist Bildschirme   # mit drei nachgestellten Bildschirmen
 ```
 
 - `pakete/`: mitgelieferte Pakete und eigene Pakete (`binf`, `tkinter`, `open3d`)

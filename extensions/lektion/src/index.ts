@@ -54,7 +54,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
         if (ablauf.aus) {
           ablauf.schalten(false);
         }
-        Vorfuehrung.starten(app, ablauf, zweiBildschirme);
+        void Vorfuehrung.starten(app, ablauf, zweiBildschirme);
       }
     };
     const einrichten = (panel: NotebookPanel) => {
