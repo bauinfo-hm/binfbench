@@ -6,6 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "binf"
 version = "0.1.0"
 description = "Macht vorhandene Kursnotebooks im Browser lauffähig"
+license = "BSD-3-Clause"
 
 [tool.setuptools.packages.find]
 where = ["src"]

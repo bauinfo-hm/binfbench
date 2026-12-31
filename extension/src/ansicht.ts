@@ -33,7 +33,8 @@ const MEHR: [string, string][] = [
   ['binfbench:git', 'Kursmaterial aus einem Git-Repo laden …'],
   ['binfbench:zuruecksetzen', 'Diese Aufgabe zurücksetzen …'],
   ['binfbench:terminal', 'Terminal öffnen'],
-  ['binfbench:gitlab-abmelden', 'Vom LRZ-GitLab abmelden']
+  ['binfbench:gitlab-abmelden', 'Vom LRZ-GitLab abmelden'],
+  ['binfbench:impressum', 'Impressum und Datenschutz']
 ];
 
 function knopf(text: string, hilfe: string, tun: () => unknown, klasse = '', zeichen?: Symbol): HTMLButtonElement {
