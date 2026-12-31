@@ -13,8 +13,8 @@ const MAX_AUSGABE = 1500;
 
 const UMGEBUNG =
   'Meine Umgebung ist ein Jupyter-Notebook, das mit Pyodide (Python) komplett im Browser läuft. ' +
-  'Vorhanden sind unter anderem numpy, pandas, matplotlib, scipy, scikit-learn, plotly und ipywidgets. ' +
-  'Fenster mit tkinter oder PyQt gehen dort nicht.';
+  'Vorhanden sind unter anderem numpy, pandas, matplotlib, scipy, scikit-learn, plotly, ipywidgets und ifcopenshell. ' +
+  'tkinter gibt es in einer vereinfachten Browser-Fassung für einfache Fenster. PyQt und andere Desktop-Programme gehen nicht.';
 
 const AUFTRAG: Record<Modus, string> = {
   lernen: `Ich studiere Bauingenieurwesen und lerne gerade programmieren. Hilf mir, selbst auf die Lösung zu kommen.

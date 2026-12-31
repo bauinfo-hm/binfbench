@@ -45,7 +45,7 @@ const fall = async (app, { gesperrt = false } = {}) => {
       };
       document.addEventListener('copy', () => window.kopien.push(document.activeElement.value));
     }, gesperrt);
-    await seite.goto(`${basis}/${app}/index.html?path=BINF1%2F02_Variablen_und_Eingabe.ipynb`);
+    await seite.goto(`${basis}/${app}/index.html?path=Willkommen.ipynb`);
     const zellen = seite.locator('.jp-Notebook:visible .jp-CodeCell');
     await zellen.nth(1).waitFor({ timeout: 60_000 });
     const knopf = seite.locator('.jp-Toolbar-item[data-jp-item-name="ki-fragen"]:visible');
@@ -53,7 +53,7 @@ const fall = async (app, { gesperrt = false } = {}) => {
 
     await zellen.nth(1).locator('.cm-content').click();
     await seite.keyboard.press('ControlOrMeta+a');
-    await seite.keyboard.type('volumen = laenge * 2');
+    await seite.keyboard.type('volumen = hoehe * 2');
     await seite.keyboard.press('Shift+Enter'); // springt in die nächste Zelle
     await zellen.nth(1).locator('.jp-OutputArea-output', { hasText: 'NameError' }).first().waitFor({ timeout: 50_000 });
     await knopf.click();
@@ -62,8 +62,9 @@ const fall = async (app, { gesperrt = false } = {}) => {
     await dialog.locator('[name=frage]').fill('Warum geht das nicht?');
     const text = await dialog.locator('[name=text]').inputValue();
     enthaelt(text, 'Schreib mir keine fertige Lösung');
-    enthaelt(text, 'Volumen'); // die Aufgabe
-    enthaelt(text, 'volumen = laenge * 2');
+    enthaelt(text, '## Eine Tabelle'); // die Aufgabe
+    enthaelt(text, 'Ein Diagramm', false);
+    enthaelt(text, 'volumen = hoehe * 2');
     enthaelt(text, 'NameError');
     enthaelt(text, 'Warum geht das nicht?');
     enthaelt(text, '\x1b', false);
