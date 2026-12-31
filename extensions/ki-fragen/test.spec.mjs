@@ -54,6 +54,13 @@ const gwdg = anfragen => async route => {
   anfragen.push(anfrage);
   const anzahl = anfrage.messages.filter(m => m.role === 'tool').length;
   const schritt = anfrage.tools && (anfrage.tools[0].function.name === 'anweisung_einfuegen' ? antwortenSql : antworten)[anzahl]?.(anfrage);
+  // Beim Üben stellt sie Aufgaben und prüft, was sie als Lösung zu sehen bekommt.
+  if (anfrage.messages[0].content.includes('Übungspartner')) {
+    const neu = anfrage.messages.at(-1).content.startsWith('Stell mir eine neue Aufgabe');
+    const n = anfragen.filter(a => a.messages.at(-1).content.startsWith('Stell mir eine neue Aufgabe')).length;
+    const text = neu ? `### Aufgabe: Betondecke ${n}\nEine Decke ist 6 m lang, 4 m breit und 0,2 m dick. Berechne mit einer \`for\`-Schleife ...` : '**Richtig.** Rückmeldung.';
+    return route.fulfill({ headers: { ...kopf, 'content-type': 'text/event-stream' }, body: `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content: text } }] })}\n\ndata: [DONE]\n\n` });
+  }
   const delta = schritt
     ? { role: 'assistant', tool_calls: [{ index: 0, id: `w${anzahl}`, type: 'function', function: { name: schritt.name, arguments: JSON.stringify(schritt.arguments) } }] }
     : { role: 'assistant', content: anfrage.tools ? 'Fertig: Das **Moment** beträgt 45 kNm.' : 'Die erste Zeile legt die `laenge` fest.' };
@@ -287,13 +294,99 @@ const einfach = async seite => {
   await leiste(seite).waitFor({ state: 'hidden' });
   gleich(await oben.getAttribute('aria-pressed'), 'false');
 };
+const kursNotebook = {
+  nbformat: 4, nbformat_minor: 5, metadata: { kernelspec: { name: 'python', display_name: 'Python (Pyodide)', language: 'python' } },
+  cells: [
+    ['markdown', '# Kontrollstrukturen\nWorum es geht'], ['markdown', '## Verzweigung (`if` Operator)\nBedingungen'], ['code', 'if hoehe > 3:\n    print("hoch")'],
+    ['markdown', '## Schleifen (`for` und `while` Operator)\nWiederholen'], ['code', 'for i in range(3):\n    print(i)'],
+    ['markdown', '## (*nicht prüfungsrelevant*) Extras\nNur zum Spaß']
+  ].map(([cell_type, source], i) => ({ id: `z${i}`, cell_type, metadata: {}, source, ...(cell_type === 'code' ? { outputs: [], execution_count: null } : {}) }))
+};
+const ueben = async (seite, anfragen) => {
+  await seite.evaluate(z => localStorage.setItem('binfbench-ki-zugang', JSON.stringify(z)), zugang);
+  await seite.locator('#binf-umschalter').click();
+  await seite.locator('#jp-top-panel').getByRole('button', { name: 'Fragen', exact: true }).click();
+  await funktion(seite, 'Üben').click();
+  const wahl = name => leiste(seite).locator(`select[name=${name}]`);
+  await wahl('notebook').locator('option:checked', { hasText: 'Willkommen' }).waitFor({ state: 'attached' });
+
+  // Neue Notebooks stehen von selbst in der Auswahl.
+  const [datei] = await Promise.all([
+    seite.waitForEvent('filechooser'),
+    seite.locator('.jp-FileBrowser jp-button:has(svg[data-icon="ui-components:file-upload"])').first().click()
+  ]);
+  await datei.setFiles([{ name: '03_kontrollstrukturen.ipynb', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(kursNotebook)) }]);
+  await wahl('notebook').locator('option', { hasText: '03_kontrollstrukturen' }).waitFor({ state: 'attached' });
+  await wahl('notebook').selectOption({ label: '03_kontrollstrukturen' });
+  await wahl('bereich').locator('option', { hasText: 'Extras' }).waitFor({ state: 'attached' });
+  gleich((await wahl('bereich').locator('option').allInnerTexts()).map(t => t.trim()).join('|'),
+    'Ganzes Notebook|Verzweigung (if Operator)|Schleifen (for und while Operator)|(nicht prüfungsrelevant) Extras');
+  await wahl('bereich').selectOption('3');
+  await leiste(seite).getByText('als nicht prüfungsrelevant gekennzeichnet').waitFor();
+  await wahl('bereich').selectOption('2');
+  await wahl('art').selectOption('programmieren');
+  await wahl('stufe').selectOption('leicht');
+  await seite.screenshot({ path: 'test-results/ki-ueben-wahl.png' });
+  await funktion(seite, 'Neue Aufgabe').click();
+  await leiste(seite).locator('.binf-ki-antwort h3', { hasText: 'Betondecke 1' }).waitFor();
+  const system = anfragen[0].messages[0].content;
+  for (const teil of ['for i in range(3)', 'Eine Aufgabe, bei der die Studierenden selbst Code', 'ein einziger Gedanke']) enthaelt(system, teil);
+  enthaelt(system, 'hoch', false);
+  gleich(anfragen[0].tools, undefined);
+
+  // Ohne Lösung wird nichts gesendet, eine Antwort im Feld genügt.
+  await funktion(seite, 'Lösung prüfen').click();
+  await leiste(seite).getByText('Schreib deine Antwort unten ins Feld').waitFor();
+  gleich(anfragen.length, 1);
+
+  // Im Notebook lösen, ausführen und prüfen lassen
+  await funktion(seite, 'Im Notebook lösen').click();
+  const heft = seite.locator('.jp-NotebookPanel:visible');
+  await heft.locator('.jp-MarkdownCell h3', { hasText: 'Betondecke 1' }).waitFor({ timeout: 20_000 });
+  await heft.locator('.jp-CodeCell.jp-mod-active .cm-content').click();
+  await seite.keyboard.type('print("Volumen", round(6 * 4 * 0.2, 2))');
+  await seite.keyboard.press('Shift+Enter');
+  await ausgabe(seite, 'Volumen 4.8').first().waitFor({ timeout: 100_000 });
+  await funktion(seite, 'Lösung prüfen').click();
+  await leiste(seite).locator('.binf-ki-antwort strong', { hasText: 'Richtig' }).waitFor();
+  for (const teil of ['round(6 * 4 * 0.2, 2)', 'Ausgabe:\nVolumen 4.8', 'for i in range(3)']) enthaelt(anfragen.at(-1).messages[0].content, teil);
+  gleich(anfragen.at(-1).messages.length, 4);
+  await seite.screenshot({ path: 'test-results/ki-ueben-geprueft.png' });
+
+  // Die nächste Aufgabe beginnt frisch, kennt aber die Titel, und kommt hinter die erste ins Heft.
+  await funktion(seite, 'Nächste Aufgabe').click();
+  await leiste(seite).locator('.binf-ki-antwort h3', { hasText: 'Betondecke 2' }).waitFor();
+  gleich(anfragen.at(-1).messages.length, 2);
+  enthaelt(anfragen.at(-1).messages[0].content, 'nicht wiederholen: Betondecke 1');
+  await funktion(seite, 'Im Notebook lösen').click();
+  await heft.locator('.jp-MarkdownCell h3', { hasText: 'Betondecke 2' }).waitFor();
+  gleich(await heft.locator('.jp-MarkdownCell h3').count(), 2);
+  await funktion(seite, 'Im Notebook lösen').click();
+  gleich(await heft.locator('.jp-MarkdownCell h3').count(), 2);
+  await funktion(seite, 'Tipp geben').click();
+  await leiste(seite).locator('.binf-ki-antwort strong').nth(1).waitFor();
+  enthaelt(anfragen.at(-1).messages[0].content, '(noch nichts)');
+  await leiste(seite).locator('textarea').fill('4,8 Kubikmeter');
+  await funktion(seite, 'Lösung prüfen').click();
+  await leiste(seite).locator('.binf-ki-antwort strong').nth(2).waitFor();
+  enthaelt(anfragen.at(-1).messages.at(-1).content, '4,8 Kubikmeter');
+
+  // „Neues Gespräch“ räumt auf, die anderen Modi gehen wie vorher.
+  await funktion(seite, 'Neues Gespräch').click();
+  await funktion(seite, 'Neue Aufgabe').waitFor();
+  gleich(await wahl('notebook').isVisible(), true);
+  await funktion(seite, 'Lernen').click();
+  await leiste(seite).getByText('Es geht um: Meine Aufgaben.ipynb').waitFor();
+  gleich(await wahl('notebook').isVisible(), false);
+};
 await Promise.all([
   fall('lab: verbinden, lernen, bauen, trennen', 'lab', verbinden('lab')),
   fall('notebooks: verbinden, lernen, bauen, trennen', 'notebooks', verbinden('notebooks')),
   fall('lab: ablehnen und anhalten', 'lab', ablehnen),
   fall('lab: ohne Schlüssel kopieren', 'lab', kopieren),
   fall('lab: SQL-Dokument und Datenbank', 'lab', sql),
-  fall('lab: Knopf der einfachen Ansicht bei SQL', 'lab', einfach)
+  fall('lab: Knopf der einfachen Ansicht bei SQL', 'lab', einfach),
+  fall('lab: Üben mit Aufgaben aus Notebooks', 'lab', ueben)
 ]);
 await browser.close();
 server.close();
