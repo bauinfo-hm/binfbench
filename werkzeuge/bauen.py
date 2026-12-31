@@ -37,8 +37,11 @@ def seite_anpassen() -> None:
             text = ersetzen(text, r"Loading JupyterLite\.\.\.", f"{logo}<p>Programmierumgebung wird geladen …</p>", seite)
         seite.write_text(text, "utf-8")
 
-    for datei in ["index.html", "moodle.html", "stil.css", "logo.svg"]:
+    for datei in ["index.html", "moodle.html", "anmelden.html", "stil.css", "logo.svg"]:
         shutil.copy(WURZEL / "seite" / datei, DIST)
+    # Nimmt auf anmelden.html die Antwort von Microsoft entgegen. Muss zur Fassung in der Erweiterung passen.
+    msal = WURZEL / "extension/node_modules/@azure/msal-browser/lib/redirect-bridge/msal-redirect-bridge.min.js"
+    shutil.copy(msal, DIST / "anmelden.js")
     (DIST / ".nojekyll").touch()
 
 

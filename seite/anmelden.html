@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Anmeldung – BINF Bench</title>
+  <link rel="icon" href="logo.svg">
+  <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+  <!-- Umleitungs-URI der App-Registrierung bei Microsoft. Adresse nicht ändern, sonst schlägt die Anmeldung fehl. -->
+  <header><img src="logo.svg" alt="">BINF Bench</header>
+  <main><p id="text">Anmeldung wird abgeschlossen …</p></main>
+  <script src="anmelden.js"></script>
+  <script>
+    msalRedirectBridge.broadcastResponseToMainFrame().catch(() => {
+      document.getElementById('text').innerHTML = 'Hier ist nichts zu tun. <a href="lab/index.html">Zur Programmierumgebung</a>';
+    });
+  </script>
+</body>
+</html>

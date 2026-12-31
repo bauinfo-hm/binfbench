@@ -12,7 +12,9 @@ import { ausfuehren } from './ausfuehren';
 import { auflisten, Bytes, gleich, istEigen, lesen, mitZusatz, original, schreiben, zeitstempel } from './dateien';
 import { handy } from './handy';
 import { bereitstellen, MERKDATEI, nachholen, originalAusRepo, pull, unveraendert } from './git';
+import { gemerktesKonto, kannAnmelden } from './konto';
 import { laufwerk } from './laufwerk';
+import { onedrive } from './onedrive';
 import { Abgleich, Entscheidung, gemerkterOrdner, IOrdner, kannOrdner, ordnerVergessen, ordnerWaehlen } from './ordner';
 import { Terminal, terminalOeffnen } from './terminal';
 
@@ -362,10 +364,10 @@ const plugin: JupyterFrontEndPlugin<void> = {
           return;
         }
       }
-      if (Date.now() - Number(localStorage.getItem(HINWEIS) ?? 0) > WOCHE) {
+      if (!gemerktesKonto() && Date.now() - Number(localStorage.getItem(HINWEIS) ?? 0) > WOCHE) {
         localStorage.setItem(HINWEIS, String(Date.now()));
         Notification.info(
-          'Deine Dateien liegen nur in diesem Browser. Mit „Sichern“ oben rechts bewahrst du sie dauerhaft auf.',
+          `Deine Dateien liegen nur in diesem Browser. Mit „${kannAnmelden() ? 'OneDrive verbinden' : 'Sichern'}“ oben rechts bewahrst du sie dauerhaft auf.`,
           { autoClose: 8_000 }
         );
       }
@@ -392,4 +394,4 @@ function liste(einleitung: string, pfade: string[]): Widget {
   return widget;
 }
 
-export default [plugin, ausfuehren, absturz, laufwerk, ansicht, handy];
+export default [plugin, ausfuehren, absturz, laufwerk, ansicht, handy, onedrive];

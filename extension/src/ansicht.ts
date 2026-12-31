@@ -5,6 +5,8 @@ import { CommandRegistry } from '@lumino/commands';
 import { MessageLoop } from '@lumino/messaging';
 import { BoxLayout, Menu, Widget } from '@lumino/widgets';
 
+import { kannAnmelden } from './konto';
+
 type Ansicht = 'einfach' | 'experte';
 const MERKER = 'binfbench-ansicht';
 
@@ -18,6 +20,7 @@ const HELFER: { befehl: string; text: string; hilfe: string; leiste?: RegExp }[]
 
 const MEHR: [string, string][] = [
   ['docmanager:download', 'Diese Datei herunterladen'],
+  ...(kannAnmelden() ? [['binfbench:sichern', 'Sicherung als ZIP herunterladen'] as [string, string]] : []),
   ['binfbench:laden', 'Sicherung laden …'],
   ['binfbench:ordner', window.self === window.top ? 'Ordner auf diesem Rechner verbinden …' : 'In eigenem Tab öffnen'],
   ['binfbench:git', 'Kursmaterial aus einem Git-Repo laden …'],
