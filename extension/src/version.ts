@@ -26,7 +26,7 @@ async function auffrischen(url: string): Promise<void> {
  * Zeigt oben rechts einen Knopf, sobald eine neue Fassung der Umgebung online ist.
  * Neu geladen wird nur nach einem Klick und nur, wenn `speichern` gelungen ist.
  */
-export function versionshinweis(app: JupyterFrontEnd, docs: IDocumentManager, speichern: () => Promise<void>): void {
+export function versionshinweis(app: JupyterFrontEnd, docs: IDocumentManager, merken: () => Promise<unknown>, speichern: () => Promise<void>): void {
   const eigene = PageConfig.getOption('binfVersion');
   if (!eigene) {
     return;
@@ -96,6 +96,8 @@ export function versionshinweis(app: JupyterFrontEnd, docs: IDocumentManager, sp
       void showErrorMessage('Noch nicht neu geladen', `Deine Arbeit ließ sich nicht speichern, deshalb bleibt alles offen. ${(fehler as Error).message}`);
       return;
     }
+    // Welche Tabs offen sind, schreibt JupyterLab sonst erst mit Verzögerung weg.
+    await hoechstens(5000, merken());
     if (app.commands.hasCommand(OBEN)) {
       await hoechstens(15_000, app.commands.execute(OBEN)); // im Browser ist schon alles gespeichert
     }
