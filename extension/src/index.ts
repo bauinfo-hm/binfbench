@@ -4,6 +4,7 @@ import { PageConfig } from '@jupyterlab/coreutils';
 import { IDocumentManager } from '@jupyterlab/docmanager';
 import { ILauncher } from '@jupyterlab/launcher';
 import { IStateDB } from '@jupyterlab/statedb';
+import { type LabIcon, terminalIcon } from '@jupyterlab/ui-components';
 import { CommandRegistry } from '@lumino/commands';
 import { Widget } from '@lumino/widgets';
 import { unzipSync, zipSync } from 'fflate';
@@ -35,6 +36,12 @@ const plugin: JupyterFrontEndPlugin<void> = {
   activate: (app: JupyterFrontEnd, docs: IDocumentManager, palette: ICommandPalette | null, launcher: ILauncher | null, zustand: IStateDB | null, fenster: IWindowResolver | null) => {
     symboleBereitstellen();
     tastenAufDeutsch();
+    void app.restored.then(() => {
+      const sprung = document.querySelector('#jp-skiplink a');
+      if (sprung) {
+        sprung.textContent = 'Zum Inhalt springen'; // im Kern fest auf Englisch
+      }
+    });
     const { commands, shell } = app;
     const contents = app.serviceManager.contents;
     const eingebettet = window.self !== window.top;
@@ -56,10 +63,11 @@ const plugin: JupyterFrontEndPlugin<void> = {
     shell.add(leiste, 'top', { rank: 1000 });
 
     const knoepfe = new Map<string, HTMLButtonElement>();
-    const befehl = (id: string, text: string, hilfe: string, tun: () => Promise<void>) => {
+    const befehl = (id: string, text: string, hilfe: string, tun: () => Promise<void>, icon?: LabIcon) => {
       commands.addCommand(id, {
         label: text,
         caption: hilfe,
+        icon,
         describedBy: { args: { type: 'object', properties: {} } },
         execute: async () => {
           try {
@@ -452,7 +460,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
       }
     });
 
-    befehl('binfbench:terminal', 'Terminal', 'Befehle wie git clone, ls oder python eingeben', async () => void zeigeTerminal());
+    befehl('binfbench:terminal', 'Terminal', 'Befehle wie git clone, ls oder python eingeben', async () => void zeigeTerminal(), terminalIcon);
     launcher?.add({ command: 'binfbench:terminal', category: 'Andere', rank: 0 });
     befehl('binfbench:git', 'Git-Repo', 'Ein öffentliches Git-Repo laden', gitRepo);
     befehl('binfbench:sichern', 'Sichern', 'Eigene Dateien als ZIP herunterladen', sichern);

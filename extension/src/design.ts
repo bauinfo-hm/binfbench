@@ -56,7 +56,23 @@ export const design: JupyterFrontEndPlugin<void> = {
       }
     });
     const anfang = async () => {
-      await setzen(gewaehlt() ? gewaehlt() === 'dunkel' : geraet.matches);
+      if (!designs.theme) {
+        await new Promise<void>(weiter => {
+          const da = () => {
+            designs.themeChanged.disconnect(da);
+            weiter();
+          };
+          designs.themeChanged.connect(da);
+        });
+      }
+      const dunkel = gewaehlt() ? gewaehlt() === 'dunkel' : geraet.matches;
+      if (istDunkel() !== dunkel) {
+        // Das Ladebild verträgt keine zwei Wechsel kurz nacheinander. Bis es weg ist, bleibt die Seite leer.
+        document.documentElement.dataset.design = dunkel ? 'dunkel' : 'hell';
+        document.documentElement.classList.add('binf-design-wechsel');
+        await new Promise(weiter => setTimeout(weiter, 300));
+        await setzen(dunkel).finally(() => document.documentElement.classList.remove('binf-design-wechsel'));
+      }
       bereit = true;
       zeigen();
     };

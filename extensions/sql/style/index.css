@@ -101,7 +101,8 @@
 @container (max-width: 640px) {
   .binf-sql-leiste button.binf-sql-schmal { display: inline-flex; }
   .binf-sql-wahl span { display: none; }
-  .binf-sql-wahl select { max-width: 130px; }
+  .binf-sql-wahl { min-width: 70px; flex: 0 1 130px; margin-left: 4px; }
+  .binf-sql-wahl select { width: 100%; min-width: 0; max-width: 130px; }
   .binf-sql-tabellen { display: none; }
   .binf-sql > .lm-SplitPanel > .lm-SplitPanel-handle { display: none; }
   .binf-sql > .lm-SplitPanel > .lm-SplitPanel-child:not(.binf-sql-tabellen) { left: 0 !important; width: 100% !important; }

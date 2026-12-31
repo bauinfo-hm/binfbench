@@ -361,7 +361,7 @@ body:not(:has(.cm-editor.cm-focused)) .jp-Completer { display: none !important; 
 .jp-Dialog-button.jp-mod-styled.jp-mod-accept { background: var(--binf-flaeche); color: #fff; }
 .jp-Dialog-button.jp-mod-styled.jp-mod-warn { background: #b3261e; color: #fff; }
 .jp-Dialog-button.jp-mod-styled:focus-visible { outline: 2px solid var(--jp-brand-color1); outline-offset: 2px; }
-.jp-Dialog, .jp-Dialog:focus-visible { outline: 0 !important; }
+.jp-Dialog, .jp-Dialog:focus-visible { border: 0; outline: 0 !important; }
 .jp-Dialog-body { line-height: 1.45; }
 .jp-Input-Dialog input:not([type='checkbox']) { box-sizing: border-box; width: 100%; margin-top: 6px; }
 
@@ -384,3 +384,8 @@ body:not(:has(.cm-editor.cm-focused)) .jp-Completer { display: none !important; 
 body { --jp-cell-prompt-not-active-opacity: 1; }
 .jp-Notebook .jp-Cell:not(.jp-mod-active) :is(.jp-InputPrompt, .jp-OutputPrompt) { color: var(--jp-ui-font-color2); }
 .cm-editor .cm-gutterElement { color: var(--jp-ui-font-color2); }
+
+html.binf-design-wechsel body { visibility: hidden; }
+
+/* Auch in der Dateiliste zeigt ein Rahmen, wo die Tastatur steht. */
+.jp-DirListing-item:has(.jp-DirListing-itemText:focus-visible) { outline: 2px solid var(--jp-layout-color1); outline-offset: -4px; }
