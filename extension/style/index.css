@@ -259,3 +259,13 @@ body[data-jp-theme-light='true'] {
 .binf-terminal .binf-rot { color: #ffb4a8; }
 .binf-terminal > div { display: flex; white-space: pre; }
 .binf-terminal input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; }
+
+#binf-version { display: flex; align-items: center; padding: 0 8px; }
+#binf-version.lm-mod-hidden { display: none; }
+#binf-version button { height: 28px; padding: 0 12px; border: 0; background: var(--binf-blau); color: #fff; font: 600 13px/1 var(--binf-schrift); white-space: nowrap; cursor: pointer; }
+#binf-version button:hover { background: var(--jp-brand-color0); }
+#binf-version button:focus-visible { outline: 2px solid var(--jp-brand-color1); outline-offset: 2px; }
+#binf-version button:disabled { cursor: default; opacity: 0.7; }
+.binf-klein #binf-version { position: sticky; right: 0; z-index: 1; }
+.binf-klein #binf-version button { height: 40px; }
+.binf-klein #binf-version button span { display: none; }

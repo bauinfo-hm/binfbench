@@ -106,7 +106,7 @@ Gut zu wissen:
 
 ## Aktualisieren
 
-Jede Änderung im Zweig `main` baut GitHub Actions und veröffentlicht sie nach etwa zwei Minuten. Studierende bekommen sie beim nächsten Öffnen, spätestens zehn Minuten danach. Offene Tabs laufen weiter, weil frühere Fassungen 14 Tage online bleiben.
+Jede Änderung im Zweig `main` baut GitHub Actions und veröffentlicht sie nach etwa zwei Minuten. Studierende bekommen sie beim nächsten Öffnen, spätestens zehn Minuten danach. In offenen Tabs erscheint oben rechts der Knopf „Neue Version laden“. Er speichert die Arbeit und lädt neu, von selbst lädt nichts neu. Bis dahin laufen offene Tabs weiter, weil frühere Fassungen 14 Tage online bleiben.
 
 ## Entwickeln
 

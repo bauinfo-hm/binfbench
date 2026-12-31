@@ -362,6 +362,44 @@ await pruefe('Eigene Änderungen überstehen das Neuladen', async () => {
   await seite.close();
 });
 
+await pruefe('Neue Version: Hinweis, sichern und neu laden', async () => {
+  const frisch = await browser.newContext({ viewport: { width: 1360, height: 850 }, locale: 'de-DE' });
+  const seite = await frisch.newPage();
+  const fragen = [];
+  seite.on('dialog', d => (fragen.push(d.type()), d.accept()));
+  let online = null;
+  await frisch.route('**/version.json', async r => {
+    const echt = await (await r.fetch()).json();
+    return r.fulfill({ json: { ...echt, version: online ?? echt.version } });
+  });
+  // Moodle-Link auf ein Notebook, gearbeitet wird aber in einem anderen
+  await seite.goto(`${basis}${PFAD}lab/index.html?path=Willkommen.ipynb`);
+  await seite.locator('.jp-Notebook:visible').waitFor({ timeout: 60_000 });
+  await seite.locator('#binf-einfach-links button', { hasText: 'Neues Notebook' }).click();
+  const zelle = seite.locator('.jp-Notebook:visible .jp-CodeCell .cm-content').first();
+  await seite.locator('.lm-TabBar-tab.jp-mod-current', { hasText: /Unbenannt|Untitled/ }).waitFor();
+  gleich(await seite.locator('#binf-version').isVisible(), false, 'Knopf ohne neue Version');
+  online = 'neu';
+  await seite.evaluate(() => {
+    const jetzt = Date.now;
+    Date.now = () => jetzt() + 11 * 60_000;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await seite.locator('#binf-version button').waitFor();
+  await zelle.click();
+  await seite.keyboard.type('ungesichert = 7');
+  await seite.click('#binf-version button');
+  await seite.locator('.jp-Dialog', { hasText: 'Variablen sind dann leer' }).locator('button', { hasText: 'Später' }).click();
+  await seite.click('#binf-version button');
+  online = null; // nach dem Neuladen läuft die neue Fassung
+  await Promise.all([seite.waitForEvent('load'), seite.locator('.jp-Dialog button', { hasText: 'Speichern und laden' }).click()]);
+  await seite.locator('.jp-Notebook:visible .cm-content', { hasText: 'ungesichert = 7' }).waitFor({ timeout: 60_000 });
+  gleich(await seite.locator('.lm-DockPanel-tabBar .lm-TabBar-tab', { hasText: 'Willkommen' }).count(), 1, 'zweites Dokument');
+  gleich(await seite.locator('#binf-version').isVisible(), false, 'Knopf nach dem Laden');
+  gleich(fragen.length, 0, 'Rückfragen des Browsers');
+  await frisch.close();
+});
+
 await pruefe('Zurücksetzen holt die Kursfassung und behält eine Kopie', async () => {
   const seite = await oeffnen(NB);
   await seite.click('#binf-leiste button:text-is("Zurücksetzen")');

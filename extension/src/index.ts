@@ -16,6 +16,7 @@ import { laufwerk } from './laufwerk';
 import { abmelden, angemeldet, AnmeldungNoetig, mitAnmeldung } from './gitlab';
 import { geladen, kurse } from './kurse';
 import { Abgleich, Entscheidung, gemerkterOrdner, IOrdner, kannOrdner, ordnerVergessen, ordnerWaehlen } from './ordner';
+import { versionshinweis } from './version';
 import { Terminal, terminalOeffnen } from './terminal';
 
 const HINWEIS = 'binfbench-letzte-sicherung';
@@ -79,9 +80,16 @@ const plugin: JupyterFrontEndPlugin<void> = {
       for (const kontext of offene) {
         if (kontext?.model.dirty) {
           await kontext.save();
+          if (kontext.model.dirty) {
+            throw new Error(`„${kontext.path}“ ist noch nicht gespeichert.`);
+          }
         }
       }
     };
+    versionshinweis(app, docs, async () => {
+      await allesSpeichern();
+      await abgleich?.ausgeben();
+    });
     const offeneNeuLaden = async () => {
       for (const widget of [...shell.widgets('main')]) {
         await docs.contextForWidget(widget)?.revert();
