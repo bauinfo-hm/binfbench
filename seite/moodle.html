@@ -15,6 +15,12 @@
     <input id="repo" type="url" placeholder="https://github.com/name/repo">
     <label for="datei">Notebook, das sich gleich öffnet (Pfad im Repo, darf leer bleiben)</label>
     <input id="datei" placeholder="kapitel_1/uebung.ipynb">
+    <label for="ansicht">Ansicht beim Öffnen</label>
+    <select id="ansicht">
+      <option value="">Einfach, oder was die Studierenden zuletzt gewählt haben</option>
+      <option value="einfach">Immer einfach</option>
+      <option value="experte">Immer Expertenansicht (volles Jupyter)</option>
+    </select>
     <label for="url">Adresse für die Aktivität „Link/URL“</label>
     <textarea id="url" rows="2" readonly></textarea>
     <button class="knopf" data-kopiere="url">Adresse kopieren</button>
@@ -39,11 +45,12 @@
         const datei = $('datei').value.trim().replaceAll('\\', '/').replace(/^\/+/, '');
         if (datei) link.searchParams.set('datei', datei);
       }
+      if ($('ansicht').value) link.searchParams.set('ansicht', $('ansicht').value);
       $('datei').disabled = !repo;
       $('url').value = a.href = link.href;
       $('html').value = a.outerHTML;
     };
-    $('repo').oninput = $('datei').oninput = zeigen;
+    $('repo').oninput = $('datei').oninput = $('ansicht').oninput = zeigen;
     zeigen();
     for (const knopf of document.querySelectorAll('[data-kopiere]')) {
       knopf.onclick = async () => {

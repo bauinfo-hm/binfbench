@@ -1,0 +1,99 @@
+/* Einfache Ansicht: nur, was man für die Übungen braucht. Alles andere zeigt die Expertenansicht. */
+#jp-single-document-mode, #jp-single-document-mode-switch { display: none; }
+
+#binf-einfach-links, #binf-einfach-rechts { display: flex; align-items: center; gap: 4px; }
+#binf-einfach-rechts { padding-right: 10px; }
+
+#binf-einfach-links button, #binf-einfach-rechts button, .binf-notebookleiste button {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--jp-ui-font-color1);
+  font: 14px var(--binf-schrift);
+  white-space: nowrap;
+  cursor: pointer;
+}
+#binf-einfach-links button:hover, #binf-einfach-rechts button:hover, .binf-notebookleiste button:hover { background: var(--jp-layout-color2); }
+#binf-einfach-links button:focus-visible, #binf-einfach-rechts button:focus-visible, .binf-notebookleiste button:focus-visible {
+  outline: 2px solid var(--jp-brand-color1);
+  outline-offset: -2px;
+}
+#binf-einfach-links button[aria-expanded='true'] { box-shadow: inset 0 -2px var(--jp-brand-color1); }
+#binf-einfach-rechts #binf-umschalter { height: 28px; border: 1px solid var(--jp-border-color1); font-size: 13px; }
+
+body[data-ansicht='experte'] #binf-einfach-links,
+body[data-ansicht='experte'] #binf-mehr,
+body[data-ansicht='einfach'] #binf-leiste button:not([data-befehl='binfbench:sichern'], [data-zustand='offen'], [data-zustand='aktiv']),
+body[data-ansicht='einfach'] .lm-TabBar-addButton { display: none; }
+body[data-ansicht='einfach'] #binf-leiste { padding-right: 0; }
+body[data-ansicht='einfach'] #binf-leiste button { height: 32px; padding: 0 12px; font-size: 14px; }
+
+.binf-notebookleiste {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 48px;
+  max-height: 48px;
+  padding: 0 12px;
+  overflow: auto hidden;
+  background: var(--jp-layout-color1);
+  border-bottom: 1px solid var(--jp-border-color2);
+}
+.binf-notebookleiste.lm-mod-hidden { display: none; }
+.binf-notebookleiste button.binf-haupt { background: var(--jp-brand-color1); color: #fff; font-weight: 600; }
+.binf-notebookleiste button.binf-haupt:hover { background: var(--jp-brand-color0); }
+.binf-trenner { width: 1px; height: 22px; margin: 0 4px; flex: none; background: var(--jp-border-color2); }
+.binf-rechts { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.binf-stand { padding: 0 8px; font: 13px var(--binf-schrift); white-space: nowrap; }
+.binf-stand::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: #1b873f; }
+.binf-stand[data-stand='startet']::before, .binf-stand[data-stand='rechnet']::before { background: #d97706; }
+.binf-stand[data-stand='beendet']::before { background: #c62828; }
+
+/* Zellen: nach oben, nach unten und löschen reichen. Links startet ein Klick die Zelle. */
+body[data-ansicht='einfach'] .jp-cell-toolbar > :is([data-jp-item-name='duplicate-cell'], [data-jp-item-name='insert-cell-above'], [data-jp-item-name='insert-cell-below']) { display: none; }
+body[data-ansicht='einfach'] .jp-CodeCell .jp-InputPrompt { position: relative; cursor: pointer; }
+body[data-ansicht='einfach'] .jp-CodeCell:is(.jp-mod-active, :hover) .jp-InputPrompt { color: transparent; }
+body[data-ansicht='einfach'] .jp-CodeCell:is(.jp-mod-active, :hover) .jp-InputPrompt::after {
+  content: '▶';
+  position: absolute;
+  top: 0;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--jp-brand-color1);
+  color: #fff;
+  font-size: 11px;
+}
+
+/* Dateiliste ohne Filter, Neuladen und Launcher */
+body[data-ansicht='einfach'] #filebrowser .jp-Toolbar > :is([data-jp-item-name='new-launcher'], [data-jp-item-name='refresh'], [data-jp-item-name='toggle-file-filter'], [data-jp-item-name='fileNameSearcher']) { display: none; }
+
+body[data-ansicht='einfach'] #filebrowser .jp-Toolbar { height: auto; }
+body[data-ansicht='einfach'] #filebrowser :is([data-jp-item-name='new-directory'], [data-jp-item-name='uploader'])::after { align-self: center; margin-right: 8px; font: 13px var(--binf-schrift); pointer-events: none; }
+body[data-ansicht='einfach'] #filebrowser [data-jp-item-name='new-directory']::after { content: 'Ordner'; }
+body[data-ansicht='einfach'] #filebrowser [data-jp-item-name='uploader']::after { content: 'Hochladen'; }
+.binf-notebookleiste button[aria-pressed='true'] { background: var(--jp-brand-color4); color: var(--jp-brand-color1); }
+
+.binf-start { overflow: auto; padding: 48px 32px; background: var(--jp-layout-color1); color: var(--jp-ui-font-color1); font: 15px/1.5 var(--binf-schrift); }
+.binf-start > * { max-width: 760px; margin-inline: auto; }
+.binf-start h1 { margin-block: 0 24px; font: 600 28px/1.2 var(--binf-schrift); }
+.binf-start > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.binf-start button { display: flex; flex-direction: column; gap: 6px; padding: 18px; border: 1px solid var(--jp-border-color1); background: var(--jp-layout-color1); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.binf-start button:first-child { background: var(--jp-brand-color1); border-color: var(--jp-brand-color1); color: #fff; }
+.binf-start button strong { font-size: 17px; }
+.binf-start button:hover, .binf-start button:focus-visible { outline: 2px solid var(--jp-brand-color1); outline-offset: 2px; }
+.binf-start p { margin-top: 24px; }
+
+.binf-notebookleiste { container-type: inline-size; }
+.binf-rechts { position: sticky; right: -12px; padding-right: 4px; background: var(--jp-layout-color1); }
+@container (max-width: 900px) {
+  .binf-notebookleiste, .binf-rechts { gap: 0; }
+  .binf-notebookleiste button { padding: 0 8px; }
+  .binf-notebookleiste .binf-trenner, .binf-stand span { display: none; }
+  .binf-stand { padding: 0 4px; }
+}
+#jp-MainMenu .lm-MenuBar-content { height: 38px; align-items: center; }

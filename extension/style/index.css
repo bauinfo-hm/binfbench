@@ -95,7 +95,7 @@ body[data-jp-theme-light='true'] {
 .Toastify__toast-container--bottom-right { right: auto; left: 3em; }
 
 /* Tablets und schmale Fenster: Menü unter die Knöpfe, damit nichts abgeschnitten wird */
-.binf-schmal #jp-top-panel {
+.binf-schmal[data-ansicht='experte'] #jp-top-panel {
   flex-wrap: wrap;
   min-height: 72px;
 }
@@ -104,7 +104,7 @@ body[data-jp-theme-light='true'] {
   height: 42px;
 }
 
-.binf-schmal #jp-top-panel > #binf-leiste {
+.binf-schmal[data-ansicht='experte'] #jp-top-panel > #binf-leiste {
   flex: 1;
   justify-content: flex-end;
   height: 42px;
@@ -132,6 +132,7 @@ body[data-jp-theme-light='true'] {
 
 .binf-klein #jp-top-panel > #binf-leiste {
   justify-content: flex-start;
+  padding: 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -168,6 +169,41 @@ body[data-jp-theme-light='true'] {
   min-height: 0;
   max-height: 0;
   overflow: hidden;
+}
+
+/* Was unten in der Leiste steht, muss oben nicht noch einmal stehen */
+.binf-klein #binf-einfach-links button:first-child,
+.binf-klein .binf-notebookleiste button:is(.binf-haupt, [title^='Zeigt alle Variablen'], [title^='Code erklären']) {
+  display: none;
+}
+
+.binf-klein[data-ansicht='einfach'] #jp-top-panel {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.binf-klein #jp-top-panel > * {
+  flex-shrink: 0;
+}
+
+.binf-klein[data-ansicht='experte'] #jp-top-panel > #binf-leiste {
+  flex-shrink: 1;
+  justify-content: flex-start; /* sonst wären die ersten Knöpfe nicht erreichbar */
+}
+
+.binf-klein .binf-notebookleiste .binf-rechts {
+  position: static;
+}
+
+.binf-klein #jp-top-panel :is(#binf-einfach-links, #binf-leiste, #binf-einfach-rechts) button {
+  height: 40px;
+  padding: 0 8px;
+  font-size: 13px;
+}
+
+.binf-klein #binf-einfach-rechts {
+  margin-left: auto;
+  padding-right: 4px;
 }
 
 #binf-handy-leiste {

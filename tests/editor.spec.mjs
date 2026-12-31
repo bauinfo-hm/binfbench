@@ -50,7 +50,7 @@ async function pruefen(titel, tun, app = 'lab') {
   seite.on('pageerror', e => meldungen.push(String(e)));
   seite.on('console', m => m.type() === 'error' && meldungen.push(m.text()));
   try {
-    await seite.goto(`${basis}/${app}/index.html?path=Editor.ipynb`);
+    await seite.goto(`${basis}/${app}/index.html?ansicht=experte&path=Editor.ipynb`);
     await zelle(seite, 0).waitFor({ timeout: 60_000 });
     await tun(seite);
     console.log(`ok      ${titel} (${((Date.now() - start) / 1000).toFixed(1)} s)`);

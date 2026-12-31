@@ -27,7 +27,7 @@ let fehler = 0;
 const wahr = (bedingung, was) => {
   if (!bedingung) throw new Error(was);
 };
-const pruefe = async (titel, geraet, tun) => {
+const pruefe = async (titel, geraet, tun, ansicht = 'einfach') => {
   if (!titel.includes(nur)) return;
   const { isMobile, defaultBrowserType, ...rest } = playwright.devices[geraet] ?? { viewport: { width: 1366, height: 768 } };
   // Firefox kennt in Playwright keinen Mobilmodus.
@@ -38,7 +38,7 @@ const pruefe = async (titel, geraet, tun) => {
   const start = Date.now();
   seite.on('request', r => r.url().includes('pyright.worker.js') && dienst.push(Date.now()));
   try {
-    await seite.goto(`http://localhost:${server.address().port}/lab/index.html?path=Willkommen.ipynb`);
+    await seite.goto(`http://localhost:${server.address().port}/lab/index.html?path=Willkommen.ipynb&ansicht=${ansicht}`);
     await seite.locator('.jp-Notebook .jp-CodeCell').first().waitFor({ timeout: 60_000 });
     await seite.waitForTimeout(1500);
     await tun({
@@ -55,8 +55,8 @@ const pruefe = async (titel, geraet, tun) => {
   await kontext.close();
 };
 
-for (const geraet of ['Pixel 7', 'iPhone SE', 'iPhone 15 landscape']) {
-  await pruefe(`${geraet}: rechnen, Dateien und Seitenleisten`, geraet, async ({ seite, dienst, zelle, knopf }) => {
+for (const [geraet, ansicht] of [['Pixel 7', 'einfach'], ['iPhone SE', 'einfach'], ['iPhone 15 landscape', 'einfach'], ['Pixel 7', 'experte']]) {
+  await pruefe(`${geraet}, ${ansicht}: rechnen, Dateien und Seitenleisten`, geraet, async ({ seite, dienst, zelle, knopf }) => {
     const breite = seite.viewportSize().width;
     wahr((await seite.locator('.jp-Notebook').boundingBox()).width > breite * 0.85, 'Notebook nutzt nicht die volle Breite');
     for (const k of await seite.locator('#binf-handy-leiste button').all()) {
@@ -84,18 +84,28 @@ for (const geraet of ['Pixel 7', 'iPhone SE', 'iPhone 15 landscape']) {
     await seite.keyboard.press('ControlOrMeta+a');
     await seite.keyboard.type('gibt_es_nicht + 1');
     await zelle(0).locator('.cm-lintRange-error').first().waitFor({ timeout: 40_000 });
-  });
+
+    // Alles in der Kopfzeile lässt sich durch Schieben erreichen, auch der Wechsel der Ansicht.
+    for (const k of await seite.locator('#jp-top-panel button:visible').all()) {
+      await k.scrollIntoViewIfNeeded();
+      const { x, width } = await k.boundingBox();
+      wahr(x >= -1 && x + width <= breite + 1, `nicht erreichbar: ${await k.innerText()}`);
+    }
+    await seite.locator('#binf-umschalter').tap();
+    await seite.locator('#jp-MainMenu').waitFor({ state: ansicht === 'einfach' ? 'visible' : 'hidden', timeout: 5000 });
+    wahr(await knopf('Ausführen').isVisible(), 'Leiste unten fehlt nach dem Wechsel der Ansicht');
+  }, ansicht);
 }
 
-await pruefe('iPad: Knöpfe in der Kopfzeile sind erreichbar', 'iPad (gen 7)', async ({ seite, zelle }) => {
-  for (const k of await seite.locator('#binf-leiste button').all()) {
+for (const ansicht of ['einfach', 'experte']) await pruefe(`iPad, ${ansicht}: Knöpfe in der Kopfzeile sind erreichbar`, 'iPad (gen 7)', async ({ seite, zelle }) => {
+  for (const k of await seite.locator('#jp-top-panel button:visible').all()) {
     const { x, width } = await k.boundingBox();
     wahr(x >= 0 && x + width <= seite.viewportSize().width, `abgeschnitten: ${await k.innerText()}`);
   }
   await zelle(0).locator('.cm-content').tap();
-  await seite.locator('.jp-Toolbar-item[data-jp-item-name="run"]').tap();
+  await seite.locator(ansicht === 'einfach' ? '.binf-notebookleiste .binf-haupt' : '.jp-Toolbar-item[data-jp-item-name="run"]').tap();
   await zelle(0).locator('.jp-OutputArea-output', { hasText: '16.0' }).waitFor({ timeout: 90_000 });
-});
+}, ansicht);
 
 await pruefe('Computer: Sprachdienst startet nach Python von selbst', '', async ({ seite, dienst }) => {
   wahr(!(await seite.locator('#binf-handy-leiste').isVisible()), 'Handyleiste auf dem Computer');
@@ -109,7 +119,7 @@ await pruefe('Computer: Sprachdienst startet nach Python von selbst', '', async 
   await seite.setViewportSize({ width: 1366, height: 768 });
   await seite.locator('.jp-SideBar.jp-mod-left').waitFor({ timeout: 5000 });
   await seite.locator('#jp-main-statusbar').waitFor({ timeout: 5000 });
-});
+}, 'experte');
 
 await browser.close();
 server.close();

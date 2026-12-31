@@ -69,7 +69,7 @@ const fall = async (titel, app, tun) => {
       navigator.clipboard.writeText = async t => void window.kopien.push(t);
     });
     const laden = async () => {
-      await seite.goto(`${basis}/${app}/index.html?path=Willkommen.ipynb`);
+      await seite.goto(`${basis}/${app}/index.html?ansicht=experte&path=Willkommen.ipynb`);
       await seite.locator('.jp-Notebook:visible .jp-CodeCell').nth(1).waitFor({ timeout: 40_000 });
       await seite.locator('.jp-Toolbar-item[data-jp-item-name="ki-fragen"]:visible').waitFor();
     };

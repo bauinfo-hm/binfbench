@@ -8,8 +8,6 @@ const KLEIN = '(max-width: 700px), (max-height: 500px) and (pointer: coarse)';
 /** Ab hier passen Menü und Knöpfe nicht mehr in eine Zeile. */
 const SCHMAL = '(max-width: 1060px)';
 
-const RANDLEISTE = 'binfbench-randleiste-';
-
 /**
  * Auf kleinen Bildschirmen gehört der ganze Platz dem Notebook. Seitenleisten öffnen sich über
  * eine Leiste am unteren Rand und schließen sich wieder, sobald eine Datei gewählt ist.
@@ -51,19 +49,10 @@ export const handy: JupyterFrontEndPlugin<void> = {
       leiste.node.append(b);
       return b;
     };
-    const zelle = (id: string) => () => {
+    const ausfuehren = knopf('▶', 'Ausführen', () => {
       schliessen();
-      // Nach dem Wiederöffnen mehrerer Notebooks kann JupyterLab ein anderes für aktiv halten als das sichtbare.
-      const vorn = [...shell.widgets('main')].find(w => w.isVisible);
-      if (vorn && vorn !== shell.currentWidget) {
-        shell.activateById(vorn.id);
-      }
-      return commands.execute(id);
-    };
-    const nurNotebook = [
-      knopf('▶', 'Ausführen', zelle('notebook:run-cell-and-select-next')),
-      knopf('+', 'Zelle', zelle('notebook:insert-cell-below'))
-    ];
+      return commands.execute('notebook:run-cell-and-select-next');
+    });
     knopf('▤', 'Dateien', () => umschalten('filebrowser', () => sichtbar('filebrowser')));
     knopf('?', 'KI-Hilfe', () => umschalten('binf-ki-leiste', () => sichtbar('binf-ki-leiste')));
     knopf('x=', 'Variablen', () => umschalten('binf-werkbank', () => sichtbar('binf-werkbank')));
@@ -71,8 +60,7 @@ export const handy: JupyterFrontEndPlugin<void> = {
     shell.add(leiste, 'bottom', { rank: 0 });
 
     const pruefen = () => {
-      const an = commands.isEnabled('notebook:run-cell-and-select-next');
-      nurNotebook.forEach(b => (b.disabled = !an));
+      ausfuehren.disabled = !commands.isEnabled('notebook:run-cell-and-select-next');
     };
     commands.commandChanged.connect(pruefen);
     shell.currentChanged.connect(() => {
@@ -96,13 +84,12 @@ export const handy: JupyterFrontEndPlugin<void> = {
     const anpassen = () => {
       kennzeichnen();
       leiste.setHidden(!klein.matches);
-      // Die schmalen Randleisten machen Platz. Alles darin steht auch im Menü „Anzeigen“.
+      const experte = document.body.dataset.ansicht === 'experte';
+      leiste.parent?.setHidden(!klein.matches && !experte);
+      // Die schmalen Randleisten machen Platz. Alles darin steht auch im Menü „Anzeigen“ der Expertenansicht.
       for (const seite of ['left', 'right'] as const) {
-        const da = shell.isSideTabBarVisible(seite);
-        // JupyterLab merkt sich ausgeblendete Randleisten, deshalb wird vermerkt, wer sie ausgeblendet hat.
-        if (klein.matches ? da : !da && localStorage.getItem(RANDLEISTE + seite)) {
+        if (shell.isSideTabBarVisible(seite) !== (!klein.matches && experte)) {
           shell.toggleSideTabBarVisibility(seite);
-          klein.matches ? localStorage.setItem(RANDLEISTE + seite, '1') : localStorage.removeItem(RANDLEISTE + seite);
         }
       }
       if (dateien) {
@@ -136,6 +123,8 @@ export const handy: JupyterFrontEndPlugin<void> = {
       anpassen();
       klein.addEventListener('change', anpassen);
       schmal.addEventListener('change', anpassen);
+      // Die Expertenansicht braucht auf schmalen Bildschirmen eine zweite Zeile für das Menü.
+      new MutationObserver(() => shell.fit()).observe(document.body, { attributeFilter: ['data-ansicht'] });
     });
 
     // Das iPhone vergrößert die Seite sonst bei jedem Tipp in eine Zelle. Von Hand zoomen geht weiterhin.
