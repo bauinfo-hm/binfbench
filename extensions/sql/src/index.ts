@@ -1,5 +1,5 @@
 import { ILayoutRestorer, type JupyterFrontEnd, type JupyterFrontEndPlugin } from '@jupyterlab/application';
-import { ICommandPalette, showErrorMessage, WidgetTracker } from '@jupyterlab/apputils';
+import { ICommandPalette, InputDialog, showErrorMessage, WidgetTracker } from '@jupyterlab/apputils';
 import { CodeEditorWrapper, IEditorServices } from '@jupyterlab/codeeditor';
 import type { CodeMirrorEditor } from '@jupyterlab/codemirror';
 import { PathExt } from '@jupyterlab/coreutils';
@@ -8,7 +8,8 @@ import { ABCWidgetFactory, DocumentRegistry, DocumentWidget } from '@jupyterlab/
 import { IDefaultFileBrowser } from '@jupyterlab/filebrowser';
 import { LabIcon } from '@jupyterlab/ui-components';
 
-import { Arbeitsplatz, freierPfad } from './arbeitsplatz.ts';
+import { Arbeitsplatz, DB_DATEI, freierPfad } from './arbeitsplatz.ts';
+import { Datenbank } from './datenbank.ts';
 import { SqlEditor } from './editor.ts';
 import { kopfzeile } from './texte.ts';
 
@@ -62,6 +63,31 @@ const plugin: JupyterFrontEndPlugin<void> = {
         await docs.services.contents.save(ziel, { type: 'file', format: 'text', name: PathExt.basename(ziel), path: ziel, content });
       }
       await commands.execute('docmanager:open', { path: ziel });
+    };
+
+    /** Fragt nach dem Namen und legt die Datei im geöffneten Ordner an. */
+    const anlegen = async (art: 'sql' | 'db'): Promise<void> => {
+      const { button, value } = await InputDialog.getText({
+        title: art === 'sql' ? 'Neue SQL-Datei' : 'Neue Datenbank',
+        label: art === 'sql' ? 'Name der Datei, in der du SQL schreibst' : 'Name der Datei, in der die Tabellen liegen',
+        text: art === 'sql' ? 'Abfragen.sql' : 'Datenbank.db',
+        selectionRange: art === 'sql' ? 8 : 9,
+        okLabel: 'Anlegen',
+        cancelLabel: 'Abbrechen'
+      });
+      const eingabe = value?.trim().replace(/[\\/:]/g, '_');
+      if (!button.accept || !eingabe) {
+        return;
+      }
+      const passt = art === 'sql' ? /\.sql$/i : DB_DATEI;
+      const pfad = await freierPfad(docs, PathExt.join(dateien?.model.path ?? '', passt.test(eingabe) ? eingabe : `${eingabe}.${art}`));
+      if (art === 'sql') {
+        await docs.services.contents.save(pfad, { type: 'file', format: 'text', name: PathExt.basename(pfad), path: pfad, content: '' });
+      } else {
+        const db = Datenbank.holen(docs.services.contents, pfad);
+        await db.anlegen().finally(() => db.freigeben());
+      }
+      await commands.execute('docmanager:open', { path: pfad });
     };
 
     const mitEditor = (context: DocumentRegistry.Context): Arbeitsplatz => {
@@ -121,6 +147,18 @@ const plugin: JupyterFrontEndPlugin<void> = {
       icon: datenbankIcon,
       describedBy: { args },
       execute: () => neu().catch(fehler => showErrorMessage('Neues SQL-Dokument', fehler))
+    });
+    // Rechtsklick in der Dateiliste, direkt unter „Neues Notebook“
+    ([['sql', 'Neue SQL-Datei'], ['db', 'Neue Datenbank']] as const).forEach(([art, label], i) => {
+      const command = `${ID}:neu-${art}`;
+      commands.addCommand(command, {
+        label,
+        icon: datenbankIcon,
+        describedBy: { args },
+        execute: () => anlegen(art).catch(fehler => showErrorMessage(label, fehler))
+      });
+      app.contextMenu.addItem({ command, selector: '.jp-DirListing-content', rank: 52.1 + i / 10 });
+      palette?.addItem({ command, category: 'BINF Bench' });
     });
     commands.addCommand(`${ID}:ausfuehren`, {
       label: 'SQL-Anweisung ausführen',

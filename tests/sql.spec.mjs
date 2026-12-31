@@ -224,6 +224,33 @@ await pruefe('Dieselbe Datei in Python und als Dokument, TinyDB', async h => {
   gleich(await h.zeilen(), [['1', 'R101', '1']], 'TinyDB');
 });
 
+for (const ansicht of ['einfach', 'experte']) {
+  await pruefe(`Dateien über das Kontextmenü anlegen, ${ansicht}`, async h => {
+    const { seite } = h;
+    if (ansicht === 'experte') await seite.click('#binf-umschalter');
+    const neu = async (eintrag, dateiname) => {
+      await seite.locator('.jp-DirListing-content').click({ button: 'right', position: { x: 60, y: 300 } });
+      await seite.locator('.lm-Menu-itemLabel', { hasText: eintrag }).click();
+      await seite.locator('.jp-Dialog input').fill(dateiname);
+      await seite.locator('.jp-Dialog button', { hasText: 'Anlegen' }).click();
+    };
+    await h.hochladen(['tests/material/kurs/Bestellungen.sql']);
+    await h.datei('Bestellungen.sql').waitFor();
+    await seite.locator('jp-button[data-command="filebrowser:create-new-directory"], [data-jp-item-name="new-directory"] :is(button, jp-button)').first().click();
+    await seite.locator('.jp-DirListing-editor').fill('uebung');
+    await seite.keyboard.press('Enter');
+    await h.datei('uebung').dblclick();
+    await seite.locator('.jp-BreadCrumbs-item', { hasText: 'uebung' }).waitFor();
+    await neu('Neue Datenbank', 'bau');
+    await h.stand.getByText('bau.db ist noch leer').waitFor({ timeout: 15_000 });
+    await h.datei('bau.db').waitFor();
+    await neu('Neue SQL-Datei', 'aufgabe.sql');
+    await h.flaeche.locator('button', { hasText: 'bau.db' }).click({ timeout: 15_000 });
+    await h.stand.getByText('bau.db ist noch leer').waitFor();
+    await h.datei('aufgabe.sql').waitFor();
+  });
+}
+
 await pruefe('Handy', async h => {
   const { seite } = h;
   await seite.locator('.binf-start button', { hasText: 'SQL und Datenbanken' }).tap();
