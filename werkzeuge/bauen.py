@@ -31,6 +31,8 @@ def seite_anpassen() -> None:
         seite = DIST / app / "index.html"
         text = seite.read_text("utf-8")
         text = ersetzen(text, r"<title>.*?</title>", "<title>BINF Bench</title>", seite)
+        # Die Bildschirmtastatur soll auf dem Handy nichts verdecken, sondern die Seite verkleinern.
+        text = ersetzen(text, r"initial-scale=1\"", 'initial-scale=1, interactive-widget=resizes-content"', seite)
         if app != "tree":
             text = ersetzen(text, r"Loading JupyterLite\.\.\.", f"{logo}<p>Programmierumgebung wird geladen …</p>", seite)
         seite.write_text(text, "utf-8")

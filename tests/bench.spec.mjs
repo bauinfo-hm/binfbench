@@ -233,7 +233,8 @@ await kontext.route('https://raw.githubusercontent.com/hm/**', r => {
   return inhalt === undefined ? r.fulfill({ status: 404 }) : r.fulfill({ body: inhalt });
 });
 
-await pruefe('Git-Repo per Moodle-Link und im Terminal', async () => {
+// In Firefox und WebKit gehen Anfragen am nachgebildeten GitHub vorbei, weil der Service Worker sie weiterreicht.
+if (name === 'chromium') await pruefe('Git-Repo per Moodle-Link und im Terminal', async () => {
   const seite = await kontext.newPage();
   const link = `${basis}${PFAD}lab/index.html?ansicht=experte&repo=${encodeURIComponent('https://github.com/hm/kurs')}&datei=${encodeURIComponent('teil 1/Übung.ipynb')}`;
   await seite.goto(link);

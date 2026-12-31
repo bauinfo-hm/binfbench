@@ -27,6 +27,9 @@ export class Dokumente {
   private uris = new WeakMap<Modell, { uri: string; dokument: IDokument }>();
   private ordner = new Set<string>();
   private uhr = 0;
+  private losgehen!: () => void;
+  /** Der Sprachdienst braucht rund 300 MB. Er soll Python beim Start nicht ausbremsen und kommt deshalb danach. */
+  private los = new Promise<void>(fertig => (this.losgehen = fertig));
 
   constructor(
     private dienst: Sprachdienst,
@@ -63,6 +66,7 @@ export class Dokumente {
   /** Stellt eine Frage zu einer Stelle im Editor. Vorher bekommt der Dienst den aktuellen Text. */
   async fragen<T = any>(modell: Modell, was: string, stelle: number, dazu: object = {}): Promise<T | null> {
     const quelle = text(modell).slice(0, stelle);
+    this.losgehen();
     await this.dienst.bereit();
     const eintrag = this.uris.get(modell);
     if (!eintrag) {
@@ -113,10 +117,11 @@ export class Dokumente {
   private anmelden(dokument: IDokument, geaendert: NotebookPanel['content']['modelContentChanged'] | any): void {
     this.liste.add(dokument);
     this.merken(dokument);
+    this.beobachten(dokument);
     const bald = () => {
       this.merken(dokument);
       clearTimeout(this.uhr);
-      this.uhr = window.setTimeout(() => void this.dienst.bereit().then(() => this.liste.forEach(d => this.abgleichen(d))), 250);
+      this.uhr = window.setTimeout(() => void this.los.then(() => this.dienst.bereit()).then(() => this.liste.forEach(d => this.abgleichen(d))), 250);
     };
     geaendert.connect(bald);
     dokument.panel.disposed.connect(() => {
@@ -125,6 +130,36 @@ export class Dokumente {
     });
     void this.eigeneModule((dokument.panel.context as any).path);
     bald();
+  }
+
+  /** Startet den Sprachdienst, sobald Python bereit ist. Auf Handys und Tablets erst, wenn sich der Code ändert. */
+  private beobachten(d: IDokument): void {
+    const code = () => d.teile().map(t => text(t.modell)).join('\n');
+    const anfang = code();
+    const { panel } = d;
+    const beiAenderung = () => {
+      if (code() !== anfang) {
+        panel.context.model.contentChanged.disconnect(beiAenderung);
+        this.losgehen();
+      }
+    };
+    panel.context.model.contentChanged.connect(beiAenderung);
+    if (matchMedia('(pointer: coarse)').matches) {
+      return;
+    }
+    if (!d.notebook) {
+      this.losgehen();
+      return;
+    }
+    const { sessionContext } = panel as NotebookPanel;
+    const beiStatus = () => {
+      if (sessionContext.session?.kernel?.status === 'idle') {
+        sessionContext.statusChanged.disconnect(beiStatus);
+        this.losgehen();
+      }
+    };
+    sessionContext.statusChanged.connect(beiStatus);
+    beiStatus();
   }
 
   private merken(dokument: IDokument): void {
@@ -199,6 +234,7 @@ export class Dokumente {
       return;
     }
     this.ordner.add(ordner);
+    await this.los;
     await this.dienst.bereit();
     const { content } = await this.contents.get(ordner, { content: true });
     const dateien: Record<string, string> = {};
