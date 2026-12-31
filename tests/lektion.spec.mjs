@@ -32,15 +32,17 @@ mkdirSync('test-results', { recursive: true });
 const material = datei => readFileSync(new URL(`material/lektion/${datei}`, import.meta.url), 'utf8');
 const NOTEBOOK = '04_python_funktionen.ipynb';
 const LEKTION = '04_python_funktionen.lektion';
-const browser = await playwright[name].launch();
+// Nur „Bildschirme“ läuft mit nachgestellten Bildschirmen, dafür braucht der Browser andere Startwerte.
+const mehrere = nur === 'Bildschirme' && name === 'chromium';
+const browser = await playwright[name].launch(mehrere ? { args: ['--screen-info={0,0 1440x900 label=Laptop}{1440,0 1920x1080 label=Beamer}{-1280,0 1280x1024 label=Zusatz}'] } : {});
 let fehler = 0;
 const wahr = (bedingung, was) => {
   if (!bedingung) throw new Error(was);
 };
 
 const pruefe = async (titel, tun, { ohneLektion = false, dozent = false, ...optionen } = {}) => {
-  if (!titel.includes(nur)) return;
-  const kontext = await browser.newContext({ locale: 'de-DE', viewport: { width: 1360, height: 850 }, deviceScaleFactor: process.env.BILDER ? 2 : 1, serviceWorkers: 'block', ...optionen });
+  if (!titel.includes(nur) || mehrere !== titel.startsWith('Bildschirme')) return;
+  const kontext = await browser.newContext({ locale: 'de-DE', viewport: { width: 1360, height: 850 }, deviceScaleFactor: process.env.BILDER ? 2 : 1, serviceWorkers: 'block', ...optionen, ...(mehrere ? { viewport: null, deviceScaleFactor: undefined } : {}) });
   const seite = await kontext.newPage();
   const start = Date.now();
   const kaputt = [];
@@ -74,6 +76,17 @@ const weiter = async seite => {
 };
 const springe = (seite, nr) => seite.getByLabel('Zu einem Schritt springen').selectOption(String(nr - 1));
 const sichtbar = seite => seite.locator('.jp-NotebookPanel:visible .jp-Cell:visible').allInnerTexts().then(t => t.join('\n'));
+/** Startet die Vorführung und liefert das Fenster für den Beamer. Nur Chromium fragt nach den Bildschirmen. */
+const vorfuehren = async (seite, kontext, knopf) => {
+  const fenster = kontext.waitForEvent('page', { timeout: 40_000 });
+  await knopf.click();
+  if (name === 'chromium') {
+    const dialog = seite.locator('.binf-bildschirme-dialog');
+    if (!mehrere) await dialog.getByText('meldet nur einen Bildschirm').waitFor({ timeout: 30_000 });
+    await dialog.getByRole('button', { name: 'Vorführung starten' }).click();
+  }
+  return fenster;
+};
 /** Schreibt in die letzte sichtbare Codezelle. */
 const schreibe = async (seite, code) => {
   await seite.locator('.jp-NotebookPanel:visible .jp-CodeCell:visible .cm-content').last().click();
@@ -149,7 +162,7 @@ await Promise.all([
 
   pruefe('Referentenansicht: Publikumsfenster zeigt live mit, Notizen bleiben hier', async (seite, kontext) => {
     await oeffnen(seite, LEKTION);
-    const [beamer] = await Promise.all([kontext.waitForEvent('page', { timeout: 30_000 }), seite.getByRole('button', { name: 'Vorführen', exact: true }).click()]);
+    const beamer = await vorfuehren(seite, kontext, seite.getByRole('button', { name: 'Vorführen', exact: true }));
     await beamer.setViewportSize({ width: 1600, height: 900 });
     const regie = seite.locator('#binf-regie');
     await regie.getByText('Wo rechnet ihr im Studium').waitFor();
@@ -203,7 +216,7 @@ await Promise.all([
 
   pruefe('Ganze Vorlesung: jeder Schritt mit der Fernbedienung, Pannen, Arbeitszeit, Mitschrift', async (seite, kontext) => {
     await oeffnen(seite, LEKTION);
-    const [beamer] = await Promise.all([kontext.waitForEvent('page', { timeout: 30_000 }), seite.getByRole('button', { name: 'Vorführen', exact: true }).click()]);
+    const beamer = await vorfuehren(seite, kontext, seite.getByRole('button', { name: 'Vorführen', exact: true }));
     await beamer.setViewportSize({ width: 1600, height: 900 });
     const regie = seite.locator('#binf-regie');
     const { schritte } = JSON.parse(material(LEKTION));
@@ -264,9 +277,68 @@ await Promise.all([
     await seite.evaluate(() => window.jupyterapp.commands.execute('docmanager:save'));
     await seite.reload();
     await fuss(seite).waitFor({ timeout: 60_000 });
-    await seite.locator('.binf-lektion-kopf').getByRole('button', { name: 'Vorführen' }).click();
+    await vorfuehren(seite, kontext, seite.locator('.binf-lektion-kopf').getByRole('button', { name: 'Vorführen' }));
     await regie.locator('[aria-current]', { hasText: '4. ' }).waitFor({ timeout: 30_000 });
     wahr(!/^0:0\d/.test(await regie.locator('.binf-regie-zeit span').first().innerText()), 'Zeit beginnt von vorn');
+  }, { dozent: true }),
+
+  pruefe('Bildschirme: wählen, tauschen, Vollbild, Beamer weg und wieder da', async (seite, kontext) => {
+    const cdp = await browser.newBrowserCDPSession();
+    const { targetInfos } = await cdp.send('Target.getTargets');
+    await cdp.send('Browser.grantPermissions', { permissions: ['windowManagement'], browserContextId: targetInfos.find(t => t.type === 'page' && t.url.startsWith(basis)).browserContextId });
+    const wo = s => s.evaluate(() => [screenX, screenY, outerWidth, outerHeight, !!document.fullscreenElement].join());
+    const bis = async (s, soll) => {
+      for (let i = 0; i < 50 && (await wo(s)) !== soll; i++) await s.waitForTimeout(100);
+      wahr((await wo(s)) === soll, `Fenster steht bei ${await wo(s)} statt ${soll}`);
+    };
+    await oeffnen(seite, LEKTION);
+    await seite.getByRole('button', { name: 'Vorführen', exact: true }).click();
+    const dialog = seite.locator('.binf-bildschirme-dialog');
+    const wer = (gruppe, schirm) => dialog.getByRole('group', { name: gruppe }).getByRole('button', { name: schirm });
+    const an = async k => wahr((await k.getAttribute('aria-pressed')) === 'true', 'Falscher Bildschirm vorgeschlagen');
+    await wer(/Studierenden/, 'Beamer').waitFor({ timeout: 30_000 });
+    await an(wer(/^Du/, 'Laptop'));
+    await wer(/Studierenden/, 'Laptop').click(); // nimmt den eigenen: tauscht
+    await an(wer(/Studierenden/, 'Laptop'));
+    await bild(seite, 'bildschirme-getauscht');
+    await wer(/^Du/, 'Laptop').click();
+    await dialog.locator('.binf-bildschirme-skizze').getByRole('button', { name: 'Beamer' }).click();
+    await an(wer(/Studierenden/, 'Beamer'));
+    await bild(seite, 'bildschirme');
+    const [beamer] = await Promise.all([kontext.waitForEvent('page'), dialog.getByRole('button', { name: 'Vorführung starten' }).click()]);
+    await bis(beamer, '1440,0,1920,1080,false');
+    const regie = seite.locator('#binf-regie');
+    await weiter(seite); // Der erste Klick macht das Bild für die Studierenden groß.
+    await bis(beamer, '1440,0,1920,1080,true');
+    await bild(beamer, 'beamer-voll');
+    await bild(seite, 'regie-bildschirme');
+
+    // Während der Vorführung auf einen anderen Bildschirm
+    await regie.getByRole('button', { name: 'Bildschirme' }).click();
+    await an(wer(/Studierenden/, 'Beamer'));
+    await wer(/Studierenden/, 'Zusatz').click();
+    await dialog.getByRole('button', { name: 'Übernehmen' }).click();
+    await bis(beamer, '-1280,0,1280,1024,false');
+    await weiter(seite);
+    await bis(beamer, '-1280,0,1280,1024,true');
+
+    // Kabel ab und wieder dran
+    const seitenCdp = await kontext.newCDPSession(seite);
+    const { screenInfos } = await seitenCdp.send('Emulation.getScreenInfos');
+    await seitenCdp.send('Emulation.removeScreen', { screenId: screenInfos.find(s => s.label === 'Zusatz').id });
+    await seite.getByText('nicht mehr verbunden').waitFor();
+    await seitenCdp.send('Emulation.addScreen', { left: -1280, top: 0, width: 1280, height: 1024, label: 'Zusatz' });
+    await seite.getByText('wieder da.').waitFor();
+    await bis(beamer, '-1280,0,1280,1024,false');
+
+    // Uhr
+    await regie.getByRole('button', { name: 'Anhalten' }).click();
+    await regie.getByText('angehalten').waitFor();
+    await regie.getByRole('button', { name: 'Weiterlaufen' }).click();
+    await regie.getByRole('button', { name: 'Auf null' }).click();
+    await regie.getByText(/^0:0[0-3]/).waitFor();
+    await regie.getByRole('button', { name: 'Beenden' }).click();
+    wahr(beamer.isClosed() || await beamer.waitForEvent('close').then(() => true), 'Fenster bleibt offen');
   }, { dozent: true }),
 
   pruefe('Ein Bildschirm: große Schrift, Tipps und Lösung mit Weiter', async seite => {

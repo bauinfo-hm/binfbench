@@ -7,20 +7,27 @@ import { ARTEN, mitschrift, stufen } from './format.ts';
 import type { Publikum } from './publikum.ts';
 
 export class Regie extends Widget {
-  private start: number;
   private zuletzt = -1;
   private uhr = 0;
   private zeit = el('div', 'binf-regie-zeit');
   private inhalt = el('div', 'binf-regie-inhalt');
+  private stand = el('div', 'binf-regie-stand');
 
-  constructor(private ablauf: Ablauf, private publikum: Publikum, private tun: { publikum(): void; variablen: (() => void) | null; beenden(): void }) {
+  constructor(private ablauf: Ablauf, private publikum: Publikum, private tun: { publikum(): void; bildschirme: (() => void) | null; variablen: (() => void) | null; beenden(): void }) {
     super();
-    this.start = ablauf.beginnen();
+    ablauf.beginnen();
     this.id = 'binf-regie';
     this.addClass('binf-lektion-seite');
     this.addClass('binf-regie');
     this.title.label = 'Referentenansicht';
     this.title.closable = false;
+    const uhr = (tun: 'halten' | 'null') => {
+      this.ablauf.uhr(tun);
+      halten.textContent = this.ablauf.lektion.pause ? 'Weiterlaufen' : 'Anhalten';
+      this.ticken();
+    };
+    const halten = knopf(ablauf.lektion.pause ? 'Weiterlaufen' : 'Anhalten', () => uhr('halten'), '', 'Hält die Zeit an, zum Beispiel in der Pause');
+    this.zeit.append(this.stand, el('div', 'binf-lektion-leiste', halten, knopf('Auf null', () => uhr('null'), '', 'Die Zeit beginnt von vorn')));
     this.node.append(this.zeit, this.inhalt);
     // Wer gerade programmiert, tippt nach einem Klick hier gleich weiter.
     this.node.addEventListener('mousedown', e => (e.target as Element).closest('button') && e.preventDefault());
@@ -35,8 +42,8 @@ export class Regie extends Widget {
 
   private ticken(): void {
     this.publikum.ticken();
-    const { schritte, schritt } = this.ablauf.lektion;
-    const s = Math.floor((Date.now() - this.start) / 1000);
+    const { schritte, schritt, beginn = Date.now(), pause } = this.ablauf.lektion;
+    const s = Math.floor(((pause ?? Date.now()) - beginn) / 1000);
     const summe = (bis: number) => schritte.slice(0, bis).reduce((n, x) => n + (x.minuten ?? 0), 0);
     const gesamt = summe(schritte.length);
     let plan = '';
@@ -45,9 +52,9 @@ export class Regie extends Widget {
       const voraus = Math.floor(summe(schritt) - s / 60);
       plan = ` von geplant ${gesamt} min${zuviel >= 1 ? `, ${zuviel} min hinter dem Plan` : voraus >= 1 ? `, ${voraus} min voraus` : ', im Plan'}`;
     }
-    this.zeit.replaceChildren(
+    this.stand.replaceChildren(
       el('strong', '', new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })),
-      el('span', '', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}${plan}`),
+      el('span', '', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}${pause ? ', angehalten' : ''}${plan}`),
       ...(this.publikum.offen && this.publikum.uhr ? [el('span', 'binf-lektion-ort', this.publikum.uhrzeit())] : []),
       ...(this.publikum.offen && this.publikum.schwarz ? [el('span', 'binf-lektion-ort', 'Der Beamer ist schwarz')] : [])
     );
@@ -73,7 +80,8 @@ export class Regie extends Widget {
       }
     }
     const f = lektion.schritte[lektion.schritt + 1];
-    return f ? [el('p', '', el('span', 'binf-lektion-art', `${ARTEN[f.art].name} `), el('strong', '', f.titel)), ...(f.frage ? [satz(f.frage)] : [])] : [el('p', '', 'Rückblick mit allen Merksätzen')];
+    const code = this.ablauf.codeVon(lektion.schritt + 1).split('\n').slice(0, 10).join('\n');
+    return f ? [el('p', '', el('span', 'binf-lektion-art', `${ARTEN[f.art].name} `), el('strong', '', f.titel)), ...(f.frage ? [satz(f.frage)] : []), ...(code ? [el('pre', '', code)] : [])] : [el('p', '', 'Rückblick mit allen Merksätzen')];
   }
 
   private mitschrift(): HTMLElement {
@@ -118,6 +126,8 @@ export class Regie extends Widget {
             knopf('A+', () => publikum.groesse(0.2), '', 'Schrift auf dem Beamer größer')
           ]
           : [knopf('Publikumsfenster öffnen', this.tun.publikum, 'binf-lektion-haupt', 'Zeigt die Lektion in einem eigenen Fenster für den Beamer')]),
+        ...(this.tun.bildschirme ? [knopf('Bildschirme', this.tun.bildschirme, '', 'Auswählen, wer auf welchem Bildschirm was sieht')] : []),
+        ...(publikum.offen && !publikum.voll ? [knopf('Vollbild', () => publikum.vollbild(true), '', 'Die Ansicht der Studierenden füllt den ganzen Bildschirm')] : []),
         ...(this.tun.variablen ? [knopf('Variablen', this.tun.variablen, '', 'Zeigt die Variablen, auch auf dem Beamer')] : []),
         knopf('Beenden', this.tun.beenden, '', 'Vorführung beenden')),
       ...(s?.notiz ? [el('section', 'binf-regie-notiz', el('h2', '', 'Deine Notiz'), satz(s.notiz))] : []),

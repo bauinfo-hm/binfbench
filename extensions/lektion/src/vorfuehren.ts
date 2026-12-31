@@ -8,6 +8,7 @@ import type { Widget } from '@lumino/widgets';
 
 import type { Ablauf } from './ablauf.ts';
 import { el, knopf } from './bau.ts';
+import { beiAenderung, finden, hier, type IWahl, waehlbar, waehlen } from './bildschirme.ts';
 import { Publikum } from './publikum.ts';
 import { Regie } from './regie.ts';
 
@@ -18,19 +19,31 @@ export class Vorfuehrung {
   private versteckt: Widget[] = [];
   private publikum: Publikum | null = null;
   private regie: Regie | null = null;
+  private losgesteckt: (() => void) | null = null;
   private wach: WakeLockSentinel | null = null;
   private links: boolean;
   private shell: ILabShell;
 
-  static starten(app: JupyterFrontEnd, ablauf: Ablauf, zweiBildschirme: boolean): void {
+  static async starten(app: JupyterFrontEnd, ablauf: Ablauf, zweiBildschirme: boolean): Promise<void> {
+    let wahl: IWahl | null = { publikum: null, referent: null };
+    if (zweiBildschirme && waehlbar()) {
+      wahl = await waehlen();
+      if (!wahl || ablauf.panel.isDisposed) {
+        return;
+      }
+    }
     Vorfuehrung.laufende?.beenden();
-    Vorfuehrung.laufende = new Vorfuehrung(app, ablauf, zweiBildschirme);
+    const neu = (Vorfuehrung.laufende = new Vorfuehrung(app, ablauf, zweiBildschirme, wahl));
+    if (zweiBildschirme) {
+      neu.beobachten();
+      await neu.verteilen();
+    }
   }
   static beenden(): void {
     Vorfuehrung.laufende?.beenden();
   }
 
-  private constructor(private app: JupyterFrontEnd, private ablauf: Ablauf, zweiBildschirme: boolean) {
+  private constructor(private app: JupyterFrontEnd, private ablauf: Ablauf, zweiBildschirme: boolean, private wahl: IWahl) {
     const shell = (this.shell = app.shell as ILabShell);
     const { panel } = ablauf;
     this.links = !shell.leftCollapsed;
@@ -45,12 +58,13 @@ export class Vorfuehrung {
     if (zweiBildschirme) {
       this.publikum = new Publikum(ablauf, this.taste, () => this.regie?.zeigen());
       this.regie = new Regie(ablauf, this.publikum, {
-        publikum: () => void this.publikumZeigen(),
+        publikum: () => this.publikumZeigen(),
+        bildschirme: waehlbar() ? () => void this.umstellen() : null,
         variablen: app.commands.hasCommand('binfbench-editor:variablen') ? () => this.variablen() : null,
         beenden: () => this.beenden()
       });
       shell.add(this.regie, 'main', { mode: 'split-right', ref: panel.id, activate: false });
-      void this.publikumZeigen();
+      document.addEventListener('click', this.vollbild, true);
     } else {
       // Verstecken statt ausblenden per CSS, damit JupyterLab den Platz neu verteilt.
       const oben = ['jp-top-panel', 'jp-menu-panel', 'jp-bottom-panel'];
@@ -88,6 +102,8 @@ export class Vorfuehrung {
     }
     Vorfuehrung.laufende = null;
     document.removeEventListener('visibilitychange', this.wachhalten);
+    document.removeEventListener('click', this.vollbild, true);
+    this.losgesteckt?.();
     void this.wach?.release();
     document.removeEventListener('keydown', this.taste, true);
     window.removeEventListener('pagehide', this.schliessen);
@@ -115,12 +131,52 @@ export class Vorfuehrung {
 
   private schliessen = () => this.publikum?.schliessen();
 
-  private async publikumZeigen(): Promise<void> {
-    if (!(await this.publikum!.oeffnen())) {
+  private publikumZeigen(): void {
+    if (!this.publikum!.oeffnen(finden(this.wahl.publikum))) {
       Notification.info('Klick rechts auf „Publikumsfenster öffnen“. Blockiert der Browser es weiter, erlaube Pop-ups für diese Seite.', { autoClose: 10000 });
     }
     this.regie?.zeigen();
   }
+
+  /** Verteilt die Fenster. Reihenfolge zählt: Nach dem eigenen Vollbild darf dieselbe Seite noch ein Fenster öffnen, umgekehrt nicht. */
+  private async verteilen(): Promise<void> {
+    const ich = finden(this.wahl.referent);
+    if (ich && ich !== hier()) {
+      await document.documentElement.requestFullscreen({ screen: ich } as FullscreenOptions).catch(() => undefined);
+    }
+    if (Vorfuehrung.laufende === this) {
+      this.publikumZeigen();
+    }
+  }
+
+  private umstellen = async () => {
+    const neu = await waehlen(this.wahl);
+    if (neu && Vorfuehrung.laufende === this) {
+      this.wahl = neu;
+      this.beobachten();
+      await this.verteilen();
+    }
+  };
+
+  /** Der Beamer verschwindet kurz, zum Beispiel weil jemand am Kabel zieht. Ist er wieder da, liegt auch das Bild wieder dort. */
+  private beobachten(): void {
+    this.losgesteckt?.();
+    let da = true;
+    this.losgesteckt = beiAenderung(() => {
+      const jetzt = !!finden(this.wahl.publikum);
+      if (this.wahl.publikum && jetzt !== da) {
+        da = jetzt;
+        if (da) {
+          this.publikumZeigen();
+          Notification.success('Der Bildschirm für die Studierenden ist wieder da.', { autoClose: 4000 });
+        } else {
+          Notification.warning('Der Bildschirm für die Studierenden ist nicht mehr verbunden. Sobald er wieder da ist, geht es dort weiter.', { autoClose: 8000 });
+        }
+      }
+    });
+  }
+
+  private vollbild = () => this.publikum?.vollbild();
 
   private taste = (e: KeyboardEvent) => {
     if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.jp-Dialog')) {
@@ -137,6 +193,7 @@ export class Vorfuehrung {
     if (tun) {
       e.preventDefault();
       e.stopPropagation();
+      publikum?.vollbild();
       tun();
     }
   };
