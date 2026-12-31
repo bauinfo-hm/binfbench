@@ -12,6 +12,7 @@ def _einrichten():
     import sys
 
     from IPython import get_ipython
+    from IPython.core import interactiveshell
 
     # 1. Windows-Pfade: aus "..\data\a.csv" wird "../data/a.csv"
     def pfad(wert):
@@ -24,7 +25,7 @@ def _einrichten():
 
         return huelle
 
-    builtins.open = io.open = erstes_argument(io.open)
+    builtins.open = io.open = interactiveshell.io_open = erstes_argument(io.open)
 
     # 2. Einzelne Bibliotheken nach dem Import anpassen
     def ifcopenshell(modul):
