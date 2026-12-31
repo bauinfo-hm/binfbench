@@ -159,7 +159,7 @@ const ablehnen = async (seite, anfragen) => {
   enthaelt(anfragen.at(-1).messages.at(-1).content, 'Abgelehnt');
   gleich(await ausgabe(seite, '45.0 kNm').count(), 0);
 
-  await funktion(seite, 'Neu').click();
+  await funktion(seite, 'Neues Gespräch').click();
   await funktion(seite, 'Nächster Schritt').click();
   await funktion(seite, 'Ausführen').waitFor();
   await funktion(seite, 'Stopp').click();
@@ -201,7 +201,8 @@ const sql = async (seite, anfragen) => {
   await seite.evaluate(z => localStorage.setItem('binfbench-ki-zugang', JSON.stringify(z)), zugang);
   await knopf(seite).click();
   await leiste(seite).getByText('Es geht um: Willkommen.ipynb').waitFor();
-  await befehl(seite, 'Neues SQL-Dokument');
+  await befehl(seite, 'Neue SQL-Datei');
+  await seite.locator('.jp-Dialog-button', { hasText: 'Anlegen' }).click();
   const flaeche = seite.locator('.binf-sql:visible .binf-sql-flaeche');
   await flaeche.getByRole('button', { name: /Beispiel ausprobieren/ }).click();
   await seite.locator('.binf-sql:visible .binf-sql-stand', { hasText: 'Gespeichert' }).waitFor({ timeout: 40_000 });
@@ -238,7 +239,7 @@ const sql = async (seite, anfragen) => {
   await leiste(seite).locator('.binf-ki-antwort strong').waitFor();
   enthaelt(anfragen.at(-1).messages.at(-1).content, 'Abgelehnt');
   ohneZeilen(anfragen);
-  await funktion(seite, 'Neu').click();
+  await funktion(seite, 'Neues Gespräch').click();
   await leiste(seite).locator('textarea').fill('Noch einmal');
   await leiste(seite).locator('textarea').press('Enter');
   await funktion(seite, 'Ausführen').click();
@@ -248,7 +249,7 @@ const sql = async (seite, anfragen) => {
 
   // Datenbankansicht: erklären geht, zum Bauen führt ein Knopf ins SQL-Dokument.
   const bisher = anfragen.length;
-  await funktion(seite, 'Neu').click();
+  await funktion(seite, 'Neues Gespräch').click();
   await seite.locator('.jp-DirListing-item', { hasText: 'Baustellen.db' }).dblclick();
   await leiste(seite).getByText('Es geht um: Baustellen.db').waitFor();
   await flaeche.locator('td', { hasText: 'Huber Bau' }).or(flaeche.locator('td').first()).first().waitFor({ timeout: 15_000 });
@@ -260,7 +261,7 @@ const sql = async (seite, anfragen) => {
   await seite.screenshot({ path: 'test-results/ki-datenbank.png' });
   await funktion(seite, 'Bauen').click();
   gleich(await funktion(seite, 'Senden').isDisabled(), true);
-  await funktion(seite, 'SQL-Dokument öffnen').click();
+  await funktion(seite, 'SQL-Datei öffnen').click();
   await leiste(seite).getByText('Es geht um: Baustellen.sql').waitFor({ timeout: 15_000 });
   await funktion(seite, 'Neue Abfrage').waitFor();
 
@@ -273,7 +274,8 @@ const sql = async (seite, anfragen) => {
 /** Der Knopf „Fragen“ in der oberen Leiste der einfachen Ansicht gilt auch für SQL-Dokumente. */
 const einfach = async seite => {
   await seite.locator('#binf-umschalter').click();
-  await befehl(seite, 'Neues SQL-Dokument');
+  await befehl(seite, 'Neue SQL-Datei');
+  await seite.locator('.jp-Dialog-button', { hasText: 'Anlegen' }).click();
   await seite.locator('.binf-sql:visible').getByRole('button', { name: /Beispiel ausprobieren/ }).click();
   const oben = seite.locator('#jp-top-panel').getByRole('button', { name: 'Fragen', exact: true });
   await oben.click();

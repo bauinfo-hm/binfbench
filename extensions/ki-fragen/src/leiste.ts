@@ -35,11 +35,11 @@ export class Leiste extends Widget {
     this.title.icon = symbol;
     this.title.caption = 'KI fragen';
     this.node.innerHTML = `
-      <header>
+      <div class="binf-ki-kopf">
         <h2>KI fragen</h2>
-        <button type="button" data-tun="leeren" title="Gespräch löschen und neu anfangen">Neu</button>
+        <button type="button" data-tun="leeren" title="Gespräch löschen und neu anfangen">Neues Gespräch</button>
         <button type="button" data-tun="verbinden"></button>
-      </header>
+      </div>
       <div class="binf-ki-modus" role="group" aria-label="Modus">
         <button type="button" data-modus="lernen">Lernen</button>
         <button type="button" data-modus="bauen">Bauen</button>
@@ -130,7 +130,7 @@ export class Leiste extends Widget {
       k.setAttribute('aria-pressed', String(k.dataset.modus === modus));
       k.disabled = laeuft;
     }
-    this.node.querySelector('.binf-ki-worum')!.textContent = arbeit ? `Es geht um: ${arbeit.name}` : 'Öffne ein Notebook, ein SQL-Dokument oder eine Datenbank.';
+    this.node.querySelector('.binf-ki-worum')!.textContent = arbeit ? `Es geht um: ${arbeit.name}` : 'Öffne ein Notebook, eine SQL-Datei oder eine Datenbank.';
     this.node.querySelector('.binf-ki-einleitung')!.textContent = arbeit ? EINLEITUNG[thema][modus] : '';
     this.node.querySelector('[data-tun=verbinden]')!.textContent = verbindung.lesen() ? 'Trennen' : 'Verbinden';
     const senden = this.node.querySelector<HTMLButtonElement>('[type=submit]')!;

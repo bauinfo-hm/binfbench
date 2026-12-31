@@ -1,17 +1,17 @@
 // Drehbare 3D-Ansicht mit WebGL2. Gezeichnet wird nur, wenn sich etwas ändert.
 const STIL = `
-.o3a { position:relative; border:1px solid #d9d9d9; background:#fff; color:#161616; font:13px Arial,Helvetica,sans-serif; max-width:100%; display:flex; flex-direction:column }
-.o3a .kopf { padding:6px 10px; border-bottom:1px solid #d9d9d9; font-weight:600 }
+.o3a { position:relative; border:1px solid var(--jp-border-color1,#d9d9d9); background:var(--jp-layout-color1,#fff); color:var(--jp-ui-font-color1,#161616); font:13px Arial,Helvetica,sans-serif; max-width:100%; display:flex; flex-direction:column }
+.o3a .kopf { padding:6px 10px; border-bottom:1px solid var(--jp-border-color1,#d9d9d9); font-weight:600 }
 .o3a .bild { position:relative; flex:1; min-height:0; overflow:hidden }
 .o3a canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; outline:none }
 .o3a canvas:active { cursor:grabbing }
-.o3a canvas:focus-visible { box-shadow:inset 0 0 0 2px #0033cc }
+.o3a canvas:focus-visible { box-shadow:inset 0 0 0 2px var(--jp-brand-color1,#0033cc) }
 .o3a .knoepfe { position:absolute; top:8px; right:8px; display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px; max-width:75% }
-.o3a button { font:inherit; padding:4px 9px; border:1px solid #767676; background:#fff; color:#161616; cursor:pointer; border-radius:0 }
-.o3a button:hover { background:#f4f4f4 }
-.o3a button:focus-visible { outline:2px solid #0033cc; outline-offset:1px }
-.o3a .fuss { display:flex; flex-wrap:wrap; gap:4px 20px; align-items:center; padding:6px 10px; border-top:1px solid #d9d9d9 }
-.o3a .fuss .hilfe { color:#595959; margin-left:auto }
+.o3a button { font:inherit; padding:4px 9px; border:1px solid var(--binf-rand,#767676); background:var(--jp-layout-color1,#fff); color:inherit; cursor:pointer; border-radius:0 }
+.o3a button:hover { background:var(--jp-layout-color2,#f4f4f4) }
+.o3a button:focus-visible { outline:2px solid var(--jp-brand-color1,#0033cc); outline-offset:1px }
+.o3a .fuss { display:flex; flex-wrap:wrap; gap:4px 20px; align-items:center; padding:6px 10px; border-top:1px solid var(--jp-border-color1,#d9d9d9) }
+.o3a .fuss .hilfe { color:var(--jp-ui-font-color2,#595959); margin-left:auto }
 .o3a .skala { display:inline-flex; align-items:center; gap:6px }
 .o3a .skala i { width:90px; height:10px; background:linear-gradient(90deg,#440154,#3b528b,#21918c,#5ec962,#fde725) }
 .o3a .marke { position:absolute; pointer-events:none; transform:translate(10px,-50%); background:#161616; color:#fff; padding:3px 7px; white-space:nowrap }

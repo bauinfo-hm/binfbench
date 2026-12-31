@@ -6,6 +6,7 @@ import { ICompletionProviderManager } from '@jupyterlab/completer';
 import { IEditorTracker } from '@jupyterlab/fileeditor';
 import { INotebookTracker, NotebookPanel } from '@jupyterlab/notebook';
 import { IRenderMimeRegistry } from '@jupyterlab/rendermime';
+import { LabIcon } from '@jupyterlab/ui-components';
 
 import { aufraeumen } from './aufraeumen';
 import { Werkbank } from './debugger';
@@ -15,6 +16,13 @@ import { ansicht, EditorHilfen } from './editor';
 import { Vorschlaege } from './vorschlaege';
 
 const ID = 'binfbench-editor';
+
+/** Dasselbe Zeichen wie auf dem Knopf „Variablen“ (extension/src/symbole.ts) */
+const variablenIcon = new LabIcon({
+  name: 'binfbench:variablen',
+  svgstr:
+    '<svg xmlns="http://www.w3.org/2000/svg" width="16" viewBox="0 0 24 24"><path class="jp-icon3" fill="none" stroke="#616161" stroke-width="2.2" d="M3 8l7 8M10 8l-7 8M14 10h7M14 14h7"/></svg>'
+});
 
 const plugin: JupyterFrontEndPlugin<void> = {
   id: `${ID}:plugin`,
@@ -179,7 +187,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
         }
       };
       const werkbank: Werkbank = new Werkbank(notebooks, zeigen);
-      werkbank.title.label = 'Variablen';
+      werkbank.title.icon = variablenIcon;
       werkbank.title.caption = 'Variablen und Debugger';
       shell.add(werkbank, 'right', { rank: 100 });
       befehl('debuggen', 'Debuggen', 'Führt die gewählte Zelle Zeile für Zeile aus', () => werkbank.debuggen());

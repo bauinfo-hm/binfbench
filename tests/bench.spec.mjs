@@ -534,6 +534,7 @@ await pruefe('Zurücksetzen holt die Kursfassung und behält eine Kopie', async 
   await seite.click('#binf-leiste button:text-is("Zurücksetzen")');
   await seite.click('.jp-Dialog button:has-text("Zurücksetzen")');
   await seite.waitForFunction(() => !document.querySelector('.jp-Notebook')?.innerText.includes('mein_stand'), null, { timeout: 15_000 });
+  await seite.click('.jp-BreadCrumbs-home'); // die Dateiliste steht noch im zuletzt geöffneten Ordner
   await seite.locator('.jp-DirListing-item', { hasText: /Willkommen_\d{4}/ }).first().waitFor({ timeout: 15_000, state: 'attached' });
   await seite.close();
 });

@@ -110,6 +110,11 @@ export class BlockAnsicht extends Widget {
     this.meldung.setAttribute('role', 'status');
     this.node.append(this.kopf(), this.flaeche, this.meldung);
     this.node.addEventListener('keydown', e => {
+      // Safari tippt dort weiter, wo zuletzt der Cursor stand, also mitten in den Code, obwohl ein Block den Fokus hat.
+      const auswahl = getSelection();
+      if (this.editor?.contentDOM.contains(auswahl?.anchorNode ?? null)) {
+        auswahl!.removeAllRanges();
+      }
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || e.shiftKey)) {
         e.preventDefault();
         e.stopPropagation();
@@ -153,16 +158,18 @@ export class BlockAnsicht extends Widget {
       k.addEventListener('click', () => this.zeigen(modus));
       wahl.append(k);
     }
-    const knopf = (text: string, hilfe: string, tun: () => void) => {
-      const k = el('button', '', text);
+    const knopf = (text: string, zeichen: string, hilfe: string, tun: () => void) => {
+      const k = el('button');
+      // Die Form liegt in extension/src/symbole.ts.
+      k.innerHTML = `<svg class="binf-symbol" viewBox="0 0 24 24" aria-hidden="true"><use href="#binf-symbol-${zeichen}"/></svg><span>${text}</span>`;
       k.title = hilfe;
       k.addEventListener('click', tun);
       return k;
     };
     kopf.append(
       wahl,
-      knopf('Rückgängig', 'Letzten Schritt in den Blöcken zurücknehmen (Strg+Z)', () => this.arbeit.undo(false)),
-      knopf('Löschen', 'Markierten Block löschen (Entf). Du kannst Blöcke auch zurück in die Leiste ziehen.', () => this.loeschen())
+      knopf('Rückgängig', 'zurueck', 'Letzten Schritt in den Blöcken zurücknehmen (Strg+Z)', () => this.arbeit.undo(false)),
+      knopf('Löschen', 'loeschen', 'Markierten Block löschen (Entf). Du kannst Blöcke auch zurück in die Leiste ziehen.', () => this.loeschen())
     );
     return kopf;
   }

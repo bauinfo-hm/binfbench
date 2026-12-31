@@ -8,7 +8,7 @@ import type { Message } from '@lumino/messaging';
 import { BoxLayout, Menu, SplitPanel, Widget } from '@lumino/widgets';
 
 import type { IErgebnis, ILauf } from './arbeiter.ts';
-import { el, knopf } from './bau.ts';
+import { beschriften, el, knopf } from './bau.ts';
 import { BEISPIEL, BEISPIEL_ABFRAGEN } from './beispiel.ts';
 import { csvAlsSQL, csvLesen, csvSchreiben, dekodieren } from './csv.ts';
 import { ABGEBROCHEN, Datenbank } from './datenbank.ts';
@@ -78,18 +78,20 @@ export class Arbeitsplatz extends Widget {
     // ---- Knöpfe ------------------------------------------------------------------------
     const leiste = new Widget({ node: el('div', 'binf-notebookleiste binf-sql-leiste') });
     const trenner = () => el('span', 'binf-trenner');
-    const tabellenKnopf = knopf('Tabellen', 'Liste der Tabellen zeigen oder schließen', () => this.toggleClass('binf-sql-mit-liste'), 'binf-sql-schmal');
-    this.zurueck = knopf('Rückgängig', '', () => this.zuruecknehmen());
-    const csv = knopf('CSV einlesen', 'Macht aus einer CSV-Datei eine neue Tabelle', () => this.csvEinlesen());
+    const tabellenKnopf = knopf('Tabellen', 'Liste der Tabellen zeigen oder schließen', () => this.toggleClass('binf-sql-mit-liste'), 'binf-sql-schmal', 'tabelle');
+    this.zurueck = knopf('Rückgängig', '', () => this.zuruecknehmen(), '', 'zurueck');
+    const csv = knopf('CSV einlesen', 'Macht aus einer CSV-Datei eine neue Tabelle', () => this.csvEinlesen(), '', 'einlesen');
+    const vorlagenKnopf = knopf('Vorlagen', 'Fertige Anweisungen zum Anpassen einfügen', () => this.vorlagenZeigen(vorlagenKnopf), '', 'vorlage');
+    vorlagenKnopf.setAttribute('aria-haspopup', 'menu');
     const rechts = el('div', 'binf-rechts');
     if (editor) {
-      this.startKnopf = knopf('▶ Ausführen', 'Führt die Anweisung am Cursor aus (Umschalt+Enter)', () =>
-        this.db?.laeuft ? this.db.abbrechen() : this.ausfuehren(true), 'binf-haupt');
+      this.startKnopf = knopf('Ausführen', 'Führt die Anweisung am Cursor aus (Umschalt+Enter)', () =>
+        this.db?.laeuft ? this.db.abbrechen() : this.ausfuehren(true), 'binf-haupt', 'ausfuehren');
       leiste.node.append(
         this.startKnopf,
-        knopf('Alle ausführen', 'Führt alle Anweisungen von oben nach unten aus', () => this.alle()),
+        knopf('Alle ausführen', 'Führt alle Anweisungen von oben nach unten aus', () => this.alle(), '', 'alle'),
         trenner(),
-        knopf('Vorlagen ▾', 'Fertige Anweisungen zum Anpassen einfügen', () => this.vorlagenZeigen(leiste.node)),
+        vorlagenKnopf,
         csv,
         tabellenKnopf
       );
@@ -99,10 +101,10 @@ export class Arbeitsplatz extends Widget {
       rechts.append(feld, this.zurueck);
     } else {
       leiste.node.append(
-        knopf('SQL schreiben', 'Öffnet ein SQL-Dokument zu dieser Datenbank', () => optionen.sqlOeffnen(this.db!.pfad), 'binf-sql-haupt'),
+        knopf('SQL schreiben', 'Öffnet eine SQL-Datei zu dieser Datenbank', () => optionen.sqlOeffnen(this.db!.pfad), 'binf-haupt', 'code'),
         trenner(),
         csv,
-        knopf('In Python nutzen', 'Kopiert Code, der diese Datenbank in einem Notebook öffnet', () => this.pythonKopieren()),
+        knopf('In Python nutzen', 'Kopiert Code, der diese Datenbank in einem Notebook öffnet', () => this.pythonKopieren(), '', 'notebook'),
         tabellenKnopf
       );
       rechts.append(this.zurueck);
@@ -315,7 +317,7 @@ export class Arbeitsplatz extends Widget {
     this.letzterLauf = null;
     const uhr = window.setTimeout(() => {
       if (db.laeuft) {
-        this.startKnopf!.textContent = '■ Abbrechen';
+        beschriften(this.startKnopf!, 'Abbrechen', 'anhalten');
         this.ergebnisse = [el('p', 'binf-sql-hinweis', 'Die Datenbank rechnet …')];
         this.zeichnen();
       }
@@ -338,7 +340,7 @@ export class Arbeitsplatz extends Widget {
     } finally {
       clearTimeout(uhr);
       if (!this.isDisposed) {
-        this.startKnopf!.textContent = '▶ Ausführen';
+        beschriften(this.startKnopf!, 'Ausführen', 'ausfuehren');
         this.reiter = 'ergebnis';
         this.zeichnen();
         this.flaeche.scrollTop = gut ? 0 : this.flaeche.scrollHeight;
@@ -525,7 +527,7 @@ export class Arbeitsplatz extends Widget {
   }
 
   // ---- Vorlagen, CSV, Python ---------------------------------------------------------------
-  private vorlagenZeigen(leiste: HTMLElement): void {
+  private vorlagenZeigen(knopf: HTMLElement): void {
     const commands = new CommandRegistry();
     const menue = new Menu({ commands });
     menue.addClass('binf-mehr');
@@ -533,7 +535,7 @@ export class Arbeitsplatz extends Widget {
       commands.addCommand(`v${i}`, { label: `${titel} (${hilfe})`, execute: () => this.optionen.editor!.sql().einfuegen(sql) });
       menue.addItem({ command: `v${i}` });
     });
-    const { left, bottom } = [...leiste.querySelectorAll('button')].find(k => k.textContent!.startsWith('Vorlagen'))!.getBoundingClientRect();
+    const { left, bottom } = knopf.getBoundingClientRect();
     menue.open(left, bottom);
   }
 
@@ -853,7 +855,7 @@ export class Arbeitsplatz extends Widget {
     const { editor } = this.optionen;
     const sql = el('div', 'binf-sql-dazu', el('span', '', 'In SQL:'), el('code', '', text.length > 600 ? `${text.slice(0, 600)} …` : text),
       editor
-        ? knopf('Übernehmen', 'Fügt diese Anweisung in dein SQL-Dokument ein', () => editor.sql().einfuegen(text))
+        ? knopf('Übernehmen', 'Fügt diese Anweisung in deine SQL-Datei ein', () => editor.sql().einfuegen(text))
         : knopf('Kopieren', 'Kopiert diese Anweisung', () => this.kopieren(text, 'SQL kopiert.')));
     const tipp = aenderbar && zeilen.length ? [el('p', 'binf-sql-tipp', 'Ein Doppelklick ändert einen Wert. Ein leeres Feld wird zu NULL.')] : [];
     zeigen(sql, leiste, gitter, ...tipp);

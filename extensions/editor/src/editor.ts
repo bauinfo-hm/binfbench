@@ -152,6 +152,11 @@ export class EditorHilfen {
   private hinweise = new Map<string, IHinweis[]>();
 
   constructor(private dokumente: Dokumente, private dienst: Sprachdienst, private rendermime: IRenderMimeRegistry) {
+    dienst.beiNeuenPaketen = () => {
+      for (const [uri, liste] of this.hinweise) {
+        this.hinweise.set(uri, liste.filter(h => h.code !== 'reportAttributeAccessIssue'));
+      }
+    };
     dienst.beiHinweisen = (uri, liste) => {
       this.hinweise.set(uri, liste);
       const modell = this.dokumente.finden(uri)?.modell;
@@ -247,6 +252,7 @@ export class EditorHilfen {
     return [
       plugin,
       hilfe,
+      EditorView.contentAttributes.of({ 'aria-label': 'Python-Code' }),
       Prec.high(
         keymap.of([
           {
@@ -274,6 +280,7 @@ export class EditorHilfen {
       }, { hoverTime: 450 }),
       // Strg+Klick springt zur Stelle, an der ein Name entsteht. Mehrere Cursor setzt Alt+Klick.
       EditorView.clickAddsSelectionRange.of(e => e.altKey),
+      EditorView.contentAttributes.of({ 'aria-label': 'Python-Code' }),
       Prec.high(
         EditorView.domEventHandlers({
           mousedown: (e, view) => {

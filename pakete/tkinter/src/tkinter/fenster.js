@@ -1,6 +1,6 @@
 // Zeichnet die Fenster aus tkinter/__init__.py und meldet Ereignisse zurück.
 const STIL = `
-.tkf { display:inline-flex; flex-direction:column; position:relative; max-width:100%; margin:6px; border:1px solid #161616; background:#f0f0f0; color:#161616; font:13px Arial,Helvetica,sans-serif; outline:none }
+.tkf { color-scheme:light; display:inline-flex; flex-direction:column; position:relative; max-width:100%; margin:6px; border:1px solid #161616; background:#f0f0f0; color:#161616; font:13px Arial,Helvetica,sans-serif; outline:none }
 .tkf > .titel { display:flex; justify-content:space-between; gap:24px; padding:5px 10px; background:#161616; color:#fff }
 .tkf > .titel button { all:unset; cursor:pointer; padding:0 4px }
 .tkf .inhalt { position:relative; box-sizing:border-box; min-width:200px; min-height:40px; overflow:auto; display:flex }

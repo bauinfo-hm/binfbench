@@ -81,14 +81,23 @@ Der Knopf „Blöcke“ zeigt die gewählte Codezelle als Blöcke, wie bei Scrat
 
 ## SQL und Datenbanken
 
-Der Start-Knopf „SQL und Datenbanken“ legt ein SQL-Dokument an (`.sql`). Links stehen die Tabellen, oben das SQL, unten das Ergebnis. Umschalt+Enter führt die Anweisung am Cursor aus. Anlegen geht auch per Rechtsklick in der Dateiliste: „Neue SQL-Datei“ und „Neue Datenbank“.
+Der Start-Knopf „SQL und Datenbanken“ legt eine SQL-Datei an (`.sql`). Links stehen die Tabellen, oben das SQL, unten das Ergebnis. Umschalt+Enter führt die Anweisung am Cursor aus. Anlegen geht auch per Rechtsklick in der Dateiliste: „Neue SQL-Datei“ und „Neue Datenbank“.
 
 - Die Datenbank ist eine SQLite-Datei (`.db`, `.sqlite`) in der Dateiliste. Ein Doppelklick zeigt ihre Tabellen, Werte lassen sich dort direkt ändern, und das passende SQL steht dabei.
-- Welche Datenbank zu einem SQL-Dokument gehört, steht in seiner ersten Zeile: `-- Datenbank: baustelle.db`. Aufgaben lassen sich so als `.sql` mit oder ohne `.db` ins Kurs-Repo legen. Fehlt die Datei, entsteht sie mit der ersten Änderung.
+- Welche Datenbank zu einer SQL-Datei gehört, steht in ihrer ersten Zeile: `-- Datenbank: baustelle.db`. Aufgaben lassen sich so als `.sql` mit oder ohne `.db` ins Kurs-Repo legen. Fehlt die Datei, entsteht sie mit der ersten Änderung.
 - Dieselbe Datei geht in Python mit `sqlite3`, pandas oder `%sql`. Änderungen kommen nach jedem `commit()` auf der anderen Seite an.
 - Eine TinyDB-Datei namens `db.json` öffnet sich ebenfalls als Tabellen, nur zum Ansehen und Abfragen. Bei anderen Namen: Rechtsklick, „Öffnen mit“, „TinyDB als Tabellen“.
 - „Rückgängig“ nimmt die letzten Änderungen an der Datenbank zurück, solange sie geöffnet ist.
 - Wie in Python prüft SQLite Fremdschlüssel erst nach `PRAGMA foreign_keys = ON;`. Datenbanken auf einem Server (MySQL, PostgreSQL) erreicht der Browser nicht.
+
+## Helles und dunkles Design
+
+Der Knopf „Dunkel“ oder „Hell“ oben rechts wechselt das Design, in beiden Ansichten und auf der Startseite. Wer nie umschaltet, bekommt das Design seines Geräts. Die Wahl bleibt in diesem Browser gespeichert.
+
+- Alle Farben stehen oben in `extension/style/index.css`, für Startseite und Rechtsseiten in `seite/stil.css`. Neue Oberflächen nehmen nur diese Variablen, keine festen Farben.
+- `tests/design.spec.mjs` rechnet den Kontrast der sichtbaren Texte in beiden Designs nach (WCAG AA) und prüft den Fokusrahmen in der Kopfzeile.
+- Diagramme und Bilder behalten auch im dunklen Design weißes Papier, damit Achsen und Beschriftung lesbar bleiben.
+- Grenzen: Menüs, Notebook-Liste und Blöcke stammen aus JupyterLab und Blockly. Mit einem Screenreader ist das nicht geprüft.
 
 ## Hilfe bei Problemen
 
@@ -138,6 +147,7 @@ node tests/bench.spec.mjs chromium dist
 node tests/sql.spec.mjs chromium dist
 node tests/bloecke.mjs
 node tests/bloecke.spec.mjs
+node tests/design.spec.mjs chromium dist
 node tests/hilfe.mjs
 node tests/hilfe.spec.mjs chromium dist
 ```
@@ -145,7 +155,8 @@ node tests/hilfe.spec.mjs chromium dist
 - `pakete/`: mitgelieferte Pakete und eigene Pakete (`binf`, `tkinter`, `open3d`)
 - `extension/`: Hochschulstil, Sicherung, Terminal und Git
 - `extensions/`: Editor mit Debugger, Blöcke, KI fragen, SQL und Datenbanken, Hilfe
-- `seite/`: Startseite und Linkgenerator
+- `seite/`: Startseite, Linkgenerator und Rechtsseiten
+- `werkzeuge/texte.json`: deutsche Texte, die im Sprachpaket von JupyterLab fehlen
 - `inhalte/`: Notebooks, die alle beim ersten Öffnen sehen
 
 ## Impressum, Datenschutz und Lizenz

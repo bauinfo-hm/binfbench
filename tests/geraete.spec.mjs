@@ -91,7 +91,12 @@ for (const [geraet, ansicht] of [['Pixel 7', 'einfach'], ['iPhone SE', 'einfach'
       const { x, width } = await k.boundingBox();
       wahr(x >= -1 && x + width <= breite + 1, `nicht erreichbar: ${await k.innerText()}`);
     }
-    await seite.locator('#binf-umschalter').tap();
+    if (ansicht === 'einfach') {
+      await seite.locator('#binf-mehr').tap();
+      await seite.locator('.lm-Menu-item', { hasText: 'Zur Expertenansicht wechseln' }).tap();
+    } else {
+      await seite.locator('#binf-umschalter').tap();
+    }
     await seite.locator('#jp-MainMenu').waitFor({ state: ansicht === 'einfach' ? 'visible' : 'hidden', timeout: 5000 });
     wahr(await knopf('Ausführen').isVisible(), 'Leiste unten fehlt nach dem Wechsel der Ansicht');
   }, ansicht);
