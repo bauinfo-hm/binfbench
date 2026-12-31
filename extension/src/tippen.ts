@@ -1,4 +1,4 @@
-import type { ILabShell } from '@jupyterlab/application';
+import type { ILabShell, JupyterFrontEnd } from '@jupyterlab/application';
 import { EditorView } from '@codemirror/view';
 import type { DockPanel, Widget } from '@lumino/widgets';
 import type { MainAreaWidget } from '@jupyterlab/apputils';
@@ -24,7 +24,7 @@ function einfuegen(zeichen: string): void {
  * Solange die Bildschirmtastatur offen ist, bleibt auf dem Handy nur wenig Platz. Kopfzeile, Reiter und
  * Knöpfe weichen dann dem Code. Über der Tastatur stehen „Ausführen“ und die Zeichen, die man in Python braucht.
  */
-export function tippen(shell: ILabShell, leiste: HTMLElement, klein: MediaQueryList, anpassen: () => void): void {
+export function tippen({ commands }: JupyterFrontEnd, shell: ILabShell, leiste: HTMLElement, klein: MediaQueryList, anpassen: () => void): void {
   const zeile = document.createElement('div');
   zeile.id = 'binf-tasten';
   zeile.setAttribute('role', 'toolbar');
@@ -41,7 +41,14 @@ export function tippen(shell: ILabShell, leiste: HTMLElement, klein: MediaQueryL
   const tab: KeyboardEventInit = { key: 'Tab', keyCode: 9, bubbles: true, cancelable: true }; // JupyterLab erkennt Tasten am Code
   zeile.append(
     taste(symbol('einruecken'), 'Einrücken oder vervollständigen', () => document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', tab))),
-    taste(symbol('zurueck'), 'Rückgängig', () => document.activeElement?.dispatchEvent(new InputEvent('beforeinput', { inputType: 'historyUndo', bubbles: true, cancelable: true })))
+    taste(symbol('zurueck'), 'Rückgängig', () => {
+      // Notebooks und Dateien merken sich Änderungen über JupyterLab, SQL-Dateien im Editor selbst.
+      if (commands.isEnabled('editmenu:undo')) {
+        void commands.execute('editmenu:undo');
+      } else {
+        document.activeElement?.dispatchEvent(new InputEvent('beforeinput', { inputType: 'historyUndo', bubbles: true, cancelable: true }));
+      }
+    })
   );
   for (const zeichen of ZEICHEN) {
     zeile.append(taste(zeichen, zeichen, () => einfuegen(zeichen)));

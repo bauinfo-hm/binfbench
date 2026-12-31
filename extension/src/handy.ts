@@ -65,7 +65,7 @@ export const handy: JupyterFrontEndPlugin<void> = {
     leiste.hide();
     shell.add(leiste, 'bottom', { rank: 0 });
 
-    tippen(shell, leiste.node, klein, () => {
+    tippen(app, shell, leiste.node, klein, () => {
       shell.fit();
       window.dispatchEvent(new Event('resize'));
     });

@@ -62,7 +62,7 @@ for (const [geraet, soll] of [['light', 'hell'], ['dark', 'dunkel']]) {
     await seite.goto(`${adresse}/index.html`);
     gleich(await design(seite), soll, 'Startseite');
     await lesbar(seite, 'Startseite');
-    for (const datei of ['moodle', 'impressum', 'datenschutz', 'lizenzen']) {
+    for (const datei of ['moodle', 'installieren', 'impressum', 'datenschutz', 'lizenzen']) {
       await seite.goto(`${adresse}/${datei}.html`);
       gleich(await design(seite), soll, datei);
       await lesbar(seite, datei);

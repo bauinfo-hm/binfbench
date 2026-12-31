@@ -99,7 +99,7 @@ const ausfuehren = async (seite, n, eingaben = []) => {
 await pruefe('Startseite und Links für Moodle', async () => {
   const seite = await kontext.newPage();
   await seite.goto(basis + PFAD);
-  gleich(await seite.locator('a.knopf').getAttribute('href'), 'lab/index.html', 'Startknopf');
+  gleich(await seite.locator('a.knopf').first().getAttribute('href'), 'lab/index.html', 'Startknopf');
   await seite.goto(basis + PFAD + 'moodle.html');
   gleich(await seite.locator('#url').inputValue(), `${basis}${PFAD}lab/index.html`, 'Link');
   for (const name of ['Datenschutz', 'Lizenzen', 'Impressum']) {
