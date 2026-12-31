@@ -151,6 +151,14 @@ class Start extends Widget {
       kursliste.replaceChildren();
       alle.forEach((kurs, i) => {
         const k = karte(kurs.name, kurs.beschreibung, 'binfbench:kurs', { id: kurs.id }, kursliste);
+        for (const [klasse, text] of [['binf-fach', kurs.fach], ['binf-von', kurs.von], ['binf-zugang', kurs.zugang]]) {
+          if (k && text) {
+            const teil = document.createElement('span');
+            teil.className = klasse!;
+            teil.textContent = text;
+            klasse === 'binf-fach' ? k.prepend(teil) : klasse === 'binf-von' ? k.querySelector('strong')!.after(teil) : k.append(teil);
+          }
+        }
         const zeile = document.createElement('em');
         zeile.textContent = stand[i] ? 'Weiterarbeiten' : 'Kurs laden';
         k?.append(zeile);

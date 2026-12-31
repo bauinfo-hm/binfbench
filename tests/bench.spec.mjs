@@ -223,16 +223,19 @@ const repo = {
   'aus.py': 'import netz\nprint("Flächen", netz.f())', 'netz.py': 'import trimesh\ndef f(): return len(trimesh.creation.box().faces)'
 };
 let gesperrt = false;
-await kontext.route('https://api.github.com/repos/hm/**', r => gesperrt ? r.fulfill({ status: 403, json: {} }) : r.fulfill({
-  json: { tree: Object.entries(repo).map(([path, t]) => ({ path, type: 'blob', size: t.length, sha: Buffer.from(t).toString('hex') })) }
-}));
-await kontext.route('https://data.jsdelivr.com/**', r => r.fulfill({
-  json: { files: Object.entries(repo).map(([n, t]) => ({ name: `/${n}`, size: t.length, hash: `j${Buffer.from(t).toString('hex')}` })) }
-}));
-await kontext.route('https://raw.githubusercontent.com/hm/**', r => {
-  const inhalt = repo[decodeURIComponent(new URL(r.request().url()).pathname).split('/HEAD/')[1]];
-  return inhalt === undefined ? r.fulfill({ status: 404 }) : r.fulfill({ body: inhalt });
-});
+const githubNachbilden = async k => {
+  await k.route('https://api.github.com/repos/hm/**', r => gesperrt ? r.fulfill({ status: 403, json: {} }) : r.fulfill({
+    json: { tree: Object.entries(repo).map(([path, t]) => ({ path, type: 'blob', size: t.length, sha: Buffer.from(t).toString('hex') })) }
+  }));
+  await k.route('https://data.jsdelivr.com/**', r => r.fulfill({
+    json: { files: Object.entries(repo).map(([n, t]) => ({ name: `/${n}`, size: t.length, hash: `j${Buffer.from(t).toString('hex')}` })) }
+  }));
+  await k.route('https://raw.githubusercontent.com/hm/**', r => {
+    const inhalt = repo[decodeURIComponent(new URL(r.request().url()).pathname).split('/HEAD/')[1]];
+    return inhalt === undefined ? r.fulfill({ status: 404 }) : r.fulfill({ body: inhalt });
+  });
+};
+await githubNachbilden(kontext);
 
 // In Firefox und WebKit gehen Anfragen am nachgebildeten GitHub vorbei, weil der Service Worker sie weiterreicht.
 if (name === 'chromium') await pruefe('Git-Repo per Moodle-Link und im Terminal', async () => {
@@ -269,7 +272,41 @@ if (name === 'chromium') await pruefe('Git-Repo per Moodle-Link und im Terminal'
   gesperrt = true; // Anfragelimit erreicht: gleiche Dateien, andere Kennungen
   await enthaelt('git pull', 'neuesten Stand');
   gesperrt = false;
+
+  // Dasselbe Repo noch einmal: kein zweiter Ordner, auch bei anderer Schreibweise und anderem Namen
+  await befehl('cd ..');
+  await enthaelt('git clone https://GitHub.com/HM/Kurs.git zweiter', 'liegt schon im Ordner „kurs“');
+  if ((await befehl('ls')).includes('zweiter')) throw new Error('zweiter Ordner angelegt');
+  // Kopie aus früheren Fassungen mit eigener Arbeit, dazu im ersten Ordner die Herkunft verloren
+  await befehl('mkdir alt');
+  await befehl('cp kurs/.binf-git.json alt/.binf-git.json');
+  await befehl('cp kurs/README.md alt/README.md');
+  await befehl('cp kurs/aus.py alt/notiz.py');
+  await befehl('cp kurs/eigen.py alt/netz.py');
+  const vorher = await befehl('ls kurs');
+  await seite.goto(link);
+  await seite.locator('.Toastify__toast button', { hasText: 'Zusammenführen' }).click({ timeout: 40_000 });
+  await seite.locator('.Toastify__toast', { hasText: 'nur noch in „kurs“' }).waitFor();
+  await seite.locator('button', { hasText: /^Terminal$/ }).click();
+  if (/\balt\b/.test(await befehl('ls'))) throw new Error('Kopie noch da');
+  await enthaelt('cat kurs/notiz.py', 'import netz');
+  await enthaelt('cat kurs/netz.py', '# Kurs');
+  await befehl('rm kurs/notiz.py');
+  await befehl('rm kurs/.binf-git.json');
+  await seite.goto(link);
+  await seite.locator('.Toastify__toast', { hasText: 'Kursmaterial ist da' }).waitFor({ timeout: 40_000 });
+  await seite.locator('button', { hasText: /^Terminal$/ }).click();
+  const nachher = await befehl('ls kurs');
+  gleich(nachher.replace(/netz_neu\.py\s*/, '').trim(), vorher.trim(), 'Dateien nach verlorener Herkunft');
   await seite.close();
+
+  const frisch = await browser.newContext({ locale: 'de-DE' });
+  await githubNachbilden(frisch);
+  const tabs = await Promise.all([frisch.newPage(), frisch.newPage()]);
+  await Promise.all(tabs.map(t => t.goto(link)));
+  for (const t of tabs) await t.locator('.jp-Notebook .cm-content', { hasText: 'print(6*7)' }).waitFor({ timeout: 60_000 });
+  gleich(await tabs[0].locator('.jp-DirListing-item', { hasText: '_neu' }).count(), 0, 'Doppeltes aus zwei Tabs');
+  await frisch.close();
 });
 
 await pruefe('Kurs wählen, bearbeiten und aktualisieren', async () => {

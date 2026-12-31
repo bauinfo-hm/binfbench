@@ -55,6 +55,8 @@ export function versionshinweis(app: JupyterFrontEnd, docs: IDocumentManager, sp
     if (stand?.version && stand.version !== eigene) {
       neue = stand;
       widget.show();
+      document.body.classList.add('binf-version-da');
+      window.dispatchEvent(new Event('binf-version')); // handy.ts macht in der Kopfzeile Platz
     }
   };
   const still = () => void pruefen().catch(() => undefined); // offline: beim nächsten Mal
