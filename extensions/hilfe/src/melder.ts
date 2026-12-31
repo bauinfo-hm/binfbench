@@ -4,6 +4,7 @@ import type { INotebookTracker, NotebookPanel } from '@jupyterlab/notebook';
 
 import { knopf } from './bau';
 import { erkennen } from './erkennen';
+import { beiWechsel, istAn } from './schalter';
 
 type Hilfe = (thema: string | null, meldung: string) => void;
 const KNOPF = 'Fehlersuche';
@@ -18,6 +19,9 @@ export function anMeldungen(hilfe: Hilfe): void {
   const { manager } = Notification;
   const mitHilfe = (meldung: string, art: string | undefined, aktionen: Notification.IAction[] = [], immer = false): Notification.IAction[] => {
     const andere = aktionen.filter(a => a.label !== KNOPF);
+    if (!istAn()) {
+      return andere;
+    }
     const thema = erkennen(meldung);
     if (andere.length < aktionen.length && !immer && art !== 'success' && art !== 'info') {
       return aktionen;
@@ -34,6 +38,12 @@ export function anMeldungen(hilfe: Hilfe): void {
     const alt = manager.notifications.find(n => n.id === args.id);
     return aendern(alt ? { ...args, actions: mitHilfe(args.message ?? alt.message, args.type ?? alt.type, args.actions ?? alt.options.actions) } : args);
   };
+
+  beiWechsel(() => {
+    if (!istAn()) {
+      manager.notifications.filter(n => n.options.actions?.some(a => a.label === KNOPF)).forEach(n => manager.update({ id: n.id }));
+    }
+  });
 
   const uhren = new Map<string, number>();
   manager.changed.connect((_, { type, notification: { id, type: art } }) => {
@@ -53,6 +63,9 @@ export function anMeldungen(hilfe: Hilfe): void {
   // Fehlerfenster haben nur einen Knopf, und der schließt sie.
   Dialog.tracker.widgetAdded.connect((_, fenster) => {
     setTimeout(() => {
+      if (!istAn()) {
+        return;
+      }
       const fuss = fenster.node.querySelector('.jp-Dialog-footer');
       const knoepfe = fuss?.querySelectorAll('button') ?? [];
       if (knoepfe.length !== 1 || !knoepfe[0].classList.contains('jp-mod-reject') || /Abbrechen|Cancel/.test(knoepfe[0].textContent ?? '')) {
@@ -71,8 +84,10 @@ export function anMeldungen(hilfe: Hilfe): void {
 
 /** Bemerkt Probleme, zu denen sonst niemand etwas sagt. */
 export function wache(app: JupyterFrontEnd, notebooks: INotebookTracker, hilfe: Hilfe): void {
+  // Ausgeschaltet meldet sich nur noch, was Daten kosten kann.
   const melden = (text: string, art: 'error' | 'warning' | 'info', thema: string, autoClose: number | false = false) =>
-    Notification.emit(text, art, { autoClose, actions: [{ label: KNOPF, callback: () => hilfe(thema, text) }] });
+    istAn() ? Notification.emit(text, art, { autoClose, actions: [{ label: KNOPF, callback: () => hilfe(thema, text) }] })
+      : thema === 'speicher' ? Notification.emit(text, art, { autoClose }) : '';
 
   let offline = '';
   window.addEventListener('offline', () => {

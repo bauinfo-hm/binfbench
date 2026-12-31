@@ -216,7 +216,10 @@ export class Leiste extends Widget {
         hilfe.textContent = 'Fehlersuche';
         // Die Fehlersuche ist eine eigene Erweiterung (extensions/hilfe) und hört auf dieses Ereignis.
         hilfe.addEventListener('click', () => window.dispatchEvent(new CustomEvent('binfbench:fehlersuche', { detail: { thema: 'ki', meldung } })));
-        this.zeile('fehler', meldung).append(document.createElement('br'), hilfe);
+        const zeile = this.zeile('fehler', meldung);
+        if (document.body.dataset.fehlersuche === 'an') {
+          zeile.append(document.createElement('br'), hilfe);
+        }
       }
     } finally {
       warten.remove();

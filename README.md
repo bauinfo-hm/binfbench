@@ -98,6 +98,7 @@ Der Knopf „Hilfe“ fragt, was nicht klappt, prüft selbst, woran es liegen ka
 - Unter Fehlern im eigenen Code steht, was die Meldung heißt und in welcher Zeile sie auftrat. Tipps kommen einzeln auf Klick. Die Lösung verraten sie nicht.
 - Fragen und Schritte stehen in `extensions/hilfe/src/themen.ts`, die Prüfungen in `pruefungen.ts`, die Erklärungen zu Python in `fehlertexte.ts`. Hinweise zu Anmeldung und VPN kommen aus `kurse.json`.
 - Andere Teile öffnen die Fehlersuche mit dem Befehl `binfbench:fehlersuche` und den Angaben `{ thema, meldung }`.
+- Wer die Fehlersuche nicht möchte, schaltet sie unter „Mehr“ oder unten in der Hilfe aus, in der Expertenansicht im Menü „Hilfe“. Dann fehlen der Knopf „Hilfe“, der Knopf „Fehlersuche“ in Meldungen, die eigenen Hinweise bei Problemen und die Erklärungen unter Fehlern. Nur die Warnung vor vollem Speicher bleibt. Die Wahl gilt für den jeweiligen Browser. Der Befehl heißt `binfbench:fehlersuche-schalter`.
 - Startet die Umgebung gar nicht, hilft `seite/startpruefung.js` auf dem Ladebildschirm.
 
 ## Wo die Dateien der Studierenden liegen

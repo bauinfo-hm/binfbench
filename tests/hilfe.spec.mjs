@@ -155,6 +155,42 @@ await Promise.all([
     await hilfe(seite).getByText('Python rechnet gerade').waitFor();
   }),
 
+  pruefe('Ausschalten: nichts mehr zu sehen, bleibt so, wieder einschaltbar', async seite => {
+    const knopf = seite.locator('#binf-seiten button', { hasText: 'Hilfe' });
+    const box = seite.locator('.binf-erklaerung');
+    const mehr = async text => {
+      await seite.locator('#binf-mehr').click();
+      await seite.locator('.binf-mehr .lm-Menu-item', { hasText: text }).click();
+    };
+    await rechnen(seite, 'print(hoehe)');
+    await box.waitFor({ timeout: 90_000 });
+    await oeffnen(seite);
+    await hilfe(seite).getByRole('button', { name: 'Fehlersuche ausschalten' }).click();
+    await box.waitFor({ state: 'detached' });
+    await knopf.waitFor({ state: 'hidden' });
+    wahr(!(await hilfe(seite).count()), 'Leiste noch da');
+    if (process.env.BILDER) await seite.screenshot({ path: `${process.env.BILDER}/aus.png` });
+    await seite.goto(`${basis}/lab/index.html?kurs=gibtsnicht`);
+    const meldung = seite.locator('.Toastify__toast', { hasText: 'gibt es hier nicht' });
+    await meldung.waitFor({ timeout: 60_000 });
+    wahr(!(await meldung.getByRole('button', { name: 'Fehlersuche' }).count()), 'Knopf an der Meldung');
+    wahr(await knopf.isHidden(), 'Knopf nach dem Neuladen');
+    await seite.locator('#binf-mehr').click();
+    wahr(!(await seite.locator('.binf-mehr .lm-Menu-item', { hasText: 'Hilfe bei Problemen' }).count()), 'Eintrag im Menü');
+    await seite.keyboard.press('Escape');
+    await mehr('Fehlersuche einschalten');
+    await knopf.waitFor();
+    await oeffnen(seite, 'Ein Kurs oder Git-Repo lädt nicht');
+    await hilfe(seite).getByRole('button', { name: /^Hilft/ }).waitFor();
+    await mehr('Fehlersuche ausschalten');
+    await knopf.waitFor({ state: 'hidden' });
+    // Volles Jupyter: Schalter im Menü „Hilfe“
+    await seite.locator('#binf-umschalter').click();
+    await seite.locator('.lm-MenuBar-item', { hasText: 'Hilfe' }).click();
+    await seite.locator('.lm-Menu-item', { hasText: 'Fehlersuche einschalten' }).click();
+    await seite.locator('.jp-SideBar.jp-mod-right [data-id="binf-hilfe"]').waitFor();
+  }),
+
   pruefe('Alter Browser: Hinweis statt endlosem Laden', async seite => {
     await seite.getByText('Dein Browser ist zu alt').waitFor({ timeout: 15_000 });
   }, { vorher: kontext => kontext.addInitScript(() => delete Array.prototype.findLast), bereit: '' }),

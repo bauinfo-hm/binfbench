@@ -44,7 +44,8 @@ export class Leiste extends Widget {
       ...this.zitat(meldung),
       el('p', '', 'Wähl aus, was am besten passt. Die BINF Bench prüft dann selbst, woran es liegen kann, und führt dich Schritt für Schritt.'),
       liste,
-      el('p', 'binf-hilfe-klein', 'Bei Fehlern in deinem Python-Code steht die Erklärung direkt unter der Zelle.')
+      el('p', 'binf-hilfe-klein', 'Bei Fehlern in deinem Python-Code steht die Erklärung direkt unter der Zelle.'),
+      knopf('Fehlersuche ausschalten', () => this.app.commands.execute('binfbench:fehlersuche-schalter'), 'binf-hilfe-leise')
     );
   }
 
