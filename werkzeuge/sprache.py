@@ -87,7 +87,7 @@ def main(dist: Path) -> None:
                             "-d", ordner, angabe], check=True)
         stubs[name] = list(ordner.glob("*.whl"))
 
-    raeder = [r for r in sorted((WURZEL / "static" / "pyodide").glob("*.whl")) if name_von(r) not in OHNE]
+    raeder = [r for r in sorted((WURZEL / "static" / "pyodide").rglob("*.whl")) if name_von(r) not in OHNE]
     with ProcessPoolExecutor() as pool:
         fertig = list(pool.map(packen, raeder, [stubs.get(name_von(r), []) for r in raeder], [typen] * len(raeder)))
     namen = {name for name, *_ in fertig}

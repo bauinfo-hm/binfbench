@@ -11,6 +11,7 @@ import argparse
 import hashlib
 import io
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -61,6 +62,17 @@ def import_namen(rad: zipfile.ZipFile) -> list[str]:
         elif not rest and kopf.endswith(".py"):
             namen.add(kopf[:-3])
     return sorted(namen)
+
+
+def ablegen(pfad: Path, ziel: Path) -> str:
+    """Legt ein Paket unter einer Adresse mit Prüfsumme ab und gibt sie zurück.
+
+    So kann ein Browser nie eine alte Paketliste mit einem neuen Paket gleichen Namens mischen.
+    """
+    ordner = hashlib.sha256(pfad.read_bytes()).hexdigest()[:10]
+    (ziel / ordner).mkdir(exist_ok=True)
+    shutil.copy(pfad, ziel / ordner)
+    return f"{ordner}/{pfad.name}"
 
 
 def rad_eintrag(pfad: Path, bekannt: set[str]) -> dict:
@@ -128,7 +140,7 @@ def main() -> None:
             if hashlib.sha256(daten).hexdigest() != eintrag["sha256"]:
                 sys.exit(f"Prüfsumme von {eintrag['file_name']} stimmt nicht")
             ablage.write_bytes(daten)
-        shutil.copy(ablage, ziel)
+        eintrag["file_name"] = ablegen(ablage, ziel)
 
     if nur_cdn:
         gewollt = set()
@@ -144,6 +156,8 @@ def main() -> None:
     pip = [sys.executable, "-m", "pip", "--disable-pip-version-check"]
     subprocess.run([*pip, "download", "-q", "--no-deps", "--only-binary=:all:", "--python-version", "3.13",
                     "--platform", "any", "-d", raeder, "-r", WURZEL / "pakete" / "pypi.txt"], check=True)
+    # Fester Zeitstempel: Gleicher Quelltext ergibt das gleiche Paket und bleibt im Browser zwischengespeichert.
+    os.environ["SOURCE_DATE_EPOCH"] = "1767225600"
     subprocess.run([*pip, "wheel", "-q", "--no-deps", "--no-build-isolation", "-w", raeder,
                     *[p.parent for p in sorted((WURZEL / "pakete").glob("*/pyproject.toml"))]], check=True)
     subprocess.run([*pip, "wheel", "-q", "--no-deps", "-w", raeder, "-r", WURZEL / "pakete" / "quellen.txt"], check=True)
@@ -162,10 +176,10 @@ def main() -> None:
         if eintrag["name"] == "plotly":
             eintrag["depends"].append("nbformat")  # ohne nbformat zeigt plotly in Notebooks nichts an
         pakete[eintrag["name"]] = eintrag
-        shutil.copy(pfad, ziel)
+        eintrag["file_name"] = ablegen(pfad, ziel)
 
     (ziel / "pyodide-lock.json").write_text(json.dumps(lock), "utf-8")
-    groesse = sum(p.stat().st_size for p in ziel.iterdir()) / 1e6
+    groesse = sum(p.stat().st_size for p in ziel.rglob("*")) / 1e6
     print(f"Pyodide {PYODIDE_VERSION}: {len(gewollt)} Pakete + {len(alle)} eigene, {groesse:.0f} MB")
 
 

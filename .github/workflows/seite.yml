@@ -32,6 +32,9 @@ jobs:
           key: pakete-${{ hashFiles('pakete/*.txt', 'werkzeuge/pyodide_holen.py') }}
       - run: pip install -r requirements-build.txt
       - run: python werkzeuge/bauen.py
+      - name: Dateien früherer Fassungen für offene Tabs behalten
+        if: github.ref == 'refs/heads/main'
+        run: python werkzeuge/vorversionen.py "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main'
         with:
