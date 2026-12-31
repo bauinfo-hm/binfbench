@@ -14,6 +14,7 @@
     ],
     "federated_extensions": [
       "extension/labextension/binfbench",
+      "extensions/bloecke/labextension/binfbench-bloecke",
       "extensions/ki-fragen/labextension/binfbench-ki",
       "extensions/editor/labextension/binfbench-editor"
     ],

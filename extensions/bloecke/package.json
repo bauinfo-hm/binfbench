@@ -1,0 +1,41 @@
+{
+  "name": "binfbench-bloecke",
+  "version": "0.1.0",
+  "description": "Codezellen als Blöcke zusammenbauen, Python läuft daneben mit",
+  "license": "BSD-3-Clause",
+  "private": true,
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "style": "style/index.css",
+  "styleModule": "style/index.js",
+  "sideEffects": ["style/*"],
+  "files": ["lib/**/*.js", "style/**/*", "schema/*.json"],
+  "scripts": {
+    "build": "tsc && jupyter labextension build ."
+  },
+  "dependencies": {
+    "@blockly/field-multilineinput": "13.5.1",
+    "@codemirror/state": "^6.5.0",
+    "@codemirror/view": "^6.38.0",
+    "@jupyterlab/application": "~4.5.0",
+    "@jupyterlab/apputils": "~4.6.0",
+    "@jupyterlab/cells": "~4.5.0",
+    "@jupyterlab/codemirror": "~4.5.0",
+    "@jupyterlab/notebook": "~4.5.0",
+    "@jupyterlab/services": "~7.5.0",
+    "@lezer/python": "1.1.22",
+    "@lumino/widgets": "^2.0.0",
+    "blockly": "13.5.1"
+  },
+  "devDependencies": {
+    "@jupyterlab/builder": "^4.5.0",
+    "terser-webpack-plugin": "^5.6.1",
+    "typescript": "~5.9.3"
+  },
+  "jupyterlab": {
+    "extension": true,
+    "outputDir": "labextension/binfbench-bloecke",
+    "schemaDir": "schema",
+    "webpackConfig": "./webpack.config.cjs"
+  }
+}
