@@ -1,0 +1,21 @@
+# Pakete aus der Pyodide-Distribution, die auf dem eigenen Server liegen sollen.
+# Abhängigkeiten werden automatisch ergänzt. Alles, was hier fehlt, lädt der
+# Browser bei Bedarf vom Pyodide-CDN nach.
+micropip
+ipython
+matplotlib-inline
+numpy
+pandas
+matplotlib
+scipy
+sympy
+scikit-learn
+shapely
+networkx
+pillow
+lxml
+beautifulsoup4
+requests
+jsonschema
+xlrd
+tzdata

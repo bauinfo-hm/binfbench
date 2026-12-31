@@ -1,0 +1,14 @@
+node_modules/
+extension/lib/
+extension/tsconfig.tsbuildinfo
+extension/labextension/
+.venv/
+.cache/
+.jupyterlite.doit.db
+/dist/
+/static/
+/lite-config/
+test-results/
+__pycache__/
+*.egg-info/
+/pakete/binf/build/

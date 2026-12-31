@@ -1,0 +1,8 @@
+{
+  "@jupyterlab/translation-extension:plugin": { "locale": "de_DE" },
+  "@jupyterlab/apputils-extension:notification": { "fetchNews": "false", "checkForUpdates": false },
+  "@jupyterlab/docmanager-extension:plugin": { "autosaveInterval": 20 },
+  "@jupyterlab/notebook-extension:tracker": {
+    "codeCellConfig": { "lineNumbers": true, "autoClosingBrackets": true }
+  }
+}

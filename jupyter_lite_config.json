@@ -1,0 +1,10 @@
+{
+  "LiteBuildConfig": {
+    "contents": ["inhalte"],
+    "output_dir": "dist",
+    "cache_dir": ".cache/lite",
+    "apps": ["lab", "notebooks", "tree", "edit", "consoles"],
+    "federated_extensions": ["extension/labextension/binfbench"],
+    "no_sourcemaps": true
+  }
+}

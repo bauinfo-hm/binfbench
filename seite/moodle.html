@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Links für Moodle – BINF Bench</title>
+  <link rel="icon" href="logo.svg">
+  <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+  <header><a href="index.html"><img src="logo.svg" alt="">BINF Bench</a></header>
+  <main class="werkzeug">
+    <h1>Links für Moodle</h1>
+    <label for="datei">Was soll sich öffnen?</label>
+    <select id="datei"><option value="">Nur die Programmierumgebung</option></select>
+    <label for="ansicht">Ansicht</label>
+    <select id="ansicht">
+      <option value="lab">Vollständig, mit Dateiliste und mehreren Fenstern</option>
+      <option value="notebooks">Nur das eine Notebook</option>
+    </select>
+    <label for="url">Adresse für die Aktivität „Link/URL“</label>
+    <textarea id="url" rows="2" readonly></textarea>
+    <button class="knopf" data-kopiere="url">Adresse kopieren</button>
+    <label for="html">Button für ein Textfeld (HTML-Ansicht des Editors)</label>
+    <textarea id="html" rows="5" readonly></textarea>
+    <button class="knopf" data-kopiere="html">HTML kopieren</button>
+    <p>Stelle bei „Link/URL“ unter „Darstellung“ die Option „Neues Fenster“ ein. Eingebettet in Moodle trennen Browser den Speicher ab, und Dateien können verloren gehen.</p>
+  </main>
+  <script type="module">
+    const $ = id => document.getElementById(id);
+    for (const kurs of await (await fetch('kurse.json')).json()) {
+      const gruppe = Object.assign(document.createElement('optgroup'), { label: kurs.titel });
+      gruppe.append(...kurs.dateien.map(d => new Option(d.titel, d.pfad)));
+      $('datei').append(gruppe);
+    }
+    const zeigen = () => {
+      const pfad = $('datei').value;
+      $('ansicht').disabled = !pfad;
+      const url = new URL(`${pfad ? $('ansicht').value : 'lab'}/index.html`, location.href);
+      if (pfad) url.searchParams.set('path', pfad);
+      $('url').value = url.href;
+      const titel = pfad ? $('datei').selectedOptions[0].text : 'Programmierumgebung';
+      const a = document.createElement('a');
+      a.href = url.href;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.style.cssText = 'display:inline-block;padding:12px 20px;background:#161616;color:#fff;text-decoration:none';
+      a.textContent = `${titel} öffnen`;
+      $('html').value = a.outerHTML;
+    };
+    $('datei').onchange = $('ansicht').onchange = zeigen;
+    zeigen();
+    for (const knopf of document.querySelectorAll('[data-kopiere]')) {
+      knopf.onclick = async () => {
+        await navigator.clipboard.writeText($(knopf.dataset.kopiere).value);
+        const alt = knopf.textContent;
+        knopf.textContent = 'Kopiert';
+        setTimeout(() => (knopf.textContent = alt), 1500);
+      };
+    }
+  </script>
+</body>
+</html>

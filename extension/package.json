@@ -1,0 +1,33 @@
+{
+  "name": "binfbench",
+  "version": "0.1.0",
+  "description": "Hochschulstil und Sicherung der eigenen Dateien für die BINF Bench",
+  "license": "BSD-3-Clause",
+  "private": true,
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "style": "style/index.css",
+  "styleModule": "style/index.js",
+  "sideEffects": ["style/*"],
+  "files": ["lib/**/*.js", "style/**/*"],
+  "scripts": {
+    "build": "tsc && jupyter-builder build ."
+  },
+  "dependencies": {
+    "@jupyterlab/application": "^4.7.0",
+    "@jupyterlab/apputils": "^4.7.0",
+    "@jupyterlab/coreutils": "^6.7.0",
+    "@jupyterlab/docmanager": "^4.7.0",
+    "@jupyterlab/services": "^7.7.0",
+    "@lumino/widgets": "^2.0.0",
+    "fflate": "^0.8.2"
+  },
+  "devDependencies": {
+    "@jupyter/builder": "^1.4.0",
+    "typescript": "~5.9.3"
+  },
+  "jupyterlab": {
+    "extension": true,
+    "outputDir": "labextension/binfbench"
+  }
+}

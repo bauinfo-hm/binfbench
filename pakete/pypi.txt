@@ -1,0 +1,9 @@
+# Reine Python-Pakete von PyPI. Werden mitgeliefert und beim import automatisch geladen.
+ipywidgets==8.1.9
+jupyterlab-widgets==3.0.17
+comm
+openpyxl
+et-xmlfile
+seaborn
+plotly
+narwhals

@@ -1,0 +1,92 @@
+/* Farben von hm.edu: Schwarz #161616, Grau #F4F4F4, HM-Rot #FC5555, Blau der Fakultät 02 #0033CC */
+:root {
+  --binf-schwarz: #161616;
+  --binf-grau: #f4f4f4;
+  --binf-rot: #fc5555;
+  --binf-blau: #0033cc;
+  --binf-schrift: 'Untitled Sans', Arial, Helvetica, sans-serif;
+}
+
+body[data-jp-theme-name] {
+  --jp-ui-font-family: var(--binf-schrift);
+  --jp-content-font-family: var(--binf-schrift);
+  --jp-border-radius: 0;
+}
+
+body[data-jp-theme-light='true'] {
+  --jp-brand-color0: #002699;
+  --jp-brand-color1: var(--binf-blau);
+  --jp-brand-color2: #6685e0;
+  --jp-brand-color3: #ccd6f5;
+  --jp-brand-color4: #e6ebfa;
+  --jp-accept-color-normal: var(--binf-blau);
+  --jp-accept-color-hover: #002699;
+  --jp-accept-color-active: #002699;
+  --jp-cell-inprompt-font-color: var(--binf-blau);
+  --jp-notebook-select-background: #fff;
+  --jp-content-link-color: var(--binf-blau);
+  --jp-layout-color2: var(--binf-grau);
+  --jp-ui-font-color0: var(--binf-schwarz);
+  --jp-ui-font-color1: var(--binf-schwarz);
+  --jp-content-font-color0: var(--binf-schwarz);
+  --jp-content-font-color1: var(--binf-schwarz);
+}
+
+#jp-top-panel,
+#top-panel {
+  min-height: 40px;
+}
+
+#binf-marke {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 18px 0 12px;
+  font: 600 16px/1 var(--binf-schrift);
+  color: var(--jp-ui-font-color0);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.binf-quadrat {
+  width: 16px;
+  height: 16px;
+  background: var(--binf-rot);
+}
+
+#binf-leiste {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding: 0 10px;
+}
+
+#binf-leiste button {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--jp-ui-font-color1);
+  font: 13px var(--binf-schrift);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#binf-leiste button:hover {
+  background: var(--jp-layout-color2);
+}
+
+#binf-leiste button:focus-visible {
+  outline: 2px solid var(--jp-brand-color1);
+}
+
+#binf-leiste button[data-zustand='aktiv'] {
+  font-weight: 600;
+  color: var(--jp-brand-color1);
+}
+
+#binf-leiste button[data-zustand='offen'] {
+  background: var(--binf-schwarz);
+  color: #fff;
+}

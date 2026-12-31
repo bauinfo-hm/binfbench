@@ -1,0 +1,7 @@
+geschoss,bauteil,volumen_m3,preis_eur_m3
+EG,Decke,42.5,310
+EG,Wand,38.0,340
+EG,Stütze,4.2,520
+OG,Decke,42.5,310
+OG,Wand,31.5,340
+OG,Stütze,3.6,520
