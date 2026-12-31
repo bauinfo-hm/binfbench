@@ -5,6 +5,7 @@ import { IDocumentManager } from '@jupyterlab/docmanager';
 import { Widget } from '@lumino/widgets';
 import { unzipSync, zipSync } from 'fflate';
 
+import { ausfuehren } from './ausfuehren';
 import { auflisten, Bytes, gleich, istEigen, lesen, mitZusatz, original, schreiben, zeitstempel } from './dateien';
 import { Abgleich, Entscheidung, gemerkterOrdner, IOrdner, kannOrdner, ordnerVergessen, ordnerWaehlen } from './ordner';
 
@@ -320,4 +321,4 @@ function liste(einleitung: string, pfade: string[]): Widget {
   return widget;
 }
 
-export default plugin;
+export default [plugin, ausfuehren];
