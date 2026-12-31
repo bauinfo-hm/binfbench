@@ -15,3 +15,5 @@ __pycache__/
 extensions/*/lib/
 extensions/*/labextension/
 extensions/*/tsconfig.tsbuildinfo
+# nur zum Testen verlinkt
+/node_modules

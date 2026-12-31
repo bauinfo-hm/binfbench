@@ -14,7 +14,8 @@
     ],
     "federated_extensions": [
       "extension/labextension/binfbench",
-      "extensions/ki-fragen/labextension/binfbench-ki"
+      "extensions/ki-fragen/labextension/binfbench-ki",
+      "extensions/editor/labextension/binfbench-editor"
     ],
     "no_sourcemaps": true
   }

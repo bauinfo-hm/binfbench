@@ -79,6 +79,11 @@ def _einrichten():
     kernel = get_ipython().kernel
     kernel.lite_transform_manager.line_transforms.insert(0, pip_zeilen)
 
+    # 4. Variablenliste und Debugger
+    from binf import werkbank
+
+    werkbank.einrichten(get_ipython())
+
 
 _einrichten()
 del _einrichten

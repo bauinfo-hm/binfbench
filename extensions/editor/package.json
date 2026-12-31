@@ -1,0 +1,44 @@
+{
+  "name": "binfbench-editor",
+  "version": "0.1.0",
+  "description": "Vorschläge, Hinweise, Aufräumen und Debugger, alles im Browser",
+  "license": "BSD-3-Clause",
+  "private": true,
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "style": "style/index.css",
+  "styleModule": "style/index.js",
+  "sideEffects": ["style/*"],
+  "files": ["lib/**/*.js", "style/**/*", "schema/*.json"],
+  "scripts": {
+    "build": "tsc && jupyter labextension build ."
+  },
+  "dependencies": {
+    "@codemirror/lint": "^6.8.0",
+    "@codemirror/state": "^6.5.0",
+    "@codemirror/view": "^6.38.0",
+    "@jupyterlab/application": "~4.5.0",
+    "@jupyterlab/apputils": "~4.6.0",
+    "@jupyterlab/cells": "~4.5.0",
+    "@jupyterlab/codeeditor": "~4.5.0",
+    "@jupyterlab/codemirror": "~4.5.0",
+    "@jupyterlab/completer": "~4.5.0",
+    "@jupyterlab/coreutils": "~6.5.0",
+    "@jupyterlab/fileeditor": "~4.5.0",
+    "@jupyterlab/notebook": "~4.5.0",
+    "@jupyterlab/rendermime": "~4.5.0",
+    "@jupyterlab/services": "~7.5.0",
+    "@lumino/widgets": "^2.0.0"
+  },
+  "devDependencies": {
+    "@astral-sh/ruff-wasm-web": "0.17.8",
+    "@jupyterlab/builder": "^4.5.0",
+    "browser-basedpyright": "1.40.3",
+    "typescript": "~5.9.3"
+  },
+  "jupyterlab": {
+    "extension": true,
+    "outputDir": "labextension/binfbench-editor",
+    "schemaDir": "schema"
+  }
+}
