@@ -24,6 +24,22 @@ def ersetzen(text: str, muster: str, neu: str, wo: Path) -> str:
     return ergebnis
 
 
+def seite_anpassen() -> None:
+    # Ladebildschirm und Fenstertitel
+    logo = (WURZEL / "seite" / "logo.svg").read_text("utf-8")
+    for app in ["lab", "notebooks", "tree", "edit", "consoles"]:
+        seite = DIST / app / "index.html"
+        text = seite.read_text("utf-8")
+        text = ersetzen(text, r"<title>.*?</title>", "<title>BINF Bench</title>", seite)
+        if app != "tree":
+            text = ersetzen(text, r"Loading JupyterLite\.\.\.", f"{logo}<p>Programmierumgebung wird geladen …</p>", seite)
+        seite.write_text(text, "utf-8")
+
+    for datei in ["index.html", "moodle.html", "stil.css", "logo.svg"]:
+        shutil.copy(WURZEL / "seite" / datei, DIST)
+    (DIST / ".nojekyll").touch()
+
+
 def main() -> None:
     lauf(sys.executable, "werkzeuge/pyodide_holen.py", *sys.argv[1:])
     for ordner in [WURZEL / "extension", *sorted((WURZEL / "extensions").iterdir())]:
@@ -35,20 +51,7 @@ def main() -> None:
     (WURZEL / ".jupyterlite.doit.db").unlink(missing_ok=True)
     lauf(sys.executable, "-m", "jupyterlite_core", "build")
 
-    # Ladebildschirm und Fenstertitel
-    logo = (WURZEL / "seite" / "logo.svg").read_text("utf-8")
-    for app in ["lab", "notebooks", "tree", "edit", "consoles"]:
-        seite = DIST / app / "index.html"
-        text = seite.read_text("utf-8")
-        text = ersetzen(text, r"<title>.*?</title>", "<title>BINF Bench</title>", seite)
-        if app == "lab" or '<div id="jupyterlite-main-logo"' in text:
-            text = ersetzen(text, r'(?<=<div id="jupyterlite-main-logo">).*?</svg>', logo, seite)
-            text = ersetzen(text, r"Loading JupyterLite\.\.\.", "Programmierumgebung wird geladen …", seite)
-        seite.write_text(text, "utf-8")
-
-    for datei in ["index.html", "moodle.html", "stil.css", "logo.svg"]:
-        shutil.copy(WURZEL / "seite" / datei, DIST)
-    (DIST / ".nojekyll").touch()
+    seite_anpassen()
 
     groesse = sum(p.stat().st_size for p in DIST.rglob("*") if p.is_file()) / 1e6
     print(f"Fertig: dist/ mit {groesse:.0f} MB")

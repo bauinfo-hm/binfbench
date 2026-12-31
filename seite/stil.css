@@ -45,3 +45,4 @@ select, textarea { width: 100%; padding: 10px; border: 1px solid var(--schwarz);
 textarea { font: 14px/1.5 monospace; resize: vertical; }
 .werkzeug { max-width: 760px; margin-bottom: 64px; }
 .werkzeug .knopf { margin-top: 8px; }
+.speichern { margin-top: 48px }
