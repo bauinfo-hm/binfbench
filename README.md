@@ -68,6 +68,17 @@ Der Knopf „Blöcke“ zeigt die gewählte Codezelle als Blöcke, wie bei Scrat
 - Bei einem Schreibfehler im Code warten die Blöcke, bis er behoben ist.
 - Die Ansicht wird im Notebook gespeichert. So lassen sich Aufgaben vorbereiten, die sich gleich als Blöcke öffnen.
 
+## SQL und Datenbanken
+
+Der Start-Knopf „SQL und Datenbanken“ legt ein SQL-Dokument an (`.sql`). Links stehen die Tabellen, oben das SQL, unten das Ergebnis. Umschalt+Enter führt die Anweisung am Cursor aus.
+
+- Die Datenbank ist eine SQLite-Datei (`.db`, `.sqlite`) in der Dateiliste. Ein Doppelklick zeigt ihre Tabellen, Werte lassen sich dort direkt ändern, und das passende SQL steht dabei.
+- Welche Datenbank zu einem SQL-Dokument gehört, steht in seiner ersten Zeile: `-- Datenbank: baustelle.db`. Aufgaben lassen sich so als `.sql` mit oder ohne `.db` ins Kurs-Repo legen. Fehlt die Datei, entsteht sie mit der ersten Änderung.
+- Dieselbe Datei geht in Python mit `sqlite3`, pandas oder `%sql`. Änderungen kommen nach jedem `commit()` auf der anderen Seite an.
+- Eine TinyDB-Datei namens `db.json` öffnet sich ebenfalls als Tabellen, nur zum Ansehen und Abfragen. Bei anderen Namen: Rechtsklick, „Öffnen mit“, „TinyDB als Tabellen“.
+- „Rückgängig“ nimmt die letzten Änderungen an der Datenbank zurück, solange sie geöffnet ist.
+- Wie in Python prüft SQLite Fremdschlüssel erst nach `PRAGMA foreign_keys = ON;`. Datenbanken auf einem Server (MySQL, PostgreSQL) erreicht der Browser nicht.
+
 ## Wo die Dateien der Studierenden liegen
 
 Im Speicher des jeweiligen Browsers. „Ordner verbinden“ gleicht sie mit einem Ordner auf dem Rechner ab (Chrome und Edge), der auch in OneDrive liegen darf. „Sichern“ und „Laden“ gehen in jedem Browser über eine ZIP-Datei. An einem fremden Rechner sollte man vor dem Gehen sichern.
@@ -103,12 +114,13 @@ Jede Änderung im Zweig `main` baut GitHub Actions und veröffentlicht sie nach 
 pip install -r requirements-build.txt
 python werkzeuge/bauen.py
 node tests/bench.spec.mjs chromium dist
+node tests/sql.spec.mjs chromium dist
 node tests/bloecke.mjs
 node tests/bloecke.spec.mjs
 ```
 
 - `pakete/`: mitgelieferte Pakete und eigene Pakete (`binf`, `tkinter`, `open3d`)
 - `extension/`: Hochschulstil, Sicherung, Terminal und Git
-- `extensions/`: Editor mit Debugger, Blöcke, KI-Hilfe
+- `extensions/`: Editor mit Debugger, Blöcke, KI-Hilfe, SQL und Datenbanken
 - `seite/`: Startseite und Linkgenerator
 - `inhalte/`: Notebooks, die alle beim ersten Öffnen sehen

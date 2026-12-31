@@ -1,0 +1,54 @@
+{
+  "name": "binfbench-sql",
+  "version": "0.1.0",
+  "description": "SQL als eigenes Dokument und eine Ansicht für SQLite-Datenbanken",
+  "license": "BSD-3-Clause",
+  "private": true,
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "style": "style/index.css",
+  "styleModule": "style/index.js",
+  "sideEffects": [
+    "style/*"
+  ],
+  "files": [
+    "lib/**/*.js",
+    "style/**/*"
+  ],
+  "scripts": {
+    "build": "tsc && jupyter labextension build ."
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "^6.20.0",
+    "@codemirror/lang-sql": "6.10.0",
+    "@codemirror/language": "^6.0.0",
+    "@codemirror/state": "^6.5.0",
+    "@codemirror/view": "^6.38.0",
+    "@jupyterlab/application": "~4.5.0",
+    "@jupyterlab/apputils": "~4.6.0",
+    "@jupyterlab/codeeditor": "~4.5.0",
+    "@jupyterlab/codemirror": "~4.5.0",
+    "@jupyterlab/coreutils": "~6.5.0",
+    "@jupyterlab/docmanager": "~4.5.0",
+    "@jupyterlab/docregistry": "~4.5.0",
+    "@jupyterlab/filebrowser": "~4.5.0",
+    "@jupyterlab/services": "~7.5.0",
+    "@jupyterlab/ui-components": "~4.5.0",
+    "@lezer/common": "^1.0.0",
+    "@lezer/highlight": "^1.0.0",
+    "@lumino/signaling": "^2.0.0",
+    "@lumino/widgets": "^2.0.0",
+    "@sqlite.org/sqlite-wasm": "3.55.0-build1"
+  },
+  "devDependencies": {
+    "@jupyterlab/builder": "^4.5.0",
+    "typescript": "~5.9.3"
+  },
+  "jupyterlab": {
+    "extension": true,
+    "outputDir": "labextension/binfbench-sql",
+    "sharedPackages": {
+      "@sqlite.org/sqlite-wasm": false
+    }
+  }
+}

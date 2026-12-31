@@ -20,6 +20,7 @@ const HELFER: { befehl: string; text: string; hilfe: string; leiste?: RegExp }[]
 const MEHR: [string, string][] = [
   ['docmanager:download', 'Diese Datei herunterladen'],
   ['binfbench:laden', 'Sicherung laden …'],
+  ['binfbench-sql:neu', 'Neues SQL-Dokument'],
   ['binfbench:ordner', window.self === window.top ? 'Ordner auf diesem Rechner verbinden …' : 'In eigenem Tab öffnen'],
   ['binfbench:git', 'Kursmaterial aus einem Git-Repo laden …'],
   ['binfbench:zuruecksetzen', 'Diese Aufgabe zurücksetzen …'],
@@ -138,7 +139,8 @@ class Start extends Widget {
     karte('Einführung öffnen', 'Zeigt, wie ein Notebook funktioniert.', 'docmanager:open', { path: 'Willkommen.ipynb' });
     karte('Neues Notebook', 'Ein leeres Blatt für Code und Notizen.', 'notebook:create-new', { kernelName: 'python' });
     karte('Mit Blöcken programmieren', 'Bausteine zusammenstecken und den Python-Code dazu sehen.', 'binfbench:bloecke');
-    karte('Datei öffnen', 'Notebook, Tabelle oder IFC-Modell von deinem Rechner.', 'binfbench:hochladen');
+    karte('SQL und Datenbanken', 'Tabellen anlegen, ansehen und mit SQL abfragen.', 'binfbench-sql:neu');
+    karte('Datei öffnen', 'Notebook, Datenbank oder IFC-Modell von deinem Rechner.', 'binfbench:hochladen');
     karte('Anderes Kursmaterial laden', 'Aus einem öffentlichen Git-Repo.', 'binfbench:git');
     const hinweis = document.createElement('p');
     hinweis.textContent = 'Deine Dateien findest du links. Ein Doppelklick öffnet sie.';

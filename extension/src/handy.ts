@@ -7,6 +7,8 @@ import { BoxLayout, Widget } from '@lumino/widgets';
 const KLEIN = '(max-width: 700px), (max-height: 500px) and (pointer: coarse)';
 /** Ab hier passen Menü und Knöpfe nicht mehr in eine Zeile. */
 const SCHMAL = '(max-width: 1060px)';
+/** Was der große Knopf unten startet, je nachdem, was vorn liegt */
+const AUSFUEHREN = ['notebook:run-cell-and-select-next', 'binfbench-sql:ausfuehren'];
 
 /**
  * Auf kleinen Bildschirmen gehört der ganze Platz dem Notebook. Seitenleisten öffnen sich über
@@ -22,6 +24,8 @@ export const handy: JupyterFrontEndPlugin<void> = {
     const { commands } = app;
     const klein = matchMedia(KLEIN);
     const schmal = matchMedia(SCHMAL);
+
+    const istAktiv = (id: string) => commands.hasCommand(id) && commands.isEnabled(id);
 
     const schliessen = () => {
       shell.collapseLeft();
@@ -51,7 +55,7 @@ export const handy: JupyterFrontEndPlugin<void> = {
     };
     const ausfuehren = knopf('▶', 'Ausführen', () => {
       schliessen();
-      return commands.execute('notebook:run-cell-and-select-next');
+      return commands.execute(AUSFUEHREN.find(istAktiv) ?? AUSFUEHREN[0]);
     });
     knopf('▤', 'Dateien', () => umschalten('filebrowser', () => sichtbar('filebrowser')));
     knopf('?', 'KI-Hilfe', () => umschalten('binf-ki-leiste', () => sichtbar('binf-ki-leiste')));
@@ -60,7 +64,7 @@ export const handy: JupyterFrontEndPlugin<void> = {
     shell.add(leiste, 'bottom', { rank: 0 });
 
     const pruefen = () => {
-      ausfuehren.disabled = !commands.isEnabled('notebook:run-cell-and-select-next');
+      ausfuehren.disabled = !AUSFUEHREN.some(istAktiv);
     };
     commands.commandChanged.connect(pruefen);
     shell.currentChanged.connect(() => {
