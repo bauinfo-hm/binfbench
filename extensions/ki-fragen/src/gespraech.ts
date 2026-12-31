@@ -1,7 +1,5 @@
-import type { NotebookPanel } from '@jupyterlab/notebook';
-
-import { ANWEISUNG, Modus } from './funktionen';
-import { abschrift, aendern, anlegen, ausfuehren, inhalt } from './notebook';
+import type { IAnzeige, IArbeit } from './arbeit';
+import { anweisung, Modus } from './funktionen';
 import type { IZugang } from './verbindung';
 
 const MAX_SCHRITTE = 16;
@@ -17,46 +15,6 @@ type Nachricht =
   | { role: 'assistant'; content: string; tool_calls?: IAufruf[] }
   | { role: 'tool'; tool_call_id: string; content: string };
 
-/** Was die Seitenleiste während einer Antwort anzeigen soll. */
-export interface IAnzeige {
-  /** Beginnt eine Antwort und liefert Funktionen, die Text anhängen und abschließen. */
-  antwort(): { mehr(text: string): void; fertig(): void };
-  hinweis(text: string): void;
-  /** Fragt nach, bevor die KI etwas ausführt oder ändert. */
-  erlauben(frage: string, code: string, ja: string): Promise<boolean>;
-}
-
-const text = (beschreibung: string) => ({ type: 'string', description: beschreibung });
-const werkzeug = (name: string, description: string, properties: Record<string, object>, required: string[]) => ({
-  type: 'function',
-  function: { name, description, parameters: { type: 'object', properties, required } }
-});
-
-const WERKZEUGE = [
-  werkzeug(
-    'zelle_anlegen',
-    'Fügt eine neue Zelle ins Notebook ein und liefert ihre Kennung.',
-    {
-      art: { type: 'string', enum: ['code', 'text'] },
-      inhalt: text('Python-Code oder Markdown'),
-      nach: text('Kennung der Zelle, hinter der die neue stehen soll. Ohne Angabe kommt sie ans Ende.')
-    },
-    ['art', 'inhalt']
-  ),
-  werkzeug(
-    'zelle_aendern',
-    'Ersetzt den gesamten Inhalt einer vorhandenen Zelle. Die Studierenden müssen zustimmen.',
-    { id: text('Kennung der Zelle'), inhalt: text('Der vollständige neue Inhalt') },
-    ['id', 'inhalt']
-  ),
-  werkzeug(
-    'zelle_ausfuehren',
-    'Führt eine Codezelle aus und liefert Ausgabe oder Fehlermeldung. Die Studierenden müssen zustimmen.',
-    { id: text('Kennung der Zelle') },
-    ['id']
-  )
-];
-
 export class Gespraech {
   private verlauf: Nachricht[] = [];
 
@@ -66,7 +24,7 @@ export class Gespraech {
 
   async fragen(
     zugang: IZugang,
-    panel: NotebookPanel,
+    arbeit: IArbeit,
     modus: Modus,
     frage: string,
     anzeige: IAnzeige,
@@ -76,14 +34,14 @@ export class Gespraech {
     this.verlauf.push({ role: 'user', content: frage });
     try {
       for (let schritt = 0; schritt < MAX_SCHRITTE; schritt++) {
-        const antwort = await this.anfragen(zugang, panel, modus, anzeige, abbruch);
+        const antwort = await this.anfragen(zugang, arbeit, modus, anzeige, abbruch);
         this.verlauf.push(antwort);
         if (!antwort.tool_calls) {
           return;
         }
         for (const aufruf of antwort.tool_calls) {
           abbruch.throwIfAborted();
-          const content = await this.anwenden(panel, modus, aufruf, anzeige);
+          const content = await this.anwenden(arbeit, modus, aufruf, anzeige);
           this.verlauf.push({ role: 'tool', tool_call_id: aufruf.id, content });
         }
         abbruch.throwIfAborted();
@@ -96,36 +54,15 @@ export class Gespraech {
     }
   }
 
-  private async anwenden(panel: NotebookPanel, modus: Modus, aufruf: IAufruf, anzeige: IAnzeige): Promise<string> {
+  private async anwenden(arbeit: IArbeit, modus: Modus, aufruf: IAufruf, anzeige: IAnzeige): Promise<string> {
     if (modus !== 'bauen') {
       return 'Im Modus "Lernen" kannst du nichts ändern.';
     }
-    if (panel.isDisposed) {
-      return 'Das Notebook wurde geschlossen.';
+    if (arbeit.geschlossen) {
+      return 'Das Dokument wurde geschlossen.';
     }
     try {
-      const a = JSON.parse(aufruf.function.arguments || '{}');
-      switch (aufruf.function.name) {
-        case 'zelle_anlegen': {
-          const id = anlegen(panel, a.art, String(a.inhalt ?? ''), a.nach || undefined);
-          anzeige.hinweis(a.art === 'code' ? 'Neue Codezelle eingefügt' : 'Neue Textzelle eingefügt');
-          return `Angelegt mit der Kennung ${id}.`;
-        }
-        case 'zelle_aendern':
-          inhalt(panel, a.id);
-          if (!(await anzeige.erlauben('Darf ich diese Zelle so ändern?', String(a.inhalt), 'Ändern'))) {
-            return 'Abgelehnt. Frag nach, was stattdessen passieren soll.';
-          }
-          aendern(panel, a.id, String(a.inhalt));
-          return 'Geändert.';
-        case 'zelle_ausfuehren':
-          if (!(await anzeige.erlauben('Lies den Code kurz durch. Soll ich ihn ausführen?', inhalt(panel, a.id), 'Ausführen'))) {
-            return 'Abgelehnt. Frag nach, was unklar ist.';
-          }
-          return await ausfuehren(panel, a.id);
-        default:
-          return `Das Werkzeug ${aufruf.function.name} gibt es nicht.`;
-      }
+      return await arbeit.anwenden(aufruf.function.name, JSON.parse(aufruf.function.arguments || '{}'), anzeige);
     } catch (fehler) {
       return `Hat nicht geklappt: ${(fehler as Error).message}`;
     }
@@ -133,12 +70,12 @@ export class Gespraech {
 
   private async anfragen(
     zugang: IZugang,
-    panel: NotebookPanel,
+    arbeit: IArbeit,
     modus: Modus,
     anzeige: IAnzeige,
     signal: AbortSignal
   ): Promise<Nachricht & { role: 'assistant' }> {
-    const system = `${ANWEISUNG[modus]}\n\n# Das Notebook „${panel.title.label}“ in diesem Moment\n\n${abschrift(panel)}`;
+    const system = `${anweisung(arbeit.thema, modus)}\n\n${arbeit.abschrift()}`;
     let antwort: Response;
     try {
       antwort = await fetch(`${zugang.url}/chat/completions`, {
@@ -149,7 +86,7 @@ export class Gespraech {
           model: zugang.modell,
           stream: true,
           messages: [{ role: 'system', content: system }, ...this.verlauf],
-          ...(modus === 'bauen' ? { tools: WERKZEUGE } : {})
+          ...(modus === 'bauen' && arbeit.werkzeuge.length ? { tools: arbeit.werkzeuge } : {})
         })
       });
     } catch (fehler) {

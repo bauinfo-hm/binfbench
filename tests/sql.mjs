@@ -1,6 +1,7 @@
 // Prüft Zerlegen, CSV, TinyDB und Fehlertexte ohne Browser: node tests/sql.mjs
 import assert from 'node:assert/strict';
 import { csvAlsSQL, csvLesen, csvSchreiben } from '../extensions/sql/src/csv.ts';
+import { dokumentText, ohneWerte } from '../extensions/sql/src/ki.ts';
 import { anweisungBei, teilen } from '../extensions/sql/src/teilen.ts';
 import { ausEingabe, datenbankAus, erklaeren, kopfzeile, literal, name } from '../extensions/sql/src/texte.ts';
 import { alsSQL } from '../extensions/sql/src/tinydb.ts';
@@ -74,3 +75,16 @@ assert.match(erklaeren('no such column: geburtdatum', schema), /Meinst du „geb
 assert.match(erklaeren('near "FORM": syntax error', schema), /bei „FORM“/);
 assert.equal(erklaeren('etwas anderes', schema), 'etwas anderes');
 console.log('ok      SQL zerlegen, CSV, TinyDB und Fehlertexte');
+
+// ---- Was die KI zu sehen bekommt ---------------------------------------------------------------------------------
+{
+  assert.equal(ohneWerte('SELECT * FROM a WHERE x = 1;'), 'SELECT * FROM a WHERE x = 1;');
+  assert.equal(ohneWerte("INSERT INTO a (x) VALUES ('Mu)ster'), (abs(-2)) ON CONFLICT DO NOTHING;"), 'INSERT INTO a (x) VALUES /* 2 Zeile(n) weggelassen */ ON CONFLICT DO NOTHING;');
+  assert.equal(ohneWerte('INSERT INTO a VALUES (1), (2), (3);', 2), 'INSERT INTO a VALUES (1), (2) /* 1 weitere Zeile(n) weggelassen */;');
+  assert.equal(ohneWerte('INSERT INTO a SELECT * FROM b;'), 'INSERT INTO a SELECT * FROM b;');
+  const text = "-- Aufgabe: zähle\nSELECT 1;\n\nINSERT INTO a VALUES ('geheim');";
+  const ausgabe = dokumentText(text, text.indexOf('SELECT'));
+  assert.match(ausgabe, /^-- Aufgabe: zähle\n\n### Anweisung 1 \(ausgewählt\)\nSELECT 1;\n\n### Anweisung 2\nINSERT/);
+  assert.doesNotMatch(ausgabe, /geheim/);
+}
+console.log('ok      Text für die KI ohne Tabellenzeilen');

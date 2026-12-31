@@ -1,10 +1,10 @@
-// Prüft die KI-Seitenleiste in der gebauten Seite: node extensions/ki-fragen/test.spec.mjs [chromium|firefox|webkit] [dist]
+// Prüft die KI-Seitenleiste in der gebauten Seite: node extensions/ki-fragen/test.spec.mjs [chromium|firefox|webkit] [dist] [Titel]
 import { createServer } from 'node:http';
 import { createReadStream, mkdirSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 import * as playwright from 'playwright';
 
-const [name = 'chromium', dist = 'dist'] = process.argv.slice(2);
+const [name = 'chromium', dist = 'dist', nur = ''] = process.argv.slice(2);
 const wurzel = resolve(dist);
 const arten = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml' };
 const server = createServer((anfrage, antwort) => {
@@ -36,6 +36,12 @@ const antworten = [
   a => ({ name: 'zelle_anlegen', arguments: { art: 'code', inhalt: 'moment = 10 * 6**2 / 8\nprint(moment, "kNm")', nach: letzteKennung(a) } }),
   a => ({ name: 'zelle_ausfuehren', arguments: { id: letzteKennung(a) } })
 ];
+// Dasselbe in SQL: einfügen, ausführen, um Zeilen bitten.
+const antwortenSql = [
+  () => ({ name: 'anweisung_einfuegen', arguments: { sql: '-- Aufträge je Firma\nSELECT f.name, count(*) AS anzahl FROM firmen f JOIN auftraege a ON a.firma_id = f.id GROUP BY f.id;' } }),
+  a => ({ name: 'anweisung_ausfuehren', arguments: { nummer: Number(/Anweisung (\d+)/.exec(a.messages.at(-1).content)[1]) } }),
+  () => ({ name: 'ergebnis_zeilen_lesen', arguments: {} })
+];
 const gwdg = anfragen => async route => {
   const r = route.request();
   const kopf = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
@@ -47,7 +53,7 @@ const gwdg = anfragen => async route => {
   const anfrage = r.postDataJSON();
   anfragen.push(anfrage);
   const anzahl = anfrage.messages.filter(m => m.role === 'tool').length;
-  const schritt = anfrage.tools && antworten[anzahl]?.(anfrage);
+  const schritt = anfrage.tools && (anfrage.tools[0].function.name === 'anweisung_einfuegen' ? antwortenSql : antworten)[anzahl]?.(anfrage);
   const delta = schritt
     ? { role: 'assistant', tool_calls: [{ index: 0, id: `w${anzahl}`, type: 'function', function: { name: schritt.name, arguments: JSON.stringify(schritt.arguments) } }] }
     : { role: 'assistant', content: anfrage.tools ? 'Fertig: Das **Moment** beträgt 45 kNm.' : 'Die erste Zeile legt die `laenge` fest.' };
@@ -56,8 +62,10 @@ const gwdg = anfragen => async route => {
 };
 
 const fall = async (titel, app, tun) => {
+  if (!titel.includes(nur)) return;
   const kontext = await browser.newContext({ viewport: { width: 1360, height: 850 }, deviceScaleFactor: 2, locale: 'de-DE' });
   const seite = await kontext.newPage();
+  seite.setDefaultTimeout(15_000);
   const anfragen = [];
   try {
     await kontext.route('https://chat-ai.academiccloud.de/**', gwdg(anfragen));
@@ -94,6 +102,13 @@ const gleich = (ist, soll) => {
 };
 
 const verbinden = app => async (seite, anfragen, laden) => {
+  const gedrueckt = soll => seite.locator(`.jp-Toolbar-item[data-jp-item-name="ki-fragen"]:visible jp-button[aria-pressed="${soll}"]`).waitFor({ timeout: 5000 });
+  await knopf(seite).click();
+  await leiste(seite).waitFor();
+  await gedrueckt(true);
+  await knopf(seite).click();
+  await leiste(seite).waitFor({ state: 'hidden' });
+  await gedrueckt(false);
   await knopf(seite).click();
   await seite.locator('.jp-Notebook:visible .jp-CodeCell').first().click();
   await funktion(seite, 'Zelle erklären').click();
@@ -171,11 +186,96 @@ const kopieren = async (seite, anfragen) => {
   enthaelt(kopien[0], 'Ein Diagramm', false);
   gleich(anfragen.length, 0);
 };
+
+const zugang = { anbieter: 'gwdg', url: 'https://chat-ai.academiccloud.de/v1', schluessel: 'richtig', modell: 'm' };
+const befehl = async (seite, text) => {
+  await seite.keyboard.press('ControlOrMeta+Shift+c');
+  await seite.locator('.lm-CommandPalette-input').fill(text);
+  await seite.locator('.lm-CommandPalette-item', { hasText: text }).first().click();
+};
+/** Keine einzige Zeile der Beispieldatenbank darf ohne Zustimmung in einer Anfrage stehen. */
+const ohneZeilen = anfragen => {
+  for (const wert of ['Isarbr', 'Huber', 'Stahl We', 'Widerlager', '890000', '2025-04-22']) enthaelt(JSON.stringify(anfragen), wert, false);
+};
+const sql = async (seite, anfragen) => {
+  await seite.evaluate(z => localStorage.setItem('binfbench-ki-zugang', JSON.stringify(z)), zugang);
+  await knopf(seite).click();
+  await leiste(seite).getByText('Es geht um: Willkommen.ipynb').waitFor();
+  await befehl(seite, 'Neues SQL-Dokument');
+  const flaeche = seite.locator('.binf-sql:visible .binf-sql-flaeche');
+  await flaeche.getByRole('button', { name: /Beispiel ausprobieren/ }).click();
+  await seite.locator('.binf-sql:visible .binf-sql-stand', { hasText: 'Gespeichert' }).waitFor({ timeout: 40_000 });
+  await leiste(seite).getByText('Es geht um: Abfragen.sql').waitFor();
+
+  // Lernen: Aufbau, SQL und Fehlermeldung gehen mit, Zeilen nicht.
+  await seite.locator('.binf-sql:visible .cm-content').click();
+  await seite.keyboard.press('ControlOrMeta+End');
+  await seite.keyboard.type("\nINSERT INTO firmen (name, gewerk) VALUES ('Geheim', 'x');\nSELECT nam FROM projekte;");
+  await seite.keyboard.press('Escape');
+  await seite.keyboard.press('ControlOrMeta+Enter');
+  await flaeche.getByRole('alert').waitFor({ timeout: 15_000 });
+  await funktion(seite, 'Fehler verstehen').click();
+  await leiste(seite).locator('.binf-ki-antwort code').waitFor({ timeout: 10_000 });
+  const system = anfragen[0].messages[0].content;
+  for (const teil of ['CREATE TABLE projekte', '5 Zeilen', 'no such column: nam', '(ausgewählt)\nSELECT nam FROM projekte;', 'Schreib nie die fertige Abfrage']) enthaelt(system, teil);
+  enthaelt(system, 'Geheim', false);
+  gleich(anfragen[0].tools, undefined);
+  await seite.screenshot({ path: 'test-results/ki-sql-lernen.png' });
+
+  // Bauen: Einfügen geht sofort, Ausführen und Zeilen erst nach Zustimmung.
+  await funktion(seite, 'Bauen').click();
+  await leiste(seite).locator('textarea').fill('Wie viele Aufträge hat jede Firma?');
+  await leiste(seite).locator('textarea').press('Enter');
+  await funktion(seite, 'Ausführen').waitFor({ timeout: 10_000 });
+  await seite.screenshot({ path: 'test-results/ki-sql-bauen.png' });
+  await funktion(seite, 'Ausführen').click();
+  await funktion(seite, 'Zeilen senden').waitFor({ timeout: 15_000 });
+  await flaeche.locator('td', { hasText: 'Huber Bau' }).waitFor();
+  enthaelt(anfragen.at(-1).messages.at(-1).content, '4 Zeilen mit den Spalten name, anzahl');
+  ohneZeilen(anfragen);
+  await seite.screenshot({ path: 'test-results/ki-sql-zeilen.png' });
+  await funktion(seite, 'Nicht').click();
+  await leiste(seite).locator('.binf-ki-antwort strong').waitFor();
+  enthaelt(anfragen.at(-1).messages.at(-1).content, 'Abgelehnt');
+  ohneZeilen(anfragen);
+  await funktion(seite, 'Neu').click();
+  await leiste(seite).locator('textarea').fill('Noch einmal');
+  await leiste(seite).locator('textarea').press('Enter');
+  await funktion(seite, 'Ausführen').click();
+  await funktion(seite, 'Zeilen senden').click();
+  await leiste(seite).locator('.binf-ki-antwort strong').waitFor();
+  enthaelt(anfragen.at(-1).messages.at(-1).content, 'Huber Bau | 3');
+
+  // Datenbankansicht: erklären geht, zum Bauen führt ein Knopf ins SQL-Dokument.
+  const bisher = anfragen.length;
+  await funktion(seite, 'Neu').click();
+  await seite.locator('.jp-DirListing-item', { hasText: 'Baustellen.db' }).dblclick();
+  await leiste(seite).getByText('Es geht um: Baustellen.db').waitFor();
+  await flaeche.locator('td', { hasText: 'Huber Bau' }).or(flaeche.locator('td').first()).first().waitFor({ timeout: 15_000 });
+  await funktion(seite, 'Lernen').click();
+  await funktion(seite, 'Tabellen erklären').click();
+  await leiste(seite).locator('.binf-ki-antwort code').waitFor({ timeout: 10_000 });
+  enthaelt(anfragen.at(-1).messages[0].content, 'Die geöffnete Datenbank');
+  ohneZeilen(anfragen.slice(bisher));
+  await seite.screenshot({ path: 'test-results/ki-datenbank.png' });
+  await funktion(seite, 'Bauen').click();
+  gleich(await funktion(seite, 'Senden').isDisabled(), true);
+  await funktion(seite, 'SQL-Dokument öffnen').click();
+  await leiste(seite).getByText('Es geht um: Baustellen.sql').waitFor({ timeout: 15_000 });
+  await funktion(seite, 'Neue Abfrage').waitFor();
+
+  // Der Befehl ist ein Schalter, auch wenn kein Notebook vorn liegt.
+  await befehl(seite, 'KI fragen');
+  await leiste(seite).waitFor({ state: 'hidden' });
+  await befehl(seite, 'KI fragen');
+  await leiste(seite).waitFor();
+};
 await Promise.all([
   fall('lab: verbinden, lernen, bauen, trennen', 'lab', verbinden('lab')),
   fall('notebooks: verbinden, lernen, bauen, trennen', 'notebooks', verbinden('notebooks')),
   fall('lab: ablehnen und anhalten', 'lab', ablehnen),
-  fall('lab: ohne Schlüssel kopieren', 'lab', kopieren)
+  fall('lab: ohne Schlüssel kopieren', 'lab', kopieren),
+  fall('lab: SQL-Dokument und Datenbank', 'lab', sql)
 ]);
 await browser.close();
 server.close();

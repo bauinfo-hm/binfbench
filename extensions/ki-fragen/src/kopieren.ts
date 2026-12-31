@@ -1,10 +1,8 @@
 import { Dialog, Notification, showDialog } from '@jupyterlab/apputils';
-import type { NotebookPanel } from '@jupyterlab/notebook';
 import { Widget } from '@lumino/widgets';
 
+import type { IArbeit } from './arbeit';
 import type { Modus } from './funktionen';
-import { lesen } from './notebook';
-import { prompt } from './text';
 
 /** Beide öffnen sich im eigenen Hochschulkonto. Hier wird nichts gesendet, nur ein Tab geöffnet. */
 const DIENSTE = [
@@ -29,12 +27,12 @@ async function kopieren(text: string): Promise<boolean> {
 }
 
 /** Der Weg ohne Schlüssel: Text kopieren und die KI des Hochschulkontos in einem neuen Tab öffnen. */
-export async function kopierenUndOeffnen(panel: NotebookPanel, modus: Modus, frage: string): Promise<void> {
-  const text = prompt(lesen(panel), panel.content.activeCellIndex, modus, frage);
+export async function kopierenUndOeffnen(arbeit: IArbeit, modus: Modus, frage: string): Promise<void> {
+  const text = arbeit.zumKopieren(modus, frage);
   const body = new Widget();
   body.addClass('binf-ki');
   body.node.innerHTML = `
-    <p>Deine Frage, die Aufgabe, dein Code und die Fehlermeldung werden kopiert. Melde dich im neuen Tab mit deinem HM-Konto an und füge den Text ein.</p>
+    <p>${arbeit.thema === 'python' ? 'Deine Frage, die Aufgabe, dein Code und die Fehlermeldung werden kopiert.' : 'Deine Frage, dein SQL, die Fehlermeldung und der Aufbau der Tabellen werden kopiert, aber keine Zeilen daraus.'} Melde dich im neuen Tab mit deinem HM-Konto an und füge den Text ein.</p>
     <details><summary>Diesen Text bekommt die KI</summary><textarea rows="12" readonly></textarea></details>
     <p>Prüfe, dass keine Namen, Matrikelnummern oder andere persönliche Daten darin stehen.</p>`;
   body.node.querySelector('textarea')!.value = text;
