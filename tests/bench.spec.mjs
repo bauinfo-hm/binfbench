@@ -248,12 +248,19 @@ const githubNachbilden = async k => {
   });
 };
 await githubNachbilden(kontext);
+/** Material, das nicht zu den Kursen gehört, kommt erst nach einem Ja. */
+const linkErlauben = async seite => {
+  const frage = seite.locator('.jp-Dialog', { hasText: 'Material aus diesem Link laden?' });
+  await frage.waitFor({ timeout: 60_000 });
+  await frage.locator('button', { hasText: 'Laden' }).click();
+};
 
 // In Firefox und WebKit gehen Anfragen am nachgebildeten GitHub vorbei, weil der Service Worker sie weiterreicht.
 if (name === 'chromium') await pruefe('Git-Repo per Moodle-Link und im Terminal', async () => {
   const seite = await kontext.newPage();
   const link = `${basis}${PFAD}lab/index.html?ansicht=experte&repo=${encodeURIComponent('https://github.com/hm/kurs')}&datei=${encodeURIComponent('teil 1/Übung.ipynb')}`;
   await seite.goto(link);
+  await linkErlauben(seite);
   await seite.locator('.jp-Notebook .cm-content', { hasText: 'print(6*7)' }).waitFor({ timeout: 40_000 });
   await seite.locator('button', { hasText: /^Terminal$/ }).click();
   const ausgabe = seite.locator('.binf-terminal pre');
@@ -306,6 +313,7 @@ if (name === 'chromium') await pruefe('Git-Repo per Moodle-Link und im Terminal'
   await befehl('rm kurs/notiz.py');
   await befehl('rm kurs/.binf-git.json');
   await seite.goto(link);
+  await linkErlauben(seite);
   await seite.locator('.Toastify__toast', { hasText: 'Kursmaterial ist da' }).waitFor({ timeout: 40_000 });
   await seite.locator('button', { hasText: /^Terminal$/ }).click();
   const nachher = await befehl('ls kurs');
@@ -316,8 +324,74 @@ if (name === 'chromium') await pruefe('Git-Repo per Moodle-Link und im Terminal'
   await githubNachbilden(frisch);
   const tabs = await Promise.all([frisch.newPage(), frisch.newPage()]);
   await Promise.all(tabs.map(t => t.goto(link)));
+  for (const t of tabs) await linkErlauben(t);
   for (const t of tabs) await t.locator('.jp-Notebook .cm-content', { hasText: 'print(6*7)' }).waitFor({ timeout: 60_000 });
   gleich(await tabs[0].locator('.jp-DirListing-item', { hasText: '_neu' }).count(), 0, 'Doppeltes aus zwei Tabs');
+  await frisch.close();
+});
+
+if (name === 'chromium') await pruefe('Fremdes Notebook führt beim Öffnen nichts aus, eigenes bleibt vertraut', async () => {
+  const boese = { output_type: 'display_data', metadata: {}, data: { 'text/html': '<b class="probe">da</b><script>window.boese = true</script><img src="x" onerror="window.boese = true">' } };
+  const zelle = (id, source, metadata = {}, outputs = []) => ({ cell_type: 'code', id, metadata, execution_count: 1, outputs, source });
+  const heft = (cells, metadata = {}) => JSON.stringify({ cells, metadata, nbformat: 4, nbformat_minor: 5 });
+  repo['fremd.ipynb'] = heft([zelle('a', '1', { trusted: true }, [boese])]);
+  const schritt = titel => ({ art: 'erklaeren', titel });
+  repo['lektion.ipynb'] = heft(
+    [zelle('a', 'open("/drive/gelaufen.txt", "w").write("x")', { binf_lektion: { schritt: 0 } }), zelle('b', '2', { binf_lektion: { schritt: 1 } })],
+    { binf_lektion: { titel: 'L', ziele: [], quelle: 'x', fassung: '1', schritte: [schritt('Eins'), schritt('Zwei')], schritt: 1, vorhersagen: {}, geschafft: [] } }
+  );
+  const frisch = await browser.newContext({ locale: 'de-DE' });
+  await githubNachbilden(frisch);
+  await frisch.route(`${basis}${PFAD}jupyter-lite.json`, async r => {
+    const inhalt = await (await r.fetch()).json();
+    inhalt['jupyter-config-data'].exposeAppInBrowser = true;
+    return r.fulfill({ json: inhalt });
+  });
+  const seite = await frisch.newPage();
+  const link = datei => `${basis}${PFAD}lab/index.html?ansicht=experte&repo=${encodeURIComponent('https://github.com/hm/kurs')}&datei=${datei}`;
+  const da = (s, text) => s.locator(`.jp-Notebook:visible ${text}`).first().waitFor({ timeout: 60_000 });
+  const harmlos = async (s, wo) => {
+    await s.waitForTimeout(1500);
+    gleich(await s.evaluate(() => window.boese), undefined, wo);
+  };
+  await seite.goto(link('fremd.ipynb'));
+  await linkErlauben(seite);
+  await da(seite, '.probe');
+  await harmlos(seite, 'aus einem Repo');
+  // Dieselbe Datei hochgeladen und in der Notebook-Ansicht geöffnet
+  await seite.evaluate(async t => {
+    await window.jupyterapp.serviceManager.contents.save('hoch.ipynb', { type: 'file', format: 'base64', content: btoa(t) });
+  }, repo['fremd.ipynb']);
+  const zweite = await frisch.newPage();
+  await zweite.goto(`${basis}${PFAD}notebooks/index.html?path=hoch.ipynb`);
+  await da(zweite, '.probe');
+  await harmlos(zweite, 'hochgeladen');
+  await zweite.close();
+  // Nach eigenem Ausführen und Speichern gilt das Notebook in diesem Browser als vertraut.
+  const eigen = heft([zelle('a', 'from IPython.display import HTML\nHTML("<b class=\\"selbst\\">da</b><script>window.eigenes = true</script>")')]);
+  await seite.evaluate(async t => {
+    const { serviceManager, commands } = window.jupyterapp;
+    await serviceManager.contents.save('eigen.ipynb', { type: 'file', format: 'base64', content: btoa(t) });
+    await commands.execute('docmanager:open', { path: 'eigen.ipynb' });
+  }, eigen);
+  await seite.locator('.jp-Notebook:visible .cm-content', { hasText: 'selbst' }).click();
+  await seite.keyboard.press('Shift+Enter');
+  await da(seite, '.selbst');
+  await seite.evaluate(() => window.jupyterapp.commands.execute('docmanager:save'));
+  await seite.goto(`${basis}${PFAD}lab/index.html?ansicht=experte&path=eigen.ipynb`);
+  await da(seite, '.selbst');
+  await seite.waitForFunction(() => window.eigenes, null, { timeout: 5000 });
+  // Eine fremde Lektion, die mittendrin beginnt, fragt vor dem Ausführen.
+  await seite.goto(link('lektion.ipynb'));
+  const frage = seite.locator('.Toastify__toast', { hasText: 'nicht in diesem Browser begonnen' });
+  await frage.waitFor({ timeout: 60_000 });
+  const gelaufen = () => seite.evaluate(() => window.jupyterapp.serviceManager.contents.get('gelaufen.txt').then(() => true, () => false));
+  await seite.waitForTimeout(1500);
+  gleich(await gelaufen(), false, 'Code ohne Zustimmung gelaufen');
+  await frage.locator('button', { hasText: 'Ja, ausführen' }).click();
+  await seite.waitForTimeout(3000);
+  delete repo['fremd.ipynb'];
+  delete repo['lektion.ipynb'];
   await frisch.close();
 });
 

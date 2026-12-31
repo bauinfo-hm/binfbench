@@ -1,6 +1,8 @@
 import { PageConfig, URLExt } from '@jupyterlab/coreutils';
 import type { Contents } from '@jupyterlab/services';
 
+import { alsFremd } from './vertrauen';
+
 export type Bytes = Uint8Array<ArrayBuffer>;
 
 export interface IEintrag {
@@ -68,7 +70,7 @@ export async function schreiben(
     }
   }
   if (notebook) {
-    await contents.save(pfad, { ...basis, type: 'notebook', format: 'json', content: notebook as any });
+    await contents.save(pfad, { ...basis, type: 'notebook', format: 'json', content: alsFremd(notebook) as any });
   } else if (text !== null && !text.includes('\0')) {
     await contents.save(pfad, { ...basis, type: 'file', format: 'text', content: text });
   } else {

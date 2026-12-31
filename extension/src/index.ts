@@ -18,15 +18,16 @@ import { symboleBereitstellen } from './symbole';
 import { ausfuehren } from './ausfuehren';
 import { auflisten, Bytes, gleich, istEigen, lesen, mitZusatz, original, schreiben, zeitstempel } from './dateien';
 import { handy } from './handy';
-import { ausZip, bereitstellen, MERKDATEI, nachholen, ohneHuelle, originalAusRepo, passtZu, pull, unveraendert, zusammenfuehren } from './git';
+import { ausZip, bereitstellen, finden, MERKDATEI, nachholen, ohneHuelle, originalAusRepo, passtZu, pull, quelle, unveraendert, zusammenfuehren } from './git';
 import { gemerktesKonto, kannAnmelden } from './konto';
 import { laufwerk } from './laufwerk';
 import { onedrive } from './onedrive';
 import { abmelden, angemeldet, AnmeldungNoetig, mitAnmeldung } from './gitlab';
-import { geladen, kurse } from './kurse';
+import { geladen, type IKurs, kurse } from './kurse';
 import { bauen, hinweis, letzteAntwort, NichtErreichbar } from './netz';
 import { Abgleich, Entscheidung, gemerkterOrdner, IOrdner, kannOrdner, ordnerVergessen, ordnerWaehlen } from './ordner';
 import { versionshinweis } from './version';
+import { vertrauen } from './vertrauen';
 import { Terminal, terminalOeffnen } from './terminal';
 
 const HINWEIS = 'binfbench-letzte-sicherung';
@@ -605,14 +606,39 @@ const plugin: JupyterFrontEndPlugin<void> = {
         clearInterval(wache);
       }
     };
+    /** Einen Link kann jeder schreiben. Was nicht zu den Kursen gehört und noch nicht da ist, kommt erst nach einem Ja. */
+    const darfLaden = async (repo: string, alle: IKurs[]): Promise<boolean> => {
+      let url: string;
+      try {
+        ({ url } = quelle(repo));
+      } catch {
+        return true; // Die Fehlermeldung kommt beim Laden.
+      }
+      if (alle.some(k => quelle(k.repo).url.toLowerCase() === url.toLowerCase()) || (await finden(contents, repo)).length) {
+        return true;
+      }
+      const antwort = await showDialog({
+        title: 'Material aus diesem Link laden?',
+        body: new Widget({
+          node: bauen([
+            `Es kommt von ${url.replace(/^https?:\/\//, '')} und gehört nicht zu den Kursen auf der Startseite.`,
+            'Lade es nur, wenn du weißt, von wem der Link stammt.'
+          ])
+        }),
+        buttons: [Dialog.cancelButton({ label: 'Abbrechen' }), Dialog.okButton({ label: 'Laden' })]
+      });
+      return antwort.button.accept;
+    };
     /** Links aus Moodle: ?kurs=<id aus kurse.json> oder ?repo=<Adresse>, dazu &datei=<Pfad im Repo> */
     const ausLink = async () => {
       const suche = new URLSearchParams(location.search);
       const alle = await kurse();
       const kurs = alle.find(k => k.id === suche.get('kurs'));
       const repo = suche.get('repo') ?? kurs?.repo;
-      if (repo) {
-        await materialLaden(repo, kurs?.name ?? 'Kursmaterial', suche.get('datei') ?? kurs?.start);
+      if (repo && !(await darfLaden(repo, alle))) {
+        Notification.info('Der Link wurde nicht geladen.', { autoClose: 5000 });
+      } else if (repo) {
+        await materialLaden(repo, kurs?.repo === repo ? kurs.name : 'Kursmaterial', suche.get('datei') ?? kurs?.start);
       } else if (suche.get('kurs')) {
         Notification.error(`Den Kurs „${suche.get('kurs')}“ gibt es hier nicht. Wähle auf der Startseite einen aus.`, { autoClose: false });
       }
@@ -752,4 +778,4 @@ function onedriveAnleitung(): Widget {
   return widget;
 }
 
-export default [plugin, ausfuehren, absturz, laufwerk, ansicht, design, handy, onedrive, rechtliches, appPlugin];
+export default [vertrauen, plugin, ausfuehren, absturz, laufwerk, ansicht, design, handy, onedrive, rechtliches, appPlugin];
