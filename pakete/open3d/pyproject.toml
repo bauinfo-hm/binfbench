@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "open3d"
+version = "0.20.0+browser"
+description = "Nachbau gängiger Open3D-Befehle für den Browser. Nicht das originale Open3D."
+requires-python = ">=3.11"
+dependencies = ["numpy", "scipy", "anywidget"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+open3d = ["ansicht.js"]
