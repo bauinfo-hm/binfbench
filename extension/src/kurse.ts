@@ -3,6 +3,7 @@ import { PageConfig, URLExt } from '@jupyterlab/coreutils';
 
 import { appsSetzen } from './gitlab';
 import { finden } from './git';
+import { hinweiseSetzen } from './netz';
 
 /** Ein Eintrag aus kurse.json. Die Liste pflegen die Lehrenden im Repo der BINF Bench. */
 export interface IKurs {
@@ -21,10 +22,11 @@ export interface IKurs {
 let liste: Promise<IKurs[]> | null = null;
 
 export function kurse(): Promise<IKurs[]> {
-  return (liste ??= fetch(URLExt.join(PageConfig.getBaseUrl(), 'kurse.json'), { cache: 'no-cache' })
+  return (liste ??= fetch(URLExt.join(PageConfig.getBaseUrl(), 'kurse.json'), { cache: 'no-cache', signal: AbortSignal.timeout(12_000) })
     .then(a => (a.ok ? a.json() : { kurse: [] }))
-    .then(({ kurse, anmeldung }) => {
+    .then(({ kurse, anmeldung, hinweise }) => {
       appsSetzen(anmeldung ?? {});
+      hinweiseSetzen(hinweise ?? {});
       return kurse;
     })
     .catch(() => {

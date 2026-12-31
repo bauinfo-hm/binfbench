@@ -3,7 +3,10 @@ import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { createReadStream, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
+import { createRequire } from 'node:module';
 import * as playwright from 'playwright';
+
+const { strToU8, zipSync } = createRequire(new URL('../extension/package.json', import.meta.url))('fflate');
 
 const [name = 'chromium', dist = 'dist', nur = ''] = process.argv.slice(2);
 const wurzel = resolve(dist);
@@ -308,6 +311,56 @@ if (name === 'chromium') await pruefe('Git-Repo per Moodle-Link und im Terminal'
   await frisch.close();
 });
 
+const echteKurse = JSON.parse(readFileSync(new URL('../kurse.json', import.meta.url), 'utf8'));
+
+await pruefe('Kurs lädt nicht: Meldung statt endlosem Warten, weiter mit ZIP', async () => {
+  const frisch = await browser.newContext({ viewport: { width: 1360, height: 850 }, locale: 'de-DE' });
+  const seite = await frisch.newPage();
+  let tot = true;
+  const start = 'teil/eins.ipynb';
+  const kurs = { [start]: notebook('print("aus dem ZIP")'), 'daten.csv': 'a;b' };
+  await frisch.route('**/kurse.json', r => r.fulfill({
+    json: {
+      hinweise: { 'gitlab.lrz.de': { ...echteKurse.hinweise['gitlab.lrz.de'], aktuell: { bis: '2000-01-01', text: 'Längst vorbei.' } } },
+      kurse: [{ id: 'probe', name: 'Probekurs', beschreibung: 'Zum Testen', repo: 'https://gitlab.lrz.de/hm/probe', start }]
+    }
+  }));
+  await frisch.route('https://gitlab.lrz.de/**', r => {
+    if (tot) return new Promise(() => {}); // antwortet nie
+    const url = new URL(r.request().url());
+    return url.pathname.endsWith('/tree')
+      ? r.fulfill({ json: Object.keys(kurs).map(path => ({ path, type: 'blob', id: `${kurs[path].length}` })) })
+      : r.fulfill({ body: kurs[decodeURIComponent(url.pathname.split('/files/')[1].replace(/\/raw$/, ''))] });
+  });
+  await seite.goto(`${basis}${PFAD}lab/index.html`);
+  await seite.locator('.binf-start button', { hasText: 'Kurs laden' }).click({ timeout: 40_000 });
+  await seite.locator('.Toastify__toast', { hasText: 'dauert länger als sonst' }).waitFor({ timeout: 9000 });
+  const dialog = seite.locator('.jp-Dialog');
+  await dialog.locator('text=/LRZ-\u2060?GitLab antwortet nicht/').waitFor({ timeout: 10_000 });
+  await dialog.locator('p', { hasText: 'eduVPN' }).waitFor();
+  gleich(await dialog.locator('text=Längst vorbei').count(), 0, 'abgelaufener Hinweis');
+  await seite.locator('.Toastify__toast', { hasText: 'Probekurs' }).waitFor({ state: 'detached', timeout: 5000 });
+  // Fremdes ZIP wird abgelehnt, das richtige landet im Kursordner
+  const zip = dateien => Buffer.from(zipSync(Object.fromEntries(Object.entries(dateien).map(([p, t]) => [p, strToU8(t)]))));
+  const oeffne = async (dateiname, dateien) => {
+    const [wahl] = await Promise.all([seite.waitForEvent('filechooser'), dialog.locator('button', { hasText: 'ZIP öffnen' }).click()]);
+    await wahl.setFiles({ name: dateiname, mimeType: 'application/zip', buffer: zip(dateien) });
+  };
+  await oeffne('fremd.zip', { 'anderes/x.txt': 'x' });
+  await dialog.locator('text=nicht das Material').waitFor();
+  await oeffne('probe-main.zip', Object.fromEntries(Object.entries(kurs).map(([p, t]) => [`probe-main/${p}`, t])));
+  await seite.locator('.jp-Notebook:visible .cm-content', { hasText: 'aus dem ZIP' }).waitFor({ timeout: 20_000 });
+  // Der Server ist wieder da: gleicher Ordner, neue Fassung, keine zweite Kopie
+  await seite.waitForTimeout(3000); // JupyterLab merkt sich offene Tabs verzögert
+  tot = false;
+  kurs[start] = notebook('print("vom Server")');
+  await seite.addInitScript(() => { const jetzt = Date.now; Date.now = () => jetzt() + 11 * 60_000; });
+  await seite.reload();
+  await seite.locator('.jp-Notebook:visible .cm-content', { hasText: 'vom Server' }).waitFor({ timeout: 40_000 });
+  gleich(await seite.locator('.jp-DirListing-item', { hasText: '_neu' }).count(), 0, 'doppelte Fassung');
+  await frisch.close();
+});
+
 await pruefe('Kurs wählen, bearbeiten und aktualisieren', async () => {
   const frisch = await browser.newContext({ viewport: { width: 1360, height: 850 }, locale: 'de-DE' });
   const seite = await frisch.newPage();
@@ -319,6 +372,7 @@ await pruefe('Kurs wählen, bearbeiten und aktualisieren', async () => {
   await frisch.route('**/kurse.json', r => r.fulfill({
     json: {
       anmeldung: { 'gitlab.lrz.de': 'app1' },
+      hinweise: echteKurse.hinweise,
       kurse: [{ id: 'probe', name: 'Probekurs', beschreibung: 'Zum Testen', repo: 'https://gitlab.lrz.de/hm/probe', start: 'teil/eins.ipynb' }]
     }
   }));
@@ -352,6 +406,7 @@ await pruefe('Kurs wählen, bearbeiten und aktualisieren', async () => {
   });
   await seite.goto(`${basis}${PFAD}lab/index.html`);
   await seite.locator('.binf-start button', { hasText: 'Kurs laden' }).click({ timeout: 40_000 });
+  await seite.locator('.jp-Dialog li', { hasText: /hm-\u2060?abcd12ef/ }).waitFor();
   await seite.locator('.jp-Dialog button', { hasText: 'Anmelden' }).click();
   const code = seite.locator('.jp-Notebook:visible .jp-CodeCell .cm-content').first();
   await seite.locator('.jp-Notebook:visible .cm-content', { hasText: 'print("alt")' }).waitFor({ timeout: 30_000 });

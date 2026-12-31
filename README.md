@@ -48,6 +48,12 @@ Kurse auf einem GitLab-Server müssen nicht öffentlich sein. Die BINF Bench fra
 4. Die „Application ID“ in `kurse.json` unter `anmeldung` beim Server eintragen. Sie ist nicht geheim. Das „Secret“ wird nicht gebraucht und gehört nicht ins Repo.
 5. Das Kurs-Repo in GitLab unter Settings, General, Visibility auf „Internal“ stellen. Dann sehen es alle, die dort ein Konto haben und nicht als extern geführt werden. Bei „Private“ musst du die Studierenden als Mitglieder eintragen.
 
+### Wenn ein Server nicht antwortet
+
+Das LRZ-GitLab ist zeitweise nur im Netz der Hochschule oder mit VPN erreichbar. Die BINF Bench wartet höchstens 12 Sekunden auf eine Antwort und sagt dann, was zu tun ist. Die Texte dafür und die Schritte zur Anmeldung stehen in `kurse.json` unter `hinweise`. Eine vorübergehende Einschränkung trägst du dort unter `aktuell` ein. Sie verschwindet nach dem Tag `bis` von selbst.
+
+Als Ausweg kannst du das Kursmaterial als ZIP in Moodle stellen: im GitLab-Repo auf „Code“, dann „zip“. Studierende öffnen es ohne Anmeldung über „ZIP öffnen“ in der Fehlermeldung oder über „Laden“. Es landet im selben Kursordner wie sonst, eigene Änderungen bleiben, und der nächste Abgleich mit GitLab macht dort weiter.
+
 ## Git im Terminal
 
 ```

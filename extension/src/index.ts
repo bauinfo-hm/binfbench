@@ -12,10 +12,11 @@ import { ansicht } from './ansicht';
 import { ausfuehren } from './ausfuehren';
 import { auflisten, Bytes, gleich, istEigen, lesen, mitZusatz, original, schreiben, zeitstempel } from './dateien';
 import { handy } from './handy';
-import { bereitstellen, MERKDATEI, nachholen, originalAusRepo, pull, unveraendert, zusammenfuehren } from './git';
+import { ausZip, bereitstellen, MERKDATEI, nachholen, ohneHuelle, originalAusRepo, passtZu, pull, unveraendert, zusammenfuehren } from './git';
 import { laufwerk } from './laufwerk';
 import { abmelden, angemeldet, AnmeldungNoetig, mitAnmeldung } from './gitlab';
 import { geladen, kurse } from './kurse';
+import { bauen, hinweis, letzteAntwort, NichtErreichbar } from './netz';
 import { Abgleich, Entscheidung, gemerkterOrdner, IOrdner, kannOrdner, ordnerVergessen, ordnerWaehlen } from './ordner';
 import { versionshinweis } from './version';
 import { Terminal, terminalOeffnen } from './terminal';
@@ -129,7 +130,8 @@ const plugin: JupyterFrontEndPlugin<void> = {
       Notification.success(`Sicherung mit ${anzahl} Datei(en) heruntergeladen.`, { autoClose: 5000 });
     };
 
-    const laden = async () => {
+    /** Lässt ein ZIP auswählen und liest es ohne versteckte Dateien. */
+    const zipWaehlen = async (): Promise<Record<string, Bytes> | null> => {
       const feld = document.createElement('input');
       feld.type = 'file';
       feld.accept = '.zip';
@@ -139,11 +141,34 @@ const plugin: JupyterFrontEndPlugin<void> = {
         feld.click();
       });
       if (!datei) {
+        return null;
+      }
+      let alles: Record<string, Bytes>;
+      try {
+        alles = unzipSync(new Uint8Array(await datei.arrayBuffer())) as Record<string, Bytes>;
+      } catch {
+        throw new Error(`„${datei.name}“ ist kein lesbares ZIP. Lade es noch einmal herunter und öffne es hier, ohne es vorher zu entpacken.`);
+      }
+      return Object.fromEntries(
+        Object.entries(alles).filter(([pfad]) =>
+          !pfad.endsWith('/') && !pfad.startsWith('__MACOSX/') &&
+          !pfad.split('/').some(t => t === '..' || (t.startsWith('.') && t !== MERKDATEI)))
+      );
+    };
+    const laden = async () => {
+      const zip = await zipWaehlen();
+      if (!zip) {
         return;
       }
       await allesSpeichern();
-      const inhalt = Object.entries(unzipSync(new Uint8Array(await datei.arrayBuffer())) as Record<string, Bytes>)
-        .filter(([pfad]) => !pfad.endsWith('/') && !pfad.split('/').some(t => t === '..' || (t.startsWith('.') && t !== MERKDATEI)));
+      // Das ZIP eines Kurses gehört in den Kursordner und nicht in einen zweiten daneben.
+      const { huelle } = ohneHuelle(zip);
+      const kurs = zip[`${huelle}/${MERKDATEI}`] ? undefined : (await kurse()).find(k => passtZu(huelle, k.repo));
+      if (kurs) {
+        await kursAusZip(kurs.repo, kurs.name, kurs.start, zip);
+        return;
+      }
+      const inhalt = Object.entries(zip);
       const vorhanden = new Set((await auflisten(contents)).map(e => e.pfad));
       const strittig: string[] = [];
       for (const [pfad, daten] of inhalt) {
@@ -343,17 +368,98 @@ const plugin: JupyterFrontEndPlugin<void> = {
         void showErrorMessage('Nicht zusammengeführt', fehler as Error);
       }
     };
+    const nachgeladen = async (geschrieben: string[]) => {
+      for (const widget of [...shell.widgets('main')]) {
+        const kontext = docs.contextForWidget(widget);
+        if (kontext && geschrieben.includes(kontext.path)) {
+          await kontext.revert();
+        }
+      }
+    };
+    /** Kursmaterial aus einem ZIP, für den Fall, dass der Server mit dem Kurs nicht erreichbar ist */
+    const kursAusZip = async (repo: string, name: string, start?: string | null, zip?: Record<string, Bytes> | null) => {
+      zip ??= await zipWaehlen();
+      if (!zip) {
+        return;
+      }
+      const { huelle, inhalt } = ohneHuelle(zip);
+      if (!passtZu(huelle, repo) && !(start && inhalt[start])) {
+        throw new Error(`In diesem ZIP liegt nicht das Material von „${name}“.`);
+      }
+      await allesSpeichern();
+      const wichtig: string[] = [];
+      const { ordner, geschrieben } = await ausZip(contents, repo, inhalt, text => {
+        if (/^(Deine Änderungen|Nicht )/.test(text)) {
+          wichtig.push(text);
+        }
+      });
+      await nachgeladen(geschrieben);
+      if (start && inhalt[start]) {
+        await commands.execute('docmanager:open', { path: `${ordner}/${start}` });
+      }
+      await commands.execute('filebrowser:go-to-path', { path: ordner, dontShowBrowser: true }).catch(() => undefined);
+      Notification.emit([`${name} ist da.`, ...wichtig].join('\n'), wichtig.length ? 'warning' : 'success', {
+        autoClose: wichtig.length ? 15_000 : 5000
+      });
+    };
+    /** Sagt, warum ein Kurs nicht geladen ist und wie es weitergeht. */
+    const nichtGeladen = async (fehler: Error, repo: string, name: string, datei?: string | null) => {
+      const links = fehler instanceof NichtErreichbar ? hinweis(fehler.host).links : [];
+      const antwort = await showDialog({
+        title: `${name} ist noch nicht geladen`,
+        body: new Widget({
+          node: bauen(
+            [
+              ...(fehler instanceof NichtErreichbar ? fehler.absaetze : [fehler.message]),
+              'Hast du das Kursmaterial als ZIP bekommen, kannst du es auch hier öffnen.'
+            ],
+            [],
+            links
+          )
+        }),
+        buttons: [
+          Dialog.cancelButton({ label: 'Schließen' }),
+          Dialog.createButton({ label: 'ZIP öffnen', className: 'jp-mod-reject' }),
+          Dialog.okButton({ label: 'Noch einmal' })
+        ]
+      });
+      if (antwort.button.label === 'Noch einmal') {
+        await materialLaden(repo, name, datei);
+      } else if (antwort.button.label === 'ZIP öffnen') {
+        await kursAusZip(repo, name, datei).catch(f => nichtGeladen(f as Error, repo, name, datei));
+      }
+    };
     /** Lädt ein Repo oder aktualisiert es. Geöffnete Dateien zeigen danach die neue Fassung. */
-    const materialLaden = async (repo: string, name: string, datei?: string | null, leise = false) => {
+    const materialLaden = async (repo: string, name: string, datei?: string | null, leise = false): Promise<void> => {
       const wichtig = new Set<string>();
       const id = leise ? '' : Notification.emit(`${name} wird geladen …`, 'in-progress', { autoClose: false });
+      let weiter = Date.now();
       const melden = (text: string) => {
+        weiter = Date.now();
         if (/^(Deine Änderungen|Nicht )/.test(text)) {
           wichtig.add(text);
         } else if (id) {
           Notification.update({ id, message: text });
         }
       };
+      // Woran es auch liegt: Kommt nichts mehr voran, steht das in der Meldung.
+      const wache = window.setInterval(() => {
+        if (!id || document.querySelector('.jp-Dialog')) {
+          weiter = Date.now(); // ein Fenster wartet auf eine Antwort
+          return;
+        }
+        const still = Date.now() - Math.max(weiter, letzteAntwort());
+        if (still > 60_000) {
+          clearInterval(wache);
+          Notification.update({
+            id, type: 'error', autoClose: false,
+            message: `${name}: Seit einer Minute geht es nicht weiter. Lade die Seite neu und versuch es noch einmal.`,
+            actions: [{ label: 'Seite neu laden', callback: () => location.reload() }]
+          });
+        } else if (still > 5000) {
+          Notification.update({ id, message: `${name}: Das dauert länger als sonst. Einen Moment noch …` });
+        }
+      }, 1000);
       try {
         await allesSpeichern();
         let rest: Promise<void> | null = null;
@@ -368,12 +474,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
               wichtig.add('Nicht aktualisiert, weil du nicht angemeldet bist.');
               return holen(true);
             }));
-        for (const widget of [...shell.widgets('main')]) {
-          const kontext = docs.contextForWidget(widget);
-          if (kontext && geschrieben.includes(kontext.path)) {
-            await kontext.revert();
-          }
-        }
+        await nachgeladen(geschrieben);
         if (datei) {
           await nachholen(contents, ordner, datei);
           await commands.execute('docmanager:open', { path: `${ordner}/${datei}` });
@@ -404,8 +505,13 @@ const plugin: JupyterFrontEndPlugin<void> = {
         if (leise) {
           console.warn(fehler);
         } else {
-          Notification.update({ id, type: 'error', message: `${name} nicht geladen. ${(fehler as Error).message}`, autoClose: false });
+          console.error(fehler);
+          clearInterval(wache);
+          Notification.dismiss(id);
+          void nichtGeladen(fehler as Error, repo, name, datei);
         }
+      } finally {
+        clearInterval(wache);
       }
     };
     /** Links aus Moodle: ?kurs=<id aus kurse.json> oder ?repo=<Adresse>, dazu &datei=<Pfad im Repo> */
@@ -443,6 +549,18 @@ const plugin: JupyterFrontEndPlugin<void> = {
         const kurs = (await kurse()).find(k => k.id === args.id);
         if (kurs) {
           await materialLaden(kurs.repo, kurs.name, kurs.start);
+        }
+      }
+    });
+
+    commands.addCommand('binfbench:kurs-zip', {
+      label: 'Kursmaterial aus ZIP öffnen',
+      describedBy: { args: { type: 'object', properties: { id: { type: 'string' } } } },
+      execute: async args => {
+        const alle = await kurse();
+        const kurs = alle.find(k => k.id === args.id) ?? alle[0];
+        if (kurs) {
+          await kursAusZip(kurs.repo, kurs.name, kurs.start).catch(f => nichtGeladen(f as Error, kurs.repo, kurs.name, kurs.start));
         }
       }
     });
