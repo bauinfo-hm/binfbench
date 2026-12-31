@@ -8,6 +8,7 @@ import { unzipSync, zipSync } from 'fflate';
 import { absturz } from './absturz';
 import { ausfuehren } from './ausfuehren';
 import { auflisten, Bytes, gleich, istEigen, lesen, mitZusatz, original, schreiben, zeitstempel } from './dateien';
+import { handy } from './handy';
 import { Abgleich, Entscheidung, gemerkterOrdner, IOrdner, kannOrdner, ordnerVergessen, ordnerWaehlen } from './ordner';
 
 const HINWEIS = 'binfbench-letzte-sicherung';
@@ -322,4 +323,4 @@ function liste(einleitung: string, pfade: string[]): Widget {
   return widget;
 }
 
-export default [plugin, ausfuehren, absturz];
+export default [plugin, ausfuehren, absturz, handy];

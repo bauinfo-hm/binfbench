@@ -93,3 +93,127 @@ body[data-jp-theme-light='true'] {
 
 /* Hinweise unten links, damit sie keine Eingabefelder in der rechten Seitenleiste verdecken */
 .Toastify__toast-container--bottom-right { right: auto; left: 3em; }
+
+/* Tablets und schmale Fenster: Menü unter die Knöpfe, damit nichts abgeschnitten wird */
+.binf-schmal #jp-top-panel {
+  flex-wrap: wrap;
+  min-height: 72px;
+}
+
+.binf-schmal #jp-top-panel > #binf-marke {
+  height: 42px;
+}
+
+.binf-schmal #jp-top-panel > #binf-leiste {
+  flex: 1;
+  justify-content: flex-end;
+  height: 42px;
+  min-width: 0;
+}
+
+.binf-schmal #jp-top-panel > #jp-menu-panel {
+  order: 1;
+  flex: 0 0 100%;
+  height: 29px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.binf-schmal #jp-top-panel > #jp-top-bar {
+  flex: 0 0 auto;
+}
+
+/* Handys: Notebook über die volle Breite, Seitenleisten legen sich darüber */
+.binf-klein #jp-top-panel > #binf-marke {
+  gap: 0;
+  padding-right: 4px;
+  font-size: 0;
+}
+
+.binf-klein #jp-top-panel > #binf-leiste {
+  justify-content: flex-start;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.binf-klein #binf-leiste button {
+  flex: none;
+  height: 40px;
+}
+
+/* Ohne Mindestbreiten, sonst wird die Seite auf schmalen Handys breiter als der Bildschirm */
+.binf-klein #jp-left-stack,
+.binf-klein #jp-right-stack,
+.binf-klein #jp-left-stack > *,
+.binf-klein #jp-right-stack > *,
+.binf-klein #jp-main-dock-panel {
+  min-width: 0 !important;
+}
+
+.binf-klein #jp-left-stack:not(.lm-mod-hidden),
+.binf-klein #jp-right-stack:not(.lm-mod-hidden) {
+  left: 0 !important;
+  width: 100% !important;
+  z-index: 2;
+}
+
+.binf-klein .Toastify__toast-container--bottom-right {
+  right: 8px;
+  bottom: 72px;
+  left: 8px;
+  width: auto;
+}
+
+.binf-klein #jp-main-statusbar {
+  min-height: 0;
+  max-height: 0;
+  overflow: hidden;
+}
+
+#binf-handy-leiste {
+  display: flex;
+  min-height: 56px;
+  border-top: 1px solid var(--jp-border-color1);
+  background: var(--jp-layout-color1);
+}
+
+#binf-handy-leiste.lm-mod-hidden {
+  display: none;
+}
+
+#binf-handy-leiste button {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--jp-ui-font-color1);
+  font: 12px/1 var(--binf-schrift);
+  cursor: pointer;
+}
+
+#binf-handy-leiste button span {
+  height: 18px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+#binf-handy-leiste button:first-child {
+  flex: 1.4;
+  background: var(--binf-blau);
+  color: #fff;
+}
+
+#binf-handy-leiste button:disabled {
+  opacity: 0.4;
+}
+
+#binf-handy-leiste button:focus-visible {
+  outline: 2px solid var(--jp-brand-color1);
+  outline-offset: -3px;
+}
