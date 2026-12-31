@@ -52,6 +52,7 @@ def main() -> None:
     lauf(sys.executable, "-m", "jupyterlite_core", "build")
 
     seite_anpassen()
+    lauf(sys.executable, "werkzeuge/sprache.py")
 
     groesse = sum(p.stat().st_size for p in DIST.rglob("*") if p.is_file()) / 1e6
     print(f"Fertig: dist/ mit {groesse:.0f} MB")

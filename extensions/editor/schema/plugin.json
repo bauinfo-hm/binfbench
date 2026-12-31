@@ -1,0 +1,23 @@
+{
+  "title": "Editorhilfen und Debugger",
+  "description": "Aufräumen, Umbenennen, Definition und Debugger",
+  "jupyter.lab.toolbars": {
+    "Notebook": [
+      { "name": "debuggen", "command": "binfbench-editor:debuggen", "rank": 41 },
+      { "name": "aufraeumen", "command": "binfbench-editor:aufraeumen", "rank": 42 }
+    ]
+  },
+  "jupyter.lab.menus": {
+    "context": [
+      { "command": "binfbench-editor:definition", "selector": ".jp-CodeCell .jp-InputArea-editor", "rank": 1 },
+      { "command": "binfbench-editor:umbenennen", "selector": ".jp-CodeCell .jp-InputArea-editor", "rank": 2 },
+      { "type": "separator", "selector": ".jp-CodeCell .jp-InputArea-editor", "rank": 3 },
+      { "command": "binfbench-editor:definition", "selector": ".jp-FileEditor", "rank": 1 },
+      { "command": "binfbench-editor:umbenennen", "selector": ".jp-FileEditor", "rank": 2 },
+      { "type": "separator", "selector": ".jp-FileEditor", "rank": 3 }
+    ]
+  },
+  "properties": {},
+  "additionalProperties": false,
+  "type": "object"
+}

@@ -3,6 +3,12 @@
   "@jupyterlab/apputils-extension:notification": { "fetchNews": "false", "checkForUpdates": false },
   "@jupyterlab/docmanager-extension:plugin": { "autosaveInterval": 20 },
   "@jupyterlab/notebook-extension:tracker": {
-    "codeCellConfig": { "lineNumbers": true, "autoClosingBrackets": true }
+    "codeCellConfig": { "lineNumbers": true, "autoClosingBrackets": true, "codeFolding": true }
+  },
+  "@jupyterlab/completer-extension:manager": {
+    "autoCompletion": true,
+    "showDocumentationPanel": true,
+    "providerTimeout": 8000,
+    "availableProviders": { "binfbench-editor": 1000, "CompletionProvider:kernel": -1, "CompletionProvider:context": -1 }
   }
 }
