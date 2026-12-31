@@ -122,6 +122,7 @@ await Promise.all([
     await oeffnen(seite, '„KI fragen“ antwortet nicht');
     const h = hilfe(seite);
     await h.getByText('nimmt den Schlüssel nicht an').waitFor();
+    await h.getByRole('button', { name: /^Hilft/ }).waitFor(); // Die Schritte kommen erst, wenn alle Prüfungen fertig sind.
     while (await h.getByRole('button', { name: /^Hilft/ }).count()) await h.getByRole('button', { name: /^Hilft/ }).click();
     wahr(!(await h.locator('textarea').inputValue()).includes('geheim'), 'Schlüssel im Bericht');
   }, {
