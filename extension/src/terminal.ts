@@ -4,6 +4,7 @@ import { MainAreaWidget } from '@jupyterlab/apputils';
 import { Widget } from '@lumino/widgets';
 
 import { auflisten, lesen, schreiben } from './dateien';
+import { mitAnmeldung } from './gitlab';
 import * as git from './git';
 
 const HILFE = `Das geht hier:
@@ -332,11 +333,11 @@ export class Terminal extends Widget {
         throw new Error('Es fehlt die Adresse. Beispiel: git clone https://github.com/name/repo');
       }
       const ziel = this.pfad(worte[1] ?? git.quelle(worte[0]).name);
-      const ordner = await git.clone(this.contents, worte[0], ziel, melden);
+      const ordner = await mitAnmeldung(() => git.clone(this.contents, worte[0], ziel, melden));
       melden(`Du findest die Dateien links im Ordner „${ordner}“.`);
       await this.app.commands.execute('filebrowser:go-to-path', { path: ordner, dontShowBrowser: false }).catch(() => undefined);
     } else if (was === 'pull') {
-      await git.pull(this.contents, this.ort, melden);
+      await mitAnmeldung(() => git.pull(this.contents, this.ort, melden));
     } else if (was === 'status') {
       await git.status(this.contents, this.ort, melden);
     } else {

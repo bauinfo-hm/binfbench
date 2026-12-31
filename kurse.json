@@ -1,0 +1,14 @@
+{
+  "anmeldung": {
+    "gitlab.lrz.de": ""
+  },
+  "kurse": [
+    {
+      "id": "crashkurs",
+      "name": "Python-Crashkurs",
+      "beschreibung": "Von den ersten Variablen bis zu IFC-Modellen, Datenbanken und KI.",
+      "repo": "https://gitlab.lrz.de/cpreidel/python_crashkurs",
+      "start": "01_basics/01_python_einfuehrung.ipynb"
+    }
+  ]
+}

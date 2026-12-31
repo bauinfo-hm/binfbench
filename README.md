@@ -7,12 +7,41 @@ Notebooks, Python, Terminal und Debugger laufen vollständig auf dem Rechner der
 ## In Moodle einbinden
 
 1. Öffne [Links für Moodle](https://bauinfo-hm.github.io/binfbench/moodle.html).
-2. Trage die Adresse deines öffentlichen Git-Repos ein und, wenn du magst, das Notebook, das sich gleich öffnen soll. Ohne Repo öffnet der Link die leere Umgebung.
+2. Wähle einen Kurs aus oder trage die Adresse eines öffentlichen Git-Repos ein und, wenn du magst, das Notebook, das sich gleich öffnen soll. Ohne Repo öffnet der Link die leere Umgebung.
 3. Kopiere die Adresse und lege in Moodle eine Aktivität „Link/URL“ damit an.
 4. Studierende sehen zuerst die einfache Ansicht mit dem Nötigsten. Der Knopf „Expertenansicht“ oben rechts zeigt das volle Jupyter. Der Linkgenerator kann eine Ansicht fest vorgeben.
 5. Wähle unter „Darstellung“ die Option „Neues Fenster“. In Moodle eingebettet trennen Browser den Speicher ab, und Dateien können verloren gehen.
 
 Der erste Klick lädt das Material in den Browser. Spätere Klicks holen Neues nach. Wer eine Datei selbst geändert hat, behält sie, und die neue Fassung liegt mit `_neu` im Namen daneben.
+
+## Kurse pflegen
+
+Die Kurse auf der Startseite stehen in [kurse.json](kurse.json). Du kannst die Datei direkt auf GitHub mit dem Stift bearbeiten. Nach etwa zwei Minuten ist die Änderung online, ein Tippfehler stoppt die Veröffentlichung mit einer Fehlermeldung unter „Actions“.
+
+```json
+{
+  "id": "crashkurs",
+  "name": "Python-Crashkurs",
+  "beschreibung": "Ein Satz, worum es geht.",
+  "repo": "https://gitlab.lrz.de/cpreidel/python_crashkurs",
+  "start": "01_basics/01_python_einfuehrung.ipynb"
+}
+```
+
+- `id` steht im Moodle-Link (`?kurs=crashkurs`) und sollte sich nicht mehr ändern. `start` ist das Notebook, das sich nach dem Laden öffnet, und darf fehlen.
+- Öffentliche Repos laden ohne Anmeldung. Für andere siehe [Kurse mit Anmeldung](#kurse-mit-anmeldung).
+- Neues Material lädst du wie gewohnt in dieses Repo. Studierende bekommen es beim nächsten Öffnen von selbst. Was sie bearbeitet haben, bleibt, und die neue Fassung liegt mit `_neu` im Namen daneben.
+- Dateien über 5 MB laden im Hintergrund nach, Dateien über 50 MB gar nicht.
+
+### Kurse mit Anmeldung
+
+Kurse auf einem GitLab-Server müssen nicht öffentlich sein. Die BINF Bench fragt dann beim Laden nach der Anmeldung, und nur dann. Studierende melden sich beim GitLab selbst an, die BINF Bench sieht kein Passwort. Dafür braucht es einmal je Server eine Anwendung in GitLab:
+
+1. In GitLab auf dein Profilbild, „Edit profile“, dann „Access“ und „Applications“ (in älteren Fassungen direkt „Applications“), „Add new application“.
+2. Name: `BINF Bench`. Redirect URI: `https://bauinfo-hm.github.io/binfbench/anmelden-gitlab.html`.
+3. Den Haken bei „Confidential“ entfernen, bei den Scopes nur `read_api` setzen, speichern.
+4. Die „Application ID“ in `kurse.json` unter `anmeldung` beim Server eintragen. Sie ist nicht geheim. Das „Secret“ wird nicht gebraucht und gehört nicht ins Repo.
+5. Das Kurs-Repo in GitLab unter Settings, General, Visibility auf „Internal“ stellen. Dann sehen es alle, die dort ein Konto haben und nicht als extern geführt werden. Bei „Private“ musst du die Studierenden als Mitglieder eintragen.
 
 ## Git im Terminal
 
@@ -25,8 +54,8 @@ git status
 
 `help` zeigt alle Befehle. Dasselbe wie `git clone` macht der Knopf „Git-Repo“ oben rechts.
 
-- Es gehen öffentliche Repos auf GitHub und auf GitLab-Servern, die Zugriffe aus dem Browser erlauben. `git push` geht nicht, denn dafür bräuchte die Seite ein Zugangskonto.
-- Dateien über 25 MB und versteckte Dateien werden nicht geladen.
+- Es gehen öffentliche Repos auf GitHub und auf GitLab-Servern, die Zugriffe aus dem Browser erlauben, nach der Anmeldung auch andere Repos auf eingetragenen GitLab-Servern. `git push` geht nicht, die BINF Bench darf nur lesen.
+- Dateien über 50 MB und versteckte Dateien werden nicht geladen.
 - GitHub erlaubt je Internetanschluss 60 Abfragen pro Stunde. Darüber kommt die Dateiliste von jsDelivr und kann einige Stunden alt sein. Lade neues Material deshalb am Vortag hoch.
 
 ## Programmieren mit Blöcken

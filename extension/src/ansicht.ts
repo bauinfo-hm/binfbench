@@ -1,4 +1,5 @@
 import { ILabShell, type JupyterFrontEnd, type JupyterFrontEndPlugin } from '@jupyterlab/application';
+import { geladen, kurse } from './kurse';
 import { MainAreaWidget, Notification } from '@jupyterlab/apputils';
 import { INotebookTracker, NotebookPanel } from '@jupyterlab/notebook';
 import { CommandRegistry } from '@lumino/commands';
@@ -22,7 +23,8 @@ const MEHR: [string, string][] = [
   ['binfbench:ordner', window.self === window.top ? 'Ordner auf diesem Rechner verbinden …' : 'In eigenem Tab öffnen'],
   ['binfbench:git', 'Kursmaterial aus einem Git-Repo laden …'],
   ['binfbench:zuruecksetzen', 'Diese Aufgabe zurücksetzen …'],
-  ['binfbench:terminal', 'Terminal öffnen']
+  ['binfbench:terminal', 'Terminal öffnen'],
+  ['binfbench:gitlab-abmelden', 'Vom LRZ-GitLab abmelden']
 ];
 
 function knopf(text: string, hilfe: string, tun: () => unknown, klasse = ''): HTMLButtonElement {
@@ -101,15 +103,27 @@ class NotebookLeiste extends Widget {
 
 /** Ersetzt in der einfachen Ansicht den Starter von Jupyter. */
 class Start extends Widget {
+  private zeigen: () => Promise<void> = async () => undefined;
+
+  protected onAfterShow(): void {
+    void this.zeigen();
+  }
+
   constructor(app: JupyterFrontEnd) {
     super();
     this.addClass('binf-start');
     const titel = document.createElement('h1');
     titel.textContent = 'Was möchtest du tun?';
     const liste = document.createElement('div');
-    const karte = (text: string, hilfe: string, id: string, args = {}) => {
+    const kursteil = document.createElement('section');
+    kursteil.hidden = true;
+    const kurstitel = document.createElement('h2');
+    kurstitel.textContent = 'Wähle deinen Kurs';
+    const kursliste = document.createElement('div');
+    kursteil.append(kurstitel, kursliste);
+    const karte = (text: string, hilfe: string, id: string, args = {}, wohin = liste) => {
       if (!app.commands.hasCommand(id)) {
-        return;
+        return null;
       }
       const k = knopf('', '', () => app.commands.execute(id, args));
       const kopf = document.createElement('strong');
@@ -117,16 +131,33 @@ class Start extends Widget {
       const zeile = document.createElement('span');
       zeile.textContent = hilfe;
       k.append(kopf, zeile);
-      liste.append(k);
+      wohin.append(k);
+      return k;
     };
+    karte('Mit HM-Konto weiterarbeiten', 'Holt deine Dateien aus dem OneDrive auf dieses Gerät.', 'binfbench:onedrive');
     karte('Einführung öffnen', 'Zeigt, wie ein Notebook funktioniert.', 'docmanager:open', { path: 'Willkommen.ipynb' });
     karte('Neues Notebook', 'Ein leeres Blatt für Code und Notizen.', 'notebook:create-new', { kernelName: 'python' });
     karte('Mit Blöcken programmieren', 'Bausteine zusammenstecken und den Python-Code dazu sehen.', 'binfbench:bloecke');
     karte('Datei öffnen', 'Notebook, Tabelle oder IFC-Modell von deinem Rechner.', 'binfbench:hochladen');
-    karte('Kursmaterial laden', 'Aus einem öffentlichen Git-Repo.', 'binfbench:git');
+    karte('Anderes Kursmaterial laden', 'Aus einem öffentlichen Git-Repo.', 'binfbench:git');
     const hinweis = document.createElement('p');
     hinweis.textContent = 'Deine Dateien findest du links. Ein Doppelklick öffnet sie.';
-    this.node.append(titel, liste, hinweis);
+    this.node.append(titel, kursteil, liste, hinweis);
+    const zeigen = async () => {
+      const alle = await kurse();
+      const stand = await Promise.all(alle.map(k => geladen(app.serviceManager.contents, k)));
+      kursliste.replaceChildren();
+      alle.forEach((kurs, i) => {
+        const k = karte(kurs.name, kurs.beschreibung, 'binfbench:kurs', { id: kurs.id }, kursliste);
+        const zeile = document.createElement('em');
+        zeile.textContent = stand[i] ? 'Weiterarbeiten' : 'Kurs laden';
+        k?.append(zeile);
+      });
+      kursteil.hidden = !alle.length;
+      this.toggleClass('binf-mit-kursen', !!alle.length);
+    };
+    this.zeigen = zeigen;
+    void zeigen();
   }
 }
 
@@ -163,7 +194,7 @@ export const ansicht: JupyterFrontEndPlugin<void> = {
     const mehr = knopf('Mehr ▾', 'Weitere Funktionen', () => {
       menue.clearItems();
       for (const [id, label] of MEHR) {
-        if (commands.hasCommand(id)) {
+        if (commands.hasCommand(id) && commands.isVisible(id)) {
           if (!eigene.hasCommand(id)) {
             eigene.addCommand(id, { label, execute: () => commands.execute(id) });
           }

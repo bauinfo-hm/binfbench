@@ -1,10 +1,13 @@
 import type { Contents } from '@jupyterlab/services';
 
-import { auflisten, Bytes, lesen, mitZusatz, schreiben } from './dateien';
+import { abrufen, anmeldbar, angemeldet, AnmeldungNoetig } from './gitlab';
+import { auflisten, Bytes, lesen, mitZusatz, schreiben, zeitstempel } from './dateien';
 
 /** Merkt sich je Ordner, woher die Dateien kommen und wie sie beim Laden aussahen. */
 export const MERKDATEI = '.binf-git.json';
-const HOECHSTENS = 25 * 1024 * 1024;
+const HOECHSTENS = 50 * 1024 * 1024;
+/** Größere Dateien kommen nach allen anderen, damit man früher anfangen kann. */
+const SPAETER = 5 * 1024 * 1024;
 
 interface IMerk {
   url: string;
@@ -25,7 +28,7 @@ const teileKodieren = (pfad: string) => pfad.split('/').map(encodeURIComponent).
 async function json(url: string): Promise<any> {
   let antwort: Response;
   try {
-    antwort = await fetch(url, { cache: 'no-cache' });
+    antwort = await abrufen(url);
   } catch {
     throw new Error(`${new URL(url).host} ist nicht erreichbar. Besteht eine Internetverbindung?`);
   }
@@ -95,9 +98,17 @@ export function quelle(eingabe: string): IQuelle {
       const alle: { pfad: string; kennung: string; groesse: number }[] = [];
       for (let seite = 1; ; seite++) {
         const teil: any[] = await json(`${api}/tree?recursive=true&per_page=100&page=${seite}`).catch(fehler => {
-          throw fehler.status === 404
-            ? new Error(`Das Repo ${pfadname} gibt es auf ${url.host} nicht, oder es ist nicht öffentlich.`)
-            : fehler;
+          if (fehler.status !== 404 && fehler.status !== 401) {
+            throw fehler;
+          }
+          if (anmeldbar(url.host) && !angemeldet(url.host)) {
+            throw new AnmeldungNoetig(url.host);
+          }
+          throw new Error(
+            angemeldet(url.host)
+              ? `Dein Konto auf ${url.host} darf das Repo ${pfadname} nicht sehen, oder es gibt es nicht. Frag im Kurs nach.`
+              : `Das Repo ${pfadname} gibt es auf ${url.host} nicht, oder es ist nicht öffentlich.`
+          );
         });
         alle.push(...teil.filter(e => e.type === 'blob').map(e => ({ pfad: e.path, kennung: e.id, groesse: 0 })));
         if (teil.length < 100) {
@@ -124,7 +135,7 @@ async function pruefsumme(daten: Bytes, pfad: string): Promise<string> {
 }
 const zusammen = (...teile: string[]) => teile.filter(Boolean).join('/');
 
-async function merkLesen(contents: Contents.IManager, ordner: string): Promise<IMerk | null> {
+export async function merkLesen(contents: Contents.IManager, ordner: string): Promise<IMerk | null> {
   try {
     return JSON.parse(new TextDecoder().decode(await lesen(contents, zusammen(ordner, MERKDATEI))));
   } catch {
@@ -145,16 +156,23 @@ export async function repoOrdner(contents: Contents.IManager, pfad: string): Pro
   return null;
 }
 
-async function holen(q: IQuelle, pfad: string): Promise<Bytes> {
+class ZuGross extends Error {}
+
+async function holen(q: IQuelle, pfad: string, grenze = Infinity): Promise<Bytes> {
   for (let versuch = 0; ; versuch++) {
     try {
-      const antwort = await fetch(q.adresse(pfad), { cache: 'no-cache' });
+      const antwort = await abrufen(q.adresse(pfad));
       if (antwort.ok) {
+        // GitLab nennt die Größe erst hier.
+        if (Number(antwort.headers.get('Content-Length')) > grenze) {
+          void antwort.body?.cancel();
+          throw new ZuGross();
+        }
         return new Uint8Array(await antwort.arrayBuffer());
       }
       throw new Error(`Fehler ${antwort.status}`);
     } catch (fehler) {
-      if (versuch >= 2) {
+      if (versuch >= 2 || fehler instanceof ZuGross) {
         throw fehler;
       }
       await new Promise(r => setTimeout(r, 500 * (versuch + 1)));
@@ -163,10 +181,12 @@ async function holen(q: IQuelle, pfad: string): Promise<Bytes> {
 }
 
 /** Lädt ein Repo oder bringt es auf den neuen Stand. Eigene Änderungen bleiben immer erhalten. */
-async function abgleichen(contents: Contents.IManager, q: IQuelle, ordner: string, merk: IMerk, melden: Melden) {
+async function abgleichen(
+  contents: Contents.IManager, q: IQuelle, ordner: string, merk: IMerk, melden: Melden, grossesSpaeter?: (rest: Promise<void>) => void
+) {
   const fern = await q.liste(melden);
   const vorhanden = new Set((await auflisten(contents, ordner).catch(() => [])).map(e => e.pfad));
-  const ergebnis = { neu: 0, behalten: [] as string[], fehler: [] as string[], gross: [] as string[] };
+  const ergebnis = { neu: 0, behalten: [] as string[], fehler: [] as string[], gross: [] as string[], geschrieben: [] as string[] };
   const arbeit = fern.filter(({ pfad, kennung, groesse }) => {
     if (/(^|\/)\./.test(pfad)) {
       return false; // versteckte Dateien wie .gitignore braucht hier niemand
@@ -178,13 +198,24 @@ async function abgleichen(contents: Contents.IManager, q: IQuelle, ordner: strin
     return !(merk.dateien[pfad]?.[0] === kennung && vorhanden.has(zusammen(ordner, pfad)));
   });
   let fertig = 0;
+  const namen = new Map<string, string>();
   // Herunterladen darf gleichzeitig laufen, geschrieben wird nacheinander.
   let schlange: Promise<unknown> = Promise.resolve();
-  const eine = async ({ pfad, kennung }: (typeof fern)[number]) => {
+  const spaeter: typeof fern = [];
+  const eine = async (datei: (typeof fern)[number], grenze: number) => {
+    const { pfad, kennung } = datei;
     let daten: Bytes;
     try {
-      daten = await holen(q, pfad);
-    } catch {
+      daten = await holen(q, pfad, grenze);
+    } catch (fehler) {
+      if (fehler instanceof ZuGross) {
+        if (grenze < HOECHSTENS) {
+          spaeter.push(datei);
+        } else {
+          ergebnis.gross.push(pfad);
+        }
+        return;
+      }
       ergebnis.fehler.push(pfad);
       return;
     }
@@ -200,6 +231,10 @@ async function abgleichen(contents: Contents.IManager, q: IQuelle, ordner: strin
         const jetzt = await pruefsumme(await lesen(contents, ziel), pfad);
         if (jetzt !== merk.dateien[pfad]?.[1]) {
           wohin = mitZusatz(ziel, 'neu');
+          if (vorhanden.has(wohin) && (await pruefsumme(await lesen(contents, wohin), pfad)) !== merk.dateien[pfad]?.[2]) {
+            wohin = mitZusatz(ziel, zeitstempel()); // auch an der letzten neuen Fassung wurde schon gearbeitet
+          }
+          namen.set(pfad, wohin.split('/').pop()!);
           ergebnis.behalten.push(pfad);
         }
       }
@@ -212,32 +247,55 @@ async function abgleichen(contents: Contents.IManager, q: IQuelle, ordner: strin
       }
       merk.dateien[pfad] = [kennung, wohin === ziel ? await pruefsumme(await lesen(contents, ziel), pfad) : merk.dateien[pfad]?.[1] ?? '', fernSumme];
       ergebnis.neu++;
+      ergebnis.geschrieben.push(wohin);
       if (++fertig % 25 === 0) {
         melden(`${fertig} von ${arbeit.length} Dateien …`);
       }
     }));
   };
-  const offen = [...arbeit];
-  await Promise.all(Array.from({ length: 8 }, async () => {
-    for (let d = offen.shift(); d; d = offen.shift()) {
-      await eine(d);
+  const alle = async (dateien: typeof fern, grenze: number, gleichzeitig: number) => {
+    const offen = [...dateien];
+    await Promise.all(Array.from({ length: gleichzeitig }, async () => {
+      for (let d = offen.shift(); d; d = offen.shift()) {
+        await eine(d, grenze);
+      }
+    }));
+  };
+  const merken = (geprueft: number) =>
+    schreiben(contents, zusammen(ordner, MERKDATEI), new TextEncoder().encode(JSON.stringify({ ...merk, geprueft })));
+  const berichten = () => {
+    for (const pfad of ergebnis.behalten) {
+      melden(`Deine Änderungen in ${pfad} bleiben. Die neue Fassung liegt daneben als ${namen.get(pfad)}.`);
     }
-  }));
-  merk.geprueft = Date.now();
-  await schreiben(contents, zusammen(ordner, MERKDATEI), new TextEncoder().encode(JSON.stringify(merk)));
-  for (const pfad of ergebnis.behalten) {
-    melden(`Deine Änderungen in ${pfad} bleiben. Die neue Fassung liegt daneben als ${mitZusatz(pfad, 'neu').split('/').pop()}.`);
-  }
-  if (ergebnis.gross.length) {
-    melden(`Nicht geladen, weil größer als 25 MB: ${ergebnis.gross.join(', ')}`);
-  }
-  if (ergebnis.fehler.length) {
-    melden(`Nicht geladen: ${ergebnis.fehler.join(', ')}. Mit „git pull“ versuchst du es noch einmal.`);
+    if (ergebnis.gross.length) {
+      melden(`Nicht geladen, weil größer als 50 MB: ${ergebnis.gross.join(', ')}`);
+    }
+    if (ergebnis.fehler.length) {
+      melden(`Nicht geladen: ${ergebnis.fehler.join(', ')}. Mit „git pull“ versuchst du es noch einmal.`);
+    }
+  };
+  await alle(arbeit, SPAETER, 8);
+  // Fehlt noch etwas, sieht der nächste Start gleich wieder nach.
+  const rest = async () => {
+    await alle(spaeter, HOECHSTENS, 2);
+    await merken(ergebnis.fehler.length ? 0 : Date.now());
+  };
+  if (spaeter.length && grossesSpaeter) {
+    await merken(0);
+    berichten();
+    ergebnis.behalten = [];
+    ergebnis.fehler = [];
+    grossesSpaeter(rest().then(berichten));
+  } else {
+    await rest();
+    berichten();
   }
   return ergebnis;
 }
 
-export async function clone(contents: Contents.IManager, url: string, ziel: string, melden: Melden): Promise<string> {
+export async function clone(
+  contents: Contents.IManager, url: string, ziel: string, melden: Melden, grossesSpaeter?: (rest: Promise<void>) => void
+): Promise<string> {
   const q = quelle(url);
   const ordner = ziel || q.name;
   const merk = await merkLesen(contents, ordner);
@@ -251,18 +309,24 @@ export async function clone(contents: Contents.IManager, url: string, ziel: stri
     throw new Error(`„${ordner}“ gibt es schon. Gib einen anderen Namen an: git clone ${url} anderer_name`);
   }
   melden(`Lade ${q.url} in den Ordner „${ordner}“ …`);
-  const { neu } = await abgleichen(contents, q, ordner, { url: q.url, geprueft: 0, dateien: {} }, melden);
+  const { neu } = await abgleichen(contents, q, ordner, { url: q.url, geprueft: 0, dateien: {} }, melden, grossesSpaeter);
   melden(`Fertig, ${neu} Dateien geladen.`);
   return ordner;
 }
 
-export async function pull(contents: Contents.IManager, pfad: string, melden: Melden): Promise<void> {
+/** Gibt die geschriebenen Dateien zurück. */
+export async function pull(
+  contents: Contents.IManager, pfad: string, melden: Melden, grossesSpaeter?: (rest: Promise<void>) => void
+): Promise<string[]> {
   const repo = await repoOrdner(contents, pfad);
   if (!repo) {
     throw new Error('Dieser Ordner stammt aus keinem Repo. Wechsle zuerst hinein, zum Beispiel mit: cd mein_repo');
   }
-  const { neu, fehler } = await abgleichen(contents, quelle(repo.merk.url), repo.ordner, repo.merk, melden);
+  const { neu, fehler, geschrieben } = await abgleichen(
+    contents, quelle(repo.merk.url), repo.ordner, repo.merk, melden, grossesSpaeter
+  );
   melden(neu || fehler.length ? `${neu} ${neu === 1 ? 'Datei' : 'Dateien'} aktualisiert.` : 'Alles ist auf dem neuesten Stand.');
+  return geschrieben;
 }
 
 export async function status(contents: Contents.IManager, pfad: string, melden: Melden): Promise<void> {
@@ -316,15 +380,28 @@ export async function nachholen(contents: Contents.IManager, ordner: string, pfa
   }
 }
 
-/** Für Moodle-Links: laden oder höchstens alle zehn Minuten nach Neuem sehen. */
-export async function bereitstellen(contents: Contents.IManager, url: string, melden: Melden): Promise<string> {
+/** Für Kurse und Moodle-Links: laden oder höchstens alle zehn Minuten nach Neuem sehen. */
+export async function bereitstellen(
+  contents: Contents.IManager, url: string, melden: Melden, grossesSpaeter?: (rest: Promise<void>) => void, nurVorhandenes = false
+): Promise<{ ordner: string; neu: boolean; geschrieben: string[] }> {
   const q = quelle(url);
   const merk = await merkLesen(contents, q.name);
   if (merk?.url !== q.url) {
-    return clone(contents, url, merk ? `${q.name}_${q.url.split('/').slice(-2)[0]}` : '', melden);
+    if (nurVorhandenes) {
+      throw new AnmeldungNoetig(new URL(q.url).host);
+    }
+    const name = merk ? `${q.name}_${q.url.split('/').slice(-2)[0]}` : '';
+    return { ordner: await clone(contents, url, name, melden, grossesSpaeter), neu: true, geschrieben: [] };
   }
-  if (Date.now() - merk.geprueft > 10 * 60_000) {
-    await pull(contents, q.name, melden).catch(fehler => melden(`Nicht aktualisiert: ${fehler.message}`));
+  let geschrieben: string[] = [];
+  if (!nurVorhandenes && Date.now() - merk.geprueft > 10 * 60_000) {
+    geschrieben = await pull(contents, q.name, melden, grossesSpaeter).catch(fehler => {
+      if (fehler instanceof AnmeldungNoetig) {
+        throw fehler;
+      }
+      melden(`Nicht aktualisiert: ${fehler.message}`);
+      return [];
+    });
   }
-  return q.name;
+  return { ordner: q.name, neu: false, geschrieben };
 }
