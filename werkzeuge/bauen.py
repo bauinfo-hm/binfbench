@@ -56,7 +56,7 @@ def seite_anpassen() -> None:
         seite.write_text(text, "utf-8")
         shutil.copy(WURZEL / "seite" / "favicon.ico", DIST / app)
 
-    for datei in ["index.html", "moodle.html", "anmelden-gitlab.html", "stil.css", "logo.svg",
+    for datei in ["index.html", "moodle.html", "impressum.html", "datenschutz.html", "anmelden-gitlab.html", "stil.css", "logo.svg",
                   "logo-180.png", "logo-512.png", "favicon.ico", "manifest.webmanifest"]:
         shutil.copy(WURZEL / "seite" / datei, DIST)
     for datei in DIST.glob("icon-*.png"):
@@ -79,6 +79,7 @@ def main() -> None:
 
     seite_anpassen()
     lauf(sys.executable, "werkzeuge/sprache.py")
+    lauf(sys.executable, "werkzeuge/lizenzen.py")
     lauf(sys.executable, "werkzeuge/version.py")
 
     groesse = sum(p.stat().st_size for p in DIST.rglob("*") if p.is_file()) / 1e6

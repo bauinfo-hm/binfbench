@@ -129,3 +129,10 @@ node tests/bloecke.spec.mjs
 - `extensions/`: Editor mit Debugger, Blöcke, KI fragen, SQL und Datenbanken
 - `seite/`: Startseite und Linkgenerator
 - `inhalte/`: Notebooks, die alle beim ersten Öffnen sehen
+
+## Impressum, Datenschutz und Lizenz
+
+- `seite/impressum.html` und `seite/datenschutz.html` beschreiben, was die Umgebung wirklich tut. Kommt ein Dienst, ein Speicher oder eine Anmeldung dazu, muss die Änderung auch dort hinein.
+- `lizenzen.html` entsteht beim Bauen aus den Lizenztexten aller Bausteine (`werkzeuge/lizenzen.py`). Fehlt bei einem neuen Paket der Text, stoppt der Bau.
+
+Der Code steht unter der [BSD-3-Clause-Lizenz](LICENSE). Ausgenommen sind Namen, Logos und Erscheinungsbild des iabi e.V. und der Hochschule München, Kursmaterial aus anderen Repos und die eingebauten Bausteine, für die ihre eigenen Lizenzen gelten. IfcOpenShell enthält in der Browser-Fassung Teile unter der GPL-3.0. Wer die gebaute Seite selbst veröffentlicht, muss deshalb auch den Verweis auf dessen Quellcode behalten.

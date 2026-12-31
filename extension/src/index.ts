@@ -9,6 +9,7 @@ import { unzipSync, zipSync } from 'fflate';
 
 import { absturz } from './absturz';
 import { ansicht } from './ansicht';
+import { rechtliches } from './rechtliches';
 import { ausfuehren } from './ausfuehren';
 import { auflisten, Bytes, gleich, istEigen, lesen, mitZusatz, original, schreiben, zeitstempel } from './dateien';
 import { handy } from './handy';
@@ -513,4 +514,4 @@ function liste(einleitung: string, pfade: string[]): Widget {
   return widget;
 }
 
-export default [plugin, ausfuehren, absturz, laufwerk, ansicht, handy];
+export default [plugin, ausfuehren, absturz, laufwerk, ansicht, handy, rechtliches];
