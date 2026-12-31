@@ -1,4 +1,5 @@
 // Prüft die gebaute Seite im echten Browser: node tests/bench.spec.mjs [chromium|firefox|webkit] [dist]
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { createReadStream, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
@@ -271,6 +272,81 @@ if (name === 'chromium') await pruefe('Git-Repo per Moodle-Link und im Terminal'
   await seite.close();
 });
 
+await pruefe('Kurs wählen, bearbeiten und aktualisieren', async () => {
+  const frisch = await browser.newContext({ viewport: { width: 1360, height: 850 }, locale: 'de-DE' });
+  const seite = await frisch.newPage();
+  // Nachgebildetes GitLab. Die Größe einer Datei steht dort nur in der Antwort.
+  const kurs = {
+    'README.md': '# Kurs', 'teil/eins.ipynb': notebook('print("alt")'), 'teil/zwei.ipynb': notebook('zwei = 2'),
+    'gross.xml': 'x'.repeat(6e6), 'riesig.xml': 'riesig'
+  };
+  await frisch.route('**/kurse.json', r => r.fulfill({
+    json: {
+      anmeldung: { 'gitlab.lrz.de': 'app1' },
+      kurse: [{ id: 'probe', name: 'Probekurs', beschreibung: 'Zum Testen', repo: 'https://gitlab.lrz.de/hm/probe', start: 'teil/eins.ipynb' }]
+    }
+  }));
+  // Nachgebildete Anmeldung mit PKCE. Beim Erneuern wird der alte Schlüssel ungültig.
+  let token = null, aufgabe = '', erneuert = 0;
+  await frisch.route('https://gitlab.lrz.de/oauth/authorize**', r => {
+    const s = new URL(r.request().url()).searchParams;
+    gleich(s.get('scope'), 'read_api', 'Rechte');
+    aufgabe = s.get('code_challenge');
+    return r.fulfill({ status: 302, headers: { Location: `${s.get('redirect_uri')}?code=c1&state=${s.get('state')}` } });
+  });
+  await frisch.route('https://gitlab.lrz.de/oauth/token', r => {
+    const s = new URLSearchParams(r.request().postData());
+    if (s.get('grant_type') === 'refresh_token') {
+      if (s.get('refresh_token') !== `r${token}`) return r.fulfill({ status: 400, json: { error: 'invalid_grant' } });
+      erneuert++;
+    } else {
+      gleich(createHash('sha256').update(s.get('code_verifier')).digest('base64url'), aufgabe, 'PKCE');
+    }
+    token = `t${erneuert}`;
+    return r.fulfill({ json: { access_token: token, refresh_token: `r${token}`, expires_in: 600 } });
+  });
+  await frisch.route('https://gitlab.lrz.de/api/v4/projects/hm%2Fprobe/repository/**', r => {
+    const url = new URL(r.request().url());
+    if (r.request().headers().authorization !== `Bearer ${token}`) return r.fulfill({ status: 404, json: { message: '404 Project Not Found' } });
+    if (url.pathname.endsWith('/tree')) {
+      return r.fulfill({ json: Object.entries(kurs).map(([path, t]) => ({ path, type: 'blob', id: `${t.length}-${Buffer.from(t.slice(0, 400)).toString('hex')}` })) });
+    }
+    const pfad = decodeURIComponent(url.pathname.split('/files/')[1].replace(/\/raw$/, ''));
+    return r.fulfill({ body: kurs[pfad], headers: pfad === 'riesig.xml' ? { 'Content-Length': String(9e7) } : {} });
+  });
+  await seite.goto(`${basis}${PFAD}lab/index.html`);
+  await seite.locator('.binf-start button', { hasText: 'Kurs laden' }).click({ timeout: 40_000 });
+  await seite.locator('.jp-Dialog button', { hasText: 'Anmelden' }).click();
+  const code = seite.locator('.jp-Notebook:visible .jp-CodeCell .cm-content').first();
+  await seite.locator('.jp-Notebook:visible .cm-content', { hasText: 'print("alt")' }).waitFor({ timeout: 30_000 });
+  await seite.locator('.jp-DirListing-item', { hasText: 'gross.xml' }).waitFor({ timeout: 20_000 });
+  gleich(await seite.locator('.jp-DirListing-item', { hasText: 'riesig.xml' }).count(), 0, 'zu große Datei');
+  // Zweites Notebook bearbeiten, das erste nur geöffnet lassen
+  await seite.locator('.jp-DirListing-item', { hasText: 'teil' }).dblclick();
+  await seite.locator('.jp-DirListing-item', { hasText: 'zwei.ipynb' }).dblclick();
+  await seite.locator('.jp-Notebook:visible .cm-content', { hasText: 'zwei = 2' }).waitFor();
+  await code.click();
+  await seite.keyboard.press('ControlOrMeta+a');
+  await seite.keyboard.type('meins = 3');
+  await seite.keyboard.press('ControlOrMeta+s');
+  await seite.waitForTimeout(3000);
+  kurs['teil/eins.ipynb'] = notebook('print("neu")');
+  kurs['teil/zwei.ipynb'] = notebook('zwei = 22');
+  // Als wäre die letzte Prüfung länger als zehn Minuten her
+  await seite.addInitScript(() => { const jetzt = Date.now; Date.now = () => jetzt() + 11 * 60_000; });
+  await seite.reload();
+  await seite.locator('.Toastify__toast', { hasText: 'zwei_neu.ipynb' }).waitFor({ timeout: 40_000 });
+  await seite.locator('.lm-DockPanel-tabBar .lm-TabBar-tab', { hasText: 'zwei.ipynb' }).click();
+  await seite.locator('.jp-Notebook:visible .cm-content', { hasText: 'meins = 3' }).waitFor();
+  await seite.locator('.lm-DockPanel-tabBar .lm-TabBar-tab', { hasText: 'eins.ipynb' }).click();
+  await seite.locator('.jp-Notebook:visible .cm-content', { hasText: 'print("neu")' }).waitFor();
+  gleich(erneuert, 1, 'Schlüssel erneuert');
+  await mehr(seite, 'abmelden');
+  await seite.locator('.Toastify__toast', { hasText: 'abgemeldet' }).waitFor();
+  gleich(await seite.evaluate(() => localStorage.getItem('binfbench-gitlab')), '{}', 'gespeicherter Zugang');
+  await frisch.close();
+});
+
 await pruefe('Eigene Änderungen überstehen das Neuladen', async () => {
   let seite = await oeffnen(NB);
   await tippen(seite, 1, 'mein_stand = 42');
@@ -291,7 +367,7 @@ await pruefe('Zurücksetzen holt die Kursfassung und behält eine Kopie', async 
   await seite.click('#binf-leiste button:text-is("Zurücksetzen")');
   await seite.click('.jp-Dialog button:has-text("Zurücksetzen")');
   await seite.waitForFunction(() => !document.querySelector('.jp-Notebook')?.innerText.includes('mein_stand'), null, { timeout: 15_000 });
-  await seite.locator('.jp-DirListing-item', { hasText: /Willkommen_\d{4}/ }).first().waitFor({ timeout: 15_000 });
+  await seite.locator('.jp-DirListing-item', { hasText: /Willkommen_\d{4}/ }).first().waitFor({ timeout: 15_000, state: 'attached' });
   await seite.close();
 });
 

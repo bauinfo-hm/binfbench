@@ -5,6 +5,7 @@ import { Widget } from '@lumino/widgets';
 
 import { Cloud, IErgebnis, STANDDATEI } from './cloud';
 import { pull } from './git';
+import { mitAnmeldung } from './gitlab';
 import { GraphFehler, ordnerAdresse } from './graph';
 import {
   abmelden, anmelden, AnmeldungNoetig, gemerktesKonto, IKonto, kannAnmelden, stillAnmelden, vorbereiten
@@ -138,7 +139,7 @@ export const onedrive: JupyterFrontEndPlugin<void> = {
           return false;
         }
         for (const ordner of kurse) {
-          await pull(contents, ordner, console.info).catch(fehler =>
+          await mitAnmeldung(() => pull(contents, ordner, console.info)).catch(fehler =>
             Notification.warning(`Das Kursmaterial „${ordner}“ ließ sich nicht vollständig laden. ${fehler.message}`, { autoClose: 10_000 })
           );
         }

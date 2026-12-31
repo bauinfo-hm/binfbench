@@ -15,6 +15,8 @@ import { bereitstellen, MERKDATEI, nachholen, originalAusRepo, pull, unveraender
 import { gemerktesKonto, kannAnmelden } from './konto';
 import { laufwerk } from './laufwerk';
 import { onedrive } from './onedrive';
+import { abmelden, angemeldet, AnmeldungNoetig, mitAnmeldung } from './gitlab';
+import { geladen, kurse } from './kurse';
 import { Abgleich, Entscheidung, gemerkterOrdner, IOrdner, kannOrdner, ordnerVergessen, ordnerWaehlen } from './ordner';
 import { Terminal, terminalOeffnen } from './terminal';
 
@@ -298,35 +300,103 @@ const plugin: JupyterFrontEndPlugin<void> = {
         await zeigeTerminal().ausfuehren(`git clone ${antwort.value.trim()}`);
       }
     };
-    /** Link aus Moodle: lab/index.html?repo=<Adresse>&datei=<Pfad im Repo> */
-    const ausLink = async () => {
-      const suche = new URLSearchParams(location.search);
-      const repo = suche.get('repo');
-      if (!repo) {
-        return;
-      }
-      const meldungen: string[] = [];
-      const id = Notification.emit('Kursmaterial wird geladen …', 'in-progress', { autoClose: false });
-      try {
-        const ordner = await bereitstellen(contents, repo, text => {
-          meldungen.push(text);
+    /** Lädt ein Repo oder aktualisiert es. Geöffnete Dateien zeigen danach die neue Fassung. */
+    const materialLaden = async (repo: string, name: string, datei?: string | null, leise = false) => {
+      const wichtig = new Set<string>();
+      const id = leise ? '' : Notification.emit(`${name} wird geladen …`, 'in-progress', { autoClose: false });
+      const melden = (text: string) => {
+        if (/^(Deine Änderungen|Nicht )/.test(text)) {
+          wichtig.add(text);
+        } else if (id) {
           Notification.update({ id, message: text });
-        });
-        const datei = suche.get('datei');
+        }
+      };
+      try {
+        await allesSpeichern();
+        let rest: Promise<void> | null = null;
+        const holen = (nurVorhandenes = false) => bereitstellen(contents, repo, melden, r => (rest = r), nurVorhandenes);
+        const { ordner, neu, geschrieben } = await (leise
+          ? holen()
+          : mitAnmeldung(() => holen()).catch(fehler => {
+              if (!(fehler instanceof AnmeldungNoetig)) {
+                throw fehler;
+              }
+              // Wer sich gerade nicht anmelden will, arbeitet mit dem geladenen Stand weiter.
+              wichtig.add('Nicht aktualisiert, weil du nicht angemeldet bist.');
+              return holen(true);
+            }));
+        for (const widget of [...shell.widgets('main')]) {
+          const kontext = docs.contextForWidget(widget);
+          if (kontext && geschrieben.includes(kontext.path)) {
+            await kontext.revert();
+          }
+        }
         if (datei) {
           await nachholen(contents, ordner, datei);
           await commands.execute('docmanager:open', { path: `${ordner}/${datei}` });
-        } else {
-          await commands.execute('filebrowser:go-to-path', { path: ordner }).catch(() => undefined);
         }
-        const wichtig = meldungen.filter(t => /^(Deine Änderungen|Nicht )/.test(t));
-        Notification.update({
-          id, type: wichtig.length ? 'warning' : 'success', message: wichtig.join('\n') || 'Kursmaterial ist da.', autoClose: wichtig.length ? 15_000 : 3000
-        });
+        if (!leise) {
+          await commands.execute('filebrowser:go-to-path', { path: ordner, dontShowBrowser: true }).catch(() => undefined);
+        }
+        const text = [
+          neu ? `${name} ist da.` : geschrieben.length ? `${name} ist aktualisiert.` : leise ? '' : `${name} ist auf dem neuesten Stand.`,
+          ...wichtig,
+          rest ? 'Große Dateien laden im Hintergrund weiter.' : ''
+        ].filter(Boolean).join('\n');
+        const art = wichtig.size ? 'warning' : 'success';
+        const optionen = { autoClose: wichtig.size ? 15_000 : 5000 };
+        if (id) {
+          Notification.update({ id, type: art, message: text, ...optionen });
+        } else if (text) {
+          Notification.emit(text, art, optionen);
+        }
+        void (rest as Promise<void> | null)?.catch(console.error);
       } catch (fehler) {
-        Notification.update({ id, type: 'error', message: `Kursmaterial nicht geladen. ${(fehler as Error).message}`, autoClose: false });
+        if (leise) {
+          console.warn(fehler);
+        } else {
+          Notification.update({ id, type: 'error', message: `${name} nicht geladen. ${(fehler as Error).message}`, autoClose: false });
+        }
       }
     };
+    /** Links aus Moodle: ?kurs=<id aus kurse.json> oder ?repo=<Adresse>, dazu &datei=<Pfad im Repo> */
+    const ausLink = async () => {
+      const suche = new URLSearchParams(location.search);
+      const alle = await kurse();
+      const kurs = alle.find(k => k.id === suche.get('kurs'));
+      const repo = suche.get('repo') ?? kurs?.repo;
+      if (repo) {
+        await materialLaden(repo, kurs?.name ?? 'Kursmaterial', suche.get('datei') ?? kurs?.start);
+      } else if (suche.get('kurs')) {
+        Notification.error(`Den Kurs „${suche.get('kurs')}“ gibt es hier nicht. Wähle auf der Startseite einen aus.`, { autoClose: false });
+      }
+      // Schon geladene Kurse still auf den neuen Stand bringen
+      for (const k of alle) {
+        if (k.repo !== repo && (await geladen(contents, k))) {
+          await materialLaden(k.repo, k.name, null, true);
+        }
+      }
+    };
+    commands.addCommand('binfbench:gitlab-abmelden', {
+      label: 'Vom LRZ-GitLab abmelden',
+      isVisible: () => angemeldet(),
+      describedBy: { args: { type: 'object', properties: {} } },
+      execute: async () => {
+        await abmelden();
+        Notification.success('Du bist abgemeldet. Geladene Kurse bleiben auf diesem Gerät.', { autoClose: 5000 });
+      }
+    });
+    palette?.addItem({ command: 'binfbench:gitlab-abmelden', category: 'BINF Bench' });
+    commands.addCommand('binfbench:kurs', {
+      label: 'Kurs öffnen',
+      describedBy: { args: { type: 'object', properties: { id: { type: 'string' } } } },
+      execute: async args => {
+        const kurs = (await kurse()).find(k => k.id === args.id);
+        if (kurs) {
+          await materialLaden(kurs.repo, kurs.name, kurs.start);
+        }
+      }
+    });
 
     befehl('binfbench:terminal', 'Terminal', 'Befehle wie git clone, ls oder python eingeben', async () => void zeigeTerminal());
     launcher?.add({ command: 'binfbench:terminal', category: 'Other', rank: 0 });

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import subprocess
@@ -24,6 +25,22 @@ def ersetzen(text: str, muster: str, neu: str, wo: Path) -> str:
     return ergebnis
 
 
+def kurse_pruefen() -> None:
+    """Ein Tippfehler in kurse.json soll die Veröffentlichung stoppen und nicht die Kursauswahl leeren."""
+    try:
+        kurse = json.loads((WURZEL / "kurse.json").read_text("utf-8"))["kurse"]
+    except json.JSONDecodeError as fehler:
+        sys.exit(f"kurse.json, Zeile {fehler.lineno}: Hier stimmt ein Komma, eine Klammer oder ein Anführungszeichen nicht.")
+    for nr, kurs in enumerate(kurse, 1):
+        for feld in ["id", "name", "beschreibung", "repo"]:
+            if not isinstance(kurs.get(feld), str) or not kurs[feld].strip():
+                sys.exit(f"kurse.json, Kurs {nr}: „{feld}“ fehlt.")
+        if not kurs["repo"].startswith("https://"):
+            sys.exit(f"kurse.json, Kurs {nr}: „repo“ muss mit https:// beginnen.")
+    if len({k["id"] for k in kurse}) != len(kurse):
+        sys.exit("kurse.json: Jede „id“ darf nur einmal vorkommen.")
+
+
 def seite_anpassen() -> None:
     # Ladebildschirm und Fenstertitel
     logo = (WURZEL / "seite" / "logo.svg").read_text("utf-8")
@@ -37,11 +54,13 @@ def seite_anpassen() -> None:
             text = ersetzen(text, r"Loading JupyterLite\.\.\.", f"{logo}<p>Programmierumgebung wird geladen …</p>", seite)
         seite.write_text(text, "utf-8")
 
-    for datei in ["index.html", "moodle.html", "anmelden.html", "stil.css", "logo.svg"]:
+    for datei in ["index.html", "moodle.html", "anmelden.html", "anmelden-gitlab.html", "stil.css", "logo.svg"]:
         shutil.copy(WURZEL / "seite" / datei, DIST)
     # Nimmt auf anmelden.html die Antwort von Microsoft entgegen. Muss zur Fassung in der Erweiterung passen.
     msal = WURZEL / "extension/node_modules/@azure/msal-browser/lib/redirect-bridge/msal-redirect-bridge.min.js"
     shutil.copy(msal, DIST / "anmelden.js")
+    kurse_pruefen()
+    shutil.copy(WURZEL / "kurse.json", DIST)
     (DIST / ".nojekyll").touch()
 
 

@@ -11,6 +11,8 @@
   <header><a href="index.html"><img src="logo.svg" alt="">BINF Bench</a></header>
   <main class="werkzeug">
     <h1>Links für Moodle</h1>
+    <label for="kurs">Kurs</label>
+    <select id="kurs"><option value="">Kein Kurs, oder ein anderes Git-Repo</option></select>
     <label for="repo">Git-Repo mit deinem Kursmaterial (öffentlich, darf leer bleiben)</label>
     <input id="repo" type="url" placeholder="https://github.com/name/repo">
     <label for="datei">Notebook, das sich gleich öffnet (Pfad im Repo, darf leer bleiben)</label>
@@ -39,19 +41,24 @@
     a.textContent = 'Programmierumgebung öffnen';
     const zeigen = () => {
       const link = new URL('lab/index.html', location.href);
-      const repo = $('repo').value.trim();
-      if (repo) {
-        link.searchParams.set('repo', repo);
+      const kurs = $('kurs').value;
+      const repo = !kurs && $('repo').value.trim();
+      if (kurs || repo) {
+        link.searchParams.set(kurs ? 'kurs' : 'repo', kurs || repo);
         const datei = $('datei').value.trim().replaceAll('\\', '/').replace(/^\/+/, '');
         if (datei) link.searchParams.set('datei', datei);
       }
       if ($('ansicht').value) link.searchParams.set('ansicht', $('ansicht').value);
-      $('datei').disabled = !repo;
+      $('repo').disabled = !!kurs;
+      $('datei').disabled = !kurs && !repo;
       $('url').value = a.href = link.href;
       $('html').value = a.outerHTML;
     };
-    $('repo').oninput = $('datei').oninput = $('ansicht').oninput = zeigen;
+    $('repo').oninput = $('datei').oninput = $('ansicht').oninput = $('kurs').oninput = zeigen;
     zeigen();
+    for (const { id, name } of await fetch('kurse.json').then(a => a.json()).then(k => k.kurse).catch(() => [])) {
+      $('kurs').append(new Option(name, id));
+    }
     for (const knopf of document.querySelectorAll('[data-kopiere]')) {
       knopf.onclick = async () => {
         await navigator.clipboard.writeText($(knopf.dataset.kopiere).value);
