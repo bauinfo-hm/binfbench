@@ -350,6 +350,11 @@ await pruefe('Kurs lädt nicht: Meldung statt endlosem Warten, weiter mit ZIP', 
   await dialog.locator('p', { hasText: 'eduVPN' }).waitFor();
   gleich(await dialog.locator('text=Längst vorbei').count(), 0, 'abgelaufener Hinweis');
   await seite.locator('.Toastify__toast', { hasText: 'Probekurs' }).waitFor({ state: 'detached', timeout: 5000 });
+  // Geführte Fehlersuche, danach geht es über die Kurskarte weiter
+  await dialog.locator('button', { hasText: 'Fehler suchen' }).click();
+  await seite.locator('.binf-hilfe-schritt').first().waitFor({ timeout: 30_000 });
+  await seite.locator('.binf-start button', { hasText: 'Kurs laden' }).click();
+  await dialog.locator('p', { hasText: 'eduVPN' }).waitFor({ timeout: 20_000 });
   // Fremdes ZIP wird abgelehnt, das richtige landet im Kursordner
   const zip = dateien => Buffer.from(zipSync(Object.fromEntries(Object.entries(dateien).map(([p, t]) => [p, strToU8(t)]))));
   const oeffne = async (dateiname, dateien) => {

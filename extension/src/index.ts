@@ -405,6 +405,8 @@ const plugin: JupyterFrontEndPlugin<void> = {
     };
     /** Sagt, warum ein Kurs nicht geladen ist und wie es weitergeht. */
     const nichtGeladen = async (fehler: Error, repo: string, name: string, datei?: string | null) => {
+      const suche = 'binfbench:fehlersuche'; // eigene Erweiterung, lässt sich abschalten
+      const suchbar = commands.hasCommand(suche) && commands.isVisible(suche);
       const links = fehler instanceof NichtErreichbar ? hinweis(fehler.host).links : [];
       const antwort = await showDialog({
         title: `${name} ist noch nicht geladen`,
@@ -420,12 +422,15 @@ const plugin: JupyterFrontEndPlugin<void> = {
         }),
         buttons: [
           Dialog.cancelButton({ label: 'Schließen' }),
+          ...(suchbar ? [Dialog.createButton({ label: 'Fehler suchen', className: 'jp-mod-reject' })] : []),
           Dialog.createButton({ label: 'ZIP öffnen', className: 'jp-mod-reject' }),
           Dialog.okButton({ label: 'Noch einmal' })
         ]
       });
       if (antwort.button.label === 'Noch einmal') {
         await materialLaden(repo, name, datei);
+      } else if (antwort.button.label === 'Fehler suchen') {
+        await commands.execute(suche, { thema: 'kurs', meldung: fehler.message });
       } else if (antwort.button.label === 'ZIP öffnen') {
         await kursAusZip(repo, name, datei).catch(f => nichtGeladen(f as Error, repo, name, datei));
       }
