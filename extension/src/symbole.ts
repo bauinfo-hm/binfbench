@@ -3,6 +3,7 @@ const FORMEN = {
   dateien: '<path d="M3 6h6l2 2h10v11H3z"/>',
   notebook: '<path d="M6 3h9l4 4v14H6z"/><path d="M12.5 11v6M9.5 14h6"/>',
   fragen: '<path class="voll" d="M10 5l1.9 5.1L17 12l-5.1 1.9L10 19l-1.9-5.1L3 12l5.1-1.9zM18.5 2l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z"/>',
+  hilfe: '<circle cx="12" cy="12" r="9"/><path d="M9.200 9.500a2.800 2.800 0 1 1 4.200 2.400c-.9.5-1.400 1-1.400 2.100M12 16v1.800"/>',
   variablen: '<path d="M3 8l7 8M10 8l-7 8M14 10h7M14 14h7"/>',
   sichern: '<path d="M12 4v11M7 11l5 5 5-5M4 20h16"/>',
   mehr: '<path class="voll" d="M5 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM19 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>',

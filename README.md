@@ -90,6 +90,16 @@ Der Start-Knopf „SQL und Datenbanken“ legt ein SQL-Dokument an (`.sql`). Lin
 - „Rückgängig“ nimmt die letzten Änderungen an der Datenbank zurück, solange sie geöffnet ist.
 - Wie in Python prüft SQLite Fremdschlüssel erst nach `PRAGMA foreign_keys = ON;`. Datenbanken auf einem Server (MySQL, PostgreSQL) erreicht der Browser nicht.
 
+## Hilfe bei Problemen
+
+Der Knopf „Hilfe“ fragt, was nicht klappt, prüft selbst, woran es liegen kann (Internet, Server des Kurses, Speicher, Python, KI-Schlüssel und mehr), und führt dann Schritt für Schritt weiter. Hilft nichts, stehen am Ende Angaben zum Kopieren für das Kursforum. Verschickt wird nichts von selbst.
+
+- Fehlermeldungen der BINF Bench haben den Knopf „Fehlersuche“, der gleich beim passenden Thema beginnt.
+- Unter Fehlern im eigenen Code steht, was die Meldung heißt und in welcher Zeile sie auftrat. Tipps kommen einzeln auf Klick. Die Lösung verraten sie nicht.
+- Fragen und Schritte stehen in `extensions/hilfe/src/themen.ts`, die Prüfungen in `pruefungen.ts`, die Erklärungen zu Python in `fehlertexte.ts`. Hinweise zu Anmeldung und VPN kommen aus `kurse.json`.
+- Andere Teile öffnen die Fehlersuche mit dem Befehl `binfbench:fehlersuche` und den Angaben `{ thema, meldung }`.
+- Startet die Umgebung gar nicht, hilft `seite/startpruefung.js` auf dem Ladebildschirm.
+
 ## Wo die Dateien der Studierenden liegen
 
 Im Speicher des jeweiligen Browsers. „Ordner verbinden“ gleicht sie mit einem Ordner auf dem Rechner ab (Chrome und Edge), der auch in OneDrive liegen darf. „Sichern“ und „Laden“ gehen in jedem Browser über eine ZIP-Datei. An einem fremden Rechner sollte man vor dem Gehen sichern.
@@ -128,11 +138,13 @@ node tests/bench.spec.mjs chromium dist
 node tests/sql.spec.mjs chromium dist
 node tests/bloecke.mjs
 node tests/bloecke.spec.mjs
+node tests/hilfe.mjs
+node tests/hilfe.spec.mjs chromium dist
 ```
 
 - `pakete/`: mitgelieferte Pakete und eigene Pakete (`binf`, `tkinter`, `open3d`)
 - `extension/`: Hochschulstil, Sicherung, Terminal und Git
-- `extensions/`: Editor mit Debugger, Blöcke, KI fragen, SQL und Datenbanken
+- `extensions/`: Editor mit Debugger, Blöcke, KI fragen, SQL und Datenbanken, Hilfe
 - `seite/`: Startseite und Linkgenerator
 - `inhalte/`: Notebooks, die alle beim ersten Öffnen sehen
 

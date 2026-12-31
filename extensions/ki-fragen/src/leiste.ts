@@ -210,7 +210,13 @@ export class Leiste extends Widget {
         this.zeile('hinweis', 'Angehalten.');
       } else {
         console.error(fehler);
-        this.zeile('fehler', (fehler as Error).message);
+        const meldung = (fehler as Error).message;
+        const hilfe = document.createElement('button');
+        hilfe.type = 'button';
+        hilfe.textContent = 'Fehlersuche';
+        // Die Fehlersuche ist eine eigene Erweiterung (extensions/hilfe) und hört auf dieses Ereignis.
+        hilfe.addEventListener('click', () => window.dispatchEvent(new CustomEvent('binfbench:fehlersuche', { detail: { thema: 'ki', meldung } })));
+        this.zeile('fehler', meldung).append(document.createElement('br'), hilfe);
       }
     } finally {
       warten.remove();

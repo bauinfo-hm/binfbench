@@ -1,0 +1,39 @@
+{
+  "name": "binfbench-hilfe",
+  "version": "0.1.0",
+  "description": "Geführte Fehlersuche und Hilfe zu Fehlermeldungen",
+  "license": "BSD-3-Clause",
+  "private": true,
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "style": "style/index.css",
+  "styleModule": "style/index.js",
+  "sideEffects": [
+    "style/*"
+  ],
+  "files": [
+    "lib/**/*.js",
+    "style/**/*"
+  ],
+  "scripts": {
+    "build": "tsc && jupyter labextension build ."
+  },
+  "dependencies": {
+    "@jupyterlab/application": "4.5.0",
+    "@jupyterlab/apputils": "4.6.0",
+    "@jupyterlab/cells": "4.5.0",
+    "@jupyterlab/coreutils": "6.5.0",
+    "@jupyterlab/notebook": "4.5.0",
+    "@jupyterlab/services": "7.5.0",
+    "@jupyterlab/ui-components": "4.5.0",
+    "@lumino/widgets": "^2.0.0"
+  },
+  "devDependencies": {
+    "@jupyterlab/builder": "^4.5.0",
+    "typescript": "~5.9.3"
+  },
+  "jupyterlab": {
+    "extension": true,
+    "outputDir": "labextension/binfbench-hilfe"
+  }
+}

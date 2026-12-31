@@ -22,10 +22,12 @@ const LEISTEN: { befehl: string; leiste: string; zeichen: Symbol; text: string; 
   {
     befehl: 'binfbench-editor:variablen', leiste: 'binf-werkbank', zeichen: 'variablen', text: 'Variablen', hilfe: 'Zeigt alle Variablen mit ihrem Wert',
     nurNotebook: 'Variablen gibt es nur in Python-Notebooks. Öffne zuerst eins.'
-  }
+  },
+  { befehl: 'binfbench:fehlersuche', leiste: 'binf-hilfe', zeichen: 'hilfe', text: 'Hilfe', hilfe: 'Etwas klappt nicht? Hier findest du Schritt für Schritt heraus, woran es liegt' }
 ];
 
 const MEHR: [string, string][] = [
+  ['binfbench:fehlersuche', 'Hilfe bei Problemen'],
   ['docmanager:download', 'Diese Datei herunterladen'],
   ['binfbench:laden', 'Sicherung laden …'],
   ['binfbench-sql:neu', 'Neues SQL-Dokument'],
