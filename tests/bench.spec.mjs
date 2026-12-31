@@ -147,6 +147,64 @@ const tippen = async (seite, n, text) => {
 const NB = 'Willkommen.ipynb';
 let sicherung;
 
+// Nachgebildetes GitHub, damit die Prüfung ohne Netz und ohne Anfragelimit läuft
+const notebook = text => JSON.stringify({
+  cells: [{ cell_type: 'code', id: 'a', metadata: {}, execution_count: null, outputs: [], source: text }],
+  metadata: {}, nbformat: 4, nbformat_minor: 5
+});
+const repo = {
+  'README.md': '# Kurs', 'teil 1/Übung.ipynb': notebook('print(6*7)'), 'eigen.py': 'print(1)',
+  'aus.py': 'import netz\nprint("Flächen", netz.f())', 'netz.py': 'import trimesh\ndef f(): return len(trimesh.creation.box().faces)'
+};
+let gesperrt = false;
+await kontext.route('https://api.github.com/repos/hm/**', r => gesperrt ? r.fulfill({ status: 403, json: {} }) : r.fulfill({
+  json: { tree: Object.entries(repo).map(([path, t]) => ({ path, type: 'blob', size: t.length, sha: Buffer.from(t).toString('hex') })) }
+}));
+await kontext.route('https://data.jsdelivr.com/**', r => r.fulfill({
+  json: { files: Object.entries(repo).map(([n, t]) => ({ name: `/${n}`, size: t.length, hash: `j${Buffer.from(t).toString('hex')}` })) }
+}));
+await kontext.route('https://raw.githubusercontent.com/hm/**', r => {
+  const inhalt = repo[decodeURIComponent(new URL(r.request().url()).pathname).split('/HEAD/')[1]];
+  return inhalt === undefined ? r.fulfill({ status: 404 }) : r.fulfill({ body: inhalt });
+});
+
+await pruefe('Git-Repo per Moodle-Link und im Terminal', async () => {
+  const seite = await kontext.newPage();
+  const link = `${basis}${PFAD}lab/index.html?repo=${encodeURIComponent('https://github.com/hm/kurs')}&datei=${encodeURIComponent('teil 1/Übung.ipynb')}`;
+  await seite.goto(link);
+  await seite.locator('.jp-Notebook .cm-content', { hasText: 'print(6*7)' }).waitFor({ timeout: 40_000 });
+  await seite.locator('button', { hasText: /^Terminal$/ }).click();
+  const ausgabe = seite.locator('.binf-terminal pre');
+  const befehl = async text => {
+    const vorher = (await ausgabe.innerText()).length;
+    await seite.locator('.binf-terminal input').fill(text);
+    await seite.locator('.binf-terminal input').press('Enter');
+    await seite.waitForFunction(
+      n => document.querySelector('.binf-terminal pre').innerText.length > n && /\$/.test(document.querySelector('.binf-terminal > div > span').textContent),
+      vorher, { timeout: 60_000 });
+    return (await ausgabe.innerText()).slice(vorher);
+  };
+  const enthaelt = async (text, soll) => {
+    const ist = await befehl(text);
+    if (!ist.includes(soll)) throw new Error(`${text}: erwartet ${soll}, bekommen ${ist}`);
+  };
+  await befehl('cd kurs');
+  await enthaelt('git status', 'nichts geändert');
+  await enthaelt('python aus.py', 'Flächen 12');
+  await befehl('rm eigen.py');
+  await befehl('cp README.md eigen.py');
+  repo['eigen.py'] = 'print(2)';
+  repo['README.md'] = '# Neu';
+  await enthaelt('git pull', '2 Dateien aktualisiert');
+  await enthaelt('cat README.md', '# Neu');
+  await enthaelt('cat eigen.py', '# Kurs');
+  await enthaelt('cat eigen_neu.py', 'print(2)');
+  gesperrt = true; // Anfragelimit erreicht: gleiche Dateien, andere Kennungen
+  await enthaelt('git pull', 'neuesten Stand');
+  gesperrt = false;
+  await seite.close();
+});
+
 await pruefe('Eigene Änderungen überstehen das Neuladen', async () => {
   let seite = await oeffnen(NB);
   await tippen(seite, 1, 'mein_stand = 42');

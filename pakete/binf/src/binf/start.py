@@ -84,7 +84,35 @@ def _einrichten():
         if not hasattr(modul, "HTTPSHandler"):
             modul.HTTPSHandler = Browser
 
-    anpassen = {"ifcopenshell": ifcopenshell, "PIL.ImageTk": imagetk, "urllib.request": urllib_request}
+    def webbrowser(modul):
+        def oeffnen(url, new=0, autoraise=True):
+            import html
+            import os
+            from urllib.parse import unquote
+
+            from IPython.display import HTML, display
+
+            url = str(url)
+            pfad = unquote(url.removeprefix("file://"))
+            if re.match(r"https?://", url):
+                adresse = html.escape(url)
+                display(HTML(f'<a href="{adresse}" target="_blank" rel="noopener">{adresse} öffnen</a>'))
+            elif os.path.isfile(pfad):
+                # Der Browser kommt an die Dateien im Notebook nicht heran, deshalb erscheint die Seite in der Ausgabe.
+                with open(pfad, encoding="utf-8") as datei:
+                    inhalt = html.escape(datei.read())
+                display(HTML(
+                    f'<iframe srcdoc="{inhalt}" sandbox="allow-scripts allow-popups" '
+                    'style="width:100%;height:620px;border:0"></iframe>'
+                ))
+            else:
+                return False
+            return True
+
+        modul.open = oeffnen
+        modul.open_new = modul.open_new_tab = oeffnen
+
+    anpassen = {"webbrowser": webbrowser, "ifcopenshell": ifcopenshell, "PIL.ImageTk": imagetk, "urllib.request": urllib_request}
 
     class Finder(importlib.abc.MetaPathFinder):
         def find_spec(self, name, path, target=None):
@@ -125,12 +153,18 @@ def _einrichten():
     if "urllib.request" in sys.modules:
         urllib_request(sys.modules["urllib.request"])
 
+    if "webbrowser" in sys.modules:
+        webbrowser(sys.modules["webbrowser"])
+
     from binf import prozess
 
     prozess.einrichten(get_ipython())
 
     kernel = get_ipython().kernel
     kernel.lite_transform_manager.line_transforms.insert(0, pip_zeilen)
+    from binf.laden import eigene_module
+
+    kernel.lite_transform_manager.line_transforms.insert(0, eigene_module)
 
     # 4. Variablenliste und Debugger
     from binf import werkbank

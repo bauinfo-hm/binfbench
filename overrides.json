@@ -3,6 +3,7 @@
   "@jupyterlab/apputils-extension:notification": { "fetchNews": "false", "checkForUpdates": false },
   "@jupyterlab/docmanager-extension:plugin": { "autosaveInterval": 20 },
   "@jupyterlab/notebook-extension:tracker": {
+    "autoStartDefaultKernel": true,
     "codeCellConfig": { "lineNumbers": true, "autoClosingBrackets": true, "codeFolding": true }
   },
   "@jupyterlab/completer-extension:manager": {

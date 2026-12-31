@@ -8,12 +8,12 @@ export interface IEintrag {
   geaendert: string;
 }
 
-/** Alle Dateien der Arbeitsumgebung, ohne versteckte Dateien. */
+/** Alle Dateien der Arbeitsumgebung, ohne versteckte Dateien. Nur die Herkunft geladener Repos kommt mit. */
 export async function auflisten(contents: Contents.IManager, ordner = ''): Promise<IEintrag[]> {
   const modell = await contents.get(ordner, { content: true });
   const ergebnis: IEintrag[] = [];
   for (const kind of (modell.content ?? []) as Contents.IModel[]) {
-    if (kind.name.startsWith('.')) {
+    if (kind.name.startsWith('.') && kind.name !== '.binf-git.json') {
       continue;
     }
     if (kind.type === 'directory') {
@@ -59,8 +59,16 @@ export async function schreiben(
   } catch {
     // Binärdatei
   }
+  let notebook: unknown = null;
   if (text !== null && name.endsWith('.ipynb')) {
-    await contents.save(pfad, { ...basis, type: 'notebook', format: 'json', content: JSON.parse(text) });
+    try {
+      notebook = JSON.parse(text);
+    } catch {
+      // Beschädigtes Notebook als Text ablegen
+    }
+  }
+  if (notebook) {
+    await contents.save(pfad, { ...basis, type: 'notebook', format: 'json', content: notebook as any });
   } else if (text !== null && !text.includes('\0')) {
     await contents.save(pfad, { ...basis, type: 'file', format: 'text', content: text });
   } else {

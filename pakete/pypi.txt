@@ -27,3 +27,8 @@ defusedxml==0.7.1
 nbformat==5.10.4
 fastjsonschema==2.21.2
 jupyter-core==5.9.1
+ezdxf==1.4.5
+flexcache==0.3
+flexparser==0.4
+pint==0.26.2
+trimesh==5.2.6

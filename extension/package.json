@@ -23,9 +23,11 @@
     "@jupyterlab/apputils": "4.6.7",
     "@jupyterlab/coreutils": "6.5.7",
     "@jupyterlab/docmanager": "4.5.7",
+    "@jupyterlab/launcher": "4.5.7",
     "@jupyterlab/logconsole": "4.5.7",
     "@jupyterlab/notebook": "4.5.7",
     "@jupyterlab/services": "7.5.7",
+    "@jupyterlite/apputils": "0.7.6",
     "@lumino/widgets": "^2.0.0",
     "fflate": "^0.8.2"
   },
@@ -35,6 +37,12 @@
   },
   "jupyterlab": {
     "extension": true,
-    "outputDir": "labextension/binfbench"
+    "outputDir": "labextension/binfbench",
+    "sharedPackages": {
+      "@jupyterlite/apputils": {
+        "bundled": false,
+        "singleton": true
+      }
+    }
   }
 }

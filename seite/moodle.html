@@ -11,24 +11,40 @@
   <header><a href="index.html"><img src="logo.svg" alt="">BINF Bench</a></header>
   <main class="werkzeug">
     <h1>Links für Moodle</h1>
+    <label for="repo">Git-Repo mit deinem Kursmaterial (öffentlich, darf leer bleiben)</label>
+    <input id="repo" type="url" placeholder="https://github.com/name/repo">
+    <label for="datei">Notebook, das sich gleich öffnet (Pfad im Repo, darf leer bleiben)</label>
+    <input id="datei" placeholder="kapitel_1/uebung.ipynb">
     <label for="url">Adresse für die Aktivität „Link/URL“</label>
     <textarea id="url" rows="2" readonly></textarea>
     <button class="knopf" data-kopiere="url">Adresse kopieren</button>
     <label for="html">Button für ein Textfeld (HTML-Ansicht des Editors)</label>
     <textarea id="html" rows="5" readonly></textarea>
     <button class="knopf" data-kopiere="html">HTML kopieren</button>
+    <p>Mit Repo lädt der erste Klick das Material in den Browser der Studierenden. Spätere Klicks holen Neues nach, eigene Änderungen bleiben erhalten.</p>
     <p>Stelle bei „Link/URL“ unter „Darstellung“ die Option „Neues Fenster“ ein. Eingebettet in Moodle trennen Browser den Speicher ab, und Dateien können verloren gehen.</p>
   </main>
   <script type="module">
     const $ = id => document.getElementById(id);
-    $('url').value = new URL('lab/index.html', location.href).href;
     const a = document.createElement('a');
-    a.href = $('url').value;
     a.target = '_blank';
     a.rel = 'noopener';
     a.style.cssText = 'display:inline-block;padding:12px 20px;background:#161616;color:#fff;text-decoration:none';
     a.textContent = 'Programmierumgebung öffnen';
-    $('html').value = a.outerHTML;
+    const zeigen = () => {
+      const link = new URL('lab/index.html', location.href);
+      const repo = $('repo').value.trim();
+      if (repo) {
+        link.searchParams.set('repo', repo);
+        const datei = $('datei').value.trim().replaceAll('\\', '/').replace(/^\/+/, '');
+        if (datei) link.searchParams.set('datei', datei);
+      }
+      $('datei').disabled = !repo;
+      $('url').value = a.href = link.href;
+      $('html').value = a.outerHTML;
+    };
+    $('repo').oninput = $('datei').oninput = zeigen;
+    zeigen();
     for (const knopf of document.querySelectorAll('[data-kopiere]')) {
       knopf.onclick = async () => {
         await navigator.clipboard.writeText($(knopf.dataset.kopiere).value);

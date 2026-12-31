@@ -200,7 +200,7 @@ export class Dokumente {
     }
     this.ordner.add(ordner);
     await this.dienst.bereit();
-    const { content } = await this.contents.get(ordner);
+    const { content } = await this.contents.get(ordner, { content: true });
     const dateien: Record<string, string> = {};
     for (const eintrag of content as Contents.IModel[]) {
       if (eintrag.type !== 'directory' && eintrag.name.endsWith('.py')) {

@@ -268,7 +268,16 @@ class Popen(subprocess.Popen):
         pass
 
 
-def system(befehl):
+def system(befehl, sofort=False):
+    if sofort:
+        # Im Terminal erscheint die Ausgabe, während das Programm läuft.
+        worte = _aufteilen(befehl, True)
+        return _python(worte[1:]) if _ist_python(worte[0]) else _BEFEHLE[worte[0].lower()](worte[1:])
+    if befehl.split()[:1] == ["git"]:
+        raise NichtImBrowser(
+            "Git gibt es im Terminal, nicht in der Zelle. Öffne es über das blaue + und „Terminal“ und gib dort ein:\n"
+            f"{befehl}\nOder klick oben rechts auf „Git-Repo“."
+        )
     return Popen(befehl, shell=True).wait()
 
 
