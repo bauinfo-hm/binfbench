@@ -3,13 +3,13 @@ import { ICommandPalette } from '@jupyterlab/apputils';
 import { INotebookTracker } from '@jupyterlab/notebook';
 import { IRenderMimeRegistry } from '@jupyterlab/rendermime';
 
-import { Leiste } from './leiste';
+import { Leiste, symbol } from './leiste';
 
 const BEFEHL = 'binfbench-ki:fragen';
 
 const plugin: JupyterFrontEndPlugin<void> = {
   id: 'binfbench-ki:plugin',
-  description: 'Seitenleiste mit KI-Hilfe zum Lernen und Programmieren',
+  description: 'Seitenleiste „KI fragen“ zum Lernen und gemeinsamen Bauen',
   autoStart: true,
   requires: [INotebookTracker, IRenderMimeRegistry],
   optional: [ICommandPalette, ILayoutRestorer],
@@ -20,15 +20,24 @@ const plugin: JupyterFrontEndPlugin<void> = {
     palette: ICommandPalette | null,
     restorer: ILayoutRestorer | null
   ) => {
-    const leiste = new Leiste(notebooks, rendermime);
+    const leiste = new Leiste(app.shell, notebooks, rendermime);
     app.shell.add(leiste, 'right', { rank: 100 });
     restorer?.add(leiste, leiste.id);
     app.commands.addCommand(BEFEHL, {
-      label: 'KI-Hilfe',
-      caption: 'Seitenleiste öffnen: Code verstehen, Tipps bekommen oder gemeinsam programmieren',
+      label: 'KI fragen',
+      caption: 'KI fragen: erklären lassen, Tipp holen, gemeinsam bauen',
+      icon: symbol,
+      isToggled: () => leiste.isVisible,
       describedBy: { args: { type: 'object', properties: {} } },
-      execute: () => app.shell.activateById(leiste.id)
+      execute: () => {
+        if (leiste.isVisible) {
+          (app.shell as unknown as { collapseRight(): void }).collapseRight();
+        } else {
+          app.shell.activateById(leiste.id);
+        }
+      }
     });
+    leiste.umgeschaltet.connect(() => app.commands.notifyCommandChanged(BEFEHL));
     palette?.addItem({ command: BEFEHL, category: 'BINF Bench' });
   }
 };

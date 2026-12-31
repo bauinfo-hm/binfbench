@@ -1,41 +1,42 @@
 import { IRenderMimeRegistry, MimeModel } from '@jupyterlab/rendermime';
 import { LabIcon } from '@jupyterlab/ui-components';
+import type { JupyterFrontEnd } from '@jupyterlab/application';
 import type { INotebookTracker } from '@jupyterlab/notebook';
-import { MessageLoop } from '@lumino/messaging';
+import { ISignal, Signal } from '@lumino/signaling';
+import { Message, MessageLoop } from '@lumino/messaging';
 import { Widget } from '@lumino/widgets';
 
-import { FUNKTIONEN, Modus } from './funktionen';
-import { Gespraech, IAnzeige } from './gespraech';
+import type { IAnzeige, IArbeit } from './arbeit';
+import { BEISPIEL, EINLEITUNG, FUNKTIONEN, IFunktion, Modus } from './funktionen';
+import { Gespraech } from './gespraech';
 import { kopierenUndOeffnen } from './kopieren';
-import { auswaehlen } from './notebook';
+import { notebookArbeit } from './notebook';
+import { sqlArbeit } from './sql';
 import * as verbindung from './verbindung';
 
 const MERKER = 'binfbench-ki-modus';
 
-const symbol = new LabIcon({
-  name: 'binfbench-ki:sprechblase',
+/** Zwei Funken. Die Kopfzeile und das Handy benutzen dasselbe Symbol. */
+export const symbol = new LabIcon({
+  name: 'binfbench:ki',
   svgstr:
-    '<svg xmlns="http://www.w3.org/2000/svg" width="16" viewBox="0 0 24 24"><path class="jp-icon3" fill="#616161" d="M3 3h18v14H9l-6 5zm3 4v2h12V7zm0 4v2h8v-2z"/></svg>'
+    '<svg xmlns="http://www.w3.org/2000/svg" width="16" viewBox="0 0 24 24"><path class="jp-icon3" fill="#616161" d="M10 3.5q1.3 7.2 8.5 8.5-7.2 1.3-8.5 8.5Q8.7 13.3 1.5 12 8.7 10.7 10 3.5zM19 1.5q.6 3.4 4 4-3.4.6-4 4-.6-3.4-4-4 3.4-.6 4-4z"/></svg>'
 });
-
-const EINLEITUNG: Record<Modus, string> = {
-  lernen: 'Die KI hilft dir beim Verstehen. Die Lösung schreibst du selbst.',
-  bauen: 'Du beschreibst, die KI schreibt Zellen ins Notebook. Bevor etwas läuft, fragt sie dich.'
-};
 
 export class Leiste extends Widget {
   private gespraech = new Gespraech();
   private abbruch: AbortController | null = null;
   private modus: Modus;
+  private _umgeschaltet = new Signal<this, void>(this);
 
-  constructor(private notebooks: INotebookTracker, private rendermime: IRenderMimeRegistry) {
+  constructor(private shell: JupyterFrontEnd.IShell, private notebooks: INotebookTracker, private rendermime: IRenderMimeRegistry) {
     super();
     this.id = 'binf-ki-leiste';
     this.title.icon = symbol;
-    this.title.caption = 'KI-Hilfe';
+    this.title.caption = 'KI fragen';
     this.node.innerHTML = `
       <header>
-        <h2>KI-Hilfe</h2>
+        <h2>KI fragen</h2>
         <button type="button" data-tun="leeren" title="Gespräch löschen und neu anfangen">Neu</button>
         <button type="button" data-tun="verbinden"></button>
       </header>
@@ -43,6 +44,7 @@ export class Leiste extends Widget {
         <button type="button" data-modus="lernen">Lernen</button>
         <button type="button" data-modus="bauen">Bauen</button>
       </div>
+      <p class="binf-ki-worum"></p>
       <p class="binf-ki-einleitung"></p>
       <div class="binf-ki-funktionen"></div>
       <div class="binf-ki-verlauf" role="log" aria-live="polite"></div>
@@ -81,7 +83,32 @@ export class Leiste extends Widget {
         }
       }
     });
+    shell.currentChanged?.connect(() => this.zeichnen(), this);
     this.zeichnen();
+  }
+
+  /** Meldet, wenn die Leiste auf- oder zugeht. */
+  get umgeschaltet(): ISignal<this, void> {
+    return this._umgeschaltet;
+  }
+
+  protected onAfterShow(msg: Message): void {
+    super.onAfterShow(msg);
+    this.zeichnen();
+    this._umgeschaltet.emit();
+  }
+
+  protected onAfterHide(msg: Message): void {
+    super.onAfterHide(msg);
+    this._umgeschaltet.emit();
+  }
+
+  /** Das Dokument, das vorn liegt. Liegt dort etwas anderes, zählt ein daneben sichtbares Notebook. */
+  private get arbeit(): IArbeit | null {
+    const vorn = this.shell.currentWidget;
+    const sql = sqlArbeit(vorn);
+    const panel = this.notebooks.currentWidget;
+    return sql ?? (panel && (panel === vorn || panel.isVisible) ? notebookArbeit(panel) : null);
   }
 
   private get eingabe(): HTMLTextAreaElement {
@@ -94,26 +121,44 @@ export class Leiste extends Widget {
 
   /** Bringt Knöpfe und Beschriftungen auf den aktuellen Stand. */
   private zeichnen(): void {
+    const { arbeit, modus } = this;
+    const thema = arbeit?.thema ?? 'python';
+    const laeuft = this.abbruch !== null;
+    // In der Datenbankansicht gibt es nichts, wohin die KI schreiben könnte.
+    const nurOeffnen = thema === 'datenbank' && modus === 'bauen';
     for (const k of this.node.querySelectorAll<HTMLButtonElement>('[data-modus]')) {
-      k.setAttribute('aria-pressed', String(k.dataset.modus === this.modus));
-      k.disabled = this.abbruch !== null;
+      k.setAttribute('aria-pressed', String(k.dataset.modus === modus));
+      k.disabled = laeuft;
     }
-    this.node.querySelector('.binf-ki-einleitung')!.textContent = EINLEITUNG[this.modus];
+    this.node.querySelector('.binf-ki-worum')!.textContent = arbeit ? `Es geht um: ${arbeit.name}` : 'Öffne ein Notebook, ein SQL-Dokument oder eine Datenbank.';
+    this.node.querySelector('.binf-ki-einleitung')!.textContent = arbeit ? EINLEITUNG[thema][modus] : '';
     this.node.querySelector('[data-tun=verbinden]')!.textContent = verbindung.lesen() ? 'Trennen' : 'Verbinden';
-    this.node.querySelector('[type=submit]')!.textContent = this.abbruch ? 'Stopp' : 'Senden';
-    this.eingabe.placeholder =
-      this.modus === 'lernen' ? 'Was möchtest du verstehen?' : 'Zum Beispiel: ein Programm, das die Durchbiegung eines Trägers berechnet';
+    const senden = this.node.querySelector<HTMLButtonElement>('[type=submit]')!;
+    senden.textContent = laeuft ? 'Stopp' : 'Senden';
+    senden.disabled = !laeuft && (!arbeit || nurOeffnen);
+    this.eingabe.disabled = nurOeffnen;
+    this.eingabe.placeholder = BEISPIEL[thema][modus];
     this.node.querySelector('.binf-ki-funktionen')!.replaceChildren(
-      ...FUNKTIONEN[this.modus].map(f => {
+      ...(arbeit ? FUNKTIONEN[thema][modus] : []).map(f => {
         const knopf = document.createElement('button');
         knopf.type = 'button';
         knopf.textContent = f.name;
         knopf.title = f.hilfe;
-        knopf.disabled = this.abbruch !== null;
-        knopf.addEventListener('click', () => (f.text ? void this.senden(f.text) : this.eingabe.focus()));
+        knopf.disabled = laeuft;
+        knopf.addEventListener('click', () => void this.starten(f));
         return knopf;
       })
     );
+  }
+
+  private async starten(f: IFunktion): Promise<void> {
+    if (f.sqlOeffnen) {
+      await sqlArbeit(this.shell.currentWidget)?.sqlOeffnen();
+    } else if (f.text) {
+      await this.senden(f.text);
+    } else {
+      this.eingabe.focus();
+    }
   }
 
   private leeren(): void {
@@ -138,17 +183,16 @@ export class Leiste extends Widget {
     if (!frage || this.abbruch) {
       return;
     }
-    const panel = this.notebooks.currentWidget;
-    if (!panel) {
-      this.zeile('fehler', 'Öffne zuerst ein Notebook.');
+    const arbeit = this.arbeit;
+    if (!arbeit) {
       return;
     }
-    auswaehlen(panel);
+    arbeit.vorbereiten();
     if (!verbindung.lesen()) {
       const ergebnis = await verbindung.herstellen();
       this.zeichnen();
       if (ergebnis === 'kopieren') {
-        await kopierenUndOeffnen(panel, this.modus, frage);
+        await kopierenUndOeffnen(arbeit, this.modus, frage);
       }
       if (ergebnis !== 'verbunden') {
         return;
@@ -160,7 +204,7 @@ export class Leiste extends Widget {
     this.zeichnen();
     const warten = this.zeile('hinweis', 'Die KI denkt nach …');
     try {
-      await this.gespraech.fragen(verbindung.lesen()!, panel, this.modus, frage, this.anzeige(abbruch.signal, warten), abbruch.signal);
+      await this.gespraech.fragen(verbindung.lesen()!, arbeit, this.modus, frage, this.anzeige(abbruch.signal, warten), abbruch.signal);
     } catch (fehler) {
       if (abbruch.signal.aborted) {
         this.zeile('hinweis', 'Angehalten.');

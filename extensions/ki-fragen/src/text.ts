@@ -106,3 +106,16 @@ export function prompt(zellen: IZelle[], ziel: number, modus: Modus, frage: stri
   teile.push(`## Meine Frage\n\n${frage.trim() || standard}`);
   return teile.join('\n\n');
 }
+
+const AUFTRAG_SQL: Record<Modus, string> = {
+  lernen: AUFTRAG.lernen.replace('programmieren', 'SQL und Datenbanken').replace('mein Code', 'mein SQL'),
+  bauen: `Ich studiere Bauingenieurwesen und möchte mit dir zusammen SQL-Anweisungen schreiben und dabei jeden Schritt verstehen.
+
+- Nenne zuerst in wenigen Sätzen deinen Plan: welche Tabellen, welche Verknüpfungen, welches Ergebnis.
+- Schreib dann das SQL für SQLite, so einfach wie möglich, und erkläre die wichtigen Teile in einfachen Worten.
+- Sag mir, wie ich das Ergebnis selbst prüfen kann.
+- Antworte auf Deutsch. Frag nach, wenn meine Beschreibung nicht reicht.`
+};
+
+export const promptSQL = (abschrift: string, modus: Modus, frage: string): string =>
+  [AUFTRAG_SQL[modus], 'Ich arbeite mit SQLite im Browser.', abschrift, `# Meine Frage\n\n${frage}`].join('\n\n');

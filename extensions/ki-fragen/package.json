@@ -1,7 +1,7 @@
 {
   "name": "binfbench-ki",
   "version": "0.1.0",
-  "description": "Seitenleiste mit KI-Hilfe zum Lernen und Programmieren",
+  "description": "Seitenleiste „KI fragen“ zum Lernen und gemeinsamen Bauen",
   "license": "BSD-3-Clause",
   "private": true,
   "main": "lib/index.js",
@@ -27,6 +27,7 @@
     "@jupyterlab/rendermime": "4.5.0",
     "@jupyterlab/ui-components": "4.5.0",
     "@lumino/messaging": "^2.0.0",
+    "@lumino/signaling": "^2.0.0",
     "@lumino/widgets": "^2.0.0"
   },
   "devDependencies": {

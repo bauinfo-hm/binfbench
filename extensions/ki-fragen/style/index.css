@@ -111,6 +111,11 @@
   margin: 0;
 }
 
+.binf-ki-worum {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 #binf-ki-leiste button {
   padding: 6px 10px;
   border: 1px solid var(--jp-border-color1);

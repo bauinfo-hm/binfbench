@@ -7,13 +7,14 @@ import { CommandRegistry } from '@lumino/commands';
 import type { Message } from '@lumino/messaging';
 import { BoxLayout, Menu, SplitPanel, Widget } from '@lumino/widgets';
 
-import type { IErgebnis } from './arbeiter.ts';
+import type { IErgebnis, ILauf } from './arbeiter.ts';
 import { el, knopf } from './bau.ts';
 import { BEISPIEL, BEISPIEL_ABFRAGEN } from './beispiel.ts';
 import { csvAlsSQL, csvLesen, csvSchreiben, dekodieren } from './csv.ts';
 import { ABGEBROCHEN, Datenbank } from './datenbank.ts';
 import { diagramm } from './diagramm.ts';
 import type { SqlEditor } from './editor.ts';
+import { dokumentText, ergebnisText, IFuerKI, ohneWerte, schemaText, zeilenText } from './ki.ts';
 import { raster } from './tabelle.ts';
 import { teilen } from './teilen.ts';
 import { ausEingabe, datenbankAus, erklaeren, fehlerstelle, ITabelle, kopfzeile, literal, name, vorlagen, Wert, zahl } from './texte.ts';
@@ -50,6 +51,7 @@ export class Arbeitsplatz extends Widget {
   private db: Datenbank | null = null;
   private reiter: Reiter;
   private ergebnisse: Node[] = [];
+  private letzterLauf: Pick<ILauf, 'ergebnisse' | 'fehler'> | null = null;
   private tabelle: string | null = null;
   private seite = 0;
   private sortiert: { spalte: number; ab: boolean } | undefined;
@@ -185,6 +187,7 @@ export class Arbeitsplatz extends Widget {
     }
     this.trennen();
     this.ergebnisse = [];
+    this.letzterLauf = null;
     this.tabelle = null;
     this.zuletztSql = null;
     if (pfad && !/^\.\.(\/|$)/.test(pfad)) {
@@ -309,6 +312,7 @@ export class Arbeitsplatz extends Widget {
     }
     const sql = this.optionen.editor!.sql();
     sql.fehlerWeg();
+    this.letzterLauf = null;
     const uhr = window.setTimeout(() => {
       if (db.laeuft) {
         this.startKnopf!.textContent = '■ Abbrechen';
@@ -318,7 +322,7 @@ export class Arbeitsplatz extends Widget {
     }, 400);
     let gut = false;
     try {
-      const { ergebnisse, fehler } = await db.ausfuehren(anweisungen);
+      const { ergebnisse, fehler } = (this.letzterLauf = await db.ausfuehren(anweisungen));
       this.ergebnisse = ergebnisse.map(e => this.ergebnisZeigen(e, anweisungen.length > 1));
       if (fehler) {
         this.ergebnisse.push(this.fehlerZeigen(fehler.text, anweisungen.length > 1 ? fehler.sql : null, ergebnisse.length));
@@ -341,6 +345,84 @@ export class Arbeitsplatz extends Widget {
       }
     }
     return gut;
+  }
+
+  // ---- KI fragen ---------------------------------------------------------------------------
+  get fuerKI(): IFuerKI {
+    const sql = () => this.optionen.editor!.sql();
+    const anweisung = (nummer: number, alt?: string) => {
+      const a = teilen(sql().text)[nummer - 1];
+      if (!a || (alt !== undefined && a.sql !== alt)) {
+        throw new Error(a ? 'Das Dokument hat sich inzwischen geändert. Lies es neu.' : `Die Anweisung ${nummer} gibt es nicht.`);
+      }
+      return a;
+    };
+    return {
+      schreibbar: this.hatEditor,
+      abschrift: () => {
+        const { db, letzterLauf: lauf } = this;
+        const teile = [
+          !db
+            ? 'Es ist noch keine Datenbank ausgewählt.'
+            : db.problem
+              ? `Die Datenbank ${PathExt.basename(db.pfad)} lässt sich nicht öffnen.`
+              : `## Tabellen in ${PathExt.basename(db.pfad)}${db.nurLesen ? ' (TinyDB-Datei, hier nur zum Lesen)' : ''}\n${schemaText(db.schema)}`
+        ];
+        if (db?.transaktion) {
+          teile.push('Eine Transaktion ist offen und noch nicht mit COMMIT gespeichert.');
+        }
+        if (this.hatEditor) {
+          teile.push(`## SQL-Dokument\n${dokumentText(sql().text, sql().auswahl()[0]?.von ?? -1)}`);
+          const letztes = lauf?.ergebnisse.at(-1);
+          if (lauf?.fehler) {
+            const { sql: stelle, text } = lauf.fehler;
+            teile.push(`## Letzte Fehlermeldung\nBei: ${ohneWerte(stelle, 3)}\nSQLite: ${text}\nErklärung in der Oberfläche: ${erklaeren(text, db?.schema ?? [])}`);
+          } else if (letztes) {
+            teile.push(`## Letztes Ergebnis\nVon: ${ohneWerte(letztes.sql)}\n${letztes.spalten ? ergebnisText(letztes) : this.meldung(letztes)}`);
+          }
+        } else if (this.tabelle) {
+          teile.push(`Geöffnet ist gerade: ${this.reiter === 'beziehungen' ? 'das Diagramm der Beziehungen' : `die Tabelle ${this.tabelle}`}.`);
+        }
+        return teile.join('\n\n');
+      },
+      sqlOeffnen: () => (this.db ? this.optionen.sqlOeffnen(this.db.pfad) : Promise.resolve()),
+      anweisung: nummer => anweisung(nummer).sql,
+      einfuegen: (neu, nach) => {
+        const alle = teilen(sql().text);
+        const stelle = (nach ? anweisung(nach) : alle.at(-1))?.bis ?? sql().text.length;
+        sql().einfuegen(neu.trim(), stelle, false);
+        const von = sql().auswahl()[0]?.von;
+        return teilen(sql().text).findIndex(a => a.von === von) + 1;
+      },
+      aendern: (nummer, alt, neu) => {
+        const { von, bis } = anweisung(nummer, alt);
+        sql().ersetzen({ from: von, to: bis, insert: neu.trim() });
+      },
+      ausfuehren: async (nummer, alt) => {
+        const a = anweisung(nummer, alt);
+        if (!this.db || this.db.laeuft) {
+          throw new Error(this.db ? 'Die Datenbank rechnet noch.' : 'Es ist noch keine Datenbank ausgewählt. Das geht oben rechts bei „Datenbank“.');
+        }
+        sql().weiter(a.von);
+        await this.starten([a]);
+        const lauf = this.letzterLauf;
+        if (!lauf) {
+          return 'Die Abfrage wurde abgebrochen.';
+        }
+        if (lauf.fehler) {
+          return `Fehlermeldung: ${lauf.fehler.text}`;
+        }
+        const e = lauf.ergebnisse.at(-1);
+        return !e ? 'Ausgeführt.' : e.spalten ? ergebnisText(e) : this.meldung(e);
+      },
+      ergebnisZeilen: () => {
+        const e = this.letzterLauf?.ergebnisse.at(-1);
+        if (!e?.spalten) {
+          throw new Error('Es gibt gerade kein Ergebnis mit Zeilen.');
+        }
+        return zeilenText(e);
+      }
+    };
   }
 
   private ergebnisZeigen(e: IErgebnis, mitSql: boolean): HTMLElement {
