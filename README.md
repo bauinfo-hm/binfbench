@@ -14,6 +14,16 @@ Notebooks, Python, Terminal und Debugger laufen vollständig auf dem Rechner der
 
 Der erste Klick lädt das Material in den Browser. Spätere Klicks holen Neues nach. Wer eine Datei selbst geändert hat, behält sie, und die neue Fassung liegt mit `_neu` im Namen daneben.
 
+## Als App installieren
+
+Die BINF Bench lässt sich auf Windows, Mac, Linux, Android, iPhone und iPad als App mit eigenem Symbol und Fenster installieren, ohne App Store und ohne Konto. Für Moodle gibt es dazu eine Seite, die Gerät und Browser erkennt und nur die passenden Schritte zeigt: https://bauinfo-hm.github.io/binfbench/installieren.html
+
+- In der Umgebung steht derselbe Weg unter „Mehr“ und auf der Startseite. Chrome und Edge installieren mit einem Klick.
+- Beim ersten Öffnen legt die App eine Kopie der Grundausstattung an (Oberfläche, Python, numpy, pandas, matplotlib) und startet danach auch ohne Internet. Die übrigen Pakete kommen auf dem Computer im Hintergrund dazu, auf dem Handy beim ersten Benutzen oder über „Mehr“, „Alle Pakete für unterwegs laden“.
+- Mit Internet fragt die App bei jedem Start nach der neuesten Version. In einer offenen App erscheint wie im Browser „Neue Version laden“.
+- Auf iPhone, iPad und in Safari auf dem Mac hat die App einen eigenen Speicher und beginnt leer. Eigene Dateien nimmt man mit „Sichern“ und „Sicherung laden“ mit.
+- Texte und Geräteerkennung stehen in `seite/installieren.js`, das Anlegen der Kopie in `extension/src/app.ts`, der Start daraus in `seite/offline.js`. Was zur Grundausstattung gehört, legt `werkzeuge/version.py` fest.
+
 ## Kurse pflegen
 
 Die Kurse auf der Startseite stehen in [kurse.json](kurse.json). Du kannst die Datei direkt auf GitHub mit dem Stift bearbeiten. Nach etwa zwei Minuten ist die Änderung online, ein Tippfehler stoppt die Veröffentlichung mit einer Fehlermeldung unter „Actions“.
@@ -145,6 +155,8 @@ Jede Änderung im Zweig `main` baut GitHub Actions und veröffentlicht sie nach 
 pip install -r requirements-build.txt
 python werkzeuge/bauen.py
 node tests/bench.spec.mjs chromium dist
+node tests/app.spec.mjs chromium dist
+node tests/geraete.spec.mjs chromium dist
 node tests/sql.spec.mjs chromium dist
 node tests/bloecke.mjs
 node tests/bloecke.spec.mjs
@@ -156,7 +168,7 @@ node tests/hilfe.spec.mjs chromium dist
 - `pakete/`: mitgelieferte Pakete und eigene Pakete (`binf`, `tkinter`, `open3d`)
 - `extension/`: Hochschulstil, Sicherung, Terminal und Git
 - `extensions/`: Editor mit Debugger, Blöcke, KI fragen, SQL und Datenbanken, Hilfe
-- `seite/`: Startseite, Linkgenerator und Rechtsseiten
+- `seite/`: Startseite, Linkgenerator, Installation als App und Rechtsseiten
 - `werkzeuge/texte.json`: deutsche Texte, die im Sprachpaket von JupyterLab fehlen
 - `inhalte/`: Notebooks, die alle beim ersten Öffnen sehen
 

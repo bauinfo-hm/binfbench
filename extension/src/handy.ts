@@ -5,6 +5,7 @@ import { IDefaultFileBrowser } from '@jupyterlab/filebrowser';
 import { BoxLayout, Widget } from '@lumino/widgets';
 
 import { type Symbol, symbol } from './symbole';
+import { tippen } from './tippen';
 
 const KLEIN = '(max-width: 700px), (max-height: 500px) and (pointer: coarse)';
 /** Bis zu dieser Breite passen Menü und Knöpfe nicht in eine Zeile. */
@@ -64,8 +65,15 @@ export const handy: JupyterFrontEndPlugin<void> = {
     leiste.hide();
     shell.add(leiste, 'bottom', { rank: 0 });
 
+    tippen(shell, leiste.node, klein, () => {
+      shell.fit();
+      window.dispatchEvent(new Event('resize'));
+    });
+
     const pruefen = () => {
       ausfuehren.disabled = !AUSFUEHREN.some(istAktiv);
+      // Auf der Startseite gibt es nichts auszuführen.
+      ausfuehren.hidden = !!shell.currentWidget?.node.querySelector('.binf-start:not(.lm-mod-hidden)');
     };
     commands.commandChanged.connect(pruefen);
     shell.currentChanged.connect(() => {
@@ -150,6 +158,26 @@ export const handy: JupyterFrontEndPlugin<void> = {
         shell.fit();
       }).observe(document.body, { attributeFilter: ['data-ansicht'] });
     });
+
+    // Auf iPhone und iPad gibt es kein Kontextmenü. Langes Drücken auf eine Datei öffnet es wie auf Android.
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+      let halten = 0;
+      const abbrechen = () => clearTimeout(halten);
+      document.addEventListener('touchstart', e => {
+        abbrechen();
+        const datei = (e.target as Element).closest?.('.jp-DirListing-item');
+        const { clientX, clientY } = e.touches[0];
+        if (datei && e.touches.length === 1) {
+          halten = window.setTimeout(() => {
+            document.addEventListener('touchend', ende => ende.preventDefault(), { once: true, capture: true, passive: false }); // sonst öffnet der Finger beim Loslassen die Datei
+            datei.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX, clientY, button: 2 }));
+          }, 500);
+        }
+      }, { passive: true });
+      for (const art of ['touchmove', 'touchend', 'touchcancel']) {
+        document.addEventListener(art, abbrechen, { passive: true });
+      }
+    }
 
     // Das iPhone vergrößert die Seite sonst bei jedem Tipp in eine Zelle. Von Hand zoomen geht weiterhin.
     if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {

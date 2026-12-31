@@ -188,7 +188,7 @@ await pruefe('Einfache Ansicht und Expertenansicht', async () => {
   await seite.locator('#binf-ki-leiste').waitFor();
   const neu = await seite.locator('.binf-rechts button').boundingBox();
   const leiste = await seite.locator('.binf-notebookleiste').boundingBox();
-  if (neu.x + neu.width > leiste.x + leiste.width) throw new Error('„Neu starten“ ist abgeschnitten');
+  if (neu.x + neu.width > leiste.x + leiste.width) throw new Error('„Neustart“ ist abgeschnitten');
   await ki.click();
   await seite.locator('#binf-ki-leiste').waitFor({ state: 'hidden' });
   const anzahl = await seite.locator('.jp-Notebook .jp-Cell').count();

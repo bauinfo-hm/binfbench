@@ -1,14 +1,18 @@
 {
+  "id": "./lab/index.html",
   "name": "BINF Bench",
   "short_name": "BINF Bench",
-  "description": "Python für die Bauinformatik, direkt im Browser",
+  "description": "Python für die Bauinformatik, direkt auf deinem Gerät",
   "lang": "de",
   "icons": [
-    { "src": "logo-180.png", "type": "image/png", "sizes": "180x180" },
-    { "src": "logo-512.png", "type": "image/png", "sizes": "512x512" }
+    { "src": "logo-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "logo-512.png", "type": "image/png", "sizes": "512x512" },
+    { "src": "logo-rund-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
   ],
   "start_url": "./lab/index.html",
   "scope": "./",
   "background_color": "#ffffff",
-  "display": "standalone"
+  "theme_color": "#ffffff",
+  "display": "standalone",
+  "categories": ["education", "productivity"]
 }
