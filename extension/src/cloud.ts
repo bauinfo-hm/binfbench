@@ -95,7 +95,8 @@ export class Cloud {
 
   private async _lokal(): Promise<Map<string, string>> {
     const alle = await auflisten(this._contents);
-    return new Map(alle.filter(e => !/(^|\/)__pycache__\//.test(e.pfad)).map(e => [e.pfad, e.geaendert]));
+    // Zwischenstände von Python und SQLite gibt es nur kurz.
+    return new Map(alle.filter(e => !/(^|\/)__pycache__\/|-(journal|wal|shm)$/.test(e.pfad)).map(e => [e.pfad, e.geaendert]));
   }
 
   /** Entfernt nach dem Abmelden alle Dateien von einem fremden Rechner. */

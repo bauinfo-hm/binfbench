@@ -254,6 +254,21 @@ pruefe('Anmelden, sichern und auf dem zweiten Gerät weiterarbeiten', async (wol
   gleich([...a.fehler, ...b.fehler], [], 'Fehler auf der Seite');
 });
 
+pruefe('Datenbanken kommen unverändert an, Zwischenstände bleiben hier', async (wolke, geraet) => {
+  const [a, b] = await Promise.all([geraet(), geraet()]);
+  const inhalt = Buffer.from([...Buffer.from('SQLite format 3\0'), 0, 255, 128, 13, 10, 200]);
+  await a.seite.evaluate(async t => {
+    for (const name of ['bau.db', 'bau.db-journal']) {
+      await window.jupyterapp.serviceManager.contents.save(name, { type: 'file', format: 'base64', content: t, name, path: name });
+    }
+  }, inhalt.toString('base64'));
+  await a.verbunden();
+  gleich(wolke.pfade(), ['bau.db'], 'OneDrive');
+  gleich(wolke.dateien.get('bau.db').daten.equals(inhalt), true, 'Bytes im OneDrive');
+  await b.verbunden();
+  gleich((await b.lesen('bau.db')).trim(), inhalt.toString('base64'), 'Bytes auf Gerät B');
+});
+
 pruefe('Änderungen gehen von allein ins OneDrive', async (wolke, geraet) => {
   const a = await geraet();
   await a.verbunden();
