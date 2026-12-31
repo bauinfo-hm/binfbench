@@ -283,3 +283,6 @@ body[data-jp-theme-light='true'] {
 .binf-lauf[data-stand='python'] i { border-color: var(--jp-border-color2); border-top-color: var(--jp-ui-font-color2); animation-duration: 2s; }
 @keyframes binf-kreisen { to { transform: rotate(1turn); } }
 @media (prefers-reduced-motion: reduce) { .binf-lauf i { animation: none; } }
+
+/* Kommt ein Vorschlag erst nach dem Ausführen an, hängt er sonst oben am Rand. */
+body:not(:has(.cm-editor.cm-focused)) .jp-Completer { display: none !important; }
