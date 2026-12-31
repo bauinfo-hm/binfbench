@@ -1,0 +1,21 @@
+# Einmal im Monat ein gesammelter Vorschlag für die Actions. Für Pakete kommen nur Sicherheitsupdates
+# (Grenze 0), weil JupyterLite und Pyodide wegen IfcOpenShell auf festen Versionen bleiben müssen.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directories: ["/extension", "/extensions/*"]
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 0
+  - package-ecosystem: pip
+    directories: ["/", "/pakete"]
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 0
