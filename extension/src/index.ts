@@ -11,6 +11,7 @@ import { unzipSync, zipSync } from 'fflate';
 
 import { absturz } from './absturz';
 import { ansicht } from './ansicht';
+import { appPlugin, binfApp } from './app';
 import { design } from './design';
 import { rechtliches } from './rechtliches';
 import { symboleBereitstellen } from './symbole';
@@ -136,14 +137,39 @@ const plugin: JupyterFrontEndPlugin<void> = {
         Notification.info('Es gibt noch keine eigenen oder geänderten Dateien.', { autoClose: 5000 });
         return;
       }
-      const url = URL.createObjectURL(new Blob([zipSync(inhalt)], { type: 'application/zip' }));
+      const name = `BINF-Sicherung_${zeitstempel()}.zip`;
+      const zip = new File([zipSync(inhalt)], name, { type: 'application/zip' });
+      // In der App auf iPhone und iPad gibt es keine Downloads. Dort bietet das System an, die Datei zu speichern oder zu schicken.
+      if (binfApp?.installiert() && binfApp.eigenerSpeicher() && navigator.canShare?.({ files: [zip] })) {
+        const geteilt = await navigator.share({ files: [zip] }).then(() => true, fehler => {
+          if (fehler?.name === 'AbortError') {
+            throw fehler; // abgebrochen, also auch nicht gesichert
+          }
+          return false;
+        });
+        if (geteilt) {
+          localStorage.setItem(HINWEIS, String(Date.now()));
+          return;
+        }
+      }
+      const url = URL.createObjectURL(zip);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `BINF-Sicherung_${zeitstempel()}.zip`;
+      a.download = name;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
       localStorage.setItem(HINWEIS, String(Date.now()));
       Notification.success(`Sicherung mit ${anzahl} Datei(en) heruntergeladen.`, { autoClose: 5000 });
+    };
+
+    const hatEigene = async () => {
+      for (const { pfad } of await auflisten(contents)) {
+        const daten = await lesen(contents, pfad);
+        if ((await istEigen(pfad, daten)) && !(await unveraendert(contents, pfad, daten))) {
+          return true;
+        }
+      }
+      return false;
     };
 
     /** Lässt ein ZIP auswählen und liest es ohne versteckte Dateien. */
@@ -673,10 +699,10 @@ const plugin: JupyterFrontEndPlugin<void> = {
           return;
         }
       }
-      if (!gemerktesKonto() && Date.now() - Number(localStorage.getItem(HINWEIS) ?? 0) > WOCHE) {
+      if (!gemerktesKonto() && Date.now() - Number(localStorage.getItem(HINWEIS) ?? 0) > WOCHE && (await hatEigene())) {
         localStorage.setItem(HINWEIS, String(Date.now()));
         Notification.info(
-          `Deine Dateien liegen nur in diesem Browser. Mit „${kannAnmelden() ? 'OneDrive verbinden' : 'Sichern'}“ oben rechts bewahrst du sie dauerhaft auf.`,
+          `Deine Dateien liegen nur in ${binfApp?.installiert() ? 'dieser App' : 'diesem Browser'}. Mit „${kannAnmelden() ? 'OneDrive verbinden' : 'Sichern'}“ oben rechts bewahrst du sie dauerhaft auf.`,
           { autoClose: 8_000 }
         );
       }
@@ -726,4 +752,4 @@ function onedriveAnleitung(): Widget {
   return widget;
 }
 
-export default [plugin, ausfuehren, absturz, laufwerk, ansicht, design, handy, onedrive, rechtliches];
+export default [plugin, ausfuehren, absturz, laufwerk, ansicht, design, handy, onedrive, rechtliches, appPlugin];

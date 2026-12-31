@@ -15,6 +15,7 @@ const FORMEN = {
   bloecke: '<path d="M4 8h4.2a2.3 2.3 0 1 1 4.6 0H17v4.2a2.3 2.3 0 1 1 0 4.6V21H4z"/>',
   schritt: '<path d="M4 5h5M4 12h5M4 19h5M13 5h3a3 3 0 0 1 3 3v8M15.5 12.5L19 16l3.500-3.500"/>',
   neustart: '<path d="M19 12a7 7 0 1 1-2.200-5.100M19 3v5h-5"/>',
+  einruecken: '<path d="M3 12h13M11 7l5 5-5 5M20 6v12"/>',
   zurueck: '<path d="M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10H9"/>',
   loeschen: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>',
   vorlage: '<path d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3"/>',

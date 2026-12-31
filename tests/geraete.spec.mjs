@@ -59,7 +59,7 @@ for (const [geraet, ansicht] of [['Pixel 7', 'einfach'], ['iPhone SE', 'einfach'
   await pruefe(`${geraet}, ${ansicht}: rechnen, Dateien und Seitenleisten`, geraet, async ({ seite, dienst, zelle, knopf }) => {
     const breite = seite.viewportSize().width;
     wahr((await seite.locator('.jp-Notebook').boundingBox()).width > breite * 0.85, 'Notebook nutzt nicht die volle Breite');
-    for (const k of await seite.locator('#binf-handy-leiste button').all()) {
+    for (const k of await seite.locator('#binf-handy-leiste button:visible').all()) {
       const { x, width, height } = await k.boundingBox();
       wahr(width >= 44 && height >= 44 && x + width <= breite + 1, `Knopf zu klein oder abgeschnitten: ${await k.innerText()}`);
     }
@@ -85,6 +85,9 @@ for (const [geraet, ansicht] of [['Pixel 7', 'einfach'], ['iPhone SE', 'einfach'
     await seite.keyboard.type('gibt_es_nicht + 1');
     await zelle(0).locator('.cm-lintRange-error').first().waitFor({ timeout: 40_000 });
 
+    await seite.getByRole('button', { name: 'Tastatur schließen' }).tap();
+    await seite.locator('#jp-top-panel').waitFor({ timeout: 5000 });
+
     // Alles in der Kopfzeile lässt sich durch Schieben erreichen, auch der Wechsel der Ansicht.
     for (const k of await seite.locator('#jp-top-panel button:visible').all()) {
       await k.scrollIntoViewIfNeeded();
@@ -101,6 +104,53 @@ for (const [geraet, ansicht] of [['Pixel 7', 'einfach'], ['iPhone SE', 'einfach'
     wahr(await knopf('Ausführen').isVisible(), 'Leiste unten fehlt nach dem Wechsel der Ansicht');
   }, ansicht);
 }
+
+for (const ansicht of ['einfach', 'experte']) await pruefe(`Tippen, ${ansicht}: Platz für den Code und Zeichen über der Tastatur`, 'Pixel 7', async ({ seite, zelle, knopf }) => {
+  const { width, height } = seite.viewportSize();
+  const kopf = seite.locator('#jp-top-panel');
+  await zelle(0).locator('.cm-content').tap();
+  await seite.setViewportSize({ width, height: 420 }); // so viel lässt die Bildschirmtastatur übrig
+  await seite.locator('#binf-tasten').waitFor({ timeout: 5000 });
+  wahr(!(await kopf.isVisible()), 'Kopfzeile nimmt beim Tippen Platz weg');
+  wahr((await seite.locator('.jp-Notebook').boundingBox()).height > 340, 'zu wenig Platz für den Code');
+  await seite.keyboard.press('ControlOrMeta+a');
+  await seite.keyboard.type('werte = ');
+  for (const zeichen of ['[', ']', '.', '_']) await seite.getByRole('button', { name: zeichen, exact: true }).tap();
+  const text = () => zelle(0).locator('.cm-content').innerText();
+  wahr((await text()).startsWith('werte = []._'), `Zeichen fehlen: ${await text()}`);
+  await seite.getByRole('button', { name: 'Rückgängig', exact: true }).tap();
+  wahr(!(await text()).includes('_'), 'Rückgängig wirkt nicht');
+  await seite.getByRole('button', { name: 'Einrücken oder vervollständigen' }).tap();
+  wahr(await seite.locator('#binf-tasten').isVisible(), 'Einrücken schließt die Tastatur');
+  const { y, height: hoch } = await knopf('Ausführen').boundingBox();
+  wahr(y + hoch <= 421, '„Ausführen“ liegt hinter der Tastatur');
+  await seite.getByRole('button', { name: 'Tastatur schließen' }).tap();
+  await seite.setViewportSize({ width, height });
+  await kopf.waitFor({ timeout: 5000 });
+  await knopf('Dateien').waitFor({ timeout: 5000 });
+  wahr(await seite.locator('.lm-DockPanel-tabBar').first().isVisible(), 'Reiter fehlen nach dem Tippen');
+
+  // Safari verkleinert die Seite nicht, sondern meldet nur einen kleineren sichtbaren Ausschnitt.
+  await seite.evaluate(() => {
+    Object.defineProperty(visualViewport, 'height', { value: 400, configurable: true });
+    visualViewport.dispatchEvent(new Event('resize'));
+  });
+  await seite.waitForTimeout(300);
+  const unten = await knopf('Ausführen').boundingBox();
+  wahr(unten.y + unten.height <= 401, `Leiste liegt hinter der Tastatur (${unten.y + unten.height})`);
+}, ansicht);
+
+await pruefe('iPhone: langes Drücken auf eine Datei öffnet das Menü', 'iPhone 15', async ({ seite, knopf }) => {
+  await knopf('Dateien').tap();
+  const datei = seite.locator('.jp-DirListing-item').first();
+  wahr((await datei.boundingBox()).height >= 44, 'Zeile ist zu niedrig zum Tippen');
+  await datei.evaluate(e => {
+    const { x, y } = e.getBoundingClientRect();
+    const finger = new Event('touchstart', { bubbles: true });
+    e.dispatchEvent(Object.assign(finger, { touches: [{ clientX: x + 40, clientY: y + 20 }] }));
+  });
+  await seite.locator('.lm-Menu-item', { hasText: 'Umbenennen' }).waitFor({ timeout: 3000 });
+});
 
 for (const ansicht of ['einfach', 'experte']) await pruefe(`iPad, ${ansicht}: Knöpfe in der Kopfzeile sind erreichbar`, 'iPad (gen 7)', async ({ seite, zelle }) => {
   for (const k of await seite.locator('#jp-top-panel button:visible').all()) {

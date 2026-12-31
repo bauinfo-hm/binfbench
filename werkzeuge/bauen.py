@@ -67,6 +67,7 @@ DESIGN = """<script>
           ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dunkel' : 'hell');
       } catch {}
     </script>
+    <script src="../installieren.js"></script>
     <style>
       #jupyterlite-loading-indicator .jupyterlite-loading-indicator-spinner { border-top-color: #fc5555; }
       [data-design='dunkel'] body { background-color: #1c1c1f; }
@@ -95,11 +96,14 @@ def seite_anpassen() -> None:
         seite.write_text(text, "utf-8")
         shutil.copy(WURZEL / "seite" / "favicon.ico", DIST / app)
 
-    for datei in ["index.html", "moodle.html", "impressum.html", "datenschutz.html", "anmelden.html", "anmelden-gitlab.html", "stil.css", "design.js", "startpruefung.js", "logo.svg",
-                  "logo-180.png", "logo-512.png", "favicon.ico", "manifest.webmanifest"]:
+    for datei in ["index.html", "moodle.html", "installieren.html", "installieren.js", "impressum.html", "datenschutz.html", "anmelden.html", "anmelden-gitlab.html", "stil.css", "design.js", "startpruefung.js", "logo.svg",
+                  "logo-180.png", "logo-192.png", "logo-512.png", "logo-rund-512.png", "favicon.ico", "manifest.webmanifest"]:
         shutil.copy(WURZEL / "seite" / datei, DIST)
     for datei in DIST.glob("icon-*.png"):
         datei.unlink()  # Logos von JupyterLite
+    # Der eigene Teil muss vorn stehen, damit er zuerst gefragt wird.
+    dienst = DIST / "service-worker.js"
+    dienst.write_text((WURZEL / "seite" / "offline.js").read_text("utf-8") + dienst.read_text("utf-8"), "utf-8")
     # Nimmt auf anmelden.html die Antwort von Microsoft entgegen. Muss zur Fassung in der Erweiterung passen.
     msal = WURZEL / "extension/node_modules/@azure/msal-browser/lib/redirect-bridge/msal-redirect-bridge.min.js"
     shutil.copy(msal, DIST / "anmelden.js")

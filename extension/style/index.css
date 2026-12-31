@@ -428,3 +428,34 @@ body .jp-RenderedText :is(.ansi-blue-fg, .ansi-blue-intense-fg) { color: light-d
 body .jp-RenderedText :is(.ansi-magenta-fg, .ansi-magenta-intense-fg) { color: light-dark(#8a2a8a, #e3a0e3); }
 body .jp-RenderedText :is(.ansi-cyan-fg, .ansi-cyan-intense-fg) { color: light-dark(#0b6068, #7fd0d8); }
 body .jp-RenderedText [class*='ansi-yellow'][class*='-bg'] { background-color: #f2d14b; color: #161616; }
+
+/* Handy: solange die Bildschirmtastatur offen ist, siehe src/tippen.ts */
+#binf-tasten, #binf-tippen-fertig, .binf-nur-handy, .binf-klein .binf-start .binf-gross { display: none !important; }
+.binf-klein .binf-nur-handy { display: inline !important; }
+#binf-handy-leiste button[hidden] { display: none; }
+.binf-tippt #binf-handy-leiste > button:not(:first-child, #binf-tippen-fertig) { display: none; }
+.binf-tippt #binf-handy-leiste { min-height: 48px; }
+.binf-tippt #binf-handy-leiste > button:first-child { flex: none; width: 72px; }
+.binf-tippt #binf-handy-leiste > #binf-tippen-fertig { display: flex !important; flex: none; width: 60px; border-left: 1px solid var(--jp-border-color1); font-size: 14px; }
+.binf-tippt #binf-tasten { display: flex !important; flex: 1; min-width: 0; overflow: auto hidden; scrollbar-width: none; }
+.binf-tippt #binf-handy-leiste #binf-tasten button { flex: none; width: 44px; background: transparent; color: var(--jp-ui-font-color1); font: 18px/1 var(--jp-code-font-family); }
+
+/* Handy: große Ziele für den Finger */
+.binf-klein .lm-Menu-item { min-height: 44px; }
+.binf-klein .lm-Menu-item > div { padding-top: 12px; padding-bottom: 12px; vertical-align: middle; }
+.binf-klein .lm-Menu-item[data-type='separator'], .binf-klein .lm-Menu-item[data-type='separator'] > div { min-height: 0; height: auto; padding-top: 2px; padding-bottom: 2px; }
+.binf-klein .lm-Menu { max-width: 100vw; overflow-y: auto; }
+.binf-klein .jp-DirListing-item { min-height: 44px; align-items: center; -webkit-touch-callout: none; user-select: none; }
+.binf-klein[data-ansicht='einfach'] .jp-DirListing-content::after { content: 'Zum Umbenennen, Löschen oder Herunterladen lange auf eine Datei drücken.'; display: block; padding: 16px 12px; color: var(--jp-ui-font-color2); font: 13px/1.4 var(--binf-schrift); }
+.binf-klein .Toastify__close-button { min-width: 44px; min-height: 44px; opacity: 1; }
+
+/* Handy: mehr vom Inhalt, weniger Rand */
+.binf-klein .binf-start { padding: 20px 16px; }
+.binf-klein .binf-start h1 { margin-bottom: 16px; font-size: 24px; }
+.binf-klein .binf-start section { margin-bottom: 16px; }
+.binf-klein .binf-start > div, .binf-klein .binf-start section > div { gap: 8px; }
+.binf-klein .binf-start button { gap: 2px; padding: 12px 14px; }
+.binf-klein .binf-start section button { gap: 4px; padding: 16px; }
+.binf-klein .binf-start section .binf-zugang { padding-top: 6px; }
+.binf-klein #jp-main-dock-panel { padding: 0; }
+.jp-Completer-item.jp-mod-active :is(.jp-Completer-typeExtended, .jp-Completer-type) { color: #fff; }

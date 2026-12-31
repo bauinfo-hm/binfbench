@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@azure/msal-browser": "^5.32.0",
+    "@codemirror/view": "^6.44.5",
     "@jupyterlab/application": "4.5.7",
     "@jupyterlab/apputils": "4.6.7",
     "@jupyterlab/coreutils": "6.5.7",

@@ -1,4 +1,5 @@
 import { ILabShell, type JupyterFrontEnd, type JupyterFrontEndPlugin } from '@jupyterlab/application';
+import { binfApp } from './app';
 import { geladen, kurse } from './kurse';
 import { type Symbol, symbol } from './symbole';
 import { MainAreaWidget, Notification } from '@jupyterlab/apputils';
@@ -30,6 +31,7 @@ const LEISTEN: { befehl: string; leiste: string; zeichen: Symbol; text: string; 
 ];
 
 const MEHR: [string, string][] = [
+  ['binfbench:app', 'Als App installieren …'],
   ['binfbench:fehlersuche', 'Hilfe bei Problemen'],
   ['binfbench:fehlersuche-schalter', ''], // nennt sich je nach Stand selbst
   ['docmanager:download', 'Diese Datei herunterladen'],
@@ -37,6 +39,7 @@ const MEHR: [string, string][] = [
   ['binfbench:laden', 'Sicherung laden …'],
   ['binfbench-sql:neu', 'Neue SQL-Datei'],
   ['binfbench:ordner', ''],
+  ['binfbench:app-alles', 'Alle Pakete für unterwegs laden'],
   ['binfbench:git', 'Kursmaterial aus einem Git-Repo laden …'],
   ['binfbench:zuruecksetzen', 'Diese Aufgabe zurücksetzen …'],
   ['binfbench:terminal', 'Terminal öffnen'],
@@ -44,6 +47,9 @@ const MEHR: [string, string][] = [
   ['binfbench:ansicht', 'Zur Expertenansicht wechseln'], // nur auf dem Handy, sonst steht der Knopf daneben
   ['binfbench:impressum', 'Impressum und Datenschutz']
 ];
+
+/** Auf dem Handy führt der Punkt nur zu dem Hinweis, dass es dort nicht geht. */
+const ohneOrdner = () => window.self === window.top && !kannOrdner() && document.body.classList.contains('binf-klein');
 
 function knopf(text: string, hilfe: string, tun: () => unknown, klasse = '', zeichen?: Symbol): HTMLButtonElement {
   const k = document.createElement('button');
@@ -104,7 +110,7 @@ class NotebookLeiste extends Widget {
     }
     const rechts = document.createElement('div');
     rechts.className = 'binf-rechts';
-    rechts.append(stand, knopf('Neu starten', 'Bricht laufende Zellen ab und leert alle Variablen', () => befehl('notebook:restart-kernel'), '', 'neustart'));
+    rechts.append(stand, knopf('Neustart', 'Bricht laufende Zellen ab und leert alle Variablen', () => befehl('notebook:restart-kernel'), '', 'neustart'));
     this.node.append(rechts);
 
     const zeigen = () => {
@@ -165,8 +171,13 @@ class Start extends Widget {
     karte('SQL und Datenbanken', 'Tabellen anlegen, ansehen und mit SQL abfragen.', 'binfbench-sql:neu');
     karte('Datei öffnen', 'Notebook, Datenbank oder IFC-Modell von deinem Rechner.', 'binfbench:hochladen');
     karte('Anderes Kursmaterial laden', 'Aus einem öffentlichen Git-Repo.', 'binfbench:git');
+    if (binfApp?.installiert() && binfApp.eigenerSpeicher()) {
+      karte('Dateien aus Safari mitnehmen', 'Tippe in Safari auf „Sichern“ und wähle hier die ZIP-Datei aus.', 'binfbench:laden');
+    } else if (binfApp && !binfApp.installiert() && !localStorage.getItem('binfbench-app')) {
+      karte('Als App installieren', 'Mit eigenem Symbol und Fenster, startet auch ohne Internet.', 'binfbench:app');
+    }
     const hinweis = document.createElement('p');
-    hinweis.textContent = 'Deine Dateien findest du links. Ein Doppelklick öffnet sie.';
+    hinweis.innerHTML = '<span class="binf-gross">Deine Dateien findest du links. Ein Doppelklick öffnet sie.</span><span class="binf-nur-handy">Deine Dateien findest du unten bei „Dateien“.</span>';
     this.node.append(titel, kursteil, liste, hinweis);
     const zeigen = async () => {
       const alle = await kurse();
@@ -236,7 +247,7 @@ export const ansicht: JupyterFrontEndPlugin<void> = {
     const mehr = knopf('Mehr', 'Weitere Funktionen', () => {
       menue.clearItems();
       for (const [id, label] of MEHR) {
-        if (commands.hasCommand(id) && commands.isVisible(id) && (id !== 'binfbench:ansicht' || !umschalter.offsetParent)) {
+        if (commands.hasCommand(id) && commands.isVisible(id) && !(id === 'binfbench:ordner' && ohneOrdner()) && (id !== 'binfbench:ansicht' || !umschalter.offsetParent)) {
           if (!eigene.hasCommand(id)) {
             eigene.addCommand(id, { label: () => label || commands.label(id), execute: () => commands.execute(id) });
           }
