@@ -52,6 +52,9 @@ const helfer = seite => {
       const editor = seite.locator(`${vorn} .cm-content`);
       await editor.click();
       await seite.keyboard.press('ControlOrMeta+a');
+      if (name === 'firefox') {
+        return seite.keyboard.insertText(text); // Firefox leert nachgebildete Zwischenablagen.
+      }
       await editor.evaluate((e, t) => {
         const daten = new DataTransfer();
         daten.setData('text/plain', t);

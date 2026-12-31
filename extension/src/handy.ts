@@ -90,17 +90,21 @@ export const handy: JupyterFrontEndPlugin<void> = {
       );
     };
     kennzeichnen(); // sofort, denn die Ansichten richten sich beim Start danach
-    const anpassen = () => {
-      kennzeichnen();
-      leiste.setHidden(!klein.matches);
+    // Die schmalen Randleisten machen Platz. Alles darin steht auch im Menü „Anzeigen“ der Expertenansicht.
+    const randleisten = () => {
       const experte = document.body.dataset.ansicht === 'experte';
-      leiste.parent?.setHidden(!klein.matches && !experte);
-      // Die schmalen Randleisten machen Platz. Alles darin steht auch im Menü „Anzeigen“ der Expertenansicht.
       for (const seite of ['left', 'right'] as const) {
         if (shell.isSideTabBarVisible(seite) !== (!klein.matches && experte)) {
           shell.toggleSideTabBarVisibility(seite);
         }
       }
+    };
+    const anpassen = () => {
+      kennzeichnen();
+      leiste.setHidden(!klein.matches);
+      const experte = document.body.dataset.ansicht === 'experte';
+      leiste.parent?.setHidden(!klein.matches && !experte);
+      randleisten();
       if (dateien) {
         // Zweimal schnell tippen ist auf dem Handy mühsam, dort öffnet ein Tipp die Datei.
         if (klein.matches && doppelklick === null) {
@@ -123,6 +127,9 @@ export const handy: JupyterFrontEndPlugin<void> = {
     let beruehrt = false;
     document.addEventListener('pointerdown', () => (beruehrt = true), { capture: true, once: true });
     shell.layoutModified.connect(() => {
+      if (!beruehrt && klein.matches) {
+        randleisten(); // JupyterLab zeigt sie beim Wiederherstellen manchmal wieder an.
+      }
       if (!beruehrt && klein.matches && !(shell.leftCollapsed && shell.rightCollapsed)) {
         schliessen();
       }

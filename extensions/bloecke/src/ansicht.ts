@@ -110,6 +110,11 @@ export class BlockAnsicht extends Widget {
     this.meldung.setAttribute('role', 'status');
     this.node.append(this.kopf(), this.flaeche, this.meldung);
     this.node.addEventListener('keydown', e => {
+      // Safari tippt dort weiter, wo zuletzt der Cursor stand, also mitten in den Code, obwohl ein Block den Fokus hat.
+      const auswahl = getSelection();
+      if (this.editor?.contentDOM.contains(auswahl?.anchorNode ?? null)) {
+        auswahl!.removeAllRanges();
+      }
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || e.shiftKey)) {
         e.preventDefault();
         e.stopPropagation();
