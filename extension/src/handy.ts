@@ -53,6 +53,11 @@ export const handy: JupyterFrontEndPlugin<void> = {
     };
     const zelle = (id: string) => () => {
       schliessen();
+      // Nach dem Wiederöffnen mehrerer Notebooks kann JupyterLab ein anderes für aktiv halten als das sichtbare.
+      const vorn = [...shell.widgets('main')].find(w => w.isVisible);
+      if (vorn && vorn !== shell.currentWidget) {
+        shell.activateById(vorn.id);
+      }
       return commands.execute(id);
     };
     const nurNotebook = [
