@@ -9,7 +9,8 @@ Notebooks, Python, Terminal und Debugger laufen vollständig auf dem Rechner der
 1. Öffne [Links für Moodle](https://bauinfo-hm.github.io/binfbench/moodle.html).
 2. Trage die Adresse deines öffentlichen Git-Repos ein und, wenn du magst, das Notebook, das sich gleich öffnen soll. Ohne Repo öffnet der Link die leere Umgebung.
 3. Kopiere die Adresse und lege in Moodle eine Aktivität „Link/URL“ damit an.
-4. Wähle unter „Darstellung“ die Option „Neues Fenster“. In Moodle eingebettet trennen Browser den Speicher ab, und Dateien können verloren gehen.
+4. Studierende sehen zuerst die einfache Ansicht mit dem Nötigsten. Der Knopf „Expertenansicht“ oben rechts zeigt das volle Jupyter. Der Linkgenerator kann eine Ansicht fest vorgeben.
+5. Wähle unter „Darstellung“ die Option „Neues Fenster“. In Moodle eingebettet trennen Browser den Speicher ab, und Dateien können verloren gehen.
 
 Der erste Klick lädt das Material in den Browser. Spätere Klicks holen Neues nach. Wer eine Datei selbst geändert hat, behält sie, und die neue Fassung liegt mit `_neu` im Namen daneben.
 

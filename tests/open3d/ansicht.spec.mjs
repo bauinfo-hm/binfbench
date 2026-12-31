@@ -92,7 +92,7 @@ const durchlaufen = async datei => {
   const kontext = await browser.newContext({ viewport: { width: 1360, height: 900 }, locale: 'de-DE', deviceScaleFactor: 2 });
   const seite = await kontext.newPage();
   seite.on('console', m => { if (/WebGL|GL_/.test(m.text()) && !/ReadPixels/.test(m.text())) console.log('        Konsole:', m.text().slice(0, 200)); });
-  await seite.goto(`http://localhost:${server.address().port}/lab/index.html?path=${datei}`);
+  await seite.goto(`http://localhost:${server.address().port}/lab/index.html?ansicht=experte&path=${datei}`);
   const zellen = seite.locator('.jp-Notebook:visible .jp-CodeCell');
   await zellen.first().waitFor({ timeout: 60_000 });
   const anzahl = JSON.parse(extra[datei]).cells.filter(z => z.cell_type === 'code').length;

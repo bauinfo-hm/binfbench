@@ -1,0 +1,310 @@
+import { ILabShell, type JupyterFrontEnd, type JupyterFrontEndPlugin } from '@jupyterlab/application';
+import { MainAreaWidget, Notification } from '@jupyterlab/apputils';
+import { INotebookTracker, NotebookPanel } from '@jupyterlab/notebook';
+import { CommandRegistry } from '@lumino/commands';
+import { MessageLoop } from '@lumino/messaging';
+import { BoxLayout, Menu, Widget } from '@lumino/widgets';
+
+type Ansicht = 'einfach' | 'experte';
+const MERKER = 'binfbench-ansicht';
+
+/** Weitere Knöpfe der einfachen Notebook-Leiste. Sie erscheinen nur, wenn es den Befehl gibt. */
+const HELFER: { befehl: string; text: string; hilfe: string; leiste?: RegExp }[] = [
+  { befehl: 'binfbench:bloecke', text: 'Blöcke', hilfe: 'Mit Blöcken statt mit Text programmieren' },
+  { befehl: 'binfbench-editor:debuggen', text: 'Schrittweise', hilfe: 'Führt die gewählte Zelle Zeile für Zeile aus und zeigt, was sich ändert' },
+  { befehl: 'binfbench-editor:variablen', text: 'Variablen', hilfe: 'Zeigt alle Variablen mit ihrem Wert', leiste: /^Variablen/ },
+  { befehl: 'binfbench-ki:fragen', text: 'KI-Hilfe', hilfe: 'Code erklären lassen oder einen Tipp bekommen', leiste: /^KI-Hilfe/ }
+];
+
+const MEHR: [string, string][] = [
+  ['docmanager:download', 'Diese Datei herunterladen'],
+  ['binfbench:laden', 'Sicherung laden …'],
+  ['binfbench:ordner', window.self === window.top ? 'Ordner auf diesem Rechner verbinden …' : 'In eigenem Tab öffnen'],
+  ['binfbench:git', 'Kursmaterial aus einem Git-Repo laden …'],
+  ['binfbench:zuruecksetzen', 'Diese Aufgabe zurücksetzen …'],
+  ['binfbench:terminal', 'Terminal öffnen']
+];
+
+function knopf(text: string, hilfe: string, tun: () => unknown, klasse = ''): HTMLButtonElement {
+  const k = document.createElement('button');
+  k.type = 'button';
+  k.textContent = text;
+  k.title = hilfe;
+  k.className = klasse;
+  k.addEventListener('click', () => void tun());
+  return k;
+}
+
+function trenner(): HTMLElement {
+  const strich = document.createElement('span');
+  strich.className = 'binf-trenner';
+  return strich;
+}
+
+/** Knopfleiste über dem Notebook in der einfachen Ansicht. */
+class NotebookLeiste extends Widget {
+  constructor(app: JupyterFrontEnd, shell: ILabShell, panel: NotebookPanel) {
+    super();
+    this.addClass('binf-notebookleiste');
+    const befehl = async (...ids: string[]) => {
+      shell.activateById(panel.id);
+      for (const id of ids) {
+        await app.commands.execute(id);
+      }
+    };
+    const stand = document.createElement('span');
+    stand.className = 'binf-stand';
+    stand.setAttribute('role', 'status');
+
+    this.node.append(
+      knopf('▶ Ausführen', 'Führt die gewählte Zelle aus (Umschalt+Enter)', () => befehl('notebook:run-cell-and-select-next'), 'binf-haupt'),
+      knopf('Alle ausführen', 'Führt alle Zellen von oben nach unten aus', () => befehl('notebook:run-all-cells')),
+      trenner(),
+      knopf('+ Code', 'Fügt darunter eine Zelle für Python ein', () => befehl('notebook:insert-cell-below', 'notebook:enter-edit-mode')),
+      knopf('+ Text', 'Fügt darunter eine Zelle für Notizen ein', () =>
+        befehl('notebook:insert-cell-below', 'notebook:change-cell-to-markdown', 'notebook:enter-edit-mode')),
+      trenner()
+    );
+    for (const { befehl: id, text, hilfe, leiste } of HELFER) {
+      if (!app.commands.hasCommand(id)) {
+        continue;
+      }
+      const k = knopf(text, hilfe, () => {
+        return istOffen() ? shell.collapseRight() : befehl(id);
+      });
+      const istOffen = () =>
+        !!leiste && [...shell.widgets('right')].some(w => w.isVisible && (leiste.test(w.title.label) || leiste.test(w.title.caption)));
+      if (leiste) {
+        const merken = () => k.setAttribute('aria-pressed', String(istOffen()));
+        shell.layoutModified.connect(merken, this);
+        merken();
+      }
+      this.node.append(k);
+    }
+    const rechts = document.createElement('div');
+    rechts.className = 'binf-rechts';
+    rechts.append(stand, knopf('Neu starten', 'Bricht laufende Zellen ab und leert alle Variablen', () => befehl('notebook:restart-kernel')));
+    this.node.append(rechts);
+
+    const zeigen = () => {
+      const kernel = panel.sessionContext.session?.kernel;
+      const art = !kernel || ['unknown', 'starting', 'restarting', 'autorestarting'].includes(kernel.status)
+        ? 'startet' : kernel.status === 'busy' ? 'rechnet' : kernel.status === 'dead' ? 'beendet' : 'bereit';
+      stand.dataset.stand = art;
+      stand.innerHTML = `<span>Python </span>${art}${art === 'startet' || art === 'rechnet' ? ' …' : ''}`;
+    };
+    panel.sessionContext.statusChanged.connect(zeigen, this);
+    panel.sessionContext.kernelChanged.connect(zeigen, this);
+    zeigen();
+  }
+}
+
+/** Ersetzt in der einfachen Ansicht den Starter von Jupyter. */
+class Start extends Widget {
+  constructor(app: JupyterFrontEnd) {
+    super();
+    this.addClass('binf-start');
+    const titel = document.createElement('h1');
+    titel.textContent = 'Was möchtest du tun?';
+    const liste = document.createElement('div');
+    const karte = (text: string, hilfe: string, id: string, args = {}) => {
+      if (!app.commands.hasCommand(id)) {
+        return;
+      }
+      const k = knopf('', '', () => app.commands.execute(id, args));
+      const kopf = document.createElement('strong');
+      kopf.textContent = text;
+      const zeile = document.createElement('span');
+      zeile.textContent = hilfe;
+      k.append(kopf, zeile);
+      liste.append(k);
+    };
+    karte('Einführung öffnen', 'Zeigt, wie ein Notebook funktioniert.', 'docmanager:open', { path: 'Willkommen.ipynb' });
+    karte('Neues Notebook', 'Ein leeres Blatt für Code und Notizen.', 'notebook:create-new', { kernelName: 'python' });
+    karte('Mit Blöcken programmieren', 'Bausteine zusammenstecken und den Python-Code dazu sehen.', 'binfbench:bloecke');
+    karte('Datei öffnen', 'Notebook, Tabelle oder IFC-Modell von deinem Rechner.', 'binfbench:hochladen');
+    karte('Kursmaterial laden', 'Aus einem öffentlichen Git-Repo.', 'binfbench:git');
+    const hinweis = document.createElement('p');
+    hinweis.textContent = 'Deine Dateien findest du links. Ein Doppelklick öffnet sie.';
+    this.node.append(titel, liste, hinweis);
+  }
+}
+
+export const ansicht: JupyterFrontEndPlugin<void> = {
+  id: 'binfbench:ansicht',
+  description: 'Einfache Ansicht für Studierende und Expertenansicht mit dem vollen Jupyter',
+  autoStart: true,
+  requires: [INotebookTracker],
+  optional: [ILabShell],
+  activate: (app: JupyterFrontEnd, notebooks: INotebookTracker, shell: ILabShell | null) => {
+    if (!shell) {
+      return; // Die Notebook-Ansicht von Jupyter ist schon reduziert.
+    }
+    const { commands } = app;
+    const ausLink = new URLSearchParams(location.search).get('ansicht');
+    let jetzt: Ansicht = (ausLink ?? localStorage.getItem(MERKER)) === 'experte' ? 'experte' : 'einfach';
+    document.body.dataset.ansicht = jetzt;
+
+    // ---- Kopfzeile -------------------------------------------------------------------
+    const links = new Widget();
+    links.id = 'binf-einfach-links';
+    const dateienKnopf = knopf('Dateien', 'Dateiliste zeigen oder schließen', () =>
+      shell.leftCollapsed ? shell.activateById('filebrowser') : shell.collapseLeft());
+    links.node.append(
+      dateienKnopf,
+      knopf('Neues Notebook', 'Legt ein leeres Notebook im geöffneten Ordner an', () =>
+        commands.execute('notebook:create-new', { kernelName: 'python' }))
+    );
+    shell.add(links, 'top', { rank: 1 });
+
+    const eigene = new CommandRegistry();
+    const menue = new Menu({ commands: eigene });
+    menue.addClass('binf-mehr');
+    const mehr = knopf('Mehr ▾', 'Weitere Funktionen', () => {
+      menue.clearItems();
+      for (const [id, label] of MEHR) {
+        if (commands.hasCommand(id)) {
+          if (!eigene.hasCommand(id)) {
+            eigene.addCommand(id, { label, execute: () => commands.execute(id) });
+          }
+          menue.addItem({ command: id });
+        }
+      }
+      const { left, bottom } = mehr.getBoundingClientRect();
+      menue.open(left, bottom);
+    });
+    mehr.id = 'binf-mehr';
+    mehr.setAttribute('aria-haspopup', 'menu');
+    const umschalter = knopf('', '', () => setzen(jetzt === 'einfach' ? 'experte' : 'einfach'));
+    umschalter.id = 'binf-umschalter';
+    const rechts = new Widget();
+    rechts.id = 'binf-einfach-rechts';
+    rechts.node.append(mehr, umschalter);
+    shell.add(rechts, 'top', { rank: 1001 });
+
+    // ---- Umschalten ------------------------------------------------------------------
+    const anwenden = () => {
+      const einfach = jetzt === 'einfach';
+      document.body.dataset.ansicht = jetzt;
+      umschalter.textContent = einfach ? 'Expertenansicht' : 'Einfache Ansicht';
+      umschalter.title = einfach ? 'Zeigt alle Funktionen von Jupyter' : 'Zeigt nur, was du für die Übungen brauchst';
+      for (const widget of shell.widgets('menu')) {
+        widget.setHidden(einfach);
+      }
+      for (const widget of shell.widgets('bottom')) {
+        // Die Statusleiste selbst blendet JupyterLab nach dem Laden der Einstellungen wieder ein.
+        widget.parent?.setHidden(einfach);
+      }
+      for (const seite of ['left', 'right'] as const) {
+        // Auf dem Handy steuert handy.ts die Randleisten.
+        if (!document.body.classList.contains('binf-klein') && shell.isSideTabBarVisible(seite) === einfach) {
+          shell.toggleSideTabBarVisibility(seite);
+        }
+      }
+      if (einfach && !shell.leftCollapsed) {
+        shell.activateById('filebrowser');
+      }
+      notebooks.forEach(leisteZeigen);
+      startZeigen();
+    };
+    const starts = new WeakMap<Widget, Start>();
+    const startZeigen = () => {
+      for (const haupt of shell.widgets('main')) {
+        if (!(haupt instanceof MainAreaWidget) || !haupt.content.hasClass('jp-Launcher')) {
+          continue;
+        }
+        const einfach = jetzt === 'einfach';
+        let start = starts.get(haupt);
+        if (!start && einfach) {
+          start = new Start(app);
+          starts.set(haupt, start);
+          (haupt.layout as BoxLayout).addWidget(start);
+          BoxLayout.setStretch(start, 1);
+          haupt.title.label = 'Start';
+        }
+        start?.setHidden(!einfach);
+        haupt.content.setHidden(einfach);
+      }
+    };
+    const setzen = (neu: Ansicht) => {
+      jetzt = neu;
+      localStorage.setItem(MERKER, neu);
+      anwenden();
+    };
+    commands.addCommand('binfbench:ansicht', {
+      label: 'Zwischen einfacher Ansicht und Expertenansicht wechseln',
+      describedBy: { args: { type: 'object', properties: {} } },
+      execute: () => umschalter.click()
+    });
+
+    // ---- Notebooks -------------------------------------------------------------------
+    const leisten = new WeakMap<NotebookPanel, NotebookLeiste>();
+    const leisteZeigen = (panel: NotebookPanel) => {
+      const einfach = jetzt === 'einfach';
+      let leiste = leisten.get(panel);
+      if (!leiste && einfach) {
+        leiste = new NotebookLeiste(app, shell, panel);
+        leisten.set(panel, leiste);
+        panel.contentHeader.addWidget(leiste);
+      }
+      leiste?.setHidden(!einfach);
+      panel.toolbar.setHidden(einfach);
+      if (!einfach) {
+        // Die Leiste misst ihre Knöpfe erst bei einer Größenänderung neu.
+        requestAnimationFrame(() => {
+          const { offsetWidth, offsetHeight } = panel.toolbar.node;
+          MessageLoop.sendMessage(panel.toolbar, new Widget.ResizeMessage(offsetWidth, offsetHeight));
+        });
+      }
+    };
+    notebooks.widgetAdded.connect((_, panel) => {
+      void app.restored.then(() => panel.isDisposed || leisteZeigen(panel));
+      // Ein Klick links neben die Zelle führt sie aus.
+      panel.content.node.addEventListener('click', e => {
+        const feld = (e.target as HTMLElement).closest('.jp-InputPrompt');
+        const index = feld ? panel.content.widgets.findIndex(z => z.node.contains(feld)) : -1;
+        if (jetzt === 'einfach' && index >= 0 && panel.content.widgets[index].model.type === 'code') {
+          panel.content.activeCellIndex = index;
+          shell.activateById(panel.id);
+          void commands.execute('notebook:run-cell');
+        }
+      });
+    });
+    commands.commandExecuted.connect((_, { id }) => {
+      if (id === 'notebook:delete-cell' && jetzt === 'einfach') {
+        Notification.info('Zelle gelöscht.', {
+          autoClose: 8000,
+          actions: [{ label: 'Rückgängig', callback: () => void commands.execute('notebook:undo-cell-action') }]
+        });
+      }
+    });
+    commands.addCommand('binfbench:hochladen', {
+      label: 'Datei von diesem Rechner öffnen',
+      describedBy: { args: { type: 'object', properties: {} } },
+      execute: async () => {
+        shell.activateById('filebrowser');
+        document.querySelector<HTMLElement>('#filebrowser [data-jp-item-name="uploader"] :is(button, jp-button)')?.click();
+      }
+    });
+    shell.layoutModified.connect(() => {
+      dateienKnopf.setAttribute('aria-expanded', String(!shell.leftCollapsed));
+      startZeigen();
+    });
+    void app.restored.then(anwenden);
+
+    // Nach dem Wiederherstellen hält JupyterLab manchmal ein verdecktes Notebook für aktiv,
+    // zum Beispiel wenn ein Moodle-Link ein anderes nach vorn holt. Knöpfe wirken dann auf das falsche.
+    const sichtbaresAktivieren = () => {
+      if (shell.currentWidget && !shell.currentWidget.isVisible) {
+        const sichtbar = [...shell.widgets('main')].find(w => w.isVisible);
+        if (sichtbar) {
+          shell.activateById(sichtbar.id);
+        }
+      }
+    };
+    void app.restored.then(() => {
+      sichtbaresAktivieren();
+      shell.layoutModified.connect(() => setTimeout(sichtbaresAktivieren, 50));
+    });
+  }
+};
