@@ -169,18 +169,16 @@ await pruefe('Einfache Ansicht und Expertenansicht', async () => {
     await sichtbar('.binf-notebookleiste', ja);
   };
   await einfach(true);
-  const ki = seite.locator('.binf-notebookleiste button', { hasText: 'KI-Hilfe' });
+  const ki = seite.locator('#binf-seiten button', { hasText: 'Fragen' });
   await ki.click();
   await seite.locator('#binf-ki-leiste').waitFor();
   const neu = await seite.locator('.binf-rechts button').boundingBox();
   const leiste = await seite.locator('.binf-notebookleiste').boundingBox();
   if (neu.x + neu.width > leiste.x + leiste.width) throw new Error('„Neu starten“ ist abgeschnitten');
-  const kiOrt = await ki.boundingBox(), standOrt = await seite.locator('.binf-rechts').boundingBox();
-  if (kiOrt.x + kiOrt.width > standOrt.x + 1) throw new Error('Knöpfe der Leiste überdecken sich');
   await ki.click();
   await seite.locator('#binf-ki-leiste').waitFor({ state: 'hidden' });
   const anzahl = await seite.locator('.jp-Notebook .jp-Cell').count();
-  await seite.locator('.binf-notebookleiste button', { hasText: '+ Text' }).click();
+  await seite.locator('.binf-notebookleiste button', { hasText: 'Text' }).click();
   gleich(await seite.locator('.jp-Notebook .jp-Cell').count(), anzahl + 1, 'Zellen');
   await seite.waitForTimeout(700); // kürzer aufeinander gilt beides als ein Schritt
   await seite.locator('.jp-Cell.jp-mod-active [data-jp-item-name="delete-cell"]').click();
@@ -201,7 +199,7 @@ await pruefe('Moodle-Link macht das sichtbare Notebook zum aktiven', async () =>
   const link = `${basis}${PFAD}lab/index.html?path=${NB}`;
   await seite.goto(link);
   await seite.locator('.jp-Notebook .jp-CodeCell').first().waitFor({ timeout: 40_000 });
-  await seite.click('#binf-einfach-links button:text-is("Neues Notebook")');
+  await seite.click('#binf-einfach-links button:has-text("Neues Notebook")');
   await seite.locator('.lm-DockPanel-tabBar .lm-TabBar-tab', { hasText: 'Untitled' }).waitFor();
   await seite.waitForTimeout(3000); // so lange sammelt JupyterLab Änderungen am Arbeitsbereich
   await seite.goto(link);
@@ -435,6 +433,29 @@ await pruefe('Neue Version: Hinweis, sichern und neu laden', async () => {
   gleich(await seite.locator('#binf-version').isVisible(), false, 'Knopf nach dem Laden');
   gleich(fragen.length, 0, 'Rückfragen des Browsers');
   await frisch.close();
+});
+
+await pruefe('Ring zeigt rechnende und wartende Zellen, Anhalten geht', async () => {
+  const seite = await oeffnen(NB);
+  await tippen(seite, 1, 'while True: pass');
+  await tippen(seite, 2, '1 + 1');
+  const lauf = stand => seite.locator(`.binf-lauf[data-stand="${stand}"]`);
+  await zelle(seite, 1).locator('.cm-content').click();
+  await seite.keyboard.press('Shift+Enter');
+  await zelle(seite, 2).locator('.cm-content').click();
+  await seite.keyboard.press('Shift+Enter');
+  await lauf('rechnet').waitFor({ timeout: 60_000 });
+  await lauf('wartet').waitFor();
+  await seite.locator('.binf-lauf-zeit', { hasText: /^3 s$/ }).waitFor();
+  gleich(await lauf('rechnet').count(), 1, 'rechnende Zellen');
+  if (process.env.BILD) await seite.screenshot({ path: process.env.BILD });
+  await lauf('rechnet').locator('button').click();
+  await seite.locator('.jp-Dialog button', { hasText: 'Anhalten' }).click();
+  await seite.waitForFunction(() => !document.querySelector('.binf-lauf'), null, { timeout: 30_000 });
+  await tippen(seite, 2, '20 + 3');
+  await seite.keyboard.press('Shift+Enter');
+  await seite.locator('.jp-OutputArea-output', { hasText: /^\s*23\s*$/ }).waitFor({ timeout: 60_000 });
+  await seite.close();
 });
 
 await pruefe('Zurücksetzen holt die Kursfassung und behält eine Kopie', async () => {

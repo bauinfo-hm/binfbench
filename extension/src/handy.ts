@@ -61,7 +61,7 @@ export const handy: JupyterFrontEndPlugin<void> = {
       return commands.execute(AUSFUEHREN.find(istAktiv) ?? AUSFUEHREN[0]);
     });
     knopf('▤', 'Dateien', () => umschalten('filebrowser', () => sichtbar('filebrowser')));
-    knopf('?', 'KI-Hilfe', () => umschalten('binf-ki-leiste', () => sichtbar('binf-ki-leiste')));
+    knopf('✦', 'Fragen', () => umschalten('binf-ki-leiste', () => sichtbar('binf-ki-leiste')));
     knopf('x=', 'Variablen', () => umschalten('binf-werkbank', () => sichtbar('binf-werkbank')));
     leiste.hide();
     shell.add(leiste, 'bottom', { rank: 0 });
