@@ -269,6 +269,24 @@ pruefe('Datenbanken kommen unverändert an, Zwischenstände bleiben hier', async
   gleich((await b.lesen('bau.db')).trim(), inhalt.toString('base64'), 'Bytes auf Gerät B');
 });
 
+pruefe('Vor dem Neuladen sichern, ohne Anmeldung still', async (wolke, geraet) => {
+  const a = await geraet();
+  const sichern = () => a.seite.evaluate(() => window.jupyterapp.commands.execute('binfbench:onedrive-sichern'));
+  await a.stand('OneDrive verbinden');
+  gleich([await sichern(), await a.seite.locator('.jp-Dialog').count(), wolke.protokoll.length], [false, 0, 0], 'ohne Anmeldung');
+  await a.verbunden();
+  await a.schreiben('eben.py', '1');
+  gleich([await sichern(), wolke.text('eben.py')], [true, '1'], 'mit Anmeldung');
+  // Neu geladen, bevor die Antwort da ist: der nächste Start holt es nach, ohne Kopie
+  wolke.stoerung = methode => (methode === 'PUT' ? 'verschluckt' : undefined);
+  await a.schreiben('eben.py', '2');
+  gleich(await sichern(), false, 'gescheitert');
+  wolke.stoerung = () => undefined;
+  await a.laden();
+  await a.stand('✓ Im OneDrive gesichert');
+  gleich([wolke.text('eben.py'), wolke.pfade()], ['2', ['eben.py']], 'nach dem Neuladen');
+});
+
 pruefe('Änderungen gehen von allein ins OneDrive', async (wolke, geraet) => {
   const a = await geraet();
   await a.verbunden();

@@ -349,6 +349,12 @@ export const onedrive: JupyterFrontEndPlugin<void> = {
         }
       }
     });
+    // Für andere Teile der Oberfläche, etwa vor dem Neuladen. Fragt nie nach und liefert true, wenn alles oben ist.
+    commands.addCommand('binfbench:onedrive-sichern', {
+      label: 'Ausstehende Änderungen ins OneDrive übertragen',
+      describedBy: { args: { type: 'object', properties: {} } },
+      execute: () => (konto && zustand !== 'anmelden' ? abgleichen(true, false) : false)
+    });
     palette?.addItem({ command: 'binfbench:onedrive', category: 'BINF Bench' });
 
     if (!eingebettet) {
