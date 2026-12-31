@@ -7,6 +7,7 @@ import { Widget } from '@lumino/widgets';
 import { unzipSync, zipSync } from 'fflate';
 
 import { absturz } from './absturz';
+import { ansicht } from './ansicht';
 import { ausfuehren } from './ausfuehren';
 import { auflisten, Bytes, gleich, istEigen, lesen, mitZusatz, original, schreiben, zeitstempel } from './dateien';
 import { bereitstellen, MERKDATEI, nachholen, originalAusRepo, pull, unveraendert } from './git';
@@ -64,6 +65,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
       const knopf = document.createElement('button');
       knopf.textContent = text;
       knopf.title = hilfe;
+      knopf.dataset.befehl = id;
       knopf.addEventListener('click', () => void commands.execute(id));
       leiste.node.append(knopf);
       knoepfe.set(id, knopf);
@@ -362,9 +364,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
       if (Date.now() - Number(localStorage.getItem(HINWEIS) ?? 0) > WOCHE) {
         localStorage.setItem(HINWEIS, String(Date.now()));
         Notification.info(
-          kannOrdner()
-            ? 'Deine Dateien liegen nur in diesem Browser. Mit „Ordner verbinden“ oder „Sichern“ bewahrst du sie dauerhaft auf.'
-            : 'Deine Dateien liegen nur in diesem Browser. Mit „Sichern“ bewahrst du sie dauerhaft auf.',
+          'Deine Dateien liegen nur in diesem Browser. Mit „Sichern“ oben rechts bewahrst du sie dauerhaft auf.',
           { autoClose: 8_000 }
         );
       }
@@ -391,4 +391,4 @@ function liste(einleitung: string, pfade: string[]): Widget {
   return widget;
 }
 
-export default [plugin, ausfuehren, absturz, laufwerk];
+export default [plugin, ausfuehren, absturz, laufwerk, ansicht];

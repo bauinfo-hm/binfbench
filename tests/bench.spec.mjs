@@ -55,9 +55,14 @@ const pruefe = async (titel, tun) => {
 const gleich = (ist, soll, was) => {
   if (ist !== soll) throw new Error(`${was}: erwartet ${JSON.stringify(soll)}, bekommen ${JSON.stringify(ist)}`);
 };
+/** Wählt in der einfachen Ansicht einen Eintrag unter „Mehr“. */
+const mehr = async (seite, text) => {
+  await seite.click('#binf-mehr');
+  await seite.locator('.binf-mehr .lm-Menu-item', { hasText: text }).click();
+};
 const oeffnen = async (pfad, app = 'lab') => {
   const seite = await kontext.newPage();
-  await seite.goto(`${basis}${PFAD}${app}/index.html${pfad ? `?path=${encodeURIComponent(pfad)}` : ''}`);
+  await seite.goto(`${basis}${PFAD}${app}/index.html?ansicht=experte${pfad ? `&path=${encodeURIComponent(pfad)}` : ''}`);
   await seite.locator('#binf-leiste').waitFor({ timeout: 60_000 });
   if (pfad) await seite.locator('.jp-Notebook:visible .jp-CodeCell').first().waitFor({ timeout: 60_000 });
   return seite;
@@ -147,6 +152,66 @@ const tippen = async (seite, n, text) => {
 const NB = 'Willkommen.ipynb';
 let sicherung;
 
+await pruefe('Einfache Ansicht und Expertenansicht', async () => {
+  const frisch = await browser.newContext({ viewport: { width: 1360, height: 850 }, locale: 'de-DE' });
+  const seite = await frisch.newPage();
+  await seite.goto(`${basis}${PFAD}lab/index.html`);
+  await seite.locator('.binf-start button', { hasText: 'Einführung öffnen' }).click({ timeout: 40_000 });
+  const zelle = seite.locator('.jp-Notebook .jp-CodeCell').first();
+  await zelle.locator('.jp-InputPrompt').click();
+  await zelle.locator('.jp-OutputArea', { hasText: 'Fläche: 16.0' }).waitFor({ timeout: 60_000 });
+  const sichtbar = async (was, soll) => gleich(await seite.locator(was).first().isVisible(), soll, was);
+  const einfach = async ja => {
+    await sichtbar('#jp-MainMenu', !ja);
+    await sichtbar('#jp-main-statusbar', !ja);
+    await sichtbar('.jp-NotebookPanel-toolbar', !ja);
+    await sichtbar('.binf-notebookleiste', ja);
+  };
+  await einfach(true);
+  const ki = seite.locator('.binf-notebookleiste button', { hasText: 'KI-Hilfe' });
+  await ki.click();
+  await seite.locator('#binf-ki-leiste').waitFor();
+  const neu = await seite.locator('.binf-rechts button').boundingBox();
+  const leiste = await seite.locator('.binf-notebookleiste').boundingBox();
+  if (neu.x + neu.width > leiste.x + leiste.width) throw new Error('„Neu starten“ ist abgeschnitten');
+  const kiOrt = await ki.boundingBox(), standOrt = await seite.locator('.binf-rechts').boundingBox();
+  if (kiOrt.x + kiOrt.width > standOrt.x + 1) throw new Error('Knöpfe der Leiste überdecken sich');
+  await ki.click();
+  await seite.locator('#binf-ki-leiste').waitFor({ state: 'hidden' });
+  const anzahl = await seite.locator('.jp-Notebook .jp-Cell').count();
+  await seite.locator('.binf-notebookleiste button', { hasText: '+ Text' }).click();
+  gleich(await seite.locator('.jp-Notebook .jp-Cell').count(), anzahl + 1, 'Zellen');
+  await seite.waitForTimeout(700); // kürzer aufeinander gilt beides als ein Schritt
+  await seite.locator('.jp-Cell.jp-mod-active [data-jp-item-name="delete-cell"]').click();
+  await seite.locator('.Toastify button', { hasText: 'Rückgängig' }).click();
+  await seite.waitForFunction(n => document.querySelectorAll('.jp-Notebook .jp-Cell').length === n, anzahl + 1);
+  await seite.locator('#binf-umschalter').click();
+  await einfach(false);
+  await seite.reload();
+  await seite.locator('#jp-MainMenu').waitFor({ timeout: 40_000 });
+  await seite.locator('#binf-umschalter', { hasText: 'Einfache Ansicht' }).click();
+  await seite.locator('#jp-MainMenu').waitFor({ state: 'hidden' });
+  await frisch.close();
+});
+
+await pruefe('Moodle-Link macht das sichtbare Notebook zum aktiven', async () => {
+  const frisch = await browser.newContext({ viewport: { width: 1360, height: 850 }, locale: 'de-DE' });
+  const seite = await frisch.newPage();
+  const link = `${basis}${PFAD}lab/index.html?path=${NB}`;
+  await seite.goto(link);
+  await seite.locator('.jp-Notebook .jp-CodeCell').first().waitFor({ timeout: 40_000 });
+  await seite.click('#binf-einfach-links button:text-is("Neues Notebook")');
+  await seite.locator('.lm-DockPanel-tabBar .lm-TabBar-tab', { hasText: 'Untitled' }).waitFor();
+  await seite.waitForTimeout(3000); // so lange sammelt JupyterLab Änderungen am Arbeitsbereich
+  await seite.goto(link);
+  await seite.locator('.jp-Notebook:visible .jp-CodeCell').first().waitFor({ timeout: 40_000 });
+  await seite.waitForTimeout(1500);
+  await mehr(seite, 'zurücksetzen');
+  const text = await seite.locator('.jp-Dialog').innerText();
+  if (text.includes('Öffne zuerst')) throw new Error(text);
+  await frisch.close();
+});
+
 // Nachgebildetes GitHub, damit die Prüfung ohne Netz und ohne Anfragelimit läuft
 const notebook = text => JSON.stringify({
   cells: [{ cell_type: 'code', id: 'a', metadata: {}, execution_count: null, outputs: [], source: text }],
@@ -170,7 +235,7 @@ await kontext.route('https://raw.githubusercontent.com/hm/**', r => {
 
 await pruefe('Git-Repo per Moodle-Link und im Terminal', async () => {
   const seite = await kontext.newPage();
-  const link = `${basis}${PFAD}lab/index.html?repo=${encodeURIComponent('https://github.com/hm/kurs')}&datei=${encodeURIComponent('teil 1/Übung.ipynb')}`;
+  const link = `${basis}${PFAD}lab/index.html?ansicht=experte&repo=${encodeURIComponent('https://github.com/hm/kurs')}&datei=${encodeURIComponent('teil 1/Übung.ipynb')}`;
   await seite.goto(link);
   await seite.locator('.jp-Notebook .cm-content', { hasText: 'print(6*7)' }).waitFor({ timeout: 40_000 });
   await seite.locator('button', { hasText: /^Terminal$/ }).click();
@@ -212,7 +277,8 @@ await pruefe('Eigene Änderungen überstehen das Neuladen', async () => {
   await seite.waitForTimeout(1500);
   await seite.close();
   seite = await oeffnen(NB);
-  gleich((await zelle(seite, 1).locator('.cm-content').innerText()).trim(), 'mein_stand = 42', 'Zelle');
+  // Der Editor füllt sich erst kurz nach dem Aufbau der Zelle.
+  await zelle(seite, 1).locator('.cm-content', { hasText: /^mein_stand = 42$/ }).waitFor({ timeout: 10_000 });
   const [laden] = await Promise.all([seite.waitForEvent('download'), seite.click('#binf-leiste button:text-is("Sichern")')]);
   sicherung = `test-results/${name}-sicherung.zip`;
   await laden.saveAs(sicherung);
@@ -233,7 +299,7 @@ await pruefe('Sicherung lässt sich in einem frischen Browser laden', async () =
   const seite = await frisch.newPage();
   await seite.goto(`${basis}${PFAD}lab/index.html?path=${encodeURIComponent(NB)}`);
   await zelle(seite, 1).waitFor({ timeout: 60_000 });
-  const [wahl] = await Promise.all([seite.waitForEvent('filechooser'), seite.click('#binf-leiste button:text-is("Laden")')]);
+  const [wahl] = await Promise.all([seite.waitForEvent('filechooser'), mehr(seite, 'Sicherung laden')]);
   await wahl.setFiles(sicherung);
   await seite.waitForFunction(() => document.querySelector('.jp-Notebook')?.innerText.includes('mein_stand'), null, { timeout: 15_000 });
   await frisch.close();
@@ -256,7 +322,7 @@ if (name === 'chromium') {
       await s.write('x = 1\n');
       await s.close();
     });
-    await seite.click('#binf-leiste button:text-is("Ordner verbinden")');
+    await mehr(seite, 'verbinden');
     await seite.locator('#binf-leiste button:text-is("Ordner verbunden")').waitFor({ timeout: 20_000 });
     await tippen(seite, 1, 'im_ordner = 7');
     await seite.keyboard.press('ControlOrMeta+s');
