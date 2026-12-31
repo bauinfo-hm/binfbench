@@ -4,6 +4,7 @@ import type { INotebookTracker, NotebookPanel } from '@jupyterlab/notebook';
 
 import { el, knopf } from './bau';
 import { erklaeren, stelle } from './fehlertexte';
+import { beiWechsel, istAn } from './schalter';
 
 interface IFund {
   art: string;
@@ -94,7 +95,7 @@ export function fehlerErklaeren(app: JupyterFrontEnd, notebooks: INotebookTracke
       if (!(zelle instanceof CodeCell) || !zelle.isAttached || !zelle.outputArea) {
         continue;
       }
-      const f = fund(zelle);
+      const f = istAn() ? fund(zelle) : null;
       const kennung = f === null ? '' : JSON.stringify([f, zelle.model.executionCount]);
       const alt = zelle.outputArea.node.querySelector<HTMLElement>(`:scope > .${KASTEN}`);
       if ((alt?.dataset.kennung ?? '') === kennung) {
@@ -122,5 +123,6 @@ export function fehlerErklaeren(app: JupyterFrontEnd, notebooks: INotebookTracke
     panel.disposed.connect(() => clearTimeout(geplant));
   };
   notebooks.forEach(beobachten);
+  beiWechsel(() => notebooks.forEach(auffrischen));
   notebooks.widgetAdded.connect((_, panel) => beobachten(panel));
 }

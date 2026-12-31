@@ -7,6 +7,7 @@ import { kursdatenLaden } from './kursdaten';
 import { Leiste, symbol } from './leiste';
 import { anMeldungen, wache } from './melder';
 import { PRUEFUNGEN } from './pruefungen';
+import { beiWechsel, istAn, schalten } from './schalter';
 import { THEMEN } from './themen';
 import { fehlerErklaeren } from './zellen';
 
@@ -15,6 +16,7 @@ import { fehlerErklaeren } from './zellen';
  * Teile ohne Zugriff auf Befehle schicken stattdessen das Ereignis „binfbench:fehlersuche“ mit denselben Angaben an window.
  */
 const BEFEHL = 'binfbench:fehlersuche';
+const SCHALTER = 'binfbench:fehlersuche-schalter';
 
 const plugin: JupyterFrontEndPlugin<void> = {
   id: 'binfbench-hilfe:plugin',
@@ -25,9 +27,26 @@ const plugin: JupyterFrontEndPlugin<void> = {
   activate: (app: JupyterFrontEnd, notebooks: INotebookTracker, palette: ICommandPalette | null) => {
     const { commands, shell } = app;
     const leiste = new Leiste(app, notebooks);
-    shell.add(leiste, 'right', { rank: 110 });
+    const zeigen = () => {
+      if (istAn()) {
+        shell.add(leiste, 'right', { rank: 110 });
+      } else {
+        if (leiste.isVisible) {
+          (shell as unknown as { collapseRight?(): void }).collapseRight?.();
+        }
+        leiste.parent = null;
+        leiste.auswahl();
+      }
+      document.body.dataset.fehlersuche = istAn() ? 'an' : 'aus';
+      commands.notifyCommandChanged(BEFEHL);
+      commands.notifyCommandChanged(SCHALTER);
+    };
 
     const hilfe = (thema: string | null, meldung = '') => {
+      if (!istAn()) {
+        Notification.info('Die Fehlersuche ist ausgeschaltet.', { autoClose: 8000, actions: [{ label: 'Einschalten', callback: () => { schalten(true); hilfe(thema, meldung); } }] });
+        return;
+      }
       const id = thema ?? (meldung ? erkennen(meldung) : null);
       if (id && THEMEN[id]) {
         void leiste.thema(id, meldung);
@@ -40,10 +59,30 @@ const plugin: JupyterFrontEndPlugin<void> = {
       label: 'Hilfe bei Problemen',
       caption: 'Sucht mit dir zusammen, woran es liegt',
       icon: symbol,
+      isVisible: istAn,
       describedBy: { args: { type: 'object', properties: { thema: { type: 'string' }, meldung: { type: 'string' } } } },
       execute: args => hilfe((args.thema as string) ?? null, (args.meldung as string) ?? '')
     });
+    commands.addCommand(SCHALTER, {
+      label: () => (istAn() ? 'Fehlersuche ausschalten' : 'Fehlersuche einschalten'),
+      caption: 'Zeigt oder verbirgt den Knopf „Hilfe“, die Hinweise bei Problemen und die Erklärungen unter Fehlern',
+      describedBy: { args: { type: 'object', properties: {} } },
+      execute: () => {
+        schalten(!istAn());
+        if (istAn()) {
+          Notification.success('Die Fehlersuche ist wieder an.', { autoClose: 4000 });
+        } else {
+          const wo = document.body.dataset.ansicht === 'einfach' ? 'Mehr' : 'Hilfe';
+          Notification.info(`Die Fehlersuche ist aus, auch die Erklärungen unter Fehlern. Im Menü „${wo}“ schaltest du sie wieder ein.`, {
+            autoClose: 8000, actions: [{ label: 'Rückgängig', callback: () => schalten(true) }]
+          });
+        }
+      }
+    });
     palette?.addItem({ command: BEFEHL, category: 'BINF Bench' });
+    palette?.addItem({ command: SCHALTER, category: 'BINF Bench' });
+    zeigen();
+    beiWechsel(zeigen);
     window.addEventListener(BEFEHL, e => {
       const { thema = null, meldung = '' } = (e as CustomEvent).detail ?? {};
       hilfe(thema, meldung);

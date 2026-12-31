@@ -28,6 +28,7 @@ const LEISTEN: { befehl: string; leiste: string; zeichen: Symbol; text: string; 
 
 const MEHR: [string, string][] = [
   ['binfbench:fehlersuche', 'Hilfe bei Problemen'],
+  ['binfbench:fehlersuche-schalter', ''], // nennt sich je nach Stand selbst
   ['docmanager:download', 'Diese Datei herunterladen'],
   ['binfbench:laden', 'Sicherung laden …'],
   ['binfbench-sql:neu', 'Neue SQL-Datei'],
@@ -228,7 +229,7 @@ export const ansicht: JupyterFrontEndPlugin<void> = {
       for (const [id, label] of MEHR) {
         if (commands.hasCommand(id) && commands.isVisible(id) && (id !== 'binfbench:ansicht' || !umschalter.offsetParent)) {
           if (!eigene.hasCommand(id)) {
-            eigene.addCommand(id, { label, execute: () => commands.execute(id) });
+            eigene.addCommand(id, { label: () => label || commands.label(id), execute: () => commands.execute(id) });
           }
           menue.addItem({ command: id });
         }
@@ -272,6 +273,7 @@ export const ansicht: JupyterFrontEndPlugin<void> = {
           }
         }, '', zeichen);
         seitenZeigen.push(() => {
+          k.hidden = !commands.isVisible(befehl);
           k.setAttribute('aria-pressed', String(istOffen(leiste)));
           k.setAttribute('aria-disabled', String(fehlt()));
           k.title = fehlt() ? nurNotebook! : hilfe;

@@ -79,6 +79,7 @@ body[data-ansicht='einfach'] #filebrowser :is([data-jp-item-name='new-directory'
 body[data-ansicht='einfach'] #filebrowser [data-jp-item-name='new-directory']::after { content: 'Neuer Ordner'; }
 body[data-ansicht='einfach'] #filebrowser [data-jp-item-name='uploader']::after { content: 'Hochladen'; }
 #binf-seiten { margin-left: auto; }
+#binf-seiten button[hidden] { display: none; }
 body[data-ansicht='einfach'] #binf-leiste { margin-left: 0; }
 #binf-seiten button[aria-disabled='true'] { opacity: 0.45; }
 #binf-einfach-links button[aria-pressed='true'], #binf-seiten button[aria-pressed='true'] { background: var(--jp-brand-color4); color: var(--jp-brand-color1); }
