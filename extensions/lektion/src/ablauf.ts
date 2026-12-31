@@ -1,0 +1,672 @@
+/** Geht ein Arbeits-Notebook Schritt für Schritt durch. Alle Werkzeuge der BINF Bench wirken weiter auf dieselben Zellen. */
+import type { JupyterFrontEnd } from '@jupyterlab/application';
+import { Dialog, showDialog } from '@jupyterlab/apputils';
+import { type Cell, CodeCell } from '@jupyterlab/cells';
+import { NotebookActions, type NotebookPanel } from '@jupyterlab/notebook';
+import type { KernelMessage } from '@jupyterlab/services';
+import { BoxLayout, Widget } from '@lumino/widgets';
+
+import { el, knopf, satz } from './bau.ts';
+import { beiWechsel, istDozent } from './dozent.ts';
+import { ARTEN, type IArbeit, type IArbeitsschritt, MERKMAL, type Stufe, stufen } from './format.ts';
+import { zeileZeigen } from './marke.ts';
+
+const MARKE = '\u2063binf-pruefung:';
+const BUCHSTABEN = 'ABCDEFGHIJ';
+
+interface IErgebnis {
+  ausdruck: string;
+  gut: boolean;
+  wert: string;
+  hinweis: string;
+}
+
+export class Ablauf {
+  private static alle = new WeakMap<NotebookPanel, Ablauf>();
+  static von(panel: NotebookPanel): Ablauf | undefined {
+    return Ablauf.alle.get(panel);
+  }
+
+  readonly kopf = new Widget();
+  readonly fuss = new Widget();
+  /** Wird nach jeder Änderung gerufen, zum Beispiel für das Notizfenster */
+  beiWechsel: (() => void) | null = null;
+  vorfuehren = false;
+  private arbeit: IArbeit;
+  private stufe = 0;
+  private nachgeholt: Promise<unknown> = Promise.resolve();
+  private tipps = 0;
+  private ergebnisse: IErgebnis[] | null = null;
+  private meldung = '';
+  /** Eingeblendeter Hinweis der Lehrperson */
+  einwurf = -1;
+  private beschaeftigt = false;
+  /** Zellen, die das laufende Python schon kennt */
+  private gelaufen = new Set<string>();
+  private innen = el('div', 'binf-lektion-innen');
+
+  constructor(private app: JupyterFrontEnd, readonly panel: NotebookPanel, private beenden: () => void, private vorfuehrenStarten: (zweiBildschirme: boolean) => void) {
+    Ablauf.alle.set(panel, this);
+    this.arbeit = structuredClone(panel.context.model.getMetadata(MERKMAL));
+    this.arbeit.schritt = Math.max(0, Math.min(this.arbeit.schritt, this.arbeit.schritte.length));
+    this.kopf.addClass('binf-lektion-kopf');
+    this.fuss.addClass('binf-lektion-fuss');
+    this.fuss.node.setAttribute('role', 'region');
+    this.fuss.node.setAttribute('aria-label', 'Lektion');
+    this.fuss.node.append(this.innen);
+    panel.contentHeader.insertWidget(0, this.kopf);
+    (panel.layout as BoxLayout).addWidget(this.fuss);
+    BoxLayout.setStretch(this.fuss, 0);
+    panel.addClass('binf-lektion');
+
+    // Das Layout kennt nur feste Höhen, der Text darin ist mal lang und mal kurz.
+    const messen = new ResizeObserver(() => requestAnimationFrame(() => {
+      const hoehe = `${Math.ceil(Math.min(this.innen.scrollHeight + 1, panel.node.clientHeight * 0.55))}px`;
+      if (this.fuss.node.style.minHeight !== hoehe) {
+        this.fuss.node.style.minHeight = this.fuss.node.style.maxHeight = hoehe;
+        panel.fit();
+      }
+    }));
+    messen.observe(this.innen);
+
+    const { sessionContext, content } = panel;
+    let verdeckt = false;
+    const aktiv = () => {
+      // Nach dem Ausführen wählt JupyterLab die nächste Zelle, auch wenn sie zu einem späteren Schritt gehört.
+      const zelle = content.activeCell;
+      if (!verdeckt && zelle && !this.an(zelle) && !this.aus) {
+        verdeckt = true;
+        content.activeCellIndex = Math.max(0, content.widgets.indexOf(this.zellen().at(-1)!));
+        verdeckt = false;
+      }
+    };
+    content.activeCellChanged.connect(aktiv, this);
+    const gelaufen = (_: unknown, { notebook, cell, success }: { notebook: unknown; cell: Cell; success: boolean }) => {
+      if (notebook === content && !panel.isDisposed) {
+        if (success) {
+          this.gelaufen.add(cell.model.id);
+        }
+        this.nachAusfuehren(cell);
+      }
+    };
+    NotebookActions.executed.connect(gelaufen, this);
+    sessionContext.statusChanged.connect((_, status) => {
+      if (['restarting', 'autorestarting', 'dead', 'terminating'].includes(status)) {
+        this.gelaufen.clear();
+      } else if (status === 'idle' && !this.gelaufen.size) {
+        this.nachholen();
+      }
+    }, this);
+    content.model?.cells.changed.connect(() => setTimeout(() => panel.isDisposed || this.verdecken()), this);
+    panel.disposed.connect(() => {
+      messen.disconnect();
+      NotebookActions.executed.disconnect(gelaufen, this);
+    });
+    const beiDozent = beiWechsel(() => this.zeigen());
+    panel.disposed.connect(beiDozent);
+    void panel.revealed.then(() => panel.isDisposed || this.zeigen());
+  }
+
+  // ---- Stand ------------------------------------------------------------------------
+
+  get aus(): boolean {
+    return !!this.arbeit.aus;
+  }
+  get lektion(): IArbeit {
+    return this.arbeit;
+  }
+  /** Der Schritt, der zu sehen ist. Nach dem letzten kommt der Rückblick. */
+  get schritt(): IArbeitsschritt | undefined {
+    return this.arbeit.schritte[this.arbeit.schritt];
+  }
+  /** Seit wann die Vorführung läuft. Nach einer langen Pause ist es eine neue. */
+  beginnen(): number {
+    const { beginn } = this.arbeit;
+    if (!beginn || Date.now() - beginn > 4 * 3600_000) {
+      this.arbeit.beginn = Date.now();
+      this.merken();
+    }
+    return this.arbeit.beginn!;
+  }
+  get stufeJetzt(): number {
+    return this.stufe;
+  }
+  private get stufen(): Stufe[] {
+    return this.schritt ? stufen(this.schritt, this.vorfuehren) : [{ art: 'anfang' }];
+  }
+
+  private merken(): void {
+    this.panel.context.model.setMetadata(MERKMAL, structuredClone(this.arbeit) as any);
+  }
+
+  /** Eingefügte Zellen gehören zum Schritt der Zelle davor. */
+  private schrittVon(index: number): number {
+    for (let i = index; i >= 0; i--) {
+      const m = this.panel.content.widgets[i]?.model.getMetadata(MERKMAL) as { schritt: number } | undefined;
+      if (m) {
+        return m.schritt;
+      }
+    }
+    return 0;
+  }
+  private an(zelle: Cell): boolean {
+    const letzter = this.arbeit.schritte.length - 1;
+    return this.schrittVon(this.panel.content.widgets.indexOf(zelle)) === Math.min(this.arbeit.schritt, letzter);
+  }
+  private zellen(): Cell[] {
+    return this.panel.content.widgets.filter(z => this.an(z));
+  }
+  private code(): CodeCell[] {
+    return this.zellen().filter((z): z is CodeCell => z instanceof CodeCell && !!z.model.sharedModel.getSource().trim());
+  }
+
+  private verdecken(): void {
+    for (const zelle of this.panel.content.widgets) {
+      zelle.toggleClass('binf-lektion-verdeckt', !this.aus && !this.an(zelle));
+    }
+  }
+
+  // ---- Gehen --------------------------------------------------------------------------
+
+  gehe(schritt: number, stufe = 0): void {
+    this.arbeit.schritt = Math.max(0, Math.min(schritt, this.arbeit.schritte.length));
+    this.stufe = Math.max(0, stufe < 0 ? this.stufen.length + stufe : stufe);
+    this.tipps = 0;
+    this.einwurf = -1;
+    this.ergebnisse = null;
+    this.meldung = '';
+    this.arbeit.weiteste = Math.max(this.arbeit.weiteste ?? 0, this.arbeit.schritt);
+    this.merken();
+    this.zeigen();
+    this.panel.content.node.querySelector('.jp-WindowedPanel-outer')?.scrollTo(0, 0);
+    this.panel.content.node.scrollTo(0, 0);
+    this.nachholen();
+  }
+
+  async weiter(): Promise<void> {
+    if (this.beschaeftigt || this.aus) {
+      return;
+    }
+    const naechste = this.stufen[this.stufe + 1];
+    if (!naechste) {
+      if (this.schritt) {
+        this.gehe(this.arbeit.schritt + 1);
+      }
+      return;
+    }
+    this.stufe++;
+    if (naechste.art === 'loesung') {
+      this.loesungZeigen();
+    }
+    this.zeigen();
+    if (naechste.art === 'ergebnis') {
+      const loesung = this.zellen().filter((z): z is CodeCell => z instanceof CodeCell && (z.model.getMetadata(MERKMAL) as any)?.rolle === 'loesung');
+      await this.ausfuehren(this.vorfuehren && loesung.length ? loesung : this.code());
+    }
+  }
+
+  zurueck(): void {
+    if (this.stufe > 0) {
+      this.stufe--;
+      this.zeigen();
+    } else if (this.arbeit.schritt > 0) {
+      this.gehe(this.arbeit.schritt - 1, this.vorfuehren ? -1 : 0);
+    }
+  }
+
+  /** Führt den Code früherer Schritte unsichtbar nach, damit jeder Schritt für sich läuft, auch nach einem Sprung. */
+  private nachholen(): void {
+    const kernel = this.panel.sessionContext.session?.kernel;
+    if (!kernel || this.aus || ['dead', 'restarting', 'autorestarting', 'terminating', 'unknown'].includes(kernel.status)) {
+      return;
+    }
+    const ausfuehren = (code: string) => {
+      const { done } = kernel.requestExecute({ code, silent: true, store_history: false, stop_on_error: false, allow_stdin: false });
+      this.nachgeholt = done.catch(() => undefined); // Ein Neustart bricht die Reihe ab.
+    };
+    this.panel.content.widgets.forEach((zelle, i) => {
+      const { id, sharedModel, type } = zelle.model;
+      const code = sharedModel.getSource();
+      if (type === 'code' && this.schrittVon(i) < this.arbeit.schritt && !this.gelaufen.has(id)) {
+        this.gelaufen.add(id);
+        if (code.trim() && !/\binput\s*\(/.test(code)) {
+          ausfuehren(code);
+        }
+      }
+    });
+    // Baut ein Schritt auf einer Aufgabe auf, die noch offen ist, hilft die Lösung aus.
+    this.arbeit.schritte.slice(0, this.arbeit.schritt).forEach((s, i) => {
+      if (s.loesungCode && !this.arbeit.geschafft.includes(i) && !this.gelaufen.has(`loesung${i}`) && !/\binput\s*\(/.test(s.loesungCode)) {
+        this.gelaufen.add(`loesung${i}`);
+        ausfuehren(s.loesungCode);
+      }
+    });
+  }
+
+  // ---- Rechnen und prüfen ----------------------------------------------------------------
+
+  private async ausfuehren(zellen = this.code()): Promise<boolean> {
+    if (!zellen.length || this.beschaeftigt) {
+      return false;
+    }
+    this.beschaeftigt = true;
+    this.zeigen();
+    try {
+      return await NotebookActions.runCells(this.panel.content, zellen, this.panel.sessionContext);
+    } finally {
+      this.beschaeftigt = false;
+      if (!this.panel.isDisposed) {
+        this.zeigen();
+        this.panel.content.scrollToCell(zellen.at(-1)!).catch(() => undefined);
+      }
+    }
+  }
+
+  private nachAusfuehren(zelle: Cell): void {
+    // Wer die Zelle selbst startet, statt auf „Weiter“ zu klicken, sieht das Ergebnis ebenfalls.
+    if (!this.beschaeftigt && this.schritt?.art === 'vorhersagen' && this.stufe === 0 && this.an(zelle) && zelle === this.code().at(-1)) {
+      this.stufe = 1;
+      this.zeigen();
+    }
+  }
+
+  private async pruefen(): Promise<void> {
+    const s = this.schritt;
+    const kernel = this.panel.sessionContext.session?.kernel;
+    if (!s?.pruefungen?.length || !kernel || this.beschaeftigt) {
+      return;
+    }
+    const nummer = this.arbeit.schritt;
+    this.ergebnisse = null;
+    this.meldung = '';
+    // Die aufgedeckte Lösung zählt nicht als eigene Antwort.
+    const eigene = this.code().filter(z => (z.model.getMetadata(MERKMAL) as any)?.rolle !== 'loesung');
+    if (!eigene.length) {
+      this.meldung = 'Schreib zuerst deinen Code in die Zelle.';
+      return this.zeigen();
+    }
+    this.beschaeftigt = true;
+    this.zeigen();
+    try {
+      if (!(await NotebookActions.runCells(this.panel.content, eigene, this.panel.sessionContext))) {
+        this.meldung = 'Dein Code bricht mit einem Fehler ab. Was er bedeutet, steht unter der Zelle.';
+        return;
+      }
+      const antwort = kernel.requestExecute({
+        code: `__import__('binf.lektion').lektion.pruefen(${JSON.stringify(JSON.stringify(s.pruefungen))})`, store_history: false, allow_stdin: false
+      });
+      let text = '';
+      antwort.onIOPub = n => {
+        if (n.header.msg_type === 'stream') {
+          text += (n as KernelMessage.IStreamMsg).content.text;
+        }
+      };
+      await antwort.done;
+      if (this.arbeit.schritt !== nummer) {
+        return;
+      }
+      if (!text.includes(MARKE)) {
+        this.meldung = 'Die Prüfung hat nicht geklappt. Drück oben auf „Neustart“ und versuch es noch einmal.';
+        return;
+      }
+      this.ergebnisse = JSON.parse(text.slice(text.indexOf(MARKE) + MARKE.length));
+      if (this.ergebnisse!.every(e => e.gut) && !this.arbeit.geschafft.includes(nummer)) {
+        this.arbeit.geschafft.push(nummer);
+        this.merken();
+      }
+    } catch (fehler) {
+      console.error(fehler);
+      this.meldung = 'Python wurde unterbrochen. Versuch es noch einmal.';
+    } finally {
+      this.beschaeftigt = false;
+      if (!this.panel.isDisposed) {
+        this.zeigen();
+      }
+    }
+  }
+
+  private loesungZeigen(): void {
+    const code = this.schritt?.loesungCode;
+    const da = this.zellen().some(z => (z.model.getMetadata(MERKMAL) as any)?.rolle === 'loesung');
+    if (!code || da) {
+      return;
+    }
+    const { content } = this.panel;
+    const index = content.widgets.indexOf(this.zellen().at(-1)!) + 1;
+    content.model!.sharedModel.insertCell(index, {
+      cell_type: 'code', source: `# Eine mögliche Lösung\n${code}`,
+      metadata: { [MERKMAL]: { schritt: this.arbeit.schritt, rolle: 'loesung' } }
+    } as any);
+    this.verdecken();
+    content.activeCellIndex = index;
+    void content.scrollToItem(index, 'smart').catch(() => undefined);
+  }
+
+  /** Die Zelle, in der Varianten landen: die letzte mit Code, aber nicht die aufgedeckte Lösung */
+  private probe(): CodeCell | undefined {
+    return this.zellen().filter((z): z is CodeCell => z instanceof CodeCell && (z.model.getMetadata(MERKMAL) as any)?.rolle !== 'loesung').at(-1);
+  }
+  get varianteJetzt(): number {
+    return (this.probe()?.model.getMetadata(MERKMAL) as any)?.variante ?? -1;
+  }
+  /** Setzt eine Variante ein, -1 holt den Code zurück, der vorher dastand. */
+  variante(nr: number): void {
+    const zelle = this.probe();
+    if (!zelle) {
+      return;
+    }
+    const m = { ...(zelle.model.getMetadata(MERKMAL) as any) };
+    m.ausgang ??= zelle.model.sharedModel.getSource();
+    zelle.model.sharedModel.setSource(nr < 0 ? m.ausgang : this.schritt!.varianten![nr].code);
+    zelle.model.outputs.clear();
+    if (nr < 0) {
+      delete m.ausgang;
+      delete m.variante;
+    } else {
+      m.variante = nr;
+    }
+    zelle.model.setMetadata(MERKMAL, m);
+    this.ergebnisse = null;
+    this.zeigen();
+  }
+  /** Knöpfe für die Varianten dieses Schritts */
+  varianten(): HTMLButtonElement[] {
+    const jetzt = this.varianteJetzt;
+    const liste = (this.schritt?.varianten ?? []).map((v, i) => {
+      const k = knopf(v.name, () => this.variante(i), '', 'Setzt diesen Code in die Zelle');
+      k.setAttribute('aria-pressed', String(i === jetzt));
+      return k;
+    });
+    return jetzt >= 0 ? [...liste, knopf('Zurück zum Ausgang', () => this.variante(-1))] : liste;
+  }
+
+  private async loesungFragen(): Promise<void> {
+    if (!this.arbeit.geschafft.includes(this.arbeit.schritt)) {
+      const { button } = await showDialog({
+        title: 'Lösung zeigen?',
+        body: 'Am meisten lernst du, wenn du es erst selbst versuchst. Dein eigener Code bleibt stehen.',
+        buttons: [Dialog.cancelButton({ label: 'Weiter versuchen' }), Dialog.okButton({ label: 'Lösung zeigen' })]
+      });
+      if (!button.accept) {
+        return;
+      }
+    }
+    this.loesungZeigen();
+    this.zeigen();
+  }
+
+  private async schrittweise(): Promise<void> {
+    const zelle = this.code()[0];
+    if (zelle) {
+      // Der Debugger hält in der nächsten Ausführung an. Das darf keine nachgeholte sein.
+      const { sessionContext } = this.panel;
+      for (let i = 0; i < 300 && sessionContext.session?.kernel?.status !== 'idle' && !this.panel.isDisposed; i++) {
+        await new Promise(weiter => setTimeout(weiter, 200));
+      }
+      await this.nachgeholt;
+      this.app.shell.activateById(this.panel.id);
+      this.panel.content.activeCellIndex = this.panel.content.widgets.indexOf(zelle);
+      await this.app.commands.execute('binfbench-editor:debuggen');
+    }
+  }
+
+  // ---- Anzeige ----------------------------------------------------------------------------
+
+  schalten(aus: boolean): void {
+    this.arbeit.aus = aus;
+    this.merken();
+    this.zeigen();
+    this.nachholen();
+  }
+
+  zeigen(): void {
+    this.verdecken();
+    this.kopfZeigen();
+    this.fuss.setHidden(this.aus);
+    this.panel.toggleClass('binf-lektion-an', !this.aus);
+    if (!this.aus) {
+      this.fussZeigen();
+    }
+    this.beiWechsel?.();
+  }
+
+  private kopfZeigen(): void {
+    const { titel, schritte, schritt, geschafft } = this.arbeit;
+    const teile: HTMLElement[] = [el('strong', '', titel)];
+    if (!this.aus) {
+      const wahl = el('select');
+      wahl.setAttribute('aria-label', 'Zu einem Schritt springen');
+      schritte.forEach((s, i) => wahl.append(new Option(`Schritt ${i + 1} von ${schritte.length}: ${s.titel}${geschafft.includes(i) ? ' ✓' : ''}`, String(i))));
+      wahl.append(new Option('Rückblick', String(schritte.length)));
+      wahl.value = String(schritt);
+      wahl.addEventListener('change', () => this.gehe(Number(wahl.value)));
+      const balken = el('div', 'binf-lektion-balken');
+      balken.append(el('div'));
+      (balken.firstChild as HTMLElement).style.width = `${(100 * schritt) / schritte.length}%`;
+      teile.push(wahl, balken);
+    }
+    const rechts = el('div', 'binf-lektion-rechts');
+    if (!this.vorfuehren) {
+      if (!this.aus && istDozent()) {
+        rechts.append(knopf('Vorführen', () => this.vorfuehrenStarten(true), '', 'Referentenansicht hier, Publikumsfenster auf dem Beamer'));
+      }
+      rechts.append(knopf(this.aus ? 'Als Lektion zeigen' : 'Alles zeigen', () => this.schalten(!this.aus), '', this.aus ? 'Schritt für Schritt weitergehen' : 'Zeigt das ganze Notebook auf einmal'));
+    } else {
+      rechts.append(knopf('Beenden', this.beenden, '', 'Vorführung beenden (Esc)'));
+    }
+    this.kopf.node.replaceChildren(...teile, rechts);
+  }
+
+  private fussZeigen(): void {
+    // Während jemand tippt, darf das Feld nicht neu entstehen.
+    const feld = this.innen.querySelector<HTMLInputElement>('input[type=text]');
+    const warFokus = this.innen.contains(document.activeElement);
+    const alt = feld?.value ?? '';
+    const s = this.schritt;
+    const inhalt = el('div', 'binf-lektion-inhalt');
+    inhalt.setAttribute('aria-live', 'polite');
+    const leiste = el('div', 'binf-lektion-leiste');
+    this.innen.replaceChildren(inhalt, leiste);
+    const jetzt = this.stufen[this.stufe] ?? this.stufen[0];
+
+    for (const zelle of this.panel.content.widgets) {
+      zeileZeigen(zelle, null);
+    }
+    if (!s) {
+      inhalt.append(...this.rueckblick());
+    } else {
+      inhalt.append(...this.inhalt(s, jetzt, alt));
+    }
+
+    const zurueck = knopf('Zurück', () => this.zurueck());
+    zurueck.disabled = this.beschaeftigt || (!this.arbeit.schritt && !this.stufe);
+    const naechste = this.stufen[this.stufe + 1];
+    const text = naechste?.art === 'ergebnis' ? (s?.art === 'vorhersagen' ? 'Ausführen und vergleichen' : 'Code ausführen') : naechste?.art === 'loesung' ? 'Lösung zeigen'
+      : naechste ? 'Weiter' : this.arbeit.schritt === this.arbeit.schritte.length - 1 ? 'Zum Rückblick' : 'Nächster Schritt';
+    leiste.append(zurueck);
+    if (s) {
+      const weiter = knopf(this.beschaeftigt ? 'Python rechnet …' : text, () => {
+        const vorhersage = this.innen.querySelector<HTMLInputElement>('input[type=text]')?.value.trim();
+        if (jetzt.art === 'anfang' && s.art === 'vorhersagen' && vorhersage) {
+          this.arbeit.vorhersagen[this.arbeit.schritt] = vorhersage;
+          this.merken();
+        }
+        return this.weiter();
+      }, 'binf-lektion-haupt');
+      weiter.dataset.tun = 'weiter';
+      weiter.disabled = this.beschaeftigt;
+      leiste.append(weiter);
+      leiste.append(...this.werkzeuge(s, jetzt));
+      if (warFokus && !weiter.disabled) {
+        weiter.focus({ preventScroll: true });
+      }
+    } else {
+      leiste.append(knopf('Noch einmal von vorn', () => this.gehe(0)));
+    }
+  }
+
+  private inhalt(s: IArbeitsschritt, jetzt: Stufe, alt: string): HTMLElement[] {
+    const nr = this.arbeit.schritt;
+    const teile: HTMLElement[] = [];
+    const kopf = el('p', 'binf-lektion-art', ARTEN[s.art].name);
+    teile.push(kopf);
+    if (nr === 0 && this.stufe === 0 && this.arbeit.ziele.length) {
+      teile.push(el('p', '', 'Das kannst du danach:'), el('ul', '', ...this.arbeit.ziele.map(z => el('li', '', ...satz(z).childNodes))));
+    }
+    const frage = s.frage || (s.art === 'vorhersagen' ? 'Was gibt dieser Code aus?' : '');
+    if (jetzt.art === 'anfang' || jetzt.art === 'ergebnis') {
+      if (frage) {
+        teile.push(satz(frage, 'binf-lektion-frage'));
+      }
+      if (s.antworten?.length) {
+        teile.push(this.auswahl(s, jetzt.art === 'ergebnis'));
+      } else if (s.art === 'vorhersagen' && !this.vorfuehren && jetzt.art === 'anfang') {
+        const feld = el('input');
+        feld.type = 'text';
+        feld.placeholder = 'Deine Vorhersage';
+        feld.setAttribute('aria-label', 'Deine Vorhersage');
+        feld.value = alt || this.arbeit.vorhersagen[nr] || '';
+        feld.addEventListener('keydown', e => e.key === 'Enter' && this.innen.querySelector<HTMLElement>('[data-tun=weiter]')?.click());
+        teile.push(feld);
+      }
+      if (jetzt.art === 'anfang' && !frage && ['veraendern', 'loesen'].includes(s.art) && !s.tipps?.length) {
+        teile.push(satz('Ändere den Code oben und führe ihn aus.'));
+      }
+    }
+    if (jetzt.art === 'ergebnis' && !this.beschaeftigt) {
+      const eigene = this.arbeit.vorhersagen[nr];
+      if (s.art !== 'vorhersagen') {
+        teile.push(satz('Der Code ist gelaufen. Passt die Ausgabe zu dem, was du erwartet hast?'));
+      } else if (!this.vorfuehren && eigene) {
+        const richtig = s.richtig && s.antworten?.length ? s.antworten[s.richtig - 1] === eigene : null;
+        teile.push(satz(richtig === null ? `Du hast **${eigene.replaceAll('*', '')}** vorhergesagt. Vergleiche es mit der Ausgabe oben.`
+          : richtig ? 'Richtig vorhergesagt.' : 'Das kam anders heraus. Such die Stelle im Code, an der du anders gedacht hast.'));
+      } else {
+        teile.push(satz('Vergleiche die Ausgabe oben mit deiner Vorhersage.'));
+      }
+    }
+    if (jetzt.art === 'erklaerung') {
+      const { zeile, text } = s.erklaerungen![jetzt.nr];
+      const p = satz(text, 'binf-lektion-frage');
+      if (zeile) {
+        p.prepend(el('span', 'binf-lektion-ort', `Zeile ${zeile}`));
+        const zelle = this.zeileZeigen(zeile);
+        if (zelle) {
+          void this.panel.content.scrollToItem(this.panel.content.widgets.indexOf(zelle), 'smart').catch(() => undefined);
+        }
+      }
+      teile.push(p);
+    }
+    const offen = jetzt.art === 'tipp' ? jetzt.nr + 1 : jetzt.art === 'loesung' ? 0 : this.tipps;
+    if (offen && jetzt.art !== 'merke') {
+      teile.push(el('ol', '', ...s.tipps!.slice(0, offen).map(t => el('li', '', ...satz(t).childNodes))));
+    }
+    if (s.hinweise?.[this.einwurf]) {
+      teile.push(satz(s.hinweise[this.einwurf], 'binf-lektion-hinweistext'));
+    }
+    // Vor der Auflösung würde eine Variante die Frage verraten. Beim Vorführen stehen die Knöpfe in der Referentenansicht.
+    if (!this.vorfuehren && s.varianten?.length && !(s.art === 'vorhersagen' && jetzt.art === 'anfang') && jetzt.art !== 'merke') {
+      teile.push(el('div', 'binf-lektion-leiste', 'Was wäre, wenn …', ...this.varianten()));
+    }
+    if (this.meldung) {
+      teile.push(satz(this.meldung, 'binf-lektion-meldung'));
+    }
+    if (this.ergebnisse) {
+      const alle = this.ergebnisse.every(e => e.gut);
+      teile.push(satz(alle ? '**Geschafft.** Alle Prüfungen stimmen.' : `${this.ergebnisse.filter(e => e.gut).length} von ${this.ergebnisse.length} Prüfungen stimmen.`));
+      teile.push(el('ul', 'binf-lektion-pruefung', ...this.ergebnisse.map(e => {
+        const zeile = el('li', '', el('span', '', e.gut ? '✓ ' : '✗ '), el('code', '', e.ausdruck), ...(e.wert ? [' ergibt ', el('code', '', e.wert)] : []));
+        zeile.dataset.gut = String(e.gut);
+        if (e.hinweis) {
+          zeile.append(el('div', '', e.hinweis));
+        }
+        return zeile;
+      })));
+    }
+    if (jetzt.art === 'merke') {
+      const p = satz(s.merke!, 'binf-lektion-merke');
+      p.prepend(el('strong', '', 'Merke: '));
+      teile.push(p);
+    }
+    return teile;
+  }
+
+  /** Zeilen zählen über alle Codezellen des Schritts, wenn es mehrere sind. */
+  private zeileZeigen(zeile: number): Cell | null {
+    for (const zelle of this.code()) {
+      const anzahl = zelle.model.sharedModel.getSource().split('\n').length;
+      if (zeile <= anzahl) {
+        zeileZeigen(zelle, zeile);
+        return zelle;
+      }
+      zeile -= anzahl;
+    }
+    return null;
+  }
+
+  private auswahl(s: IArbeitsschritt, aufgeloest: boolean): HTMLElement {
+    const nr = this.arbeit.schritt;
+    const gruppe = el('div', 'binf-lektion-auswahl');
+    gruppe.setAttribute('role', 'group');
+    gruppe.setAttribute('aria-label', 'Antworten');
+    s.antworten!.forEach((antwort, i) => {
+      const k = knopf('', () => {
+        this.arbeit.vorhersagen[nr] = antwort;
+        this.merken();
+        this.zeigen();
+      });
+      k.append(el('b', '', BUCHSTABEN[i] ?? String(i + 1)), ...satz(antwort).childNodes);
+      k.disabled = aufgeloest || this.vorfuehren;
+      k.setAttribute('aria-pressed', String(!this.vorfuehren && this.arbeit.vorhersagen[nr] === antwort));
+      if (aufgeloest && s.richtig === i + 1) {
+        k.dataset.richtig = 'true';
+        k.append(el('span', '', ' ✓'));
+      }
+      gruppe.append(k);
+    });
+    return gruppe;
+  }
+
+  private werkzeuge(s: IArbeitsschritt, jetzt: Stufe): HTMLElement[] {
+    const teile: HTMLElement[] = [];
+    const eigene = s.art === 'veraendern' || s.art === 'loesen';
+    if (this.code().length && this.stufen[this.stufe + 1]?.art !== 'ergebnis') {
+      teile.push(knopf('Ausführen', () => this.ausfuehren(), '', 'Führt den Code dieses Schritts aus'));
+    }
+    if (s.pruefungen?.length) {
+      teile.push(knopf('Prüfen', () => this.pruefen(), '', 'Führt deinen Code aus und vergleicht ihn mit bekannten Ergebnissen'));
+    }
+    if (this.code().length && this.app.commands.hasCommand('binfbench-editor:debuggen') && (s.art === 'nachvollziehen' || (eigene && !this.vorfuehren))) {
+      teile.push(knopf('Schrittweise ausführen', () => this.schrittweise(), '', 'Zeigt nach jeder Zeile, was in den Variablen steht'));
+    }
+    if (!this.vorfuehren && s.tipps?.length && this.tipps < s.tipps.length && jetzt.art !== 'merke') {
+      teile.push(knopf(this.tipps ? 'Noch ein Tipp' : 'Tipp zeigen', () => {
+        this.tipps++;
+        this.zeigen();
+      }));
+    }
+    const loesungDa = this.zellen().some(z => (z.model.getMetadata(MERKMAL) as any)?.rolle === 'loesung');
+    if (!this.vorfuehren && s.loesungCode && !loesungDa) {
+      teile.push(knopf('Lösung zeigen', () => this.loesungFragen(), 'binf-lektion-leise'));
+    }
+    teile.forEach(k => ((k as HTMLButtonElement).disabled = this.beschaeftigt));
+    return teile;
+  }
+
+  private rueckblick(): HTMLElement[] {
+    const { schritte, geschafft } = this.arbeit;
+    const merke = schritte.filter(s => s.merke);
+    const aufgaben = schritte.map((s, i) => ({ s, i })).filter(({ s }) => s.pruefungen?.length);
+    const teile: HTMLElement[] = [el('p', 'binf-lektion-art', 'Rückblick')];
+    if (merke.length) {
+      teile.push(satz('Das nimmst du mit:', 'binf-lektion-frage'), el('ul', '', ...merke.map(s => el('li', '', ...satz(s.merke!).childNodes))));
+    } else {
+      teile.push(satz('Du bist am Ende der Lektion.', 'binf-lektion-frage'));
+    }
+    const offen = aufgaben.filter(({ i }) => !geschafft.includes(i));
+    if (!this.vorfuehren && offen.length) {
+      teile.push(el('p', '', 'Noch offen: ', ...offen.map(({ s, i }) => knopf(`Schritt ${i + 1}: ${s.titel}`, () => this.gehe(i)))));
+    }
+    return teile;
+  }
+}

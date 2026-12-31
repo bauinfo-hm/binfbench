@@ -1,0 +1,163 @@
+/* Nur Farbvariablen, damit Lektionen im hellen und im dunklen Design lesbar bleiben */
+.binf-lektion-kopf, .binf-lektion-fuss, .binf-lektion-seite { background: var(--jp-layout-color1); color: var(--jp-ui-font-color1); font: 15px/1.5 var(--jp-ui-font-family); }
+.binf-lektion-kopf { display: flex; align-items: center; gap: 12px; min-height: 44px; max-height: 44px; padding: 0 12px; overflow: hidden; border-bottom: 1px solid var(--jp-border-color2); }
+.binf-lektion-kopf.lm-mod-hidden { display: none; }
+.binf-lektion-kopf > strong { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.binf-lektion-hinweis { background: var(--jp-brand-color4); }
+.binf-lektion-balken { flex: 1 1 60px; max-width: 220px; height: 8px; background: var(--jp-layout-color3); }
+.binf-lektion-balken div { height: 100%; background: var(--jp-brand-color1); }
+.binf-lektion-rechts { display: flex; flex: none; gap: 6px; margin-left: auto; }
+
+:is(.binf-lektion-kopf, .binf-lektion-fuss, .binf-lektion-seite) button {
+  padding: 6px 12px;
+  border: 1px solid var(--binf-rand, var(--jp-border-color1));
+  background: var(--jp-layout-color1);
+  color: var(--jp-ui-font-color1);
+  font: inherit;
+  cursor: pointer;
+}
+:is(.binf-lektion-kopf, .binf-lektion-fuss, .binf-lektion-seite) button:hover:not(:disabled) { border-color: var(--jp-brand-color1); }
+:is(.binf-lektion-kopf, .binf-lektion-fuss, .binf-lektion-seite) :is(button, input, select, textarea):focus-visible { outline: 2px solid var(--jp-brand-color1); outline-offset: 1px; }
+:is(.binf-lektion-kopf, .binf-lektion-fuss, .binf-lektion-seite) button:disabled { cursor: default; opacity: 0.6; }
+:is(.binf-lektion-fuss, .binf-lektion-seite) button.binf-lektion-haupt { border-color: transparent; background: var(--binf-flaeche); color: #fff; font-weight: 600; }
+.binf-lektion-kopf button { padding: 3px 10px; font-size: 14px; }
+.binf-lektion-fuss button.binf-lektion-leise { border-color: transparent; color: var(--jp-content-link-color); text-decoration: underline; }
+:is(.binf-lektion-kopf, .binf-lektion-fuss, .binf-lektion-seite) :is(select, input:not([type=checkbox]), textarea) {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--binf-rand, var(--jp-border-color1));
+  background: var(--jp-layout-color1);
+  color: inherit;
+  font: inherit;
+}
+.binf-lektion-kopf select { flex: 0 1 380px; }
+
+/* Text zum Schritt und Bedienung unter dem Notebook */
+.binf-lektion-fuss { overflow-y: auto; border-top: 3px solid var(--jp-brand-color1); }
+.binf-lektion-fuss.lm-mod-hidden { display: none; }
+.binf-lektion-innen { display: grid; gap: 10px; padding: 12px 16px; }
+.binf-lektion-inhalt { display: grid; gap: 8px; max-width: 900px; }
+.binf-lektion-inhalt :is(p, ul, ol) { margin: 0; }
+.binf-lektion-inhalt :is(ul, ol) { padding-left: 22px; }
+.binf-lektion-inhalt input[type=text] { width: 100%; max-width: 480px; }
+.binf-lektion-art { color: var(--jp-brand-color1); font-size: 0.85em; font-weight: 600; }
+.binf-lektion-frage { font-size: 1.15em; }
+.binf-lektion-ort { margin-right: 10px; padding: 1px 8px; background: var(--binf-gelb); font-size: 0.85em; }
+.binf-lektion-merke { padding: 8px 12px; border-left: 4px solid var(--jp-brand-color1); background: var(--jp-brand-color4); font-size: 1.15em; }
+.binf-lektion-meldung { padding: 8px 12px; background: var(--binf-rosa); }
+:is(.binf-lektion-fuss, .binf-lektion-seite) code { font-family: var(--jp-code-font-family); font-size: 0.95em; }
+.binf-lektion-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.binf-lektion-auswahl { display: flex; flex-wrap: wrap; gap: 8px; }
+.binf-lektion-auswahl button b { margin-right: 8px; }
+.binf-lektion-auswahl button:disabled { opacity: 1; }
+.binf-lektion-auswahl button[aria-pressed=true] { border-color: var(--jp-brand-color1); background: var(--jp-brand-color4); }
+.binf-lektion-auswahl button[data-richtig] { border: 2px solid var(--binf-gruen); font-weight: 600; }
+.binf-lektion-inhalt .binf-lektion-pruefung { display: grid; gap: 6px; padding: 0; list-style: none; }
+.binf-lektion-pruefung li { padding-left: 10px; border-left: 4px solid var(--binf-rot-kraeftig); }
+.binf-lektion-pruefung li[data-gut=true] { border-color: var(--binf-gruen); }
+
+.binf-lektion-verdeckt { display: none !important; }
+.binf-lektion-an .jp-Notebook-footer { display: none; }
+.binf-lektion-an .binf-notebookleiste button[aria-label='Alle ausführen'] { display: none; }
+.cm-line.binf-lektion-zeile { background: var(--binf-gelb); box-shadow: inset 4px 0 0 var(--jp-brand-color1); }
+
+/* Vorführen: alles in einer Größe, die man auch hinten im Raum liest */
+body.binf-vorfuehren {
+  --jp-code-font-size: var(--binf-lektion-schrift);
+  --jp-content-font-size1: var(--binf-lektion-schrift);
+  --jp-content-font-size2: calc(var(--binf-lektion-schrift) * 1.1);
+  --jp-content-font-size3: calc(var(--binf-lektion-schrift) * 1.25);
+  --jp-content-font-size4: calc(var(--binf-lektion-schrift) * 1.4);
+  --jp-content-font-size5: calc(var(--binf-lektion-schrift) * 1.5);
+  --jp-cell-prompt-width: calc(var(--binf-lektion-schrift) * 3.2);
+}
+.binf-vorfuehren .binf-lektion-inhalt { max-width: none; font-size: var(--binf-lektion-schrift); }
+.binf-vorfuehren .binf-werkbank { font-size: calc(var(--binf-lektion-schrift) * 0.8); }
+.binf-vorfuehren .binf-werkbank :is(table, td, th, pre, p, button, code) { font-size: inherit !important; }
+.binf-vorfuehren .jp-cell-toolbar, .binf-vorfuehren .jp-SideBar, .binf-vorfuehren #binf-handy-leiste, .binf-vorfuehren .Toastify__toast--info { display: none !important; }
+
+/* Die Lektionsdatei selbst */
+.binf-lektion-seite { overflow: auto; padding: 32px; }
+.binf-lektion-seite > * { max-width: 820px; margin: 0 auto 16px; }
+.binf-lektion-seite h1 { font: 600 26px/1.2 var(--jp-ui-font-family); }
+.binf-lektion-seite h2 { font: 600 19px/1.3 var(--jp-ui-font-family); }
+.binf-lektion-seite > button { display: block; }
+.binf-lektion-schritte li { margin-bottom: 6px; }
+.binf-lektion-seite label { display: grid; gap: 4px; font-weight: 600; }
+.binf-lektion-seite label > :is(input:not([type=checkbox]), textarea, select) { width: 100%; font-weight: 400; }
+.binf-lektion-seite small { color: var(--jp-ui-font-color2); font-size: 13px; font-weight: 400; }
+.binf-lektion-schritt { border: 1px solid var(--jp-border-color1); margin-bottom: 8px !important; }
+.binf-lektion-zeile1 { display: flex; }
+.binf-lektion-seite .binf-lektion-zeile1 button { border: 0; }
+.binf-lektion-zeile1 .binf-lektion-titel { flex: 1; padding: 10px 12px; text-align: left; }
+.binf-lektion-titel .binf-lektion-art { display: inline-block; min-width: 120px; }
+.binf-lektion-felder { display: grid; gap: 14px; padding: 12px; border-top: 1px solid var(--jp-border-color2); }
+.binf-lektion-felder fieldset { margin: 0; padding: 8px 10px; border: 1px solid var(--jp-border-color1); }
+.binf-lektion-felder legend { font-weight: 600; }
+.binf-lektion-zellen { display: grid; gap: 4px; max-height: 240px; overflow: auto; }
+.binf-lektion-seite .binf-lektion-zellen label { display: flex; align-items: baseline; gap: 8px; font-weight: 400; overflow-wrap: anywhere; }
+.binf-lektion-seite .binf-lektion-zellen input { flex: none; width: auto; }
+
+@media (max-width: 700px) {
+  .binf-lektion-kopf { gap: 6px; padding: 0 6px; }
+  .binf-lektion-kopf > strong, .binf-lektion-balken { display: none; }
+  .binf-lektion-innen { padding: 8px 10px; }
+  .binf-lektion-seite { padding: 16px; }
+}
+
+/* Referentenansicht */
+.binf-lektion-hinweistext { padding: 8px 12px; border-left: 4px solid #d97706; background: var(--binf-gelb); font-size: 1.15em; }
+.binf-lektion-fuss button[aria-pressed=true] { background: var(--jp-brand-color4); border-color: var(--jp-brand-color1); }
+.binf-lektion-variante { display: grid; justify-items: start; gap: 8px; margin: 8px 0; padding-bottom: 12px; border-bottom: 1px solid var(--jp-border-color2); }
+.binf-lektion-variante label { width: 100%; }
+.binf-lektion-variante textarea { font-family: var(--jp-code-font-family) !important; }
+.binf-regie .binf-regie-einwurf { display: block; width: 100%; margin-bottom: 4px; text-align: left; }
+.binf-regie { display: flex; flex-direction: column; gap: 12px; padding: 12px 16px; }
+.binf-regie.lm-mod-hidden { display: none; }
+.binf-lektion-seite.binf-regie > *, .binf-regie-inhalt > * { max-width: none; margin: 0; }
+.binf-regie-inhalt { display: grid; gap: 14px; }
+.binf-regie h2 { margin: 0 0 4px; font-size: 14px; color: var(--jp-ui-font-color2); }
+.binf-regie p { margin: 0; }
+.binf-regie-zeit { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; font-variant-numeric: tabular-nums; }
+.binf-regie-zeit strong { font-size: 34px; line-height: 1.1; }
+.binf-regie-notiz { padding: 10px 12px; background: var(--binf-gelb); font-size: 18px; }
+.binf-regie-notiz h2 { color: inherit; }
+.binf-regie pre { margin: 0; padding: 8px; overflow: auto; background: var(--jp-layout-color2); font: 13px/1.5 var(--jp-code-font-family); }
+.binf-regie button[aria-pressed=true] { background: var(--jp-brand-color4); border-color: var(--jp-brand-color1); }
+.binf-regie-ablauf { margin: 0; padding: 0; list-style: none; }
+.binf-lektion-seite .binf-regie-ablauf button { display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 5px 8px; border: 0; text-align: left; }
+.binf-lektion-seite .binf-regie-ablauf button[aria-current] { background: var(--jp-brand-color4); font-weight: 600; }
+
+/* Publikumsfenster. Zoom statt größerer Schrift, damit Zeilennummern und Cursor des Editors passen. */
+body.binf-publikum { position: fixed; inset: 0; display: flex; flex-direction: column; margin: 0; overflow: hidden; background: var(--jp-layout-color1); color: var(--jp-ui-font-color1); font: 15px/1.5 var(--jp-ui-font-family); }
+.binf-publikum-kopf { display: flex; justify-content: space-between; gap: 24px; padding: 8px 24px; border-bottom: 1px solid var(--jp-border-color2); font-size: calc(13px * var(--binf-zoom)); }
+.binf-publikum-kopf strong { flex: none; }
+.binf-publikum-uhr { padding: 0 14px; background: var(--binf-gelb); font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; }
+.binf-publikum-uhr[hidden] { display: none; }
+.binf-publikum-buehne { display: flex; flex: 1; min-height: 0; }
+.binf-publikum .binf-publikum-zellen { position: relative; flex: 1; min-width: 0; height: auto; box-sizing: border-box; padding: 8px 12px; overflow: hidden auto; contain: none; zoom: var(--binf-zoom); }
+.binf-publikum .binf-publikum-zellen > .jp-Cell { position: relative; padding: 5px; content-visibility: visible; }
+.binf-publikum .jp-Collapser, .binf-publikum .jp-cell-toolbar { display: none !important; }
+/* Unsichtbar statt weg, sonst stünde die Schreibmarke neben dem Buchstaben. */
+.binf-publikum .cm-foldGutter { visibility: hidden; }
+.binf-publikum .jp-InputPrompt::after { display: none !important; }
+.binf-publikum .jp-InputPrompt { color: var(--jp-cell-inprompt-font-color) !important; }
+.binf-publikum .cm-cursorLayer { opacity: 1 !important; visibility: visible !important; animation: none !important; }
+.binf-publikum .cm-cursor { display: block !important; }
+.binf-publikum .cm-editor:not(.cm-focused) .cm-cursorLayer { display: none !important; }
+.binf-publikum-seite { flex: 0 0 34%; overflow: auto; border-left: 1px solid var(--jp-border-color2); }
+.binf-publikum-seite[hidden] { display: none; }
+.binf-publikum-seite .binf-werkbank { contain: none !important; overflow: visible; position: static !important; width: auto !important; height: auto !important; max-height: none; min-width: 0; zoom: calc(var(--binf-zoom) * 0.85); }
+.binf-publikum-seite :is(button, form, .binf-hilfe, .binf-verlauf, .binf-knoepfe) { display: none !important; }
+.binf-publikum > .binf-lektion-fuss { flex: none; max-height: 50%; box-sizing: border-box; padding: 12px 24px 16px; zoom: var(--binf-zoom); }
+.binf-publikum .binf-lektion-inhalt { max-width: none; }
+.binf-rueckblick .binf-publikum-buehne { display: none; }
+.binf-publikum.binf-rueckblick > .binf-lektion-fuss { flex: 1; max-height: none; border: 0; }
+.binf-publikum-vollbild { position: fixed; right: 16px; top: 56px; z-index: 5; padding: 12px 20px; border: 0; background: var(--binf-flaeche); color: #fff; font: 600 18px var(--jp-ui-font-family); cursor: pointer; }
+.binf-voll .binf-publikum-vollbild { display: none; }
+.binf-publikum-punkt { position: fixed; left: -11px; top: -11px; z-index: 6; width: 22px; height: 22px; border-radius: 50%; background: #e00000; box-shadow: 0 0 0 3px #fff, 0 0 12px 4px #e00000; opacity: 0; pointer-events: none; }
+.binf-publikum-punkt.binf-an { opacity: 0.9; }
+.binf-publikum-schwarz { position: fixed; inset: 0; z-index: 9; background: #000; display: none; }
+.binf-dunkel .binf-publikum-schwarz { display: block; }
+.binf-lektion-darunter { display: block; margin-top: 6px; }

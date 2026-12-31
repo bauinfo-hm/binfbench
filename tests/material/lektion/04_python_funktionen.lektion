@@ -1,0 +1,419 @@
+{
+  "format": "binf-lektion",
+  "version": 1,
+  "titel": "Funktionen",
+  "notebook": "04_python_funktionen.ipynb",
+  "ziele": [
+    "eine Funktion schreiben und aufrufen",
+    "erklären, was `return` macht und was `print`",
+    "eine Aufgabe zerlegen und das Ergebnis mit bekannten Werten prüfen"
+  ],
+  "schritte": [
+    {
+      "art": "erklaeren",
+      "titel": "Was ist eine Funktion?",
+      "zellen": [
+        {
+          "zelle": 1,
+          "beginnt": "## Funktionen"
+        }
+      ],
+      "merke": "Eine Funktion ist ein Stück Programm mit einem Namen. Einmal geschrieben, kannst du es immer wieder benutzen.",
+      "notiz": "Einstieg mit der Frage: Wo rechnet ihr im Studium immer wieder dasselbe mit anderen Zahlen?",
+      "minuten": 2
+    },
+    {
+      "art": "vorhersagen",
+      "titel": "Definieren ist nicht aufrufen",
+      "zellen": [
+        {
+          "zelle": 2,
+          "beginnt": "def printHello():"
+        }
+      ],
+      "frage": "Was siehst du, wenn du nur diese Zelle ausführst?",
+      "antworten": [
+        "Den Text „Hello from within a function“",
+        "Nichts",
+        "Eine Fehlermeldung"
+      ],
+      "richtig": 2,
+      "erklaerungen": [
+        {
+          "zeile": 1,
+          "text": "`def` gibt der Funktion einen Namen. Python merkt sie sich, führt sie aber noch nicht aus."
+        },
+        {
+          "zeile": 2,
+          "text": "Was eingerückt ist, gehört zur Funktion. Es läuft erst beim Aufruf."
+        }
+      ],
+      "notiz": "Per Handzeichen abstimmen lassen, dann erst ausführen. Viele tippen auf A.",
+      "minuten": 3
+    },
+    {
+      "art": "erklaeren",
+      "titel": "Die Funktion aufrufen",
+      "zellen": [
+        {
+          "zelle": 3,
+          "beginnt": "Anschliessend kann die so definierte Funktion im Skript **aufgerufen** werden:"
+        },
+        {
+          "zelle": 4,
+          "beginnt": "printHello()"
+        }
+      ],
+      "erklaerungen": [
+        {
+          "zeile": 1,
+          "text": "Der Name mit Klammern ruft die Funktion auf. Erst jetzt läuft ihr Inhalt."
+        }
+      ],
+      "merke": "`def` legt fest, was passieren soll. Der Aufruf mit `()` lässt es passieren.",
+      "notiz": "Zelle zweimal ausführen: derselbe Code, ohne ihn noch einmal zu schreiben.",
+      "minuten": 2
+    },
+    {
+      "art": "vorhersagen",
+      "titel": "Einen Wert zurückgeben",
+      "zellen": [
+        {
+          "zelle": 5,
+          "beginnt": "Funktionen können nicht nur eine Anweisung ausführen, sondern auch einen (aber a"
+        },
+        {
+          "zelle": 6,
+          "beginnt": "def three():"
+        }
+      ],
+      "frage": "Was gibt dieser Code aus?",
+      "antworten": [
+        "3",
+        "6",
+        "33",
+        "Eine Fehlermeldung"
+      ],
+      "richtig": 2,
+      "erklaerungen": [
+        {
+          "zeile": 4,
+          "text": "Python rechnet zuerst `three()` aus."
+        },
+        {
+          "zeile": 2,
+          "text": "`return` gibt die 3 an die Stelle des Aufrufs zurück."
+        },
+        {
+          "zeile": 4,
+          "text": "Dort steht jetzt `3 + 3`. Das Ergebnis kommt in die Variable `result`."
+        }
+      ],
+      "merke": "`return` gibt einen Wert zurück, mit dem du weiterrechnest. `print` zeigt ihn nur an.",
+      "varianten": [
+        {
+          "name": "return fehlt",
+          "code": "def three():\n    3\n\nresult = 3 + three()\nprint (result)"
+        },
+        {
+          "name": "print statt return",
+          "code": "def three():\n    print(3)\n\nresult = 3 + three()\nprint (result)"
+        }
+      ],
+      "hinweise": [
+        "Ohne `return` gibt eine Funktion `None` zurück. Das heißt: kein Wert.",
+        "Bei Excel ist es genauso: `SUMME(A1:A3)` steht für das Ergebnis, mit dem die Zelle weiterrechnet."
+      ],
+      "minuten": 4
+    },
+    {
+      "art": "nachvollziehen",
+      "titel": "Werte an die Funktion übergeben",
+      "zellen": [
+        {
+          "zelle": 8,
+          "beginnt": "## Übergabeparameter"
+        },
+        {
+          "zelle": 9,
+          "beginnt": "def plusThree(number):"
+        }
+      ],
+      "frage": "Welchen Wert hat `number`, während die Funktion läuft?",
+      "erklaerungen": [
+        {
+          "zeile": 5,
+          "text": "Beim Aufruf steht 5 in den Klammern."
+        },
+        {
+          "zeile": 1,
+          "text": "Die 5 bekommt in der Funktion den Namen `number`."
+        },
+        {
+          "zeile": 3,
+          "text": "`number + 3` ist 8. Dieser Wert geht zurück und landet in `result`."
+        }
+      ],
+      "merke": "Parameter machen aus einer Rechnung ein Werkzeug für viele Fälle.",
+      "notiz": "„Schrittweise ausführen“ starten und mit „Hineingehen“ in die Funktion springen. Rechts zeigen, wann `number` auftaucht und wieder verschwindet.",
+      "minuten": 6
+    },
+    {
+      "art": "vorhersagen",
+      "titel": "Die Reihenfolge zählt",
+      "zellen": [
+        {
+          "zelle": 10,
+          "beginnt": "Auch mehrere Argumente könnnen an eine Funktion übergeben werden und werden in d"
+        },
+        {
+          "zelle": 11,
+          "beginnt": "def subtract (first, second):"
+        },
+        {
+          "zelle": 12,
+          "beginnt": "subtract(5,4)"
+        }
+      ],
+      "frage": "Was kommt bei den beiden Aufrufen heraus?",
+      "antworten": [
+        "-1 und 1",
+        "1 und 1",
+        "1 und -1"
+      ],
+      "richtig": 1,
+      "merke": "Die Werte landen in der Reihenfolge bei den Parametern, in der du sie hinschreibst.",
+      "minuten": 3
+    },
+    {
+      "art": "vorhersagen",
+      "titel": "Standardwerte",
+      "zellen": [
+        {
+          "zelle": 13,
+          "beginnt": "## Standardvorgabe bei Funktionsaufruf"
+        },
+        {
+          "zelle": 14,
+          "beginnt": "def gruss(name=\"Welt\"):"
+        },
+        {
+          "zelle": 15,
+          "beginnt": "Wenn Sie die Funktion ohne Argumente aufrufen, wird der Standardwert verwendet."
+        },
+        {
+          "zelle": 16,
+          "beginnt": "print(gruss())"
+        },
+        {
+          "zelle": 17,
+          "beginnt": "Sie können die Funktion auch mit einem Argument aufrufen, um den Standardwert zu"
+        },
+        {
+          "zelle": 18,
+          "beginnt": "print(gruss(\"Anna\"))"
+        }
+      ],
+      "frage": "Was geben die beiden Aufrufe aus?",
+      "erklaerungen": [
+        {
+          "zeile": 1,
+          "text": "`name=\"Welt\"` gilt nur, wenn beim Aufruf nichts anderes in den Klammern steht."
+        }
+      ],
+      "minuten": 3
+    },
+    {
+      "art": "veraendern",
+      "titel": "Einen Standardwert ändern",
+      "zellen": [
+        {
+          "zelle": 19,
+          "beginnt": "Das funktioniert natürlich auch bei mehreren Parametern mit Standardvorlage:"
+        },
+        {
+          "zelle": 20,
+          "beginnt": "def flaeche(seitenlaenge_1=10,seitenlaenge_2=100):"
+        }
+      ],
+      "auftrag": "**Aufgabe:** Ändere die Funktion so, dass `flaeche()` ohne Angaben 500 ergibt. `flaeche(20, 200)` soll weiter 4000 ergeben.",
+      "tipps": [
+        "Welche beiden Zahlen werden malgenommen, wenn die Klammern leer sind?",
+        "Ändere nur eine Zahl in der Zeile mit `def`."
+      ],
+      "pruefungen": [
+        {
+          "ausdruck": "flaeche()",
+          "erwartet": "500"
+        },
+        {
+          "ausdruck": "flaeche(20, 200)",
+          "erwartet": "4000"
+        }
+      ],
+      "minuten": 4
+    },
+    {
+      "art": "vorhersagen",
+      "titel": "Mehrere Werte zurückgeben",
+      "zellen": [
+        {
+          "zelle": 21,
+          "beginnt": "## Mehrere Rückgabewerte"
+        },
+        {
+          "zelle": 28,
+          "beginnt": "Wir können dies auch für Funktionen nutzen, die Berechnungen durchführen. Zum Be"
+        },
+        {
+          "zelle": 29,
+          "beginnt": "def division_und_rest(a, b):"
+        }
+      ],
+      "frage": "Welche Werte stehen am Ende in `div` und `mod`?",
+      "antworten": [
+        "3.4 und 2",
+        "3 und 2",
+        "3.4 und 0.4"
+      ],
+      "richtig": 1,
+      "erklaerungen": [
+        {
+          "zeile": 2,
+          "text": "`/` teilt mit Nachkommastellen: 17 / 5 ist 3.4."
+        },
+        {
+          "zeile": 3,
+          "text": "`%` gibt den Rest: 5 passt dreimal in 17, es bleiben 2."
+        },
+        {
+          "zeile": 6,
+          "text": "Zwei Werte kommen zurück und werden auf zwei Variablen verteilt."
+        }
+      ],
+      "minuten": 4
+    },
+    {
+      "art": "vorhersagen",
+      "titel": "Was in der Funktion passiert, bleibt in der Funktion",
+      "zellen": [
+        {
+          "zelle": 30,
+          "beginnt": "## Lokale & Globale Variablen in Funktionen"
+        },
+        {
+          "zelle": 31,
+          "beginnt": "# Funktion mit lokaler Variable"
+        }
+      ],
+      "frage": "Gibt der `print`-Befehl am Ende die 8 aus?",
+      "antworten": [
+        "Ja, `summe` ist 8",
+        "Nein, Python kennt `summe` dort nicht"
+      ],
+      "richtig": 2,
+      "merke": "Variablen in einer Funktion sind außerhalb unbekannt. Was du brauchst, gibst du mit `return` zurück und fängst es in einer Variablen auf.",
+      "minuten": 4
+    },
+    {
+      "art": "loesen",
+      "titel": "Betonmischung berechnen",
+      "zellen": [
+        {
+          "zelle": 36,
+          "beginnt": "## Ein kleines Beispiel: Betonmischung berechnen"
+        }
+      ],
+      "loesung": [
+        {
+          "zelle": 38,
+          "beginnt": "def beton_mischung(volumen):"
+        }
+      ],
+      "start": "def beton_mischung(volumen):\n    # Dein Code\n    ...\n",
+      "tipps": [
+        "Zerlege die Aufgabe: Was ist gegeben, was ist gesucht? Gegeben ist das Volumen, gesucht sind drei Mengen.",
+        "Rechne zuerst von Hand: Wie viel Zement brauchst du für 2 m³?",
+        "Berechne in der Funktion jede Menge für sich und gib ihr einen eigenen Namen.",
+        "Gib die drei Werte mit `return` zurück, getrennt durch Kommas."
+      ],
+      "pruefungen": [
+        {
+          "ausdruck": "beton_mischung(2)",
+          "erwartet": "(0.6, 1.0, 0.4)"
+        },
+        {
+          "ausdruck": "beton_mischung(10)",
+          "erwartet": "(3.0, 5.0, 2.0)"
+        },
+        {
+          "ausdruck": "beton_mischung(0)",
+          "erwartet": "(0, 0, 0)"
+        }
+      ],
+      "merke": "Erst zerlegen, dann von Hand rechnen, dann programmieren. So weißt du, was herauskommen muss.",
+      "notiz": "Fünf Minuten Zeit geben. Danach die Teilschritte einzeln aufdecken und gemeinsam programmieren.",
+      "varianten": [
+        {
+          "name": "Ergebnis für 0 m³",
+          "code": "def beton_mischung(volumen):\n    return 0.3 * volumen, 0.5 * volumen, 0.2 * volumen\n\nbeton_mischung(0)"
+        },
+        {
+          "name": "Mit Überschlag prüfen",
+          "code": "def beton_mischung(volumen):\n    return 0.3 * volumen, 0.5 * volumen, 0.2 * volumen\n\nprint(sum(beton_mischung(2)), \"m³ sollten 2 m³ sein\")"
+        }
+      ],
+      "hinweise": [
+        "Die drei Anteile ergeben zusammen 1. Die Mengen müssen also zusammen wieder das Volumen ergeben."
+      ],
+      "minuten": 10
+    },
+    {
+      "art": "veraendern",
+      "titel": "Den Fehler finden",
+      "zellen": [],
+      "start": "def zement(volumen):\n    menge = 0,3 * volumen\n    return menge\n\nzement(2)\n",
+      "auftrag": "**Aufgabe:** Für 2 m³ Beton brauchst du 0,6 m³ Zement. Führe den Code aus. Was kommt stattdessen heraus, und warum? Verbessere ihn.",
+      "tipps": [
+        "Die Ausgabe hat Klammern und zwei Werte. Wie heißt so etwas in Python?",
+        "Wie schreibt Python Kommazahlen?"
+      ],
+      "pruefungen": [
+        {
+          "ausdruck": "zement(2)",
+          "erwartet": "0.6"
+        },
+        {
+          "ausdruck": "zement(5)",
+          "erwartet": "1.5"
+        }
+      ],
+      "merke": "Kommazahlen schreibt Python mit Punkt. Ein Komma trennt Werte, und Python meldet dabei keinen Fehler. Prüfe Ergebnisse deshalb immer mit einem Überschlag.",
+      "minuten": 4
+    },
+    {
+      "art": "veraendern",
+      "titel": "Verlust auf der Baustelle einrechnen",
+      "zellen": [],
+      "start": "def beton_mischung(volumen):\n    zement = 0.3 * volumen\n    sand = 0.5 * volumen\n    kies = 0.2 * volumen\n    return zement, sand, kies\n",
+      "auftrag": "**Aufgabe:** Ein Teil des Betons geht beim Einbau verloren. Ergänze einen zweiten Parameter `verlust`. `beton_mischung(2, 0.1)` rechnet mit 10 % mehr Material, `beton_mischung(2)` rechnet weiter ohne Verlust.",
+      "tipps": [
+        "Welcher Standardwert passt, wenn nichts verloren geht?",
+        "Rechne das Volumen einmal am Anfang um, statt jede Zeile zu ändern.",
+        "10 % mehr heißt: mal 1.1, also mal `(1 + verlust)`."
+      ],
+      "pruefungen": [
+        {
+          "ausdruck": "beton_mischung(2)",
+          "erwartet": "(0.6, 1.0, 0.4)"
+        },
+        {
+          "ausdruck": "beton_mischung(2, 0.1)",
+          "erwartet": "(0.66, 1.1, 0.44)"
+        }
+      ],
+      "merke": "Eine gute Funktion lässt sich erweitern, ohne dass alte Aufrufe kaputtgehen.",
+      "minuten": 6
+    }
+  ]
+}

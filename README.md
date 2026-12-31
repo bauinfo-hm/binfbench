@@ -89,6 +89,29 @@ Der Knopf „Blöcke“ zeigt die gewählte Codezelle als Blöcke, wie bei Scrat
 - Bei einem Schreibfehler im Code warten die Blöcke, bis er behoben ist.
 - Die Ansicht wird im Notebook gespeichert. So lassen sich Aufgaben vorbereiten, die sich gleich als Blöcke öffnen.
 
+## Lektionen: Notebooks Schritt für Schritt
+
+Eine Lektion ist eine Datei neben dem Notebook, mit demselben Namen und der Endung `.lektion`. Sie legt fest, in welchen Schritten man durch das Notebook geht. Damit genügt eine Fassung des Notebooks: Die Lösung bleibt verborgen, bis man sie aufdeckt. Das Original ändert sich nie, die Arbeit liegt in `…_meine_lektion.ipynb`.
+
+Jeder Schritt hat eine Art: Erklären, Vorhersagen, Nachvollziehen, Verändern oder Selbst lösen. Dazu kommen je nach Bedarf Antworten zur Auswahl, Erklärungen zu einzelnen Zeilen, Tipps, Prüfungen, Varianten des Codes und ein Merksatz.
+
+### Für Lehrende
+
+Alles zum Erstellen und Vorführen erscheint erst im Dozentenmodus: „Mehr“, „Dozentenmodus einschalten“, oder die Adresse mit `?modus=dozent` öffnen. Er gilt für diesen Browser und ist kein Schutz, sondern hält die Ansicht der Studierenden einfach.
+
+1. Notebook öffnen, „Mehr“, „Lektion zu diesem Notebook …“. Ein Vorschlag für die Schritte steht schon da.
+2. Schritte im Formular anpassen, dazu Notizen, geplante Minuten, Varianten und Hinweise zum Einblenden.
+3. „Vorführen“ öffnet die Referentenansicht und ein zweites Fenster für den Beamer. Den Bildschirm vorher auf „Erweitern“ stellen, nicht auf „Duplizieren“. „Vorführen auf einem Bildschirm“ zeigt stattdessen alles groß und ohne Notizen.
+4. Am Ende „Mitschrift herunterladen“: ein gewöhnliches Notebook mit allem, was zu sehen war, auch dem live geschriebenen Code.
+
+Weiter und zurück geht es mit Bild ab und Bild auf, also auch mit einem Presenter. B schaltet den Beamer schwarz.
+
+Lösungen und Notizen stehen lesbar in den Dateien. „Für Studierende herunterladen“ liefert die Lektion ohne Notizen, Hinweise und Zeitplan, die Lösungen bleiben darin. In einen Kurs gehört diese Fassung.
+
+### Aufbau
+
+`extensions/lektion/src/format.ts` beschreibt das Format und baut daraus das Arbeits-Notebook, `ablauf.ts` geht die Schritte durch, `publikum.ts` spiegelt sie in das Fenster für den Beamer, `regie.ts` ist die Referentenansicht. Der Selbstcheck liegt in `pakete/binf/src/binf/lektion.py`. Eine Zelle wird über ihre Nummer und ihren Anfang gefunden, kleine Änderungen am Notebook stören also nicht. Ein Beispiel liegt in `tests/material/lektion`.
+
 ## SQL und Datenbanken
 
 Der Start-Knopf „SQL und Datenbanken“ legt eine SQL-Datei an (`.sql`). Links stehen die Tabellen, oben das SQL, unten das Ergebnis. Umschalt+Enter führt die Anweisung am Cursor aus. Anlegen geht auch per Rechtsklick in der Dateiliste: „Neue SQL-Datei“ und „Neue Datenbank“.
@@ -176,6 +199,8 @@ node tests/bloecke.spec.mjs
 node tests/design.spec.mjs chromium dist
 node tests/hilfe.mjs
 node tests/hilfe.spec.mjs chromium dist
+node tests/lektion.mjs
+node tests/lektion.spec.mjs chromium dist
 ```
 
 - `pakete/`: mitgelieferte Pakete und eigene Pakete (`binf`, `tkinter`, `open3d`)

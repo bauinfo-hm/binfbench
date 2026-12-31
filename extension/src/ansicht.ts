@@ -39,12 +39,14 @@ const MEHR: [string, string][] = [
   ['binfbench:laden', 'Sicherung laden …'],
   ['binfbench-sql:neu', 'Neue SQL-Datei'],
   ['binfbench:ordner', ''],
+  ['binfbench-lektion:erstellen', 'Lektion zu diesem Notebook …'],
   ['binfbench:app-alles', 'Alle Pakete für unterwegs laden'],
   ['binfbench:git', 'Kursmaterial aus einem Git-Repo laden …'],
   ['binfbench:zuruecksetzen', 'Diese Aufgabe zurücksetzen …'],
   ['binfbench:terminal', 'Terminal öffnen'],
   ['binfbench:gitlab-abmelden', 'Vom LRZ-GitLab abmelden'],
   ['binfbench:ansicht', 'Zur Expertenansicht wechseln'], // nur auf dem Handy, sonst steht der Knopf daneben
+  ['binfbench-lektion:dozent', ''], // nennt sich je nach Stand selbst
   ['binfbench:impressum', 'Impressum und Datenschutz']
 ];
 

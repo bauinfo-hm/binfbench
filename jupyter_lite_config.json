@@ -18,6 +18,7 @@
       "extensions/ki-fragen/labextension/binfbench-ki",
       "extensions/hilfe/labextension/binfbench-hilfe",
       "extensions/editor/labextension/binfbench-editor",
+      "extensions/lektion/labextension/binfbench-lektion",
       "extensions/sql/labextension/binfbench-sql"
     ],
     "no_sourcemaps": true
