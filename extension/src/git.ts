@@ -229,9 +229,18 @@ async function abgleichen(
       }
       if (vorhanden.has(ziel)) {
         const jetzt = await pruefsumme(await lesen(contents, ziel), pfad);
+        if (jetzt === fernSumme) {
+          merk.dateien[pfad] = [kennung, jetzt, fernSumme]; // liegt schon genau so da
+          return;
+        }
         if (jetzt !== merk.dateien[pfad]?.[1]) {
           wohin = mitZusatz(ziel, 'neu');
-          if (vorhanden.has(wohin) && (await pruefsumme(await lesen(contents, wohin), pfad)) !== merk.dateien[pfad]?.[2]) {
+          const daneben = vorhanden.has(wohin) ? await pruefsumme(await lesen(contents, wohin), pfad) : null;
+          if (daneben === fernSumme) {
+            merk.dateien[pfad] = [kennung, merk.dateien[pfad]?.[1] ?? '', fernSumme];
+            return;
+          }
+          if (daneben !== null && daneben !== merk.dateien[pfad]?.[2]) {
             wohin = mitZusatz(ziel, zeitstempel()); // auch an der letzten neuen Fassung wurde schon gearbeitet
           }
           namen.set(pfad, wohin.split('/').pop()!);
@@ -274,6 +283,9 @@ async function abgleichen(
       melden(`Nicht geladen: ${ergebnis.fehler.join(', ')}. Mit „git pull“ versuchst du es noch einmal.`);
     }
   };
+  if (arbeit.length) {
+    await merken(0); // Bricht das Laden ab, macht das nächste Mal hier weiter statt von vorn.
+  }
   await alle(arbeit, SPAETER, 8);
   // Fehlt noch etwas, sieht der nächste Start gleich wieder nach.
   const rest = async () => {
@@ -293,19 +305,48 @@ async function abgleichen(
   return ergebnis;
 }
 
-export async function clone(
-  contents: Contents.IManager, url: string, ziel: string, melden: Melden, grossesSpaeter?: (rest: Promise<void>) => void
+const gleicheUrl = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+/** Alle Ordner, in denen dieses Repo liegt, auch umbenannte und verschobene. Der erste gilt, weitere sind Kopien. */
+export async function finden(contents: Contents.IManager, url: string): Promise<string[]> {
+  const q = quelle(url);
+  const ordner: string[] = [];
+  for (const { pfad } of await auflisten(contents)) {
+    if (pfad.endsWith(`/${MERKDATEI}`)) {
+      const o = pfad.slice(0, -MERKDATEI.length - 1);
+      const merk = await merkLesen(contents, o);
+      if (merk && gleicheUrl(merk.url, q.url)) {
+        ordner.push(o);
+      }
+    }
+  }
+  const rang = (o: string) => (o === q.name ? 0 : o.split('/').length);
+  return ordner.sort((x, y) => rang(x) - rang(y) || x.localeCompare(y));
+}
+
+/** Zwei Klicks oder zwei Tabs sollen dasselbe Repo nicht gleichzeitig laden. */
+const nacheinander = <T>(tun: () => Promise<T>): Promise<T> =>
+  navigator.locks.request('binfbench-git', tun) as Promise<T>;
+
+export const clone = (contents: Contents.IManager, url: string, ziel: string, melden: Melden): Promise<string> =>
+  nacheinander(() => _clone(contents, url, ziel, melden));
+export const pull = (contents: Contents.IManager, pfad: string, melden: Melden): Promise<string[]> =>
+  nacheinander(() => _pull(contents, pfad, melden));
+
+async function _clone(
+  contents: Contents.IManager, url: string, ziel: string, melden: Melden,
+  grossesSpaeter?: (rest: Promise<void>) => void, ergaenzen = false
 ): Promise<string> {
   const q = quelle(url);
-  const ordner = ziel || q.name;
-  const merk = await merkLesen(contents, ordner);
-  if (merk?.url === q.url) {
-    melden(`„${ordner}“ ist schon da und wird aktualisiert.`);
-    await pull(contents, ordner, melden);
-    return ordner;
+  const [da] = await finden(contents, url);
+  if (da) {
+    melden(`Dieses Repo liegt schon im Ordner „${da}“ und wird dort aktualisiert.`);
+    await _pull(contents, da, melden);
+    return da;
   }
+  const ordner = ziel || q.name;
   const gibtEs = await contents.get(ordner, { content: true }).catch(() => null);
-  if (gibtEs && (gibtEs.type !== 'directory' || gibtEs.content.length)) {
+  if (gibtEs && (gibtEs.type !== 'directory' || (gibtEs.content.length && !ergaenzen))) {
     throw new Error(`„${ordner}“ gibt es schon. Gib einen anderen Namen an: git clone ${url} anderer_name`);
   }
   melden(`Lade ${q.url} in den Ordner „${ordner}“ …`);
@@ -314,8 +355,47 @@ export async function clone(
   return ordner;
 }
 
+/** Holt Eigenes aus einer zweiten Kopie desselben Repos in die erste und entfernt danach die Kopie. */
+export const zusammenfuehren = (contents: Contents.IManager, haupt: string, kopie: string): Promise<string[]> =>
+  nacheinander(async () => {
+    if (haupt === kopie || haupt.startsWith(`${kopie}/`)) {
+      throw new Error('Diese Ordner lassen sich nicht zusammenführen.');
+    }
+    const [merkHaupt, merkKopie] = [await merkLesen(contents, haupt), await merkLesen(contents, kopie)];
+    const uebernommen: string[] = [];
+    const dateien = (await auflisten(contents, kopie)).map(e => e.pfad);
+    for (const pfad of dateien) {
+      const rel = pfad.slice(kopie.length + 1);
+      const daten = await lesen(contents, pfad);
+      const summe = await pruefsumme(daten, rel);
+      if (rel === MERKDATEI || merkKopie?.dateien[rel]?.[1] === summe) {
+        continue; // unverändert aus dem Repo
+      }
+      let ziel = zusammen(haupt, rel);
+      const dort = await lesen(contents, ziel).then(d => pruefsumme(d, rel), () => null);
+      if (dort === summe) {
+        continue;
+      }
+      if (dort !== null && dort !== merkHaupt?.dateien[rel]?.[1]) {
+        ziel = mitZusatz(ziel, `Kopie_${zeitstempel()}`); // beide bearbeitet: beide behalten
+      }
+      await schreiben(contents, ziel, daten);
+      uebernommen.push(ziel);
+    }
+    await entfernen(contents, kopie);
+    return uebernommen;
+  });
+
+/** Löscht einen Ordner samt Inhalt. */
+async function entfernen(contents: Contents.IManager, ordner: string): Promise<void> {
+  for (const kind of (await contents.get(ordner, { content: true })).content as Contents.IModel[]) {
+    await (kind.type === 'directory' ? entfernen(contents, kind.path) : contents.delete(kind.path));
+  }
+  await contents.delete(ordner);
+}
+
 /** Gibt die geschriebenen Dateien zurück. */
-export async function pull(
+async function _pull(
   contents: Contents.IManager, pfad: string, melden: Melden, grossesSpaeter?: (rest: Promise<void>) => void
 ): Promise<string[]> {
   const repo = await repoOrdner(contents, pfad);
@@ -381,27 +461,30 @@ export async function nachholen(contents: Contents.IManager, ordner: string, pfa
 }
 
 /** Für Kurse und Moodle-Links: laden oder höchstens alle zehn Minuten nach Neuem sehen. */
-export async function bereitstellen(
+export const bereitstellen = (
   contents: Contents.IManager, url: string, melden: Melden, grossesSpaeter?: (rest: Promise<void>) => void, nurVorhandenes = false
-): Promise<{ ordner: string; neu: boolean; geschrieben: string[] }> {
-  const q = quelle(url);
-  const merk = await merkLesen(contents, q.name);
-  if (merk?.url !== q.url) {
-    if (nurVorhandenes) {
-      throw new AnmeldungNoetig(new URL(q.url).host);
-    }
-    const name = merk ? `${q.name}_${q.url.split('/').slice(-2)[0]}` : '';
-    return { ordner: await clone(contents, url, name, melden, grossesSpaeter), neu: true, geschrieben: [] };
-  }
-  let geschrieben: string[] = [];
-  if (!nurVorhandenes && Date.now() - merk.geprueft > 10 * 60_000) {
-    geschrieben = await pull(contents, q.name, melden, grossesSpaeter).catch(fehler => {
-      if (fehler instanceof AnmeldungNoetig) {
-        throw fehler;
+): Promise<{ ordner: string; neu: boolean; geschrieben: string[]; kopien: string[] }> =>
+  nacheinander(async () => {
+    const q = quelle(url);
+    const [ordner, ...kopien] = await finden(contents, url);
+    if (!ordner) {
+      if (nurVorhandenes) {
+        throw new AnmeldungNoetig(new URL(q.url).host);
       }
-      melden(`Nicht aktualisiert: ${fehler.message}`);
-      return [];
-    });
-  }
-  return { ordner: q.name, neu: false, geschrieben };
-}
+      // Liegt unter dem Namen schon ein anderes Repo, kommt der Besitzer in den Ordnernamen.
+      const name = (await merkLesen(contents, q.name)) ? `${q.name}_${q.url.split('/').slice(-2)[0]}` : q.name;
+      return { ordner: await _clone(contents, url, name, melden, grossesSpaeter, true), neu: true, geschrieben: [], kopien };
+    }
+    let geschrieben: string[] = [];
+    const merk = await merkLesen(contents, ordner);
+    if (!nurVorhandenes && Date.now() - (merk?.geprueft ?? 0) > 10 * 60_000) {
+      geschrieben = await _pull(contents, ordner, melden, grossesSpaeter).catch(fehler => {
+        if (fehler instanceof AnmeldungNoetig) {
+          throw fehler;
+        }
+        melden(`Nicht aktualisiert: ${fehler.message}`);
+        return [];
+      });
+    }
+    return { ordner, neu: false, geschrieben, kopien };
+  });

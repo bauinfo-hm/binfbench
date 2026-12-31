@@ -74,6 +74,7 @@ def main() -> None:
 
     seite_anpassen()
     lauf(sys.executable, "werkzeuge/sprache.py")
+    lauf(sys.executable, "werkzeuge/version.py")
 
     groesse = sum(p.stat().st_size for p in DIST.rglob("*") if p.is_file()) / 1e6
     print(f"Fertig: dist/ mit {groesse:.0f} MB")

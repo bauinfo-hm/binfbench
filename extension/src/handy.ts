@@ -7,6 +7,8 @@ import { BoxLayout, Widget } from '@lumino/widgets';
 const KLEIN = '(max-width: 700px), (max-height: 500px) and (pointer: coarse)';
 /** Ab hier passen Menü und Knöpfe nicht mehr in eine Zeile. */
 const SCHMAL = '(max-width: 1060px)';
+/** Dasselbe, solange auch noch der Knopf „Neue Version laden“ da steht */
+const SCHMAL_MIT_VERSION = '(max-width: 1480px)';
 /** Was der große Knopf unten startet, je nachdem, was vorn liegt */
 const AUSFUEHREN = ['notebook:run-cell-and-select-next', 'binfbench-sql:ausfuehren'];
 
@@ -24,6 +26,7 @@ export const handy: JupyterFrontEndPlugin<void> = {
     const { commands } = app;
     const klein = matchMedia(KLEIN);
     const schmal = matchMedia(SCHMAL);
+    const schmalMitVersion = matchMedia(SCHMAL_MIT_VERSION);
 
     const istAktiv = (id: string) => commands.hasCommand(id) && commands.isEnabled(id);
 
@@ -82,7 +85,9 @@ export const handy: JupyterFrontEndPlugin<void> = {
     let doppelklick: boolean | null = null;
     const kennzeichnen = () => {
       document.body.classList.toggle('binf-klein', klein.matches);
-      document.body.classList.toggle('binf-schmal', schmal.matches);
+      document.body.classList.toggle(
+        'binf-schmal', schmal.matches || (schmalMitVersion.matches && document.body.classList.contains('binf-version-da'))
+      );
     };
     kennzeichnen(); // sofort, denn die Ansichten richten sich beim Start danach
     const anpassen = () => {
@@ -127,6 +132,11 @@ export const handy: JupyterFrontEndPlugin<void> = {
       anpassen();
       klein.addEventListener('change', anpassen);
       schmal.addEventListener('change', anpassen);
+      schmalMitVersion.addEventListener('change', anpassen);
+      window.addEventListener('binf-version', () => {
+        kennzeichnen();
+        shell.fit();
+      });
       // Die Expertenansicht braucht auf schmalen Bildschirmen eine zweite Zeile für das Menü.
       new MutationObserver(() => shell.fit()).observe(document.body, { attributeFilter: ['data-ansicht'] });
     });

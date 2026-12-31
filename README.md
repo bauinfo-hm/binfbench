@@ -22,13 +22,18 @@ Die Kurse auf der Startseite stehen in [kurse.json](kurse.json). Du kannst die D
 {
   "id": "crashkurs",
   "name": "Python-Crashkurs",
+  "von": "von Prof. Preidel",
+  "fach": "Bauinformatik 1 und Bauinformatik 2",
   "beschreibung": "Ein Satz, worum es geht.",
+  "zugang": "Nur für Studierende der Hochschule München.",
   "repo": "https://gitlab.lrz.de/cpreidel/python_crashkurs",
   "start": "01_basics/01_python_einfuehrung.ipynb"
 }
 ```
 
 - `id` steht im Moodle-Link (`?kurs=crashkurs`) und sollte sich nicht mehr ändern. `start` ist das Notebook, das sich nach dem Laden öffnet, und darf fehlen.
+- `von`, `fach` und `zugang` stehen auf der Kurskarte und dürfen fehlen. `zugang` ist nur ein Hinweis, wer den Kurs wirklich sieht, regelst du im Repo.
+- Ein Kurs liegt nur einmal in der Umgebung. Wer ihn noch einmal lädt, auch mit `git clone` oder über einen Link, bekommt den vorhandenen Ordner aktualisiert.
 - Öffentliche Repos laden ohne Anmeldung. Für andere siehe [Kurse mit Anmeldung](#kurse-mit-anmeldung).
 - Neues Material lädst du wie gewohnt in dieses Repo. Studierende bekommen es beim nächsten Öffnen von selbst. Was sie bearbeitet haben, bleibt, und die neue Fassung liegt mit `_neu` im Namen daneben.
 - Dateien über 5 MB laden im Hintergrund nach, Dateien über 50 MB gar nicht.
@@ -106,7 +111,7 @@ Gut zu wissen:
 
 ## Aktualisieren
 
-Jede Änderung im Zweig `main` baut GitHub Actions und veröffentlicht sie nach etwa zwei Minuten. Studierende bekommen sie beim nächsten Öffnen, spätestens zehn Minuten danach. Offene Tabs laufen weiter, weil frühere Fassungen 14 Tage online bleiben.
+Jede Änderung im Zweig `main` baut GitHub Actions und veröffentlicht sie nach etwa zwei Minuten. Studierende bekommen sie beim nächsten Öffnen, spätestens zehn Minuten danach. In offenen Tabs erscheint oben rechts der Knopf „Neue Version laden“. Er speichert die Arbeit und lädt neu, von selbst lädt nichts neu. Bis dahin laufen offene Tabs weiter, weil frühere Fassungen 14 Tage online bleiben.
 
 ## Entwickeln
 
