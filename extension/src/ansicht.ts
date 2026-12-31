@@ -255,6 +255,8 @@ export const ansicht: JupyterFrontEndPlugin<void> = {
       const alle = () => seitenZeigen.forEach(z => z());
       shell.layoutModified.connect(alle);
       shell.currentChanged.connect(alle);
+      // JupyterLab meldet Änderungen am Aufbau verzögert, die KI-Leiste meldet sich sofort.
+      commands.commandChanged.connect((_, { id }) => LEISTEN.some(l => l.befehl === id) && alle());
       alle();
       document.querySelector('#binf-leiste [data-befehl="binfbench:sichern"]')?.prepend(symbol('sichern'));
     });
