@@ -13,7 +13,7 @@ const FAELLE = [
   ['return 1', 'Stelle'], ['for i in range(3):\nprint(i)', 'eingerückte'], ['x = 1\n  y = 2', 'weiter eingerückt'], ['if True:\n    x = 1\n  y = 2', 'Einrückungen'],
   ['print(“a”)', 'Zeichen'], ['x = = 2', 'versteht'],
   ['print(hoehe)', '„hoehe“'], ['def f():\n  print(a)\n  a = 1\nf()', '„a“'],
-  ['"a" + 1', 'Text und eine ganze Zahl'], ['1 + "a"', 'Links steht eine ganze Zahl, rechts ein Text'], ['None * 2', 'kein Wert'], ['"a" < 1', 'vergleichen'],
+  ['"a" + 1', 'Text und eine ganze Zahl'], ['1 + "a"', 'Links steht eine ganze Zahl, rechts ein Text'], ['None * 2', 'kein Wert'], ['"a" < 1', 'vergleichen'], ['"5" * 3.2', 'malgenommen'],
   ['def f(a, b): pass\nf(1)', 'fehlt eine Angabe: b'], ['def f(a): pass\nf(1, 2)', 'erwartet aber 1'], ['def f(a=1): pass\nf(1, 2)', '0 bis 1'], ['def f(): pass\nf(x=1)', '„x“'],
   ['sum = 3\nsum([1])', 'eine ganze Zahl'], ['x = 3\nx[0]', 'keine Einträge'], ['for i in 5: pass', 'Eintrag für Eintrag'], ['[1]["a"]', 'ganze Zahl'], ['"abc"[0] = "x"', 'stückweise'],
   ['int("3.5")', "'3.5'"], ['float("2,5")', "'2,5'"], ['a, b = 1, 2, 3', 'Namen'], ['a, b = [1]', 'Namen'], ['import math\nmath.sqrt(-1)', 'nicht möglich'],

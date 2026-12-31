@@ -103,6 +103,10 @@ const REGELN: Regel[] = [
     heisst: `Mit + lassen sich ${typ(t[1])} und ${typ(t[2])} nicht verbinden.`,
     tipps: ['Welche der Variablen in der Zeile ist ein Text und welche eine Zahl? type(…) sagt es dir.', 'Die Funktion input() liefert immer einen Text, auch wenn jemand eine Zahl eintippt.', 'Zum Umwandeln gibt es int(…), float(…) und str(…). Für Sätze mit Zahlen ist ein f-String bequem.']
   })],
+  [/^TypeError$/, /can't multiply sequence by non-int/, () => ({
+    heisst: 'Hier wird ein Text oder eine Liste mit einer Zahl malgenommen. Rechnen kann Python nur mit Zahlen.',
+    tipps: ['Welcher der Werte ist keine Zahl? type(…) sagt es dir.', 'Die Funktion input() liefert immer einen Text, auch wenn jemand eine Zahl eintippt.', 'Zum Umwandeln gibt es int(…) und float(…). Was passt zu deinem Wert?']
+  })],
   [/^TypeError$/, /unsupported operand type\(s\) for (.+?): '(.+?)' and '(.+?)'/, t => ({
     heisst: `${t[1]} geht nicht mit diesen beiden Werten: Links steht ${typ(t[2])}, rechts ${typ(t[3])}.`,
     tipps: [
