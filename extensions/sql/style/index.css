@@ -1,0 +1,113 @@
+.binf-sql { background: var(--jp-layout-color1); color: var(--jp-ui-font-color1); font: 14px/1.45 var(--jp-ui-font-family); container-type: inline-size; }
+.binf-sql button { color: inherit; font: inherit; cursor: pointer; }
+.binf-sql button:disabled { opacity: 0.4; cursor: default; }
+.binf-sql button:focus-visible, .binf-sql td:focus-visible { outline: 2px solid var(--jp-brand-color1); outline-offset: -2px; }
+.binf-sql .lm-SplitPanel-handle { background: var(--jp-border-color2); }
+
+/* Leiste */
+.binf-sql-leiste button.binf-sql-haupt { background: var(--jp-brand-color1); color: #fff; font-weight: 600; }
+.binf-sql-leiste button.binf-sql-haupt:hover { background: var(--jp-brand-color0); }
+.binf-sql-leiste button.binf-sql-schmal { display: none; }
+.binf-sql-wahl { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.binf-sql-wahl select { max-width: 200px; height: 30px; padding: 0 6px; border: 1px solid var(--jp-border-color1); background: var(--jp-layout-color1); color: inherit; font: 14px var(--jp-ui-font-family); }
+
+/* Tabellen links */
+.binf-sql-tabellen { min-width: 170px; overflow: auto; padding: 12px; background: var(--jp-layout-color2); }
+.binf-sql-tabellen h2 { margin: 0 0 8px; font: 600 15px var(--jp-ui-font-family); }
+.binf-sql-liste .kopf { display: flex; }
+.binf-sql-liste button { min-height: 30px; padding: 0 6px; border: 0; background: transparent; }
+.binf-sql-liste button:hover { background: var(--jp-layout-color3); }
+.binf-sql-liste .klappen { flex: none; width: 24px; padding: 0; }
+.binf-sql-liste .kopf button:last-child { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; text-align: left; }
+.binf-sql-liste strong { overflow: hidden; text-overflow: ellipsis; }
+.binf-sql-liste button span { font-size: 12px; }
+.binf-sql-liste button[aria-current] { background: var(--jp-brand-color4); color: var(--jp-brand-color1); }
+.binf-sql-liste ul { margin: 0 0 8px 30px; padding: 0; list-style: none; font-size: 13px; }
+.binf-sql-liste li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; padding: 1px 0; }
+.binf-sql-liste small { opacity: 0.75; font-size: 11px; }
+.binf-sql-liste abbr { padding: 0 4px; background: var(--jp-brand-color4); color: var(--jp-brand-color1); font-size: 11px; text-decoration: none; }
+.binf-sql-liste abbr.fremd { background: none; padding: 0; }
+.binf-sql-stand { margin: 12px 0 0; font-size: 12px; overflow-wrap: anywhere; }
+.binf-sql-stand.offen, .binf-sql-stand.problem { padding: 8px; background: #fff3d6; color: #161616; }
+
+/* Editor */
+.binf-sql-editor { min-height: 90px; }
+.binf-sql-editor, .binf-sql-editor .cm-editor { height: 100%; }
+.binf-sql-aktuell { box-shadow: inset 3px 0 var(--jp-brand-color1); }
+.binf-sql-fehlerstelle { background: rgba(252, 85, 85, 0.25); text-decoration: underline wavy #c62828; text-underline-offset: 4px; }
+
+/* Ergebnis */
+.binf-sql-ausgabe { display: flex; flex-direction: column; min-height: 100px; }
+.binf-sql-reiter { display: flex; flex: none; padding: 0 12px; border-bottom: 1px solid var(--jp-border-color2); overflow-x: auto; }
+.binf-sql-reiter button { flex: none; height: 36px; padding: 0 12px; border: 0; background: transparent; }
+.binf-sql-reiter button:hover { background: var(--jp-layout-color2); }
+.binf-sql-reiter button[aria-selected='true'] { box-shadow: inset 0 -2px var(--jp-brand-color1); font-weight: 600; }
+.binf-sql-flaeche { flex: 1; min-height: 0; padding: 12px; overflow: auto; }
+.binf-sql-flaeche p { margin: 0 0 8px; }
+.binf-sql-block { margin-bottom: 20px; }
+.binf-sql-zitat { display: block; margin-bottom: 6px; padding: 0; background: none; color: var(--jp-ui-font-color2); font: 12px/1.4 var(--jp-code-font-family); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.binf-sql-ok::before { content: '✓ '; color: #1b873f; font-weight: 700; }
+.binf-sql-fehler { padding: 12px; background: #fdecec; color: #161616; }
+.binf-sql-fehler .binf-sql-zitat { color: inherit; }
+.binf-sql-fehler p:last-child { margin: 6px 0 0; }
+
+.binf-sql-raster { overflow-x: auto; }
+.binf-sql-raster table { border-collapse: collapse; font-size: 13px; }
+.binf-sql-raster th, .binf-sql-raster td { box-sizing: border-box; height: 30px; padding: 3px 10px; border: 1px solid var(--jp-border-color2); text-align: left; white-space: nowrap; }
+.binf-sql-raster td { max-width: 420px; overflow: hidden; text-overflow: ellipsis; }
+.binf-sql-raster th { background: var(--jp-layout-color2); font-weight: 600; }
+.binf-sql-raster th small { display: block; font-weight: 400; font-size: 11px; opacity: 0.75; }
+.binf-sql-raster th button { width: 100%; padding: 0; border: 0; background: none; text-align: left; font-weight: 600; }
+.binf-sql-raster th[aria-sort='ascending'] span::after { content: ' ▲'; font-size: 10px; }
+.binf-sql-raster th[aria-sort='descending'] span::after { content: ' ▼'; font-size: 10px; }
+.binf-sql-raster tbody tr:hover { background: var(--jp-layout-color2); }
+.binf-sql-raster tr[aria-selected] { background: var(--jp-brand-color4); }
+.binf-sql-raster .binf-sql-zahl { text-align: right; font-variant-numeric: tabular-nums; }
+.binf-sql-raster .binf-sql-null { color: var(--jp-ui-font-color2); font-style: italic; }
+.binf-sql-raster input { width: 100%; min-width: 110px; height: 26px; padding: 0 4px; box-sizing: border-box; border: 1px solid var(--jp-brand-color1); background: var(--jp-layout-color1); color: inherit; font: inherit; }
+.binf-sql-raster .neu button { height: 28px; margin-right: 6px; padding: 0 10px; border: 1px solid var(--jp-border-color1); background: var(--jp-layout-color1); }
+.binf-sql-raster .neu button.binf-sql-haupt { border-color: var(--jp-brand-color1); background: var(--jp-brand-color1); color: #fff; }
+
+.binf-sql-fuss, .binf-sql-dazu { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; font-size: 13px; }
+.binf-sql-fuss span { margin-right: 6px; }
+.binf-sql-fuss button, .binf-sql-dazu button { height: 28px; padding: 0 10px; border: 1px solid var(--jp-border-color1); background: var(--jp-layout-color1); }
+.binf-sql-fuss button:hover:enabled, .binf-sql-dazu button:hover { background: var(--jp-layout-color2); }
+.binf-sql-dazu { flex-wrap: nowrap; align-items: flex-start; margin-top: 0; padding: 8px 10px; background: var(--jp-layout-color2); }
+.binf-sql-dazu span { flex: none; line-height: 28px; }
+.binf-sql-dazu code { flex: 1; min-width: 0; max-height: 90px; overflow: auto; padding: 5px 0; background: none; color: inherit; font: 13px/1.4 var(--jp-code-font-family); white-space: pre-wrap; }
+.binf-sql-dazu button { flex: none; }
+.binf-sql .binf-sql-tipp { margin-top: 8px; font-size: 13px; }
+
+.binf-sql-start h2 { margin: 8px 0 16px; font: 600 18px var(--jp-ui-font-family); }
+.binf-sql-start > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; max-width: 760px; }
+.binf-sql-start button { display: flex; flex-direction: column; gap: 4px; padding: 14px; border: 1px solid var(--jp-border-color1); background: var(--jp-layout-color1); text-align: left; overflow-wrap: anywhere; }
+.binf-sql-start button:hover { border-color: var(--jp-brand-color1); background: var(--jp-layout-color2); }
+
+/* Beziehungen */
+.binf-sql-diagramm { overflow: auto; }
+.binf-sql-diagramm text { fill: var(--jp-ui-font-color1); font: 13px var(--jp-ui-font-family); }
+.binf-sql-diagramm rect { fill: var(--jp-layout-color1); stroke: var(--jp-border-color1); }
+.binf-sql-diagramm rect.kopf { fill: var(--jp-brand-color1); stroke: var(--jp-brand-color1); }
+.binf-sql-diagramm text.titel { fill: #fff; font-weight: 600; }
+.binf-sql-diagramm text.typ { font-size: 11px; opacity: 0.75; }
+.binf-sql-diagramm text.marke { fill: var(--jp-brand-color1); font-size: 11px; font-weight: 600; }
+.binf-sql-kasten { cursor: pointer; }
+.binf-sql-kasten:is(:hover, :focus-visible) { outline: 2px solid var(--jp-brand-color1); }
+.binf-sql-diagramm .linie { fill: none; stroke: var(--jp-ui-font-color1); stroke-width: 1.5; }
+.binf-sql-diagramm marker path { fill: var(--jp-ui-font-color1); }
+
+/* TinyDB: nur ansehen */
+.binf-sql-nur-lesen .binf-sql-leiste button[title^='Macht aus einer CSV'], .binf-sql-nur-lesen .binf-sql-leiste button[title^='Es gibt noch nichts'] { display: none; }
+
+/* Schmale Fenster: Tabellenliste auf Knopfdruck über die ganze Breite */
+@container (max-width: 640px) {
+  .binf-sql-leiste button.binf-sql-schmal { display: block; }
+  .binf-sql-wahl span { display: none; }
+  .binf-sql-wahl select { max-width: 130px; }
+  .binf-sql-tabellen { display: none; }
+  .binf-sql > .lm-SplitPanel > .lm-SplitPanel-handle { display: none; }
+  .binf-sql > .lm-SplitPanel > .lm-SplitPanel-child:not(.binf-sql-tabellen) { left: 0 !important; width: 100% !important; }
+}
+@container (max-width: 640px) {
+  .binf-sql-mit-liste .binf-sql-tabellen { display: block; z-index: 2; left: 0 !important; width: 100% !important; box-sizing: border-box; }
+}

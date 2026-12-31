@@ -171,6 +171,11 @@ def _einrichten():
 
     werkbank.einrichten(get_ipython())
 
+    # 5. Datenbankdateien
+    from binf import datenbank
+
+    datenbank.einrichten()
+
 
 _einrichten()
 del _einrichten
