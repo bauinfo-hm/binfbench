@@ -1,0 +1,10 @@
+{
+  "title": "KI fragen",
+  "description": "Knopf „KI fragen“ in der Notebook-Leiste",
+  "jupyter.lab.toolbars": {
+    "Notebook": [{ "name": "ki-fragen", "command": "binfbench-ki:fragen", "rank": 45 }]
+  },
+  "properties": {},
+  "additionalProperties": false,
+  "type": "object"
+}

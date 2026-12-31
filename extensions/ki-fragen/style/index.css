@@ -1,0 +1,88 @@
+.jp-Toolbar-item[data-jp-item-name='ki-fragen'] .jp-ToolbarButtonComponent-label {
+  font-weight: 600;
+  color: var(--jp-brand-color1);
+}
+
+.binf-ki {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(560px, 80vw);
+  color: var(--jp-ui-font-color1);
+}
+
+.binf-ki fieldset {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.binf-ki legend {
+  margin-bottom: 8px;
+}
+
+.binf-ki fieldset label {
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--jp-border-color1);
+  cursor: pointer;
+}
+
+.binf-ki fieldset label:has(:checked) {
+  border-color: var(--jp-brand-color1);
+  background: var(--jp-brand-color4);
+}
+
+.binf-ki b {
+  display: block;
+}
+
+.binf-ki-feld {
+  display: grid;
+  gap: 4px;
+}
+
+.binf-ki select,
+.binf-ki textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--jp-border-color1);
+  background: var(--jp-layout-color1);
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+
+.binf-ki details textarea {
+  margin-top: 6px;
+  font-family: var(--jp-code-font-family);
+  font-size: var(--jp-code-font-size);
+}
+
+.binf-ki summary {
+  cursor: pointer;
+}
+
+.binf-ki p {
+  margin: 0;
+  color: var(--jp-ui-font-color2);
+}
+
+/* Lab begrenzt Dialoge auf 500 px, dann wäre die Auswahl oben weggescrollt. */
+.jp-Dialog-content:has(.binf-ki) {
+  max-height: 94vh;
+}
+
+/* Lab nimmt Eingabefeldern ihr Aussehen, auch den Auswahlknöpfen. */
+.binf-ki input[type='radio'] {
+  flex: none;
+  appearance: auto;
+  width: 16px;
+  height: 16px;
+  margin: 1px 0 0;
+  accent-color: var(--jp-brand-color1);
+}
