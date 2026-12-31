@@ -13,24 +13,92 @@ body[data-jp-theme-name] {
   --jp-border-radius: 0;
 }
 
+/*
+ * Zwei Designs, eine Liste von Namen. Alle Teile der Umgebung nehmen nur diese Farben und die von JupyterLab,
+ * dann passt jede Oberfläche hell und dunkel. Text hat mindestens 4,5:1 Kontrast, Rahmen von Feldern 3:1.
+ */
+body,
 body[data-jp-theme-light='true'] {
+  --binf-flaeche: var(--binf-blau); /* gefüllte Knöpfe, darauf steht Weiß */
+  --binf-flaeche-dunkler: #002699;
+  --binf-rand: #767676; /* Rahmen von Knöpfen und Feldern */
+  --binf-gelb: #fff0b8;
+  --binf-rosa: #fde4e4;
+  --binf-gruen: #1b7a3a;
+  --binf-rot-kraeftig: #c62828;
+  --binf-hintergrund: #e4e4e7; /* hinter den Tabs */
+}
+
+body[data-jp-theme-light='true'] {
+  color-scheme: light;
   --jp-brand-color0: #002699;
   --jp-brand-color1: var(--binf-blau);
   --jp-brand-color2: #6685e0;
   --jp-brand-color3: #ccd6f5;
   --jp-brand-color4: #e6ebfa;
-  --jp-accept-color-normal: var(--binf-blau);
-  --jp-accept-color-hover: #002699;
-  --jp-accept-color-active: #002699;
+  --jp-accept-color-normal: var(--binf-flaeche);
+  --jp-accept-color-hover: var(--binf-flaeche-dunkler);
+  --jp-accept-color-active: var(--binf-flaeche-dunkler);
   --jp-cell-inprompt-font-color: var(--binf-blau);
   --jp-notebook-select-background: #fff;
   --jp-content-link-color: var(--binf-blau);
   --jp-layout-color2: var(--binf-grau);
   --jp-ui-font-color0: var(--binf-schwarz);
   --jp-ui-font-color1: var(--binf-schwarz);
+  --jp-ui-font-color2: #595959;
+  --jp-mirror-editor-number-color: #007000;
+  --jp-mirror-editor-bracket-color: #6b6b4f;
+  --jp-mirror-editor-comment-color: #2f6f6f;
   --jp-content-font-color0: var(--binf-schwarz);
   --jp-content-font-color1: var(--binf-schwarz);
+  --jp-content-font-color2: #595959;
 }
+
+body[data-jp-theme-light='false'] {
+  color-scheme: dark;
+  --binf-flaeche: #3d5fe0;
+  --binf-flaeche-dunkler: #2f4fcb;
+  --binf-rand: #85858c;
+  --binf-gelb: #4a3d08;
+  --binf-rosa: #54201f;
+  --binf-gruen: #5cc77d;
+  --binf-rot-kraeftig: #ff7b75;
+  --binf-hintergrund: #0e0e10;
+  --jp-brand-color0: #c3d0ff;
+  --jp-brand-color1: #a3b7ff; /* Schrift, Linien und Fokus */
+  --jp-brand-color2: #6f86dc;
+  --jp-brand-color3: #3a4776;
+  --jp-brand-color4: #2a3357;
+  --jp-accept-color-normal: var(--binf-flaeche);
+  --jp-accept-color-hover: var(--binf-flaeche-dunkler);
+  --jp-accept-color-active: var(--binf-flaeche-dunkler);
+  --jp-cell-inprompt-font-color: #a3b7ff;
+  --jp-content-link-color: #a3b7ff;
+  --jp-layout-color0: #18181b;
+  --jp-layout-color1: #1c1c1f;
+  --jp-layout-color2: #28282d;
+  --jp-layout-color3: #3b3b42;
+  --jp-border-color0: #5c5c64;
+  --jp-border-color1: #4a4a52;
+  --jp-border-color2: #3a3a41;
+  --jp-border-color3: #303036;
+  --jp-notebook-select-background: #1c1c1f;
+  --jp-cell-editor-background: #232327;
+  --jp-cell-editor-active-background: #232327;
+  --jp-ui-font-color0: #fff;
+  --jp-ui-font-color1: #ececf0;
+  --jp-ui-font-color2: #b7b7bf;
+  --jp-toolbar-background: var(--jp-layout-color1);
+  --jp-mirror-editor-comment-color: #86bcbc;
+  --jp-content-font-color0: #fff;
+  --jp-content-font-color1: #ececf0;
+  --jp-content-font-color2: #b7b7bf;
+}
+
+/* Hinter Tabs und Bereichen: ruhiger als das Mittelgrau von JupyterLab */
+body #jp-main-dock-panel,
+body #jp-main-content-panel,
+body .jp-LabShell { background: var(--binf-hintergrund); }
 
 #jp-top-panel,
 #top-panel {
@@ -86,7 +154,7 @@ body[data-jp-theme-light='true'] {
 }
 
 #binf-leiste button[data-zustand='offen'] {
-  background: var(--binf-schwarz);
+  background: var(--binf-flaeche);
   color: #fff;
 }
 
@@ -172,7 +240,7 @@ body[data-jp-theme-light='true'] {
 
 /* Was unten in der Leiste steht, muss oben nicht noch einmal stehen */
 .binf-klein #binf-einfach-links button:first-child,
-.binf-klein .binf-notebookleiste button:is(.binf-haupt, [title^='Zeigt alle Variablen'], [title^='Code erklären']) {
+.binf-klein .binf-notebookleiste button.binf-haupt {
   display: none;
 }
 
@@ -232,15 +300,14 @@ body[data-jp-theme-light='true'] {
   cursor: pointer;
 }
 
-#binf-handy-leiste button span {
-  height: 18px;
-  font-size: 18px;
-  font-weight: 600;
+#binf-handy-leiste .binf-symbol {
+  width: 20px;
+  height: 20px;
 }
 
 #binf-handy-leiste button:first-child {
   flex: 1.4;
-  background: var(--binf-blau);
+  background: var(--binf-flaeche);
   color: #fff;
 }
 
@@ -289,8 +356,8 @@ body.binf-mit-onedrive[data-ansicht='einfach'] #binf-leiste button[data-befehl='
 
 #binf-version { display: flex; align-items: center; padding: 0 8px; }
 #binf-version.lm-mod-hidden { display: none; }
-#binf-version button { height: 28px; padding: 0 12px; border: 0; background: var(--binf-blau); color: #fff; font: 600 13px/1 var(--binf-schrift); white-space: nowrap; cursor: pointer; }
-#binf-version button:hover { background: var(--jp-brand-color0); }
+#binf-version button { height: 28px; padding: 0 12px; border: 0; background: var(--binf-flaeche); color: #fff; font: 600 13px/1 var(--binf-schrift); white-space: nowrap; cursor: pointer; }
+#binf-version button:hover { background: var(--binf-flaeche-dunkler); }
 #binf-version button:focus-visible { outline: 2px solid var(--jp-brand-color1); outline-offset: 2px; }
 #binf-version button:disabled { cursor: default; opacity: 0.7; }
 .binf-klein #binf-version { position: sticky; right: 0; z-index: 1; }
@@ -303,8 +370,8 @@ body.binf-mit-onedrive[data-ansicht='einfach'] #binf-leiste button[data-befehl='
 .jp-InputArea:has(> .binf-lauf) .jp-InputPrompt::after { content: none !important; }
 .binf-lauf { position: absolute; z-index: 2; top: 0; left: 0; display: flex; align-items: center; justify-content: flex-end; width: var(--jp-cell-prompt-width); height: 28px; padding-right: 4px; box-sizing: border-box; pointer-events: none; }
 .binf-lauf-zeit { margin-right: 5px; color: var(--jp-ui-font-color1); font: 11px/1 var(--binf-schrift); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.binf-lauf i { position: absolute; right: 3px; width: 28px; height: 28px; box-sizing: border-box; border: 3px solid var(--jp-brand-color3); border-top-color: var(--binf-blau); border-radius: 50%; animation: binf-kreisen 1s linear infinite; }
-.binf-lauf button { display: grid; place-items: center; flex: none; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--binf-blau); font: 11px/1 var(--binf-schrift); pointer-events: auto; cursor: pointer; }
+.binf-lauf i { position: absolute; right: 3px; width: 28px; height: 28px; box-sizing: border-box; border: 3px solid var(--jp-brand-color3); border-top-color: var(--jp-brand-color1); border-radius: 50%; animation: binf-kreisen 1s linear infinite; }
+.binf-lauf button { display: grid; place-items: center; flex: none; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--jp-brand-color1); font: 11px/1 var(--binf-schrift); pointer-events: auto; cursor: pointer; }
 .binf-lauf:not([data-stand='rechnet']) button { color: var(--jp-ui-font-color2); cursor: default; }
 .binf-lauf[data-stand='wartet'] i { border: 2px dashed var(--jp-border-color1); animation: none; }
 .binf-lauf[data-stand='python'] i { border-color: var(--jp-border-color2); border-top-color: var(--jp-ui-font-color2); animation-duration: 2s; }
@@ -314,3 +381,50 @@ body.binf-mit-onedrive[data-ansicht='einfach'] #binf-leiste button[data-befehl='
 /* Kommt ein Vorschlag erst nach dem Ausführen an, hängt er sonst oben am Rand. */
 body:not(:has(.cm-editor.cm-focused)) .jp-Completer { display: none !important; }
 .binf-klein #binf-seiten { display: none; }
+
+/* Dialoge: ein gefüllter Knopf für den Hauptweg, die anderen mit Rahmen. So wie überall sonst. */
+.jp-Dialog-button.jp-mod-styled { letter-spacing: 0; font-family: var(--binf-schrift); }
+.jp-Dialog-button.jp-mod-styled.jp-mod-reject { border: 1px solid var(--binf-rand); background: transparent; color: var(--jp-ui-font-color1); }
+.jp-Dialog-button.jp-mod-styled.jp-mod-reject:hover { background: var(--jp-layout-color2); }
+.jp-Dialog-button.jp-mod-styled.jp-mod-accept { background: var(--binf-flaeche); color: #fff; }
+.jp-Dialog-button.jp-mod-styled.jp-mod-warn { background: #b3261e; color: #fff; }
+.jp-Dialog-button.jp-mod-styled:focus-visible { outline: 2px solid var(--jp-brand-color1); outline-offset: 2px; }
+.jp-Dialog, .jp-Dialog:focus-visible { border: 0; outline: 0 !important; }
+.jp-Dialog-body { line-height: 1.45; }
+.jp-Input-Dialog input:not([type='checkbox']) { box-sizing: border-box; width: 100%; margin-top: 6px; }
+
+/* Wer mit der Tastatur arbeitet, sieht überall, wo er ist. */
+:is(button, a, select, summary, [role='tab'], [role='button']):focus-visible { outline: 2px solid var(--jp-brand-color1); outline-offset: -2px; }
+
+/* Gewählte Datei: Fläche mit weißer Schrift */
+.jp-DirListing-item.jp-mod-selected { background: var(--binf-flaeche); color: #fff; }
+
+/* Diagramme und Webseiten in der Ausgabe rechnen mit weißem Papier. */
+[data-jp-theme-light='false'] .jp-RenderedImage img, [data-jp-theme-light='false'] .jp-OutputArea-output iframe { background: #fff; }
+
+/* Umschalter für hell und dunkel */
+#binf-design button { display: flex; align-items: center; height: 32px; padding: 0 10px; border: 0; background: transparent; color: var(--jp-ui-font-color1); font: 14px var(--binf-schrift); white-space: nowrap; cursor: pointer; }
+#binf-design button:hover { background: var(--jp-layout-color2); }
+#binf-design { display: flex; align-items: center; }
+.binf-klein #binf-design button { height: 40px; min-width: 40px; }
+
+/* Nummern neben den Zellen sind sonst halb durchsichtig und kaum zu lesen. */
+body { --jp-cell-prompt-not-active-opacity: 1; }
+.jp-Notebook .jp-Cell:not(.jp-mod-active) :is(.jp-InputPrompt, .jp-OutputPrompt) { color: var(--jp-ui-font-color2); }
+.cm-editor .cm-gutterElement { color: var(--jp-ui-font-color2); }
+
+html.binf-design-wechsel body { visibility: hidden; }
+
+/* Auch in der Dateiliste zeigt ein Rahmen, wo die Tastatur steht. */
+.jp-DirListing-item:has(.jp-DirListing-itemText:focus-visible) { outline: 2px solid var(--jp-layout-color1); outline-offset: -4px; }
+
+/* Farben in Fehlermeldungen: Das Rot und Grün von JupyterLab ist auf rosa Grund kaum zu lesen. */
+body { --jp-rendermime-error-background: var(--binf-rosa); }
+body[data-jp-theme-light='false'] { --jp-rendermime-error-background: #3a1a1a; }
+body .jp-RenderedText :is(.ansi-red-fg, .ansi-red-intense-fg) { color: light-dark(#b3261e, #ff9a94); }
+body .jp-RenderedText :is(.ansi-green-fg, .ansi-green-intense-fg) { color: light-dark(#11662f, #6fd48d); }
+body .jp-RenderedText :is(.ansi-yellow-fg, .ansi-yellow-intense-fg) { color: light-dark(#7a5200, #e8c95a); }
+body .jp-RenderedText :is(.ansi-blue-fg, .ansi-blue-intense-fg) { color: light-dark(#0033cc, #a3b7ff); }
+body .jp-RenderedText :is(.ansi-magenta-fg, .ansi-magenta-intense-fg) { color: light-dark(#8a2a8a, #e3a0e3); }
+body .jp-RenderedText :is(.ansi-cyan-fg, .ansi-cyan-intense-fg) { color: light-dark(#0b6068, #7fd0d8); }
+body .jp-RenderedText [class*='ansi-yellow'][class*='-bg'] { background-color: #f2d14b; color: #161616; }

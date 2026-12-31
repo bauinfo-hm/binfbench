@@ -34,14 +34,12 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #d32020;
+  background: var(--binf-rot-kraeftig);
 }
 .binf-punkte .cm-gutterElement:hover:not(:has(.binf-punkt))::before { content: ''; opacity: .35; }
 .binf-punkte .cm-gutterElement:first-child:hover::before { content: none; }
-.cm-editor .cm-line.binf-zeile { background: #fff0b8; box-shadow: inset 3px 0 #e0a400; }
-.cm-editor .cm-line.binf-zeile-fehler { background: #ffdede; box-shadow: inset 3px 0 #d32020; }
-[data-jp-theme-light='false'] .cm-line.binf-zeile { background: #5a4a10; }
-[data-jp-theme-light='false'] .cm-line.binf-zeile-fehler { background: #5c2020; }
+.cm-editor .cm-line.binf-zeile { background: var(--binf-gelb); box-shadow: inset 3px 0 #e0a400; }
+.cm-editor .cm-line.binf-zeile-fehler { background: var(--binf-rosa); box-shadow: inset 3px 0 var(--binf-rot-kraeftig); }
 
 /* Variablen und Debugger */
 #jp-right-stack > #binf-werkbank.lm-Widget { min-width: 340px; }
@@ -58,7 +56,7 @@
 .binf-hilfe { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--jp-border-color2); }
 .binf-werkbank button {
   padding: 5px 10px;
-  border: 1px solid var(--jp-border-color1);
+  border: 1px solid var(--binf-rand);
   background: var(--jp-layout-color1);
   color: inherit;
   font: inherit;
@@ -68,14 +66,14 @@
 .binf-werkbank button:disabled { opacity: .45; cursor: default; }
 .binf-werkbank button:focus-visible,
 .binf-werkbank input:focus-visible { outline: 2px solid var(--jp-brand-color1); outline-offset: 1px; }
-.binf-werkbank button.binf-haupt { border-color: var(--jp-brand-color1); background: var(--jp-brand-color1); color: #fff; }
-.binf-werkbank button.binf-haupt:hover:enabled { background: var(--jp-brand-color0); }
+.binf-werkbank button.binf-haupt { border-color: var(--binf-flaeche); background: var(--binf-flaeche); color: #fff; }
+.binf-werkbank button.binf-haupt:hover:enabled { background: var(--binf-flaeche-dunkler); }
 .binf-hilfe button { margin-bottom: 10px; }
 .binf-knoepfe { display: flex; flex-wrap: wrap; gap: 6px; }
 .binf-verlauf { display: flex; align-items: center; gap: 8px; margin: 10px 0 14px; }
 .binf-verlauf span { flex: 1; text-align: center; font-variant-numeric: tabular-nums; }
 .binf-werkbank .binf-lage { margin-bottom: 4px; }
-.binf-fehler { padding: 6px 8px; background: #ffdede; color: #161616; }
+.binf-fehler { padding: 6px 8px; background: var(--binf-rosa); color: var(--jp-ui-font-color1); }
 .binf-werkbank pre {
   margin: 0 0 10px;
   padding: 6px 8px;
@@ -99,13 +97,16 @@
 }
 .binf-werkbank th:first-child { width: 28%; }
 .binf-werkbank th:last-child { width: 24%; }
-.binf-neu td { background: #fff0b8; color: #161616; }
-.binf-ausdruck { display: flex; gap: 6px; margin: 16px 0 8px; }
+.binf-neu td { background: var(--binf-gelb); }
+.binf-neu td:first-child { box-shadow: inset 3px 0 #e0a400; }
+.binf-werkbank .binf-legende { margin: 8px 0 0; font-size: 12px; }
+.binf-legende::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; background: var(--binf-gelb); box-shadow: inset 3px 0 #e0a400; }
+.binf-ausdruck { display: flex; gap: 6px; margin: 0 0 8px; }
 .binf-ausdruck input {
   flex: 1;
   min-width: 0;
   padding: 5px 8px;
-  border: 1px solid var(--jp-border-color1);
+  border: 1px solid var(--binf-rand);
   background: var(--jp-layout-color1);
   color: inherit;
   font: 13px var(--jp-code-font-family);

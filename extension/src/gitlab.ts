@@ -2,6 +2,8 @@ import { Dialog, showDialog } from '@jupyterlab/apputils';
 import { PageConfig, URLExt } from '@jupyterlab/coreutils';
 import { Widget } from '@lumino/widgets';
 
+import { anfragen, bauen, hinweis, servername } from './netz';
+
 /**
  * Anmeldung an einem GitLab-Server für nicht öffentliche Kurse, mit OAuth und PKCE.
  * Es gibt keinen geheimen Schlüssel. Die ID der App steht je Server in kurse.json.
@@ -21,7 +23,7 @@ export function appsSetzen(neu: Record<string, string>): void {
 
 export class AnmeldungNoetig extends Error {
   constructor(readonly host: string) {
-    super(`Dafür musst du dich auf ${host} anmelden.`);
+    super(`Dafür musst du dich am ${servername(host)} anmelden.`);
   }
 }
 
@@ -40,7 +42,7 @@ export const angemeldet = (host?: string): boolean => (host ? !!alle()[host] : O
 export const anmeldbar = (host: string): boolean => !!apps[host];
 
 async function tokenHolen(host: string, felder: Record<string, string>): Promise<IZugang> {
-  const antwort = await fetch(`https://${host}/oauth/token`, {
+  const antwort = await anfragen(`https://${host}/oauth/token`, {
     method: 'POST',
     body: new URLSearchParams({ client_id: apps[host], redirect_uri: RUECKWEG(), ...felder })
   });
@@ -79,12 +81,12 @@ async function gueltigerToken(host: string, veraltet?: string): Promise<string |
   });
 }
 
-/** Wie fetch, mit Anmeldung, falls es für diesen Server eine gibt. */
+/** Wie anfragen, mit Anmeldung, falls es für diesen Server eine gibt. */
 export async function abrufen(url: string): Promise<Response> {
   const { host, protocol } = new URL(url);
   const token = protocol === 'https:' ? await gueltigerToken(host) : null;
   const holen = (t: string | null) =>
-    fetch(url, { cache: 'no-cache', ...(t ? { headers: { Authorization: `Bearer ${t}` } } : {}) });
+    anfragen(url, { cache: 'no-cache', ...(t ? { headers: { Authorization: `Bearer ${t}` } } : {}) });
   const antwort = await holen(token);
   return token && antwort.status === 401 ? holen(await gueltigerToken(host, token)) : antwort;
 }
@@ -92,16 +94,6 @@ export async function abrufen(url: string): Promise<Response> {
 const base64url = (daten: Uint8Array) =>
   btoa(String.fromCharCode(...daten)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const zufall = () => base64url(crypto.getRandomValues(new Uint8Array(32)));
-
-function text(...absaetze: string[]): Widget {
-  const widget = new Widget();
-  for (const absatz of absaetze) {
-    const p = document.createElement('p');
-    p.textContent = absatz;
-    widget.node.append(p);
-  }
-  return widget;
-}
 
 /** Fragt nach und meldet an. Gibt false zurück, wenn jemand abbricht. */
 export async function anmelden(host: string): Promise<boolean> {
@@ -113,16 +105,20 @@ export async function anmelden(host: string): Promise<boolean> {
     code_challenge: base64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pruefer)))),
     code_challenge_method: 'S256'
   }).toString();
-  const name = host === 'gitlab.lrz.de' ? 'LRZ-GitLab' : host;
+  const name = servername(host);
+  const { anmelden: schritte, nichtErreichbar, links } = hinweis(host);
 
   const frage = await showDialog({
     title: `Am ${name} anmelden`,
-    body: text(
-      host === 'gitlab.lrz.de'
-        ? 'Dieser Kurs ist nur für Angehörige der Hochschule. Melde dich mit deiner Hochschulkennung an.'
-        : 'Dieser Kurs ist nicht öffentlich. Melde dich mit deinem Konto an.',
-      'Die BINF Bench darf danach die Projekte lesen, die du dort siehst, aber nichts verändern. Der Zugang bleibt in diesem Browser. An einem fremden Rechner meldest du dich am Ende unter „Mehr“ wieder ab.'
-    ),
+    body: new Widget({
+      node: bauen(
+        [
+          schritte ? 'Gleich öffnet sich ein Fenster. So meldest du dich dort an:' : 'Dieser Kurs ist nicht öffentlich. Melde dich mit deinem Konto an.',
+          'Die BINF Bench darf danach die Projekte lesen, die du dort siehst, aber nichts verändern. Der Zugang bleibt in diesem Browser. An einem fremden Rechner meldest du dich am Ende unter „Mehr“ wieder ab.'
+        ],
+        schritte
+      )
+    }),
     buttons: [Dialog.cancelButton({ label: 'Ohne Anmeldung weiter' }), Dialog.okButton({ label: 'Anmelden' })]
   });
   if (!frage.button.accept) {
@@ -131,7 +127,16 @@ export async function anmelden(host: string): Promise<boolean> {
   const kanal = new BroadcastChannel(SPEICHER);
   const warten = new Dialog({
     title: 'Anmeldung läuft',
-    body: text(`Melde dich im neuen Fenster am ${name} an. Danach geht es hier von selbst weiter.`),
+    body: new Widget({
+      node: bauen(
+        [
+          `Melde dich im neuen Fenster am ${name} an. Danach geht es hier von selbst weiter.`,
+          `Bleibt das Fenster leer? ${nichtErreichbar ?? 'Dann brich hier ab und versuch es später noch einmal.'}`
+        ],
+        schritte,
+        links
+      )
+    }),
     buttons: [Dialog.cancelButton({ label: 'Abbrechen' })]
   });
   try {
@@ -161,7 +166,7 @@ export async function abmelden(): Promise<void> {
   for (const [host, { token, erneuern }] of Object.entries(alle())) {
     speichern(host, null);
     for (const wert of [erneuern, token]) {
-      await fetch(`https://${host}/oauth/revoke`, {
+      await anfragen(`https://${host}/oauth/revoke`, {
         method: 'POST', body: new URLSearchParams({ client_id: apps[host] ?? '', token: wert })
       }).catch(() => undefined);
     }

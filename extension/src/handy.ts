@@ -5,14 +5,15 @@ import { IDefaultFileBrowser } from '@jupyterlab/filebrowser';
 import { BoxLayout, Widget } from '@lumino/widgets';
 
 import { kannAnmelden } from './konto';
+import { type Symbol, symbol } from './symbole';
 
 const KLEIN = '(max-width: 700px), (max-height: 500px) and (pointer: coarse)';
-/** Ab hier passen Menü und Knöpfe nicht mehr in eine Zeile. */
-const SCHMAL = '(max-width: 1060px)';
-/** Dasselbe, solange auch noch der Knopf „Neue Version laden“ da steht */
-const SCHMAL_MIT_VERSION = '(max-width: 1480px)';
-/** Neben dem ganzen Menü der Expertenansicht braucht der Knopf für das OneDrive noch mehr Platz. */
-const SCHMAL_MIT_ONEDRIVE = '(max-width: 1740px)';
+/** Bis zu dieser Breite passen Menü und Knöpfe nicht in eine Zeile. */
+const SCHMAL = { einfach: 1135, experte: 1365 };
+/** So viel mehr braucht der Knopf „Neue Version laden“. */
+const VERSION = 420;
+/** So viel mehr braucht in der Expertenansicht der Knopf für das OneDrive. */
+const ONEDRIVE = 375;
 /** Was der große Knopf unten startet, je nachdem, was vorn liegt */
 const AUSFUEHREN = ['notebook:run-cell-and-select-next', 'binfbench-sql:ausfuehren'];
 
@@ -29,9 +30,6 @@ export const handy: JupyterFrontEndPlugin<void> = {
   activate: (app: JupyterFrontEnd, shell: ILabShell, docs: IDocumentManager, dateien: IDefaultFileBrowser | null) => {
     const { commands } = app;
     const klein = matchMedia(KLEIN);
-    const schmal = matchMedia(SCHMAL);
-    const schmalMitVersion = matchMedia(SCHMAL_MIT_VERSION);
-    const schmalMitOnedrive = matchMedia(SCHMAL_MIT_ONEDRIVE);
 
     const istAktiv = (id: string) => commands.hasCommand(id) && commands.isEnabled(id);
 
@@ -51,23 +49,21 @@ export const handy: JupyterFrontEndPlugin<void> = {
     const leiste = new Widget();
     leiste.id = 'binf-handy-leiste';
     BoxLayout.setStretch(leiste, 0);
-    const knopf = (zeichen: string, text: string, tun: () => unknown) => {
+    const knopf = (zeichen: Symbol, text: string, tun: () => unknown) => {
       const b = document.createElement('button');
-      const bild = document.createElement('span');
-      bild.textContent = zeichen;
-      bild.setAttribute('aria-hidden', 'true');
-      b.append(bild, text);
+      b.type = 'button';
+      b.append(symbol(zeichen), text);
       b.addEventListener('click', () => void tun());
       leiste.node.append(b);
       return b;
     };
-    const ausfuehren = knopf('▶', 'Ausführen', () => {
+    const ausfuehren = knopf('ausfuehren', 'Ausführen', () => {
       schliessen();
       return commands.execute(AUSFUEHREN.find(istAktiv) ?? AUSFUEHREN[0]);
     });
-    knopf('▤', 'Dateien', () => umschalten('filebrowser', () => sichtbar('filebrowser')));
-    knopf('✦', 'Fragen', () => umschalten('binf-ki-leiste', () => sichtbar('binf-ki-leiste')));
-    knopf('x=', 'Variablen', () => umschalten('binf-werkbank', () => sichtbar('binf-werkbank')));
+    knopf('dateien', 'Dateien', () => umschalten('filebrowser', () => sichtbar('filebrowser')));
+    knopf('fragen', 'Fragen', () => umschalten('binf-ki-leiste', () => sichtbar('binf-ki-leiste')));
+    knopf('variablen', 'Variablen', () => umschalten('binf-werkbank', () => sichtbar('binf-werkbank')));
     leiste.hide();
     shell.add(leiste, 'bottom', { rank: 0 });
 
@@ -90,25 +86,30 @@ export const handy: JupyterFrontEndPlugin<void> = {
     let doppelklick: boolean | null = null;
     const kennzeichnen = () => {
       document.body.classList.toggle('binf-klein', klein.matches);
-      document.body.classList.toggle(
-        'binf-schmal',
-        schmal.matches ||
-          (schmalMitVersion.matches && document.body.classList.contains('binf-version-da')) ||
-          (schmalMitOnedrive.matches && kannAnmelden() && document.body.dataset.ansicht === 'experte')
-      );
+      const experte = document.body.dataset.ansicht === 'experte';
+      const grenze = SCHMAL[experte ? 'experte' : 'einfach'] + (experte && kannAnmelden() ? ONEDRIVE : 0);
+      const version = document.body.classList.contains('binf-version-da') ? VERSION : 0;
+      const schmal = innerWidth <= grenze + version;
+      const neu = schmal !== document.body.classList.contains('binf-schmal');
+      document.body.classList.toggle('binf-schmal', schmal);
+      return neu;
     };
     kennzeichnen(); // sofort, denn die Ansichten richten sich beim Start danach
-    const anpassen = () => {
-      kennzeichnen();
-      leiste.setHidden(!klein.matches);
+    // Die schmalen Randleisten machen Platz. Alles darin steht auch im Menü „Anzeigen“ der Expertenansicht.
+    const randleisten = () => {
       const experte = document.body.dataset.ansicht === 'experte';
-      leiste.parent?.setHidden(!klein.matches && !experte);
-      // Die schmalen Randleisten machen Platz. Alles darin steht auch im Menü „Anzeigen“ der Expertenansicht.
       for (const seite of ['left', 'right'] as const) {
         if (shell.isSideTabBarVisible(seite) !== (!klein.matches && experte)) {
           shell.toggleSideTabBarVisibility(seite);
         }
       }
+    };
+    const anpassen = () => {
+      kennzeichnen();
+      leiste.setHidden(!klein.matches);
+      const experte = document.body.dataset.ansicht === 'experte';
+      leiste.parent?.setHidden(!klein.matches && !experte);
+      randleisten();
       if (dateien) {
         // Zweimal schnell tippen ist auf dem Handy mühsam, dort öffnet ein Tipp die Datei.
         if (klein.matches && doppelklick === null) {
@@ -131,6 +132,9 @@ export const handy: JupyterFrontEndPlugin<void> = {
     let beruehrt = false;
     document.addEventListener('pointerdown', () => (beruehrt = true), { capture: true, once: true });
     shell.layoutModified.connect(() => {
+      if (!beruehrt && klein.matches) {
+        randleisten(); // JupyterLab zeigt sie beim Wiederherstellen manchmal wieder an.
+      }
       if (!beruehrt && klein.matches && !(shell.leftCollapsed && shell.rightCollapsed)) {
         schliessen();
       }
@@ -139,9 +143,7 @@ export const handy: JupyterFrontEndPlugin<void> = {
     void shell.restored.then(() => {
       anpassen();
       klein.addEventListener('change', anpassen);
-      schmal.addEventListener('change', anpassen);
-      schmalMitVersion.addEventListener('change', anpassen);
-      schmalMitOnedrive.addEventListener('change', anpassen);
+      window.addEventListener('resize', () => kennzeichnen() && shell.fit());
       window.addEventListener('binf-version', () => {
         kennzeichnen();
         shell.fit();

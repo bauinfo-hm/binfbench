@@ -48,6 +48,12 @@ Kurse auf einem GitLab-Server müssen nicht öffentlich sein. Die BINF Bench fra
 4. Die „Application ID“ in `kurse.json` unter `anmeldung` beim Server eintragen. Sie ist nicht geheim. Das „Secret“ wird nicht gebraucht und gehört nicht ins Repo.
 5. Das Kurs-Repo in GitLab unter Settings, General, Visibility auf „Internal“ stellen. Dann sehen es alle, die dort ein Konto haben und nicht als extern geführt werden. Bei „Private“ musst du die Studierenden als Mitglieder eintragen.
 
+### Wenn ein Server nicht antwortet
+
+Das LRZ-GitLab ist zeitweise nur im Netz der Hochschule oder mit VPN erreichbar. Die BINF Bench wartet höchstens 12 Sekunden auf eine Antwort und sagt dann, was zu tun ist. Die Texte dafür und die Schritte zur Anmeldung stehen in `kurse.json` unter `hinweise`. Eine vorübergehende Einschränkung trägst du dort unter `aktuell` ein. Sie verschwindet nach dem Tag `bis` von selbst.
+
+Als Ausweg kannst du das Kursmaterial als ZIP in Moodle stellen: im GitLab-Repo auf „Code“, dann „zip“. Studierende öffnen es ohne Anmeldung über „ZIP öffnen“ in der Fehlermeldung oder über „Laden“. Es landet im selben Kursordner wie sonst, eigene Änderungen bleiben, und der nächste Abgleich mit GitLab macht dort weiter.
+
 ## Git im Terminal
 
 ```
@@ -75,18 +81,38 @@ Der Knopf „Blöcke“ zeigt die gewählte Codezelle als Blöcke, wie bei Scrat
 
 ## SQL und Datenbanken
 
-Der Start-Knopf „SQL und Datenbanken“ legt ein SQL-Dokument an (`.sql`). Links stehen die Tabellen, oben das SQL, unten das Ergebnis. Umschalt+Enter führt die Anweisung am Cursor aus. Anlegen geht auch per Rechtsklick in der Dateiliste: „Neue SQL-Datei“ und „Neue Datenbank“.
+Der Start-Knopf „SQL und Datenbanken“ legt eine SQL-Datei an (`.sql`). Links stehen die Tabellen, oben das SQL, unten das Ergebnis. Umschalt+Enter führt die Anweisung am Cursor aus. Anlegen geht auch per Rechtsklick in der Dateiliste: „Neue SQL-Datei“ und „Neue Datenbank“.
 
 - Die Datenbank ist eine SQLite-Datei (`.db`, `.sqlite`) in der Dateiliste. Ein Doppelklick zeigt ihre Tabellen, Werte lassen sich dort direkt ändern, und das passende SQL steht dabei.
-- Welche Datenbank zu einem SQL-Dokument gehört, steht in seiner ersten Zeile: `-- Datenbank: baustelle.db`. Aufgaben lassen sich so als `.sql` mit oder ohne `.db` ins Kurs-Repo legen. Fehlt die Datei, entsteht sie mit der ersten Änderung.
+- Welche Datenbank zu einer SQL-Datei gehört, steht in ihrer ersten Zeile: `-- Datenbank: baustelle.db`. Aufgaben lassen sich so als `.sql` mit oder ohne `.db` ins Kurs-Repo legen. Fehlt die Datei, entsteht sie mit der ersten Änderung.
 - Dieselbe Datei geht in Python mit `sqlite3`, pandas oder `%sql`. Änderungen kommen nach jedem `commit()` auf der anderen Seite an.
 - Eine TinyDB-Datei namens `db.json` öffnet sich ebenfalls als Tabellen, nur zum Ansehen und Abfragen. Bei anderen Namen: Rechtsklick, „Öffnen mit“, „TinyDB als Tabellen“.
 - „Rückgängig“ nimmt die letzten Änderungen an der Datenbank zurück, solange sie geöffnet ist.
 - Wie in Python prüft SQLite Fremdschlüssel erst nach `PRAGMA foreign_keys = ON;`. Datenbanken auf einem Server (MySQL, PostgreSQL) erreicht der Browser nicht.
 
+## Helles und dunkles Design
+
+Der Knopf „Dunkel“ oder „Hell“ oben rechts wechselt das Design, in beiden Ansichten und auf der Startseite. Wer nie umschaltet, bekommt das Design seines Geräts. Die Wahl bleibt in diesem Browser gespeichert.
+
+- Alle Farben stehen oben in `extension/style/index.css`, für Startseite und Rechtsseiten in `seite/stil.css`. Neue Oberflächen nehmen nur diese Variablen, keine festen Farben.
+- `tests/design.spec.mjs` rechnet den Kontrast der sichtbaren Texte in beiden Designs nach (WCAG AA) und prüft den Fokusrahmen in der Kopfzeile.
+- Diagramme und Bilder behalten auch im dunklen Design weißes Papier, damit Achsen und Beschriftung lesbar bleiben.
+- Grenzen: Menüs, Notebook-Liste und Blöcke stammen aus JupyterLab und Blockly. Mit einem Screenreader ist das nicht geprüft.
+
+## Hilfe bei Problemen
+
+Der Knopf „Hilfe“ fragt, was nicht klappt, prüft selbst, woran es liegen kann (Internet, Server des Kurses, Speicher, Python, KI-Schlüssel und mehr), und führt dann Schritt für Schritt weiter. Hilft nichts, stehen am Ende Angaben zum Kopieren für das Kursforum. Verschickt wird nichts von selbst.
+
+- Fehlermeldungen der BINF Bench haben den Knopf „Fehlersuche“, der gleich beim passenden Thema beginnt.
+- Unter Fehlern im eigenen Code steht, was die Meldung heißt und in welcher Zeile sie auftrat. Tipps kommen einzeln auf Klick. Die Lösung verraten sie nicht.
+- Fragen und Schritte stehen in `extensions/hilfe/src/themen.ts`, die Prüfungen in `pruefungen.ts`, die Erklärungen zu Python in `fehlertexte.ts`. Hinweise zu Anmeldung und VPN kommen aus `kurse.json`.
+- Andere Teile öffnen die Fehlersuche mit dem Befehl `binfbench:fehlersuche` und den Angaben `{ thema, meldung }`.
+- Wer die Fehlersuche nicht möchte, schaltet sie unter „Mehr“ oder unten in der Hilfe aus, in der Expertenansicht im Menü „Hilfe“. Dann fehlen der Knopf „Hilfe“, der Knopf „Fehlersuche“ in Meldungen, die eigenen Hinweise bei Problemen und die Erklärungen unter Fehlern. Nur die Warnung vor vollem Speicher bleibt. Die Wahl gilt für den jeweiligen Browser. Der Befehl heißt `binfbench:fehlersuche-schalter`.
+- Startet die Umgebung gar nicht, hilft `seite/startpruefung.js` auf dem Ladebildschirm.
+
 ## Wo die Dateien der Studierenden liegen
 
-Im Speicher des jeweiligen Browsers. „Ordner verbinden“ gleicht sie mit einem Ordner auf dem Rechner ab (Chrome und Edge), der auch in OneDrive liegen darf. „Sichern“ und „Laden“ gehen in jedem Browser über eine ZIP-Datei. An einem fremden Rechner sollte man vor dem Gehen sichern.
+Im Speicher des jeweiligen Browsers. „Sichern“ bietet in Chrome und Edge am Computer an, sie laufend in einem Ordner mitzuspeichern, am besten im OneDrive-Ordner des Rechners. Das Hochladen übernimmt dann das OneDrive-Programm, eine Anmeldung in der Bench oder eine Freigabe der IT braucht es nicht. An einem anderen Computer wählt man denselben Ordner. Wurde nur eine Seite geändert, gilt der neuere Stand ohne Rückfrage, sonst fragt die Bench. In anderen Browsern und auf Handy und Tablet gehen „Sichern“ und „Laden“ über eine ZIP-Datei. An einem fremden Rechner sollte man vor dem Gehen sichern.
 
 ### Sicherung im OneDrive
 
@@ -135,10 +161,21 @@ node tests/sql.spec.mjs chromium dist
 node tests/bloecke.mjs
 node tests/onedrive.spec.mjs chromium dist   # mit nachgebildetem Microsoft
 node tests/bloecke.spec.mjs
+node tests/design.spec.mjs chromium dist
+node tests/hilfe.mjs
+node tests/hilfe.spec.mjs chromium dist
 ```
 
 - `pakete/`: mitgelieferte Pakete und eigene Pakete (`binf`, `tkinter`, `open3d`)
 - `extension/`: Hochschulstil, Sicherung, Terminal und Git
-- `extensions/`: Editor mit Debugger, Blöcke, KI fragen, SQL und Datenbanken
-- `seite/`: Startseite und Linkgenerator
+- `extensions/`: Editor mit Debugger, Blöcke, KI fragen, SQL und Datenbanken, Hilfe
+- `seite/`: Startseite, Linkgenerator und Rechtsseiten
+- `werkzeuge/texte.json`: deutsche Texte, die im Sprachpaket von JupyterLab fehlen
 - `inhalte/`: Notebooks, die alle beim ersten Öffnen sehen
+
+## Impressum, Datenschutz und Lizenz
+
+- `seite/impressum.html` und `seite/datenschutz.html` beschreiben, was die Umgebung wirklich tut. Kommt ein Dienst, ein Speicher oder eine Anmeldung dazu, muss die Änderung auch dort hinein.
+- `lizenzen.html` entsteht beim Bauen aus den Lizenztexten aller Bausteine (`werkzeuge/lizenzen.py`). Fehlt bei einem neuen Paket der Text, stoppt der Bau.
+
+Der Code steht unter der [BSD-3-Clause-Lizenz](LICENSE). Ausgenommen sind Namen, Logos und Erscheinungsbild des iabi e.V. und der Hochschule München, Kursmaterial aus anderen Repos und die eingebauten Bausteine, für die ihre eigenen Lizenzen gelten. IfcOpenShell enthält in der Browser-Fassung Teile unter der GPL-3.0. Wer die gebaute Seite selbst veröffentlicht, muss deshalb auch den Verweis auf dessen Quellcode behalten.

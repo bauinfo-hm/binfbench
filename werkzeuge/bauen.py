@@ -41,22 +41,61 @@ def kurse_pruefen() -> None:
         sys.exit("kurse.json: Jede „id“ darf nur einmal vorkommen.")
 
 
+def uebersetzen() -> None:
+    """Ergänzt die deutsche Übersetzung von JupyterLab um werkzeuge/texte.json. Mehrzahl steht dort als Liste."""
+    datei = DIST / "api" / "translations" / "de_DE.json"
+    inhalt = json.loads(datei.read_text("utf-8"))
+    texte = json.loads((WURZEL / "werkzeuge" / "texte.json").read_text("utf-8"))
+    lab = inhalt["data"]["jupyterlab"]
+    for englisch, deutsch in texte.items():
+        # Derselbe Text steht je nach Fundstelle mit oder ohne Zusammenhang im Verzeichnis.
+        for zusammenhang in ["", "menu\x04", "schema\x04"]:
+            lab[zusammenhang + englisch] = deutsch if isinstance(deutsch, list) else [deutsch]
+    for wert in lab.values():
+        if isinstance(wert, list):
+            wert[:] = [w.replace("Asugewählten", "Ausgewählten") for w in wert]
+    # JupyterLite und die Notebook-Ansicht fragen unter eigenem Namen nach denselben Texten.
+    for bereich in ["jupyterlite", "notebook"]:
+        inhalt["data"][bereich] = {**lab, **inhalt["data"].get(bereich, {})}
+    datei.write_text(json.dumps(inhalt, ensure_ascii=False), "utf-8")
+
+
+# Vor dem ersten Bild: Design wählen, damit der Ladebildschirm nicht hell aufblitzt. Danach übernimmt extension/src/design.ts.
+DESIGN = """<script>
+      try {
+        document.documentElement.dataset.design = localStorage.getItem('binfbench-design')
+          ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dunkel' : 'hell');
+      } catch {}
+    </script>
+    <style>
+      #jupyterlite-loading-indicator .jupyterlite-loading-indicator-spinner { border-top-color: #fc5555; }
+      [data-design='dunkel'] body { background-color: #1c1c1f; }
+      [data-design='dunkel'] body .jupyterlite-loading-indicator-text { color: #ececf0 !important; }
+      [data-design='dunkel'] .jupyterlite-loading-indicator-spinner { border-color: #4a4a52; }
+    </style>
+  </head>"""
+
+
 def seite_anpassen() -> None:
     # Ladebildschirm und Fenstertitel
     logo = (WURZEL / "seite" / "logo.svg").read_text("utf-8")
     for app in ["lab", "notebooks", "tree", "edit", "consoles"]:
         seite = DIST / app / "index.html"
         text = seite.read_text("utf-8")
+        text = ersetzen(text, r"<html[^>]*>", '<html lang="de">', seite)
+        text = ersetzen(text, r"</head>", DESIGN, seite)
         text = ersetzen(text, r"<title>.*?</title>", "<title>BINF Bench</title>", seite)
         # Die Bildschirmtastatur soll auf dem Handy nichts verdecken, sondern die Seite verkleinern.
         text = ersetzen(text, r"initial-scale=1\"", 'initial-scale=1, interactive-widget=resizes-content"', seite)
         if app != "tree":
             text = ersetzen(text, r"Loading JupyterLite\.\.\.", f"{logo}<p>Programmierumgebung wird geladen …</p>", seite)
+            text = ersetzen(text, r"JupyterLite requires JavaScript[^<]*", "Die BINF Bench braucht JavaScript. Schalte es in deinem Browser ein und lade die Seite neu.\n      ", seite)
+            text = ersetzen(text, r"</body>", '  <script src="../startpruefung.js"></script>\n  </body>', seite)
         text = ersetzen(text, r"</title>", '</title>\n    <link rel="apple-touch-icon" href="../logo-180.png" />', seite)
         seite.write_text(text, "utf-8")
         shutil.copy(WURZEL / "seite" / "favicon.ico", DIST / app)
 
-    for datei in ["index.html", "moodle.html", "anmelden.html", "anmelden-gitlab.html", "stil.css", "logo.svg",
+    for datei in ["index.html", "moodle.html", "impressum.html", "datenschutz.html", "anmelden.html", "anmelden-gitlab.html", "stil.css", "design.js", "startpruefung.js", "logo.svg",
                   "logo-180.png", "logo-512.png", "favicon.ico", "manifest.webmanifest"]:
         shutil.copy(WURZEL / "seite" / datei, DIST)
     for datei in DIST.glob("icon-*.png"):
@@ -64,6 +103,7 @@ def seite_anpassen() -> None:
     # Nimmt auf anmelden.html die Antwort von Microsoft entgegen. Muss zur Fassung in der Erweiterung passen.
     msal = WURZEL / "extension/node_modules/@azure/msal-browser/lib/redirect-bridge/msal-redirect-bridge.min.js"
     shutil.copy(msal, DIST / "anmelden.js")
+    uebersetzen()
     kurse_pruefen()
     shutil.copy(WURZEL / "kurse.json", DIST)
     (DIST / ".nojekyll").touch()
@@ -82,6 +122,7 @@ def main() -> None:
 
     seite_anpassen()
     lauf(sys.executable, "werkzeuge/sprache.py")
+    lauf(sys.executable, "werkzeuge/lizenzen.py")
     lauf(sys.executable, "werkzeuge/version.py")
 
     groesse = sum(p.stat().st_size for p in DIST.rglob("*") if p.is_file()) / 1e6

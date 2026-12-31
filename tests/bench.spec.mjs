@@ -3,7 +3,10 @@ import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { createReadStream, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
+import { createRequire } from 'node:module';
 import * as playwright from 'playwright';
+
+const { strToU8, zipSync } = createRequire(new URL('../extension/package.json', import.meta.url))('fflate');
 
 const [name = 'chromium', dist = 'dist', nur = ''] = process.argv.slice(2);
 const wurzel = resolve(dist);
@@ -99,6 +102,16 @@ await pruefe('Startseite und Links für Moodle', async () => {
   gleich(await seite.locator('a.knopf').getAttribute('href'), 'lab/index.html', 'Startknopf');
   await seite.goto(basis + PFAD + 'moodle.html');
   gleich(await seite.locator('#url').inputValue(), `${basis}${PFAD}lab/index.html`, 'Link');
+  for (const name of ['Datenschutz', 'Lizenzen', 'Impressum']) {
+    await seite.click(`footer >> text=${name}`);
+    gleich(await seite.locator('h1').innerText(), name, 'Seite');
+  }
+  await seite.goto(basis + PFAD + 'lab/index.html?ansicht=einfach');
+  await seite.locator('#binf-mehr').waitFor({ timeout: 60_000 });
+  const [impressum] = await Promise.all([kontext.waitForEvent('page'), mehr(seite, 'Impressum und Datenschutz')]);
+  await impressum.waitForLoadState();
+  gleich(await impressum.locator('h1').innerText(), 'Impressum', 'aus der Umgebung');
+  await impressum.close();
   await seite.close();
 });
 
@@ -308,6 +321,61 @@ if (name === 'chromium') await pruefe('Git-Repo per Moodle-Link und im Terminal'
   await frisch.close();
 });
 
+const echteKurse = JSON.parse(readFileSync(new URL('../kurse.json', import.meta.url), 'utf8'));
+
+await pruefe('Kurs lädt nicht: Meldung statt endlosem Warten, weiter mit ZIP', async () => {
+  const frisch = await browser.newContext({ viewport: { width: 1360, height: 850 }, locale: 'de-DE' });
+  const seite = await frisch.newPage();
+  let tot = true;
+  const start = 'teil/eins.ipynb';
+  const kurs = { [start]: notebook('print("aus dem ZIP")'), 'daten.csv': 'a;b' };
+  await frisch.route('**/kurse.json', r => r.fulfill({
+    json: {
+      hinweise: { 'gitlab.lrz.de': { ...echteKurse.hinweise['gitlab.lrz.de'], aktuell: { bis: '2000-01-01', text: 'Längst vorbei.' } } },
+      kurse: [{ id: 'probe', name: 'Probekurs', beschreibung: 'Zum Testen', repo: 'https://gitlab.lrz.de/hm/probe', start }]
+    }
+  }));
+  await frisch.route('https://gitlab.lrz.de/**', r => {
+    if (tot) return new Promise(() => {}); // antwortet nie
+    const url = new URL(r.request().url());
+    return url.pathname.endsWith('/tree')
+      ? r.fulfill({ json: Object.keys(kurs).map(path => ({ path, type: 'blob', id: `${kurs[path].length}` })) })
+      : r.fulfill({ body: kurs[decodeURIComponent(url.pathname.split('/files/')[1].replace(/\/raw$/, ''))] });
+  });
+  await seite.goto(`${basis}${PFAD}lab/index.html`);
+  await seite.locator('.binf-start button', { hasText: 'Kurs laden' }).click({ timeout: 40_000 });
+  await seite.locator('.Toastify__toast', { hasText: 'dauert länger als sonst' }).waitFor({ timeout: 9000 });
+  const dialog = seite.locator('.jp-Dialog');
+  await dialog.locator('text=/LRZ-\u2060?GitLab antwortet nicht/').waitFor({ timeout: 10_000 });
+  await dialog.locator('p', { hasText: 'eduVPN' }).waitFor();
+  gleich(await dialog.locator('text=Längst vorbei').count(), 0, 'abgelaufener Hinweis');
+  await seite.locator('.Toastify__toast', { hasText: 'Probekurs' }).waitFor({ state: 'detached', timeout: 5000 });
+  // Geführte Fehlersuche, danach geht es über die Kurskarte weiter
+  await dialog.locator('button', { hasText: 'Fehler suchen' }).click();
+  await seite.locator('.binf-hilfe-schritt').first().waitFor({ timeout: 30_000 });
+  await seite.locator('.binf-start button', { hasText: 'Kurs laden' }).click();
+  await dialog.locator('p', { hasText: 'eduVPN' }).waitFor({ timeout: 20_000 });
+  // Fremdes ZIP wird abgelehnt, das richtige landet im Kursordner
+  const zip = dateien => Buffer.from(zipSync(Object.fromEntries(Object.entries(dateien).map(([p, t]) => [p, strToU8(t)]))));
+  const oeffne = async (dateiname, dateien) => {
+    const [wahl] = await Promise.all([seite.waitForEvent('filechooser'), dialog.locator('button', { hasText: 'ZIP öffnen' }).click()]);
+    await wahl.setFiles({ name: dateiname, mimeType: 'application/zip', buffer: zip(dateien) });
+  };
+  await oeffne('fremd.zip', { 'anderes/x.txt': 'x' });
+  await dialog.locator('text=nicht das Material').waitFor();
+  await oeffne('probe-main.zip', Object.fromEntries(Object.entries(kurs).map(([p, t]) => [`probe-main/${p}`, t])));
+  await seite.locator('.jp-Notebook:visible .cm-content', { hasText: 'aus dem ZIP' }).waitFor({ timeout: 20_000 });
+  // Der Server ist wieder da: gleicher Ordner, neue Fassung, keine zweite Kopie
+  await seite.waitForTimeout(3000); // JupyterLab merkt sich offene Tabs verzögert
+  tot = false;
+  kurs[start] = notebook('print("vom Server")');
+  await seite.addInitScript(() => { const jetzt = Date.now; Date.now = () => jetzt() + 11 * 60_000; });
+  await seite.reload();
+  await seite.locator('.jp-Notebook:visible .cm-content', { hasText: 'vom Server' }).waitFor({ timeout: 40_000 });
+  gleich(await seite.locator('.jp-DirListing-item', { hasText: '_neu' }).count(), 0, 'doppelte Fassung');
+  await frisch.close();
+});
+
 await pruefe('Kurs wählen, bearbeiten und aktualisieren', async () => {
   const frisch = await browser.newContext({ viewport: { width: 1360, height: 850 }, locale: 'de-DE' });
   const seite = await frisch.newPage();
@@ -319,6 +387,7 @@ await pruefe('Kurs wählen, bearbeiten und aktualisieren', async () => {
   await frisch.route('**/kurse.json', r => r.fulfill({
     json: {
       anmeldung: { 'gitlab.lrz.de': 'app1' },
+      hinweise: echteKurse.hinweise,
       kurse: [{ id: 'probe', name: 'Probekurs', beschreibung: 'Zum Testen', repo: 'https://gitlab.lrz.de/hm/probe', start: 'teil/eins.ipynb' }]
     }
   }));
@@ -352,6 +421,7 @@ await pruefe('Kurs wählen, bearbeiten und aktualisieren', async () => {
   });
   await seite.goto(`${basis}${PFAD}lab/index.html`);
   await seite.locator('.binf-start button', { hasText: 'Kurs laden' }).click({ timeout: 40_000 });
+  await seite.locator('.jp-Dialog li', { hasText: /hm-\u2060?abcd12ef/ }).waitFor();
   await seite.locator('.jp-Dialog button', { hasText: 'Anmelden' }).click();
   const code = seite.locator('.jp-Notebook:visible .jp-CodeCell .cm-content').first();
   await seite.locator('.jp-Notebook:visible .cm-content', { hasText: 'print("alt")' }).waitFor({ timeout: 30_000 });
@@ -392,7 +462,14 @@ await pruefe('Eigene Änderungen überstehen das Neuladen', async () => {
   seite = await oeffnen(NB);
   // Der Editor füllt sich erst kurz nach dem Aufbau der Zelle.
   await zelle(seite, 1).locator('.cm-content', { hasText: /^mein_stand = 42$/ }).waitFor({ timeout: 10_000 });
-  const [laden] = await Promise.all([seite.waitForEvent('download'), seite.click('#binf-leiste button:text-is("Sichern")')]);
+  const [laden] = await Promise.all([
+    seite.waitForEvent('download'),
+    (async () => {
+      await seite.click('#binf-leiste button:text-is("Sichern")');
+      // Wo der Browser Ordner öffnen kann, steht das OneDrive mit zur Wahl.
+      if (await seite.evaluate(() => 'showDirectoryPicker' in window)) await seite.getByRole('button', { name: 'Nur als ZIP' }).click();
+    })()
+  ]);
   sicherung = `test-results/${name}-sicherung.zip`;
   await laden.saveAs(sicherung);
   await seite.close();
@@ -464,6 +541,7 @@ await pruefe('Zurücksetzen holt die Kursfassung und behält eine Kopie', async 
   await seite.click('#binf-leiste button:text-is("Zurücksetzen")');
   await seite.click('.jp-Dialog button:has-text("Zurücksetzen")');
   await seite.waitForFunction(() => !document.querySelector('.jp-Notebook')?.innerText.includes('mein_stand'), null, { timeout: 15_000 });
+  await seite.click('.jp-BreadCrumbs-home'); // die Dateiliste steht noch im zuletzt geöffneten Ordner
   await seite.locator('.jp-DirListing-item', { hasText: /Willkommen_\d{4}/ }).first().waitFor({ timeout: 15_000, state: 'attached' });
   await seite.close();
 });
@@ -497,6 +575,7 @@ if (name === 'chromium') {
       await s.close();
     });
     await mehr(seite, 'verbinden');
+    await seite.getByRole('button', { name: 'OneDrive-Ordner wählen' }).click();
     await seite.locator('#binf-leiste button:text-is("Ordner verbunden")').waitFor({ timeout: 20_000 });
     await tippen(seite, 1, 'im_ordner = 7');
     await seite.keyboard.press('ControlOrMeta+s');
@@ -524,6 +603,96 @@ if (name === 'chromium') {
     })));
     if (!inhalt.includes('von_zuhause.py')) throw new Error(`Datei aus dem Ordner fehlt: ${inhalt}`);
     await frisch.close();
+  });
+
+  await pruefe('Zweiter Computer mit demselben OneDrive-Ordner', async () => {
+    const computer = async () => {
+      const k = await browser.newContext({ viewport: { width: 1360, height: 850 }, locale: 'de-DE' });
+      await k.route(`${basis}${PFAD}jupyter-lite.json`, async r => {
+        const inhalt = await (await r.fetch()).json();
+        inhalt['jupyter-config-data'].exposeAppInBrowser = true;
+        return r.fulfill({ json: inhalt });
+      });
+      const seite = await k.newPage();
+      await seite.addInitScript(() => {
+        window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('OneDrive', { create: true });
+      });
+      await seite.goto(`${basis}${PFAD}lab/index.html`);
+      await seite.locator('.binf-start').waitFor({ timeout: 60_000 });
+      return { k, seite };
+    };
+    // Steht für das OneDrive-Programm: überträgt eine Datei von einem Computer auf den anderen.
+    const aussen = (seite, pfad, text) => seite.evaluate(async ([p, t]) => {
+      const o = await (await window.showDirectoryPicker()).getDirectoryHandle('BINF-Bench', { create: true });
+      if (t !== undefined) {
+        const s = await (await o.getFileHandle(p, { create: true })).createWritable();
+        await s.write(t);
+        await s.close();
+      }
+      return o.getFileHandle(p).then(g => g.getFile()).then(d => d.text(), () => '');
+    }, [pfad, text]);
+    const innen = (seite, pfad, text) => seite.evaluate(async ([p, t]) => {
+      const c = window.jupyterapp.serviceManager.contents;
+      if (t !== undefined) await c.save(p, { name: p, path: p, type: 'file', format: 'text', content: t });
+      return (await c.get(p, { content: true })).content;
+    }, [pfad, text]);
+    const bis = async (was, soll) => {
+      for (let i = 0; (await was().catch(() => '')) !== soll; i++) {
+        if (i > 30) throw new Error(`erwartet: ${soll}, da: ${await was()}`);
+        await new Promise(f => setTimeout(f, 300));
+      }
+    };
+    const verbunden = seite => seite.locator('.Toastify__toast', { hasText: 'Verbunden.' }).waitFor({ timeout: 20_000 });
+    const a = await computer();
+    const b = await computer();
+    await innen(a.seite, 'meins.py', 'x = 1\n');
+    await a.seite.click('#binf-leiste button:text-is("Sichern")');
+    await a.seite.screenshot({ path: 'test-results/onedrive-ordner.png' });
+    await a.seite.getByRole('button', { name: 'OneDrive-Ordner wählen' }).click();
+    await verbunden(a.seite);
+    await bis(() => aussen(a.seite, 'meins.py'), 'x = 1\n');
+
+    await aussen(b.seite, 'meins.py', 'x = 1\n');
+    await b.seite.locator('.binf-start button', { hasText: 'Mit OneDrive weiterarbeiten' }).click();
+    await b.seite.getByRole('button', { name: 'OneDrive-Ordner wählen' }).click();
+    await verbunden(b.seite);
+    gleich(await innen(b.seite, 'meins.py'), 'x = 1\n', 'zweiter Computer');
+    await innen(b.seite, 'meins.py', 'x = 2\n');
+    await bis(() => aussen(b.seite, 'meins.py'), 'x = 2\n');
+
+    // Zurück am ersten Computer: Dort hat niemand etwas geändert, also kommt der neue Stand ohne Rückfrage.
+    await a.seite.goto('about:blank');
+    const hilfsseite = await a.k.newPage();
+    await hilfsseite.goto(`${basis}${PFAD}impressum.html`);
+    await hilfsseite.evaluate(() => { window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('OneDrive'); });
+    await aussen(hilfsseite, 'meins.py', 'x = 2\n');
+    await a.seite.goto(`${basis}${PFAD}lab/index.html`);
+    await verbunden(a.seite);
+    gleich(await innen(a.seite, 'meins.py'), 'x = 2\n', 'erster Computer');
+
+    // OneDrive fasst nur den Zeitstempel an: keine zweite Fassung
+    await aussen(a.seite, 'meins.py', 'x = 2\n');
+    await innen(a.seite, 'meins.py', 'x = 3\n');
+    await bis(() => aussen(a.seite, 'meins.py'), 'x = 3\n');
+
+    // Beide Seiten geändert, während die Bench offen ist: Der fremde Stand bleibt unberührt.
+    await aussen(a.seite, 'meins.py', 'x = 4\n');
+    await innen(a.seite, 'meins.py', 'x = 5\n');
+    await a.seite.click('#binf-leiste button:text-is("Sichern")');
+    await a.seite.locator('.Toastify__toast', { hasText: 'Alles liegt' }).waitFor();
+    gleich(await aussen(a.seite, 'meins.py'), 'x = 4\n', 'fremder Stand');
+    const namen = await a.seite.evaluate(async () => {
+      const o = await (await window.showDirectoryPicker()).getDirectoryHandle('BINF-Bench');
+      const alle = [];
+      for await (const n of o.keys()) alle.push(n);
+      return alle;
+    });
+    gleich(namen.filter(n => /^meins_Browser_/.test(n)).length, 1, 'zweite Fassung');
+    // Nach dem Neuladen fragt die Bench, welcher Stand gelten soll.
+    await a.seite.reload();
+    await a.seite.locator('.jp-Dialog', { hasText: 'Welcher Stand soll gelten?' }).waitFor({ timeout: 60_000 });
+    await a.k.close();
+    await b.k.close();
   });
 }
 

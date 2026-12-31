@@ -142,11 +142,11 @@ const plugin: JupyterFrontEndPlugin<void> = {
 
     const args = { type: 'object', properties: {} } as const;
     commands.addCommand(`${ID}:neu`, {
-      label: 'Neues SQL-Dokument',
+      label: 'Neue SQL-Datei',
       caption: 'SQL schreiben und mit einer Datenbank arbeiten',
       icon: datenbankIcon,
       describedBy: { args },
-      execute: () => neu().catch(fehler => showErrorMessage('Neues SQL-Dokument', fehler))
+      execute: () => neu().catch(fehler => showErrorMessage('Neue SQL-Datei', fehler))
     });
     // Rechtsklick in der Dateiliste, direkt unter „Neues Notebook“
     ([['sql', 'Neue SQL-Datei'], ['db', 'Neue Datenbank']] as const).forEach(([art, label], i) => {
@@ -167,9 +167,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
       execute: () => vorne()?.ausfuehren(true)
     });
     shell.currentChanged?.connect(() => commands.notifyCommandChanged(`${ID}:ausfuehren`));
-    for (const befehl of ['neu', 'ausfuehren']) {
-      palette?.addItem({ command: `${ID}:${befehl}`, category: 'BINF Bench' });
-    }
+    palette?.addItem({ command: `${ID}:ausfuehren`, category: 'BINF Bench' });
   }
 };
 

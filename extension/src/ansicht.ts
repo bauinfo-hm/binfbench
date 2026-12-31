@@ -8,6 +8,7 @@ import { MessageLoop } from '@lumino/messaging';
 import { BoxLayout, Menu, Widget } from '@lumino/widgets';
 
 import { kannAnmelden } from './konto';
+import { gemerkterOrdner, kannOrdner } from './ordner';
 
 type Ansicht = 'einfach' | 'experte';
 const MERKER = 'binfbench-ansicht';
@@ -24,19 +25,24 @@ const LEISTEN: { befehl: string; leiste: string; zeichen: Symbol; text: string; 
   {
     befehl: 'binfbench-editor:variablen', leiste: 'binf-werkbank', zeichen: 'variablen', text: 'Variablen', hilfe: 'Zeigt alle Variablen mit ihrem Wert',
     nurNotebook: 'Variablen gibt es nur in Python-Notebooks. Öffne zuerst eins.'
-  }
+  },
+  { befehl: 'binfbench:fehlersuche', leiste: 'binf-hilfe', zeichen: 'hilfe', text: 'Hilfe', hilfe: 'Etwas klappt nicht? Hier findest du Schritt für Schritt heraus, woran es liegt' }
 ];
 
 const MEHR: [string, string][] = [
+  ['binfbench:fehlersuche', 'Hilfe bei Problemen'],
+  ['binfbench:fehlersuche-schalter', ''], // nennt sich je nach Stand selbst
   ['docmanager:download', 'Diese Datei herunterladen'],
-  ...(kannAnmelden() ? [['binfbench:sichern', 'Sicherung als ZIP herunterladen'] as [string, string]] : []),
+  ['binfbench:zip', ''],
   ['binfbench:laden', 'Sicherung laden …'],
-  ['binfbench-sql:neu', 'Neues SQL-Dokument'],
-  ['binfbench:ordner', window.self === window.top ? 'Ordner auf diesem Rechner verbinden …' : 'In eigenem Tab öffnen'],
+  ['binfbench-sql:neu', 'Neue SQL-Datei'],
+  ['binfbench:ordner', ''],
   ['binfbench:git', 'Kursmaterial aus einem Git-Repo laden …'],
   ['binfbench:zuruecksetzen', 'Diese Aufgabe zurücksetzen …'],
   ['binfbench:terminal', 'Terminal öffnen'],
-  ['binfbench:gitlab-abmelden', 'Vom LRZ-GitLab abmelden']
+  ['binfbench:gitlab-abmelden', 'Vom LRZ-GitLab abmelden'],
+  ['binfbench:ansicht', 'Zur Expertenansicht wechseln'], // nur auf dem Handy, sonst steht der Knopf daneben
+  ['binfbench:impressum', 'Impressum und Datenschutz']
 ];
 
 function knopf(text: string, hilfe: string, tun: () => unknown, klasse = '', zeichen?: Symbol): HTMLButtonElement {
@@ -44,7 +50,12 @@ function knopf(text: string, hilfe: string, tun: () => unknown, klasse = '', zei
   k.type = 'button';
   if (zeichen) {
     const wort = document.createElement('span');
-    wort.textContent = text;
+    // Wo wenig Platz ist, reicht das erste Wort: „Alle“ statt „Alle ausführen“.
+    const [erstes, ...rest] = text.split(' ');
+    const ende = document.createElement('span');
+    ende.className = 'binf-lang';
+    ende.textContent = rest.length ? ` ${rest.join(' ')}` : '';
+    wort.append(erstes, ende);
     k.append(symbol(zeichen), wort);
     k.setAttribute('aria-label', text);
   } else {
@@ -144,6 +155,11 @@ class Start extends Widget {
     };
     karte('Mit HM-Konto weiterarbeiten', 'Holt deine Dateien aus dem OneDrive auf dieses Gerät.', 'binfbench:onedrive');
     karte('Einführung öffnen', 'Zeigt, wie ein Notebook funktioniert.', 'docmanager:open', { path: 'Willkommen.ipynb' });
+    if (kannOrdner() && !kannAnmelden()) {
+      const k = karte('Mit OneDrive weiterarbeiten', 'Deine Dateien an jedem Computer, auf dem dein OneDrive eingerichtet ist.', 'binfbench:ordner');
+      // Ist schon ein Ordner gemerkt, meldet sich die Bench selbst.
+      void gemerkterOrdner().then(ordner => k && (k.hidden = !!ordner), () => undefined);
+    }
     karte('Neues Notebook', 'Ein leeres Blatt für Code und Notizen.', 'notebook:create-new', { kernelName: 'python' });
     karte('Mit Blöcken programmieren', 'Bausteine zusammenstecken und den Python-Code dazu sehen.', 'binfbench:bloecke');
     karte('SQL und Datenbanken', 'Tabellen anlegen, ansehen und mit SQL abfragen.', 'binfbench-sql:neu');
@@ -197,7 +213,16 @@ export const ansicht: JupyterFrontEndPlugin<void> = {
     const links = new Widget();
     links.id = 'binf-einfach-links';
     const dateienKnopf = knopf('Dateien', 'Dateiliste zeigen oder schließen', () =>
-      shell.leftCollapsed ? shell.activateById('filebrowser') : shell.collapseLeft(), '', 'dateien');
+{
+      if (!shell.leftCollapsed) {
+        return shell.collapseLeft();
+      }
+      if (innerWidth < 1000) {
+        shell.collapseRight();
+      }
+      shell.activateById('filebrowser');
+    }, '', 'dateien');
+    dateienKnopf.setAttribute('aria-pressed', 'true');
     links.node.append(
       dateienKnopf,
       knopf('Neues Notebook', 'Legt ein leeres Notebook im geöffneten Ordner an', () =>
@@ -211,9 +236,9 @@ export const ansicht: JupyterFrontEndPlugin<void> = {
     const mehr = knopf('Mehr', 'Weitere Funktionen', () => {
       menue.clearItems();
       for (const [id, label] of MEHR) {
-        if (commands.hasCommand(id) && commands.isVisible(id)) {
+        if (commands.hasCommand(id) && commands.isVisible(id) && (id !== 'binfbench:ansicht' || !umschalter.offsetParent)) {
           if (!eigene.hasCommand(id)) {
-            eigene.addCommand(id, { label, execute: () => commands.execute(id) });
+            eigene.addCommand(id, { label: () => label || commands.label(id), execute: () => commands.execute(id) });
           }
           menue.addItem({ command: id });
         }
@@ -221,6 +246,8 @@ export const ansicht: JupyterFrontEndPlugin<void> = {
       const { left, bottom } = mehr.getBoundingClientRect();
       menue.open(left, bottom);
     }, '', 'mehr');
+    // Nach „Esc“ steht der Fokus wieder auf dem Knopf, sonst müsste man sich von vorn durchklicken.
+    menue.node.addEventListener('keydown', e => e.key === 'Escape' && requestAnimationFrame(() => mehr.focus()));
     mehr.id = 'binf-mehr';
     mehr.setAttribute('aria-haspopup', 'menu');
     const umschalter = knopf(' ', '', () => setzen(jetzt === 'einfach' ? 'experte' : 'einfach'), '', 'ansicht');
@@ -245,10 +272,17 @@ export const ansicht: JupyterFrontEndPlugin<void> = {
           if (fehlt()) {
             Notification.info(nurNotebook!, { autoClose: 5000 });
           } else {
-            return istOffen(leiste) ? shell.collapseRight() : commands.execute(befehl);
+            if (istOffen(leiste)) {
+              return shell.collapseRight();
+            }
+            if (innerWidth < 1000) {
+              shell.collapseLeft(); // Auf dem Tablet bliebe zwischen zwei Leisten kein Platz für das Notebook.
+            }
+            return commands.execute(befehl);
           }
         }, '', zeichen);
         seitenZeigen.push(() => {
+          k.hidden = !commands.isVisible(befehl);
           k.setAttribute('aria-pressed', String(istOffen(leiste)));
           k.setAttribute('aria-disabled', String(fehlt()));
           k.title = fehlt() ? nurNotebook! : hilfe;
@@ -371,7 +405,7 @@ export const ansicht: JupyterFrontEndPlugin<void> = {
       }
     });
     shell.layoutModified.connect(() => {
-      dateienKnopf.setAttribute('aria-expanded', String(!shell.leftCollapsed));
+      dateienKnopf.setAttribute('aria-pressed', String(!shell.leftCollapsed));
       startZeigen();
     });
     void app.restored.then(anwenden);

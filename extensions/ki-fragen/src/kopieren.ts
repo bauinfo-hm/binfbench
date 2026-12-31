@@ -32,7 +32,7 @@ export async function kopierenUndOeffnen(arbeit: IArbeit, modus: Modus, frage: s
   const body = new Widget();
   body.addClass('binf-ki');
   body.node.innerHTML = `
-    <p>${arbeit.thema === 'python' ? 'Deine Frage, die Aufgabe, dein Code und die Fehlermeldung werden kopiert.' : 'Deine Frage, dein SQL, die Fehlermeldung und der Aufbau der Tabellen werden kopiert, aber keine Zeilen daraus.'} Melde dich im neuen Tab mit deinem HM-Konto an und füge den Text ein.</p>
+    <p>${arbeit.kopiert ?? (arbeit.thema === 'python' ? 'Deine Frage, die Aufgabe, dein Code und die Fehlermeldung werden kopiert.' : 'Deine Frage, dein SQL, die Fehlermeldung und der Aufbau der Tabellen werden kopiert, aber keine Zeilen daraus.')} Melde dich im neuen Tab mit deinem HM-Konto an und füge den Text ein.</p>
     <details><summary>Diesen Text bekommt die KI</summary><textarea rows="12" readonly></textarea></details>
     <p>Prüfe, dass keine Namen, Matrikelnummern oder andere persönliche Daten darin stehen.</p>`;
   body.node.querySelector('textarea')!.value = text;

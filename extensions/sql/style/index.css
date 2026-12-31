@@ -5,11 +5,9 @@
 .binf-sql .lm-SplitPanel-handle { background: var(--jp-border-color2); }
 
 /* Leiste */
-.binf-sql-leiste button.binf-sql-haupt { background: var(--jp-brand-color1); color: #fff; font-weight: 600; }
-.binf-sql-leiste button.binf-sql-haupt:hover { background: var(--jp-brand-color0); }
 .binf-sql-leiste button.binf-sql-schmal { display: none; }
 .binf-sql-wahl { display: flex; align-items: center; gap: 8px; font-size: 13px; }
-.binf-sql-wahl select { max-width: 200px; height: 30px; padding: 0 6px; border: 1px solid var(--jp-border-color1); background: var(--jp-layout-color1); color: inherit; font: 14px var(--jp-ui-font-family); }
+.binf-sql-wahl select { max-width: 200px; height: 30px; padding: 0 6px; border: 1px solid var(--binf-rand); background: var(--jp-layout-color1); color: inherit; font: 14px var(--jp-ui-font-family); }
 
 /* Tabellen links */
 .binf-sql-tabellen { min-width: 170px; overflow: auto; padding: 12px; background: var(--jp-layout-color2); }
@@ -28,13 +26,13 @@
 .binf-sql-liste abbr { padding: 0 4px; background: var(--jp-brand-color4); color: var(--jp-brand-color1); font-size: 11px; text-decoration: none; }
 .binf-sql-liste abbr.fremd { background: none; padding: 0; }
 .binf-sql-stand { margin: 12px 0 0; font-size: 12px; overflow-wrap: anywhere; }
-.binf-sql-stand.offen, .binf-sql-stand.problem { padding: 8px; background: #fff3d6; color: #161616; }
+.binf-sql-stand.offen, .binf-sql-stand.problem { padding: 8px; background: var(--binf-gelb); }
 
 /* Editor */
 .binf-sql-editor { min-height: 90px; }
 .binf-sql-editor, .binf-sql-editor .cm-editor { height: 100%; }
 .binf-sql-aktuell { box-shadow: inset 3px 0 var(--jp-brand-color1); }
-.binf-sql-fehlerstelle { background: rgba(252, 85, 85, 0.25); text-decoration: underline wavy #c62828; text-underline-offset: 4px; }
+.binf-sql-fehlerstelle { background: rgba(252, 85, 85, 0.25); text-decoration: underline wavy var(--binf-rot-kraeftig); text-underline-offset: 4px; }
 
 /* Ergebnis */
 .binf-sql-ausgabe { display: flex; flex-direction: column; min-height: 100px; }
@@ -46,8 +44,8 @@
 .binf-sql-flaeche p { margin: 0 0 8px; }
 .binf-sql-block { margin-bottom: 20px; }
 .binf-sql-zitat { display: block; margin-bottom: 6px; padding: 0; background: none; color: var(--jp-ui-font-color2); font: 12px/1.4 var(--jp-code-font-family); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.binf-sql-ok::before { content: '✓ '; color: #1b873f; font-weight: 700; }
-.binf-sql-fehler { padding: 12px; background: #fdecec; color: #161616; }
+.binf-sql-ok::before { content: '✓ '; color: var(--binf-gruen); font-weight: 700; }
+.binf-sql-fehler { padding: 12px; background: var(--binf-rosa); }
 .binf-sql-fehler .binf-sql-zitat { color: inherit; }
 .binf-sql-fehler p:last-child { margin: 6px 0 0; }
 
@@ -65,12 +63,12 @@
 .binf-sql-raster .binf-sql-zahl { text-align: right; font-variant-numeric: tabular-nums; }
 .binf-sql-raster .binf-sql-null { color: var(--jp-ui-font-color2); font-style: italic; }
 .binf-sql-raster input { width: 100%; min-width: 110px; height: 26px; padding: 0 4px; box-sizing: border-box; border: 1px solid var(--jp-brand-color1); background: var(--jp-layout-color1); color: inherit; font: inherit; }
-.binf-sql-raster .neu button { height: 28px; margin-right: 6px; padding: 0 10px; border: 1px solid var(--jp-border-color1); background: var(--jp-layout-color1); }
-.binf-sql-raster .neu button.binf-sql-haupt { border-color: var(--jp-brand-color1); background: var(--jp-brand-color1); color: #fff; }
+.binf-sql-raster .neu button { height: 28px; margin-right: 6px; padding: 0 10px; border: 1px solid var(--binf-rand); background: var(--jp-layout-color1); }
+.binf-sql-raster .neu button.binf-sql-haupt { border-color: var(--binf-flaeche); background: var(--binf-flaeche); color: #fff; }
 
 .binf-sql-fuss, .binf-sql-dazu { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; font-size: 13px; }
 .binf-sql-fuss span { margin-right: 6px; }
-.binf-sql-fuss button, .binf-sql-dazu button { height: 28px; padding: 0 10px; border: 1px solid var(--jp-border-color1); background: var(--jp-layout-color1); }
+.binf-sql-fuss button, .binf-sql-dazu button { height: 28px; padding: 0 10px; border: 1px solid var(--binf-rand); background: var(--jp-layout-color1); }
 .binf-sql-fuss button:hover:enabled, .binf-sql-dazu button:hover { background: var(--jp-layout-color2); }
 .binf-sql-dazu { flex-wrap: nowrap; align-items: flex-start; margin-top: 0; padding: 8px 10px; background: var(--jp-layout-color2); }
 .binf-sql-dazu span { flex: none; line-height: 28px; }
@@ -80,14 +78,14 @@
 
 .binf-sql-start h2 { margin: 8px 0 16px; font: 600 18px var(--jp-ui-font-family); }
 .binf-sql-start > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; max-width: 760px; }
-.binf-sql-start button { display: flex; flex-direction: column; gap: 4px; padding: 14px; border: 1px solid var(--jp-border-color1); background: var(--jp-layout-color1); text-align: left; overflow-wrap: anywhere; }
+.binf-sql-start button { display: flex; flex-direction: column; gap: 4px; padding: 14px; border: 1px solid var(--binf-rand); background: var(--jp-layout-color1); text-align: left; overflow-wrap: anywhere; }
 .binf-sql-start button:hover { border-color: var(--jp-brand-color1); background: var(--jp-layout-color2); }
 
 /* Beziehungen */
 .binf-sql-diagramm { overflow: auto; }
 .binf-sql-diagramm text { fill: var(--jp-ui-font-color1); font: 13px var(--jp-ui-font-family); }
 .binf-sql-diagramm rect { fill: var(--jp-layout-color1); stroke: var(--jp-border-color1); }
-.binf-sql-diagramm rect.kopf { fill: var(--jp-brand-color1); stroke: var(--jp-brand-color1); }
+.binf-sql-diagramm rect.kopf { fill: var(--binf-flaeche); stroke: var(--binf-flaeche); }
 .binf-sql-diagramm text.titel { fill: #fff; font-weight: 600; }
 .binf-sql-diagramm text.typ { font-size: 11px; opacity: 0.75; }
 .binf-sql-diagramm text.marke { fill: var(--jp-brand-color1); font-size: 11px; font-weight: 600; }
@@ -101,9 +99,10 @@
 
 /* Schmale Fenster: Tabellenliste auf Knopfdruck über die ganze Breite */
 @container (max-width: 640px) {
-  .binf-sql-leiste button.binf-sql-schmal { display: block; }
+  .binf-sql-leiste button.binf-sql-schmal { display: inline-flex; }
   .binf-sql-wahl span { display: none; }
-  .binf-sql-wahl select { max-width: 130px; }
+  .binf-sql-wahl { min-width: 70px; flex: 0 1 130px; margin-left: 4px; }
+  .binf-sql-wahl select { width: 100%; min-width: 0; max-width: 130px; }
   .binf-sql-tabellen { display: none; }
   .binf-sql > .lm-SplitPanel > .lm-SplitPanel-handle { display: none; }
   .binf-sql > .lm-SplitPanel > .lm-SplitPanel-child:not(.binf-sql-tabellen) { left: 0 !important; width: 100% !important; }

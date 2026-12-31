@@ -2,6 +2,31 @@
   "anmeldung": {
     "gitlab.lrz.de": "803a183c2decfc921b3536eb6abc76805f964a33862abbd77988c124e69e7899"
   },
+  "hinweise": {
+    "gitlab.lrz.de": {
+      "name": "LRZ-GitLab",
+      "anmelden": [
+        "Wähle den Reiter „LDAP (User ID)“.",
+        "Setze „hm-“ vor deinen Benutzernamen aus Moodle: Aus abcd12ef wird hm-abcd12ef. Die E-Mail-Adresse geht hier nicht.",
+        "Nimm dasselbe Passwort wie in Moodle."
+      ],
+      "nichtErreichbar": "Schalte das VPN der Hochschule ein: eduVPN öffnen, „hm.edu“ suchen, „Hochschule München“ wählen. Danach versuchst du es noch einmal.",
+      "aktuell": {
+        "bis": "2027-01-10",
+        "text": "Bis 10. Januar ist es nur im Netz der Hochschule oder mit VPN erreichbar."
+      },
+      "links": [
+        {
+          "text": "eduVPN einrichten",
+          "url": "https://collab.dvb.bayern/x/7J9UGg"
+        },
+        {
+          "text": "Störungen und Wartungen beim LRZ",
+          "url": "https://status.lrz.de/affected/gitlab/"
+        }
+      ]
+    }
+  },
   "kurse": [
     {
       "id": "crashkurs",
@@ -9,7 +34,7 @@
       "von": "von Prof. Preidel",
       "fach": "Bauinformatik 1 und Bauinformatik 2",
       "beschreibung": "Von den ersten Variablen bis zu IFC-Modellen, Datenbanken und KI.",
-      "zugang": "Nur für Studierende der Hochschule München. Beim Laden meldest du dich mit deiner LRZ-Kennung an.",
+      "zugang": "Nur für Studierende der Hochschule München. Beim Laden meldest du dich mit deinem Hochschulkonto an.",
       "repo": "https://gitlab.lrz.de/cpreidel/python_crashkurs",
       "start": "01_basics/01_python_einfuehrung.ipynb"
     }

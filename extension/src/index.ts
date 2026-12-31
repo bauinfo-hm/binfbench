@@ -4,20 +4,26 @@ import { PageConfig } from '@jupyterlab/coreutils';
 import { IDocumentManager } from '@jupyterlab/docmanager';
 import { ILauncher } from '@jupyterlab/launcher';
 import { IStateDB } from '@jupyterlab/statedb';
+import { type LabIcon, terminalIcon } from '@jupyterlab/ui-components';
+import { CommandRegistry } from '@lumino/commands';
 import { Widget } from '@lumino/widgets';
 import { unzipSync, zipSync } from 'fflate';
 
 import { absturz } from './absturz';
 import { ansicht } from './ansicht';
+import { design } from './design';
+import { rechtliches } from './rechtliches';
+import { symboleBereitstellen } from './symbole';
 import { ausfuehren } from './ausfuehren';
 import { auflisten, Bytes, gleich, istEigen, lesen, mitZusatz, original, schreiben, zeitstempel } from './dateien';
 import { handy } from './handy';
-import { bereitstellen, MERKDATEI, nachholen, originalAusRepo, pull, unveraendert, zusammenfuehren } from './git';
+import { ausZip, bereitstellen, MERKDATEI, nachholen, ohneHuelle, originalAusRepo, passtZu, pull, unveraendert, zusammenfuehren } from './git';
 import { gemerktesKonto, kannAnmelden } from './konto';
 import { laufwerk } from './laufwerk';
 import { onedrive } from './onedrive';
 import { abmelden, angemeldet, AnmeldungNoetig, mitAnmeldung } from './gitlab';
 import { geladen, kurse } from './kurse';
+import { bauen, hinweis, letzteAntwort, NichtErreichbar } from './netz';
 import { Abgleich, Entscheidung, gemerkterOrdner, IOrdner, kannOrdner, ordnerVergessen, ordnerWaehlen } from './ordner';
 import { versionshinweis } from './version';
 import { Terminal, terminalOeffnen } from './terminal';
@@ -32,6 +38,14 @@ const plugin: JupyterFrontEndPlugin<void> = {
   requires: [IDocumentManager],
   optional: [ICommandPalette, ILauncher, IStateDB, IWindowResolver],
   activate: (app: JupyterFrontEnd, docs: IDocumentManager, palette: ICommandPalette | null, launcher: ILauncher | null, zustand: IStateDB | null, fenster: IWindowResolver | null) => {
+    symboleBereitstellen();
+    tastenAufDeutsch();
+    void app.restored.then(() => {
+      const sprung = document.querySelector('#jp-skiplink a');
+      if (sprung) {
+        sprung.textContent = 'Zum Inhalt springen'; // im Kern fest auf Englisch
+      }
+    });
     const { commands, shell } = app;
     const contents = app.serviceManager.contents;
     const eingebettet = window.self !== window.top;
@@ -53,10 +67,11 @@ const plugin: JupyterFrontEndPlugin<void> = {
     shell.add(leiste, 'top', { rank: 1000 });
 
     const knoepfe = new Map<string, HTMLButtonElement>();
-    const befehl = (id: string, text: string, hilfe: string, tun: () => Promise<void>) => {
+    const befehl = (id: string, text: string, hilfe: string, tun: () => Promise<void>, icon?: LabIcon, name: () => string = () => text) => {
       commands.addCommand(id, {
-        label: text,
+        label: name,
         caption: hilfe,
+        icon,
         describedBy: { args: { type: 'object', properties: {} } },
         execute: async () => {
           try {
@@ -131,7 +146,8 @@ const plugin: JupyterFrontEndPlugin<void> = {
       Notification.success(`Sicherung mit ${anzahl} Datei(en) heruntergeladen.`, { autoClose: 5000 });
     };
 
-    const laden = async () => {
+    /** Lässt ein ZIP auswählen und liest es ohne versteckte Dateien. */
+    const zipWaehlen = async (): Promise<Record<string, Bytes> | null> => {
       const feld = document.createElement('input');
       feld.type = 'file';
       feld.accept = '.zip';
@@ -141,11 +157,34 @@ const plugin: JupyterFrontEndPlugin<void> = {
         feld.click();
       });
       if (!datei) {
+        return null;
+      }
+      let alles: Record<string, Bytes>;
+      try {
+        alles = unzipSync(new Uint8Array(await datei.arrayBuffer())) as Record<string, Bytes>;
+      } catch {
+        throw new Error(`„${datei.name}“ ist kein lesbares ZIP. Lade es noch einmal herunter und öffne es hier, ohne es vorher zu entpacken.`);
+      }
+      return Object.fromEntries(
+        Object.entries(alles).filter(([pfad]) =>
+          !pfad.endsWith('/') && !pfad.startsWith('__MACOSX/') &&
+          !pfad.split('/').some(t => t === '..' || (t.startsWith('.') && t !== MERKDATEI)))
+      );
+    };
+    const laden = async () => {
+      const zip = await zipWaehlen();
+      if (!zip) {
         return;
       }
       await allesSpeichern();
-      const inhalt = Object.entries(unzipSync(new Uint8Array(await datei.arrayBuffer())) as Record<string, Bytes>)
-        .filter(([pfad]) => !pfad.endsWith('/') && !pfad.split('/').some(t => t === '..' || (t.startsWith('.') && t !== MERKDATEI)));
+      // Das ZIP eines Kurses gehört in den Kursordner und nicht in einen zweiten daneben.
+      const { huelle } = ohneHuelle(zip);
+      const kurs = zip[`${huelle}/${MERKDATEI}`] ? undefined : (await kurse()).find(k => passtZu(huelle, k.repo));
+      if (kurs) {
+        await kursAusZip(kurs.repo, kurs.name, kurs.start, zip);
+        return;
+      }
+      const inhalt = Object.entries(zip);
       const vorhanden = new Set((await auflisten(contents)).map(e => e.pfad));
       const strittig: string[] = [];
       for (const [pfad, daten] of inhalt) {
@@ -214,7 +253,18 @@ const plugin: JupyterFrontEndPlugin<void> = {
       abgleich = neu;
       wartend = null;
       ordnerKnopf('Ordner verbunden', 'aktiv');
-      Notification.success(`Deine Dateien werden im Ordner „${ordner.name}“ mitgespeichert.`, { autoClose: 6000 });
+      Notification.dismiss(erinnerung);
+      Notification.success(`Verbunden. Deine Dateien werden im Ordner „${ordner.name}“ mitgespeichert.`, { autoClose: 6000 });
+    };
+    /** Der Browser gibt einen gemerkten Ordner oft erst nach einem Klick wieder frei. */
+    let erinnerung = '';
+    const erinnern = (ordner: IOrdner) => {
+      wartend = ordner;
+      ordnerKnopf('Ordner wieder verbinden', 'offen');
+      erinnerung = Notification.info(`Mit dem Ordner „${ordner.name}“ weiterarbeiten? Dann hast du hier den neuesten Stand.`, {
+        autoClose: false,
+        actions: [{ label: 'Verbinden', displayType: 'accent', callback: () => void commands.execute('binfbench:ordner') }]
+      });
     };
     const uebertragen = async () => {
       try {
@@ -261,7 +311,40 @@ const plugin: JupyterFrontEndPlugin<void> = {
         await verbinden(wartend);
         return;
       }
-      await verbinden(await ordnerWaehlen());
+      await sicherungWaehlen();
+    };
+    const sicherungWaehlen = async () => {
+      const antwort = await showDialog({
+        title: 'Wo möchtest du sichern?',
+        body: onedriveAnleitung(),
+        buttons: [
+          Dialog.cancelButton({ label: 'Abbrechen' }),
+          Dialog.cancelButton({ label: 'Nur als ZIP herunterladen' }),
+          Dialog.okButton({ label: 'OneDrive-Ordner wählen' })
+        ]
+      });
+      if (antwort.button.label === 'Nur als ZIP herunterladen') {
+        await sichern();
+      } else if (antwort.button.accept && antwort.button.label === 'OneDrive-Ordner wählen') {
+        await verbinden(await ordnerWaehlen());
+      }
+    };
+    /** Der Knopf „Sichern“: in den Ordner, wenn einer verbunden ist, sonst nach Wahl. Ohne Ordnerzugriff bleibt das ZIP. */
+    const sichernKnopf = async () => {
+      if (!kannOrdner() || kannAnmelden()) {
+        return sichern();
+      }
+      if (!abgleich) {
+        return ordnerBefehl();
+      }
+      await allesSpeichern();
+      await uebertragen();
+      if (abgleich) {
+        Notification.success('Alles liegt in deinem Ordner „BINF-Bench“. Schalte den Computer erst aus, wenn OneDrive fertig hochgeladen hat.', {
+          autoClose: 8000,
+          actions: [{ label: 'Auch als ZIP', callback: () => void commands.execute('binfbench:zip') }]
+        });
+      }
     };
 
     // ---- Aufgabe zurücksetzen ----------------------------------------------
@@ -345,17 +428,103 @@ const plugin: JupyterFrontEndPlugin<void> = {
         void showErrorMessage('Nicht zusammengeführt', fehler as Error);
       }
     };
+    const nachgeladen = async (geschrieben: string[]) => {
+      for (const widget of [...shell.widgets('main')]) {
+        const kontext = docs.contextForWidget(widget);
+        if (kontext && geschrieben.includes(kontext.path)) {
+          await kontext.revert();
+        }
+      }
+    };
+    /** Kursmaterial aus einem ZIP, für den Fall, dass der Server mit dem Kurs nicht erreichbar ist */
+    const kursAusZip = async (repo: string, name: string, start?: string | null, zip?: Record<string, Bytes> | null) => {
+      zip ??= await zipWaehlen();
+      if (!zip) {
+        return;
+      }
+      const { huelle, inhalt } = ohneHuelle(zip);
+      if (!passtZu(huelle, repo) && !(start && inhalt[start])) {
+        throw new Error(`In diesem ZIP liegt nicht das Material von „${name}“.`);
+      }
+      await allesSpeichern();
+      const wichtig: string[] = [];
+      const { ordner, geschrieben } = await ausZip(contents, repo, inhalt, text => {
+        if (/^(Deine Änderungen|Nicht )/.test(text)) {
+          wichtig.push(text);
+        }
+      });
+      await nachgeladen(geschrieben);
+      if (start && inhalt[start]) {
+        await commands.execute('docmanager:open', { path: `${ordner}/${start}` });
+      }
+      await commands.execute('filebrowser:go-to-path', { path: ordner, dontShowBrowser: true }).catch(() => undefined);
+      Notification.emit([`${name} ist da.`, ...wichtig].join('\n'), wichtig.length ? 'warning' : 'success', {
+        autoClose: wichtig.length ? 15_000 : 5000
+      });
+    };
+    /** Sagt, warum ein Kurs nicht geladen ist und wie es weitergeht. */
+    const nichtGeladen = async (fehler: Error, repo: string, name: string, datei?: string | null) => {
+      const suche = 'binfbench:fehlersuche'; // eigene Erweiterung, lässt sich abschalten
+      const suchbar = commands.hasCommand(suche) && commands.isVisible(suche);
+      const links = fehler instanceof NichtErreichbar ? hinweis(fehler.host).links : [];
+      const antwort = await showDialog({
+        title: `${name} ist noch nicht geladen`,
+        body: new Widget({
+          node: bauen(
+            [
+              ...(fehler instanceof NichtErreichbar ? fehler.absaetze : [fehler.message]),
+              'Hast du das Kursmaterial als ZIP bekommen, kannst du es auch hier öffnen.'
+            ],
+            [],
+            links
+          )
+        }),
+        buttons: [
+          Dialog.cancelButton({ label: 'Schließen' }),
+          ...(suchbar ? [Dialog.createButton({ label: 'Fehler suchen', className: 'jp-mod-reject' })] : []),
+          Dialog.createButton({ label: 'ZIP öffnen', className: 'jp-mod-reject' }),
+          Dialog.okButton({ label: 'Noch einmal' })
+        ]
+      });
+      if (antwort.button.label === 'Noch einmal') {
+        await materialLaden(repo, name, datei);
+      } else if (antwort.button.label === 'Fehler suchen') {
+        await commands.execute(suche, { thema: 'kurs', meldung: fehler.message });
+      } else if (antwort.button.label === 'ZIP öffnen') {
+        await kursAusZip(repo, name, datei).catch(f => nichtGeladen(f as Error, repo, name, datei));
+      }
+    };
     /** Lädt ein Repo oder aktualisiert es. Geöffnete Dateien zeigen danach die neue Fassung. */
-    const materialLaden = async (repo: string, name: string, datei?: string | null, leise = false) => {
+    const materialLaden = async (repo: string, name: string, datei?: string | null, leise = false): Promise<void> => {
       const wichtig = new Set<string>();
       const id = leise ? '' : Notification.emit(`${name} wird geladen …`, 'in-progress', { autoClose: false });
+      let weiter = Date.now();
       const melden = (text: string) => {
+        weiter = Date.now();
         if (/^(Deine Änderungen|Nicht )/.test(text)) {
           wichtig.add(text);
         } else if (id) {
           Notification.update({ id, message: text });
         }
       };
+      // Woran es auch liegt: Kommt nichts mehr voran, steht das in der Meldung.
+      const wache = window.setInterval(() => {
+        if (!id || document.querySelector('.jp-Dialog')) {
+          weiter = Date.now(); // ein Fenster wartet auf eine Antwort
+          return;
+        }
+        const still = Date.now() - Math.max(weiter, letzteAntwort());
+        if (still > 60_000) {
+          clearInterval(wache);
+          Notification.update({
+            id, type: 'error', autoClose: false,
+            message: `${name}: Seit einer Minute geht es nicht weiter. Lade die Seite neu und versuch es noch einmal.`,
+            actions: [{ label: 'Seite neu laden', callback: () => location.reload() }]
+          });
+        } else if (still > 5000) {
+          Notification.update({ id, message: `${name}: Das dauert länger als sonst. Einen Moment noch …` });
+        }
+      }, 1000);
       try {
         await allesSpeichern();
         let rest: Promise<void> | null = null;
@@ -370,12 +539,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
               wichtig.add('Nicht aktualisiert, weil du nicht angemeldet bist.');
               return holen(true);
             }));
-        for (const widget of [...shell.widgets('main')]) {
-          const kontext = docs.contextForWidget(widget);
-          if (kontext && geschrieben.includes(kontext.path)) {
-            await kontext.revert();
-          }
-        }
+        await nachgeladen(geschrieben);
         if (datei) {
           await nachholen(contents, ordner, datei);
           await commands.execute('docmanager:open', { path: `${ordner}/${datei}` });
@@ -406,8 +570,13 @@ const plugin: JupyterFrontEndPlugin<void> = {
         if (leise) {
           console.warn(fehler);
         } else {
-          Notification.update({ id, type: 'error', message: `${name} nicht geladen. ${(fehler as Error).message}`, autoClose: false });
+          console.error(fehler);
+          clearInterval(wache);
+          Notification.dismiss(id);
+          void nichtGeladen(fehler as Error, repo, name, datei);
         }
+      } finally {
+        clearInterval(wache);
       }
     };
     /** Links aus Moodle: ?kurs=<id aus kurse.json> oder ?repo=<Adresse>, dazu &datei=<Pfad im Repo> */
@@ -449,16 +618,36 @@ const plugin: JupyterFrontEndPlugin<void> = {
       }
     });
 
-    befehl('binfbench:terminal', 'Terminal', 'Befehle wie git clone, ls oder python eingeben', async () => void zeigeTerminal());
-    launcher?.add({ command: 'binfbench:terminal', category: 'Other', rank: 0 });
+    commands.addCommand('binfbench:kurs-zip', {
+      label: 'Kursmaterial aus ZIP öffnen',
+      describedBy: { args: { type: 'object', properties: { id: { type: 'string' } } } },
+      execute: async args => {
+        const alle = await kurse();
+        const kurs = alle.find(k => k.id === args.id) ?? alle[0];
+        if (kurs) {
+          await kursAusZip(kurs.repo, kurs.name, kurs.start).catch(f => nichtGeladen(f as Error, kurs.repo, kurs.name, kurs.start));
+        }
+      }
+    });
+
+    befehl('binfbench:terminal', 'Terminal', 'Befehle wie git clone, ls oder python eingeben', async () => void zeigeTerminal(), terminalIcon);
+    launcher?.add({ command: 'binfbench:terminal', category: 'Andere', rank: 0 });
     befehl('binfbench:git', 'Git-Repo', 'Ein öffentliches Git-Repo laden', gitRepo);
-    befehl('binfbench:sichern', 'Sichern', 'Eigene Dateien als ZIP herunterladen', sichern);
+    const mitWahl = kannOrdner() && !kannAnmelden();
+    befehl('binfbench:sichern', 'Sichern', mitWahl ? 'Im OneDrive oder als ZIP sichern' : 'Eigene Dateien als ZIP herunterladen', sichernKnopf);
+    commands.addCommand('binfbench:zip', {
+      label: 'Sicherung als ZIP herunterladen',
+      describedBy: { args: { type: 'object', properties: {} } },
+      execute: () => sichern().catch(fehler => void showErrorMessage('Sichern', fehler as Error))
+    });
     befehl('binfbench:laden', 'Laden', 'Dateien aus einer Sicherung zurückholen', laden);
     befehl(
       'binfbench:ordner',
       eingebettet ? 'In eigenem Tab öffnen' : 'Ordner verbinden',
       eingebettet ? 'Außerhalb von Moodle öffnen' : 'Dateien laufend in einem Ordner auf dem Rechner mitspeichern',
-      ordnerBefehl
+      ordnerBefehl,
+      undefined,
+      () => (eingebettet ? 'In eigenem Tab öffnen' : abgleich ? 'Ordner trennen …' : wartend ? 'Ordner wieder verbinden' : 'OneDrive oder Ordner verbinden …')
     );
     befehl('binfbench:zuruecksetzen', 'Zurücksetzen', 'Geöffnete Kursdatei auf die Ausgangsfassung setzen', zuruecksetzen);
 
@@ -479,8 +668,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
           if ((await ordner.queryPermission({ mode: 'readwrite' })) === 'granted') {
             await verbinden(ordner);
           } else {
-            wartend = ordner;
-            ordnerKnopf('Ordner wieder verbinden', 'offen');
+            erinnern(ordner);
           }
           return;
         }
@@ -495,6 +683,14 @@ const plugin: JupyterFrontEndPlugin<void> = {
     }).catch(console.error);
   }
 };
+
+/** „Strg+C“ statt „Ctrl+C“ in Menüs und Hinweisen */
+function tastenAufDeutsch(): void {
+  const vorher = CommandRegistry.formatKeystroke;
+  const namen: Record<string, string> = { Ctrl: 'Strg', Shift: 'Umschalt', Delete: 'Entf', Del: 'Entf', Escape: 'Esc', Space: 'Leertaste' };
+  CommandRegistry.formatKeystroke = taste =>
+    vorher(taste).replace(/\b(Ctrl|Shift|Delete|Del|Escape|Space)\b/g, wort => namen[wort]);
+}
 
 function liste(einleitung: string, pfade: string[]): Widget {
   const widget = new Widget();
@@ -515,4 +711,19 @@ function liste(einleitung: string, pfade: string[]): Widget {
   return widget;
 }
 
-export default [plugin, ausfuehren, absturz, laufwerk, ansicht, handy, onedrive];
+/** Erklärt vor dem Auswahlfenster des Browsers, was dort zu tun ist. */
+function onedriveAnleitung(): Widget {
+  const widget = new Widget();
+  widget.addClass('binf-anleitung');
+  widget.node.innerHTML = `
+    <p><strong>Im OneDrive</strong> werden deine Dateien ab jetzt laufend mitgespeichert. An einem anderen Computer wählst du dort denselben Ordner und arbeitest weiter.</p>
+    <ol>
+      <li>Auf diesem Computer muss OneDrive eingerichtet sein. Du erkennst es am Ordner „OneDrive“ im Explorer oder Finder.</li>
+      <li>Klicke unten auf „OneDrive-Ordner wählen“ und wähle diesen Ordner aus.</li>
+      <li>Erlaube dem Browser, Dateien darin zu bearbeiten. Es entsteht ein Ordner „BINF-Bench“, nur dieser wird benutzt.</li>
+    </ol>
+    <p><strong>Kein OneDrive da?</strong> Dann sichere als ZIP. Auf einem anderen Gerät holst du es mit „Sicherung laden“ zurück.</p>`;
+  return widget;
+}
+
+export default [plugin, ausfuehren, absturz, laufwerk, ansicht, design, handy, onedrive, rechtliches];

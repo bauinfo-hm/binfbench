@@ -6,6 +6,7 @@
   <title>Links für Moodle – BINF Bench</title>
   <link rel="icon" href="logo.svg">
   <link rel="apple-touch-icon" href="logo-180.png">
+  <script src="design.js"></script>
   <link rel="stylesheet" href="stil.css">
 </head>
 <body>
@@ -33,12 +34,13 @@
     <p>Mit Repo lädt der erste Klick das Material in den Browser der Studierenden. Spätere Klicks holen Neues nach, eigene Änderungen bleiben erhalten.</p>
     <p>Stelle bei „Link/URL“ unter „Darstellung“ die Option „Neues Fenster“ ein. Eingebettet in Moodle trennen Browser den Speicher ab, und Dateien können verloren gehen.</p>
   </main>
+  <footer><a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a> · <a href="lizenzen.html">Lizenzen</a></footer>
   <script type="module">
     const $ = id => document.getElementById(id);
     const a = document.createElement('a');
     a.target = '_blank';
     a.rel = 'noopener';
-    a.style.cssText = 'display:inline-block;padding:12px 20px;background:#161616;color:#fff;text-decoration:none';
+    a.style.cssText = 'display:inline-block;padding:12px 20px;background:#0033cc;color:#fff;text-decoration:none';
     a.textContent = 'Programmierumgebung öffnen';
     const zeigen = () => {
       const link = new URL('lab/index.html', location.href);
