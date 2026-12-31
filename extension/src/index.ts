@@ -10,6 +10,7 @@ import { absturz } from './absturz';
 import { ansicht } from './ansicht';
 import { ausfuehren } from './ausfuehren';
 import { auflisten, Bytes, gleich, istEigen, lesen, mitZusatz, original, schreiben, zeitstempel } from './dateien';
+import { handy } from './handy';
 import { bereitstellen, MERKDATEI, nachholen, originalAusRepo, pull, unveraendert } from './git';
 import { laufwerk } from './laufwerk';
 import { Abgleich, Entscheidung, gemerkterOrdner, IOrdner, kannOrdner, ordnerVergessen, ordnerWaehlen } from './ordner';
@@ -391,4 +392,4 @@ function liste(einleitung: string, pfade: string[]): Widget {
   return widget;
 }
 
-export default [plugin, ausfuehren, absturz, laufwerk, ansicht];
+export default [plugin, ausfuehren, absturz, laufwerk, ansicht, handy];

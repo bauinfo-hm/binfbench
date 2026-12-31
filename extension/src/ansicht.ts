@@ -193,7 +193,8 @@ export const ansicht: JupyterFrontEndPlugin<void> = {
       }
       for (const widget of shell.widgets('bottom')) {
         // Die Statusleiste selbst blendet JupyterLab nach dem Laden der Einstellungen wieder ein.
-        widget.parent?.setHidden(einfach);
+        // Auf dem Handy liegt dort die Leiste aus handy.ts.
+        widget.parent?.setHidden(einfach && !document.body.classList.contains('binf-klein'));
       }
       for (const seite of ['left', 'right'] as const) {
         // Auf dem Handy steuert handy.ts die Randleisten.
