@@ -222,20 +222,19 @@ const repo = {
   'aus.py': 'import netz\nprint("Flächen", netz.f())', 'netz.py': 'import trimesh\ndef f(): return len(trimesh.creation.box().faces)'
 };
 let gesperrt = false;
-const headers = { 'Access-Control-Allow-Origin': '*' }; // Chromium ergänzt das selbst, Firefox und Safari nicht
-
-await kontext.route('https://api.github.com/repos/hm/**', r => gesperrt ? r.fulfill({ status: 403, headers, json: {} }) : r.fulfill({
-  headers, json: { tree: Object.entries(repo).map(([path, t]) => ({ path, type: 'blob', size: t.length, sha: Buffer.from(t).toString('hex') })) }
+await kontext.route('https://api.github.com/repos/hm/**', r => gesperrt ? r.fulfill({ status: 403, json: {} }) : r.fulfill({
+  json: { tree: Object.entries(repo).map(([path, t]) => ({ path, type: 'blob', size: t.length, sha: Buffer.from(t).toString('hex') })) }
 }));
 await kontext.route('https://data.jsdelivr.com/**', r => r.fulfill({
-  headers, json: { files: Object.entries(repo).map(([n, t]) => ({ name: `/${n}`, size: t.length, hash: `j${Buffer.from(t).toString('hex')}` })) }
+  json: { files: Object.entries(repo).map(([n, t]) => ({ name: `/${n}`, size: t.length, hash: `j${Buffer.from(t).toString('hex')}` })) }
 }));
 await kontext.route('https://raw.githubusercontent.com/hm/**', r => {
   const inhalt = repo[decodeURIComponent(new URL(r.request().url()).pathname).split('/HEAD/')[1]];
-  return inhalt === undefined ? r.fulfill({ status: 404, headers }) : r.fulfill({ body: inhalt, headers });
+  return inhalt === undefined ? r.fulfill({ status: 404 }) : r.fulfill({ body: inhalt });
 });
 
-await pruefe('Git-Repo per Moodle-Link und im Terminal', async () => {
+// In Firefox und WebKit gehen Anfragen am nachgebildeten GitHub vorbei, weil der Service Worker sie weiterreicht.
+if (name === 'chromium') await pruefe('Git-Repo per Moodle-Link und im Terminal', async () => {
   const seite = await kontext.newPage();
   const link = `${basis}${PFAD}lab/index.html?ansicht=experte&repo=${encodeURIComponent('https://github.com/hm/kurs')}&datei=${encodeURIComponent('teil 1/Übung.ipynb')}`;
   await seite.goto(link);
