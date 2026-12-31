@@ -7,6 +7,9 @@ import { CommandRegistry } from '@lumino/commands';
 import { MessageLoop } from '@lumino/messaging';
 import { BoxLayout, Menu, Widget } from '@lumino/widgets';
 
+import { kannAnmelden } from './konto';
+import { gemerkterOrdner, kannOrdner } from './ordner';
+
 type Ansicht = 'einfach' | 'experte';
 const MERKER = 'binfbench-ansicht';
 
@@ -30,9 +33,10 @@ const MEHR: [string, string][] = [
   ['binfbench:fehlersuche', 'Hilfe bei Problemen'],
   ['binfbench:fehlersuche-schalter', ''], // nennt sich je nach Stand selbst
   ['docmanager:download', 'Diese Datei herunterladen'],
+  ['binfbench:zip', ''],
   ['binfbench:laden', 'Sicherung laden …'],
   ['binfbench-sql:neu', 'Neue SQL-Datei'],
-  ['binfbench:ordner', window.self === window.top ? 'Ordner auf diesem Rechner verbinden …' : 'In eigenem Tab öffnen'],
+  ['binfbench:ordner', ''],
   ['binfbench:git', 'Kursmaterial aus einem Git-Repo laden …'],
   ['binfbench:zuruecksetzen', 'Diese Aufgabe zurücksetzen …'],
   ['binfbench:terminal', 'Terminal öffnen'],
@@ -151,6 +155,11 @@ class Start extends Widget {
     };
     karte('Mit HM-Konto weiterarbeiten', 'Holt deine Dateien aus dem OneDrive auf dieses Gerät.', 'binfbench:onedrive');
     karte('Einführung öffnen', 'Zeigt, wie ein Notebook funktioniert.', 'docmanager:open', { path: 'Willkommen.ipynb' });
+    if (kannOrdner() && !kannAnmelden()) {
+      const k = karte('Mit OneDrive weiterarbeiten', 'Deine Dateien an jedem Computer, auf dem dein OneDrive eingerichtet ist.', 'binfbench:ordner');
+      // Ist schon ein Ordner gemerkt, meldet sich die Bench selbst.
+      void gemerkterOrdner().then(ordner => k && (k.hidden = !!ordner), () => undefined);
+    }
     karte('Neues Notebook', 'Ein leeres Blatt für Code und Notizen.', 'notebook:create-new', { kernelName: 'python' });
     karte('Mit Blöcken programmieren', 'Bausteine zusammenstecken und den Python-Code dazu sehen.', 'binfbench:bloecke');
     karte('SQL und Datenbanken', 'Tabellen anlegen, ansehen und mit SQL abfragen.', 'binfbench-sql:neu');

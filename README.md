@@ -112,7 +112,19 @@ Der Knopf „Hilfe“ fragt, was nicht klappt, prüft selbst, woran es liegen ka
 
 ## Wo die Dateien der Studierenden liegen
 
-Im Speicher des jeweiligen Browsers. „Ordner verbinden“ gleicht sie mit einem Ordner auf dem Rechner ab (Chrome und Edge), der auch in OneDrive liegen darf. „Sichern“ und „Laden“ gehen in jedem Browser über eine ZIP-Datei. An einem fremden Rechner sollte man vor dem Gehen sichern.
+Im Speicher des jeweiligen Browsers. „Sichern“ bietet in Chrome und Edge am Computer an, sie laufend in einem Ordner mitzuspeichern, am besten im OneDrive-Ordner des Rechners. Das Hochladen übernimmt dann das OneDrive-Programm, eine Anmeldung in der Bench oder eine Freigabe der IT braucht es nicht. An einem anderen Computer wählt man denselben Ordner. Wurde nur eine Seite geändert, gilt der neuere Stand ohne Rückfrage, sonst fragt die Bench. In anderen Browsern und auf Handy und Tablet gehen „Sichern“ und „Laden“ über eine ZIP-Datei. An einem fremden Rechner sollte man vor dem Gehen sichern.
+
+### Sicherung im OneDrive
+
+Ist eine App-ID eingetragen, melden sich Studierende mit „OneDrive verbinden“ mit ihrem HM-Konto an. Danach liegen ihre Dateien laufend auch in ihrem OneDrive unter `Apps/BINF Bench`. Auf einem anderen Gerät genügt derselbe Klick.
+
+- Haben zwei Geräte dieselbe Datei geändert, bleiben beide Fassungen. Die vom anderen Gerät bekommt `_anderes_Geraet_` und die Uhrzeit in den Namen. Unterscheiden sich nur die Ausgaben eines Notebooks, gilt eine der beiden Fassungen.
+- Gelöschte Dateien landen im Papierkorb von OneDrive. Ist der ganze Ordner im OneDrive weg, bleibt auf dem Gerät alles, und es wird neu gesichert.
+- Unverändertes Kursmaterial wird nicht gesichert, es kommt aus dem Git-Repo.
+- Nicht gesichert werden Dateien über 100 MB und Namen, die OneDrive nicht erlaubt. Der Knopf zeigt das an.
+- An einem fremden Rechner beim Abmelden „Das ist nicht mein Gerät“ ankreuzen. Dann werden die Dateien dort entfernt, sobald alles gesichert ist.
+
+Einrichten: App in Microsoft Entra registrieren (Single-Page-Webanwendung, Umleitungs-URI `https://bauinfo-hm.github.io/binfbench/anmelden.html`, delegierte Berechtigung `Files.ReadWrite.AppFolder`, kein Schlüssel) und die Anwendungs-ID in `jupyter-lite.json` unter `binfOnedriveApp` eintragen, die Verzeichnis-ID unter `binfOnedriveMandant`. Ohne App-ID erscheint der Knopf nicht. Der Name der App ist auch der Ordnername im OneDrive und sollte danach gleich bleiben.
 
 ## Was läuft und was nicht
 
@@ -147,6 +159,7 @@ python werkzeuge/bauen.py
 node tests/bench.spec.mjs chromium dist
 node tests/sql.spec.mjs chromium dist
 node tests/bloecke.mjs
+node tests/onedrive.spec.mjs chromium dist   # mit nachgebildetem Microsoft
 node tests/bloecke.spec.mjs
 node tests/design.spec.mjs chromium dist
 node tests/hilfe.mjs

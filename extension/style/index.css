@@ -326,6 +326,34 @@ body .jp-LabShell { background: var(--binf-hintergrund); }
 .binf-terminal > div { display: flex; white-space: pre; }
 .binf-terminal input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: inherit; }
 
+/* Sicherung im OneDrive */
+#binf-onedrive { display: flex; align-items: center; margin-left: auto; padding-right: 4px; }
+#binf-onedrive + #binf-leiste { margin-left: 0; }
+#binf-onedrive button {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--jp-ui-font-color1);
+  font: 14px var(--binf-schrift);
+  white-space: nowrap;
+  cursor: pointer;
+}
+#binf-onedrive button:hover { background: var(--jp-layout-color2); }
+#binf-onedrive button:focus-visible { outline: 2px solid var(--jp-brand-color1); outline-offset: -2px; }
+#binf-onedrive button[data-zustand='aus'] { background: var(--jp-brand-color1); color: #fff; font-weight: 600; }
+#binf-onedrive button[data-zustand='aus']:hover { background: var(--jp-brand-color0); }
+#binf-onedrive button[data-zustand='gesichert'] { color: #1b873f; }
+#binf-onedrive button:is([data-zustand='anmelden'], [data-zustand='fehler'], [data-zustand='wartet']) { background: var(--binf-schwarz); color: #fff; }
+.binf-absaetze { max-width: 34em; font-size: 14px; line-height: 1.5; }
+.binf-absaetze p { margin: 0 0 10px; }
+.binf-absaetze a { color: var(--jp-content-link-color); text-decoration: underline; }
+.binf-wahl { display: flex; gap: 8px; align-items: flex-start; margin-top: 14px; cursor: pointer; }
+body.binf-mit-onedrive[data-ansicht='einfach'] #binf-leiste button[data-befehl='binfbench:sichern'] { display: none; }
+.binf-klein #binf-onedrive .binf-lang { display: none; }
+#binf-onedrive span { white-space: pre; }
+.binf-klein #binf-onedrive button { height: 40px; padding: 0 8px; font-size: 13px; }
+
 #binf-version { display: flex; align-items: center; padding: 0 8px; }
 #binf-version.lm-mod-hidden { display: none; }
 #binf-version button { height: 28px; padding: 0 12px; border: 0; background: var(--binf-flaeche); color: #fff; font: 600 13px/1 var(--binf-schrift); white-space: nowrap; cursor: pointer; }

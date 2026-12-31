@@ -18,7 +18,9 @@ import { ausfuehren } from './ausfuehren';
 import { auflisten, Bytes, gleich, istEigen, lesen, mitZusatz, original, schreiben, zeitstempel } from './dateien';
 import { handy } from './handy';
 import { ausZip, bereitstellen, MERKDATEI, nachholen, ohneHuelle, originalAusRepo, passtZu, pull, unveraendert, zusammenfuehren } from './git';
+import { gemerktesKonto, kannAnmelden } from './konto';
 import { laufwerk } from './laufwerk';
+import { onedrive } from './onedrive';
 import { abmelden, angemeldet, AnmeldungNoetig, mitAnmeldung } from './gitlab';
 import { geladen, kurse } from './kurse';
 import { bauen, hinweis, letzteAntwort, NichtErreichbar } from './netz';
@@ -65,9 +67,9 @@ const plugin: JupyterFrontEndPlugin<void> = {
     shell.add(leiste, 'top', { rank: 1000 });
 
     const knoepfe = new Map<string, HTMLButtonElement>();
-    const befehl = (id: string, text: string, hilfe: string, tun: () => Promise<void>, icon?: LabIcon) => {
+    const befehl = (id: string, text: string, hilfe: string, tun: () => Promise<void>, icon?: LabIcon, name: () => string = () => text) => {
       commands.addCommand(id, {
-        label: text,
+        label: name,
         caption: hilfe,
         icon,
         describedBy: { args: { type: 'object', properties: {} } },
@@ -251,7 +253,18 @@ const plugin: JupyterFrontEndPlugin<void> = {
       abgleich = neu;
       wartend = null;
       ordnerKnopf('Ordner verbunden', 'aktiv');
-      Notification.success(`Deine Dateien werden im Ordner „${ordner.name}“ mitgespeichert.`, { autoClose: 6000 });
+      Notification.dismiss(erinnerung);
+      Notification.success(`Verbunden. Deine Dateien werden im Ordner „${ordner.name}“ mitgespeichert.`, { autoClose: 6000 });
+    };
+    /** Der Browser gibt einen gemerkten Ordner oft erst nach einem Klick wieder frei. */
+    let erinnerung = '';
+    const erinnern = (ordner: IOrdner) => {
+      wartend = ordner;
+      ordnerKnopf('Ordner wieder verbinden', 'offen');
+      erinnerung = Notification.info(`Mit dem Ordner „${ordner.name}“ weiterarbeiten? Dann hast du hier den neuesten Stand.`, {
+        autoClose: false,
+        actions: [{ label: 'Verbinden', displayType: 'accent', callback: () => void commands.execute('binfbench:ordner') }]
+      });
     };
     const uebertragen = async () => {
       try {
@@ -298,7 +311,40 @@ const plugin: JupyterFrontEndPlugin<void> = {
         await verbinden(wartend);
         return;
       }
-      await verbinden(await ordnerWaehlen());
+      await sicherungWaehlen();
+    };
+    const sicherungWaehlen = async () => {
+      const antwort = await showDialog({
+        title: 'Wo möchtest du sichern?',
+        body: onedriveAnleitung(),
+        buttons: [
+          Dialog.cancelButton({ label: 'Abbrechen' }),
+          Dialog.cancelButton({ label: 'Nur als ZIP herunterladen' }),
+          Dialog.okButton({ label: 'OneDrive-Ordner wählen' })
+        ]
+      });
+      if (antwort.button.label === 'Nur als ZIP herunterladen') {
+        await sichern();
+      } else if (antwort.button.accept && antwort.button.label === 'OneDrive-Ordner wählen') {
+        await verbinden(await ordnerWaehlen());
+      }
+    };
+    /** Der Knopf „Sichern“: in den Ordner, wenn einer verbunden ist, sonst nach Wahl. Ohne Ordnerzugriff bleibt das ZIP. */
+    const sichernKnopf = async () => {
+      if (!kannOrdner() || kannAnmelden()) {
+        return sichern();
+      }
+      if (!abgleich) {
+        return ordnerBefehl();
+      }
+      await allesSpeichern();
+      await uebertragen();
+      if (abgleich) {
+        Notification.success('Alles liegt in deinem Ordner „BINF-Bench“. Schalte den Computer erst aus, wenn OneDrive fertig hochgeladen hat.', {
+          autoClose: 8000,
+          actions: [{ label: 'Auch als ZIP', callback: () => void commands.execute('binfbench:zip') }]
+        });
+      }
     };
 
     // ---- Aufgabe zurücksetzen ----------------------------------------------
@@ -587,13 +633,21 @@ const plugin: JupyterFrontEndPlugin<void> = {
     befehl('binfbench:terminal', 'Terminal', 'Befehle wie git clone, ls oder python eingeben', async () => void zeigeTerminal(), terminalIcon);
     launcher?.add({ command: 'binfbench:terminal', category: 'Andere', rank: 0 });
     befehl('binfbench:git', 'Git-Repo', 'Ein öffentliches Git-Repo laden', gitRepo);
-    befehl('binfbench:sichern', 'Sichern', 'Eigene Dateien als ZIP herunterladen', sichern);
+    const mitWahl = kannOrdner() && !kannAnmelden();
+    befehl('binfbench:sichern', 'Sichern', mitWahl ? 'Im OneDrive oder als ZIP sichern' : 'Eigene Dateien als ZIP herunterladen', sichernKnopf);
+    commands.addCommand('binfbench:zip', {
+      label: 'Sicherung als ZIP herunterladen',
+      describedBy: { args: { type: 'object', properties: {} } },
+      execute: () => sichern().catch(fehler => void showErrorMessage('Sichern', fehler as Error))
+    });
     befehl('binfbench:laden', 'Laden', 'Dateien aus einer Sicherung zurückholen', laden);
     befehl(
       'binfbench:ordner',
       eingebettet ? 'In eigenem Tab öffnen' : 'Ordner verbinden',
       eingebettet ? 'Außerhalb von Moodle öffnen' : 'Dateien laufend in einem Ordner auf dem Rechner mitspeichern',
-      ordnerBefehl
+      ordnerBefehl,
+      undefined,
+      () => (eingebettet ? 'In eigenem Tab öffnen' : abgleich ? 'Ordner trennen …' : wartend ? 'Ordner wieder verbinden' : 'OneDrive oder Ordner verbinden …')
     );
     befehl('binfbench:zuruecksetzen', 'Zurücksetzen', 'Geöffnete Kursdatei auf die Ausgangsfassung setzen', zuruecksetzen);
 
@@ -614,16 +668,15 @@ const plugin: JupyterFrontEndPlugin<void> = {
           if ((await ordner.queryPermission({ mode: 'readwrite' })) === 'granted') {
             await verbinden(ordner);
           } else {
-            wartend = ordner;
-            ordnerKnopf('Ordner wieder verbinden', 'offen');
+            erinnern(ordner);
           }
           return;
         }
       }
-      if (Date.now() - Number(localStorage.getItem(HINWEIS) ?? 0) > WOCHE) {
+      if (!gemerktesKonto() && Date.now() - Number(localStorage.getItem(HINWEIS) ?? 0) > WOCHE) {
         localStorage.setItem(HINWEIS, String(Date.now()));
         Notification.info(
-          'Deine Dateien liegen nur in diesem Browser. Mit „Sichern“ oben rechts bewahrst du sie dauerhaft auf.',
+          `Deine Dateien liegen nur in diesem Browser. Mit „${kannAnmelden() ? 'OneDrive verbinden' : 'Sichern'}“ oben rechts bewahrst du sie dauerhaft auf.`,
           { autoClose: 8_000 }
         );
       }
@@ -658,4 +711,19 @@ function liste(einleitung: string, pfade: string[]): Widget {
   return widget;
 }
 
-export default [plugin, ausfuehren, absturz, laufwerk, ansicht, design, handy, rechtliches];
+/** Erklärt vor dem Auswahlfenster des Browsers, was dort zu tun ist. */
+function onedriveAnleitung(): Widget {
+  const widget = new Widget();
+  widget.addClass('binf-anleitung');
+  widget.node.innerHTML = `
+    <p><strong>Im OneDrive</strong> werden deine Dateien ab jetzt laufend mitgespeichert. An einem anderen Computer wählst du dort denselben Ordner und arbeitest weiter.</p>
+    <ol>
+      <li>Auf diesem Computer muss OneDrive eingerichtet sein. Du erkennst es am Ordner „OneDrive“ im Explorer oder Finder.</li>
+      <li>Klicke unten auf „OneDrive-Ordner wählen“ und wähle diesen Ordner aus.</li>
+      <li>Erlaube dem Browser, Dateien darin zu bearbeiten. Es entsteht ein Ordner „BINF-Bench“, nur dieser wird benutzt.</li>
+    </ol>
+    <p><strong>Kein OneDrive da?</strong> Dann sichere als ZIP. Auf einem anderen Gerät holst du es mit „Sicherung laden“ zurück.</p>`;
+  return widget;
+}
+
+export default [plugin, ausfuehren, absturz, laufwerk, ansicht, design, handy, onedrive, rechtliches];

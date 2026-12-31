@@ -30,7 +30,23 @@ function speicher<T>(modus: IDBTransactionMode, tun: (s: IDBObjectStore) => IDBR
 }
 
 export const gemerkterOrdner = (): Promise<IOrdner | undefined> => speicher('readonly', s => s.get('ordner'));
-export const ordnerVergessen = (): Promise<undefined> => speicher('readwrite', s => s.delete('ordner'));
+/** Prüfsummen vom letzten gemeinsamen Stand. Damit ist klar, welche Seite sich seitdem geändert hat. */
+const gemerkteSummen = async (): Promise<Record<string, string>> =>
+  (await speicher<Record<string, string> | undefined>('readonly', s => s.get('summen'))) ?? {};
+export const ordnerVergessen = (): Promise<undefined> => speicher('readwrite', s => s.clear());
+
+async function summe(pfad: string, daten: Bytes): Promise<string> {
+  let inhalt = daten;
+  if (pfad.endsWith('.ipynb')) {
+    try {
+      inhalt = new TextEncoder().encode(JSON.stringify(JSON.parse(new TextDecoder().decode(daten))));
+    } catch {
+      // Beschädigtes Notebook: Dann zählen die Bytes.
+    }
+  }
+  const roh = new Uint8Array(await crypto.subtle.digest('SHA-256', inhalt));
+  return Array.from(roh, b => b.toString(16).padStart(2, '0')).join('');
+}
 
 export async function ordnerWaehlen(): Promise<IOrdner> {
   const gewaehlt: IOrdner = await (window as any).showDirectoryPicker({ id: 'binfbench', mode: 'readwrite' });
@@ -38,6 +54,10 @@ export async function ordnerWaehlen(): Promise<IOrdner> {
   const ordner = (
     gewaehlt.name === UNTERORDNER ? gewaehlt : await gewaehlt.getDirectoryHandle(UNTERORDNER, { create: true })
   ) as IOrdner;
+  const bisher = await gemerkterOrdner();
+  if (!(await bisher?.isSameEntry(ordner))) {
+    await ordnerVergessen();
+  }
   await speicher('readwrite', s => s.put(ordner, 'ordner'));
   return ordner;
 }
@@ -51,6 +71,7 @@ export class Abgleich {
 
   /** Holt Dateien aus dem Ordner und fragt nach, wenn beide Seiten geändert wurden. */
   async einlesen(fragen: (pfade: string[]) => Promise<Entscheidung>): Promise<boolean> {
+    this._summen = await gemerkteSummen();
     const vorhanden = new Set((await auflisten(this._contents)).map(e => e.pfad));
     const holen: [string, Bytes][] = [];
     const strittig: [string, Bytes][] = [];
@@ -63,9 +84,16 @@ export class Abgleich {
         continue;
       }
       const innen = await lesen(this._contents, pfad);
-      if (!gleich(pfad, innen, aussen)) {
-        ((await istEigen(pfad, innen)) ? strittig : holen).push([pfad, aussen]);
+      if (gleich(pfad, innen, aussen)) {
+        this._summen[pfad] = await summe(pfad, aussen);
+        continue;
       }
+      const zuletzt = this._summen[pfad];
+      if (zuletzt && zuletzt === (await summe(pfad, aussen))) {
+        continue; // Nur hier geändert, das schreibt ausgeben() in den Ordner.
+      }
+      const nurAussen = zuletzt === (await summe(pfad, innen)) || !(await istEigen(pfad, innen));
+      (nurAussen ? holen : strittig).push([pfad, aussen]);
     }
     if (strittig.length) {
       const wahl = await fragen(strittig.map(([pfad]) => pfad));
@@ -78,7 +106,9 @@ export class Abgleich {
     }
     for (const [pfad, daten] of holen) {
       await schreiben(this._contents, pfad, daten);
+      this._summen[pfad] = await summe(pfad, daten);
     }
+    await this._merken();
     return true;
   }
 
@@ -100,6 +130,9 @@ export class Abgleich {
       }
       this._stand.set(pfad, geaendert);
     }
+    if (this._geaendert) {
+      await this._merken();
+    }
     return anzahl;
   }
 
@@ -107,11 +140,14 @@ export class Abgleich {
     let ziel = this._umleitung.get(pfad) ?? pfad;
     const aussen = await (await this._griff(ziel, false))?.getFile();
     if (aussen) {
-      if (gleich(pfad, new Uint8Array(await aussen.arrayBuffer()), daten)) {
+      const inhalt = new Uint8Array(await aussen.arrayBuffer());
+      if (gleich(pfad, inhalt, daten)) {
         this._zeiten.set(ziel, aussen.lastModified);
+        await this._summeSetzen(ziel, daten);
         return false;
       }
-      if (this._zeiten.get(ziel) !== aussen.lastModified) {
+      // OneDrive kann den Zeitstempel ändern, ohne dass sich am Inhalt etwas tut.
+      if (this._zeiten.get(ziel) !== aussen.lastModified && this._summen[ziel] !== (await summe(ziel, inhalt))) {
         // Jemand anderes hat die Datei geändert: nicht überschreiben, sondern daneben legen.
         ziel = mitZusatz(pfad, `Browser_${zeitstempel()}`);
         this._umleitung.set(pfad, ziel);
@@ -122,7 +158,19 @@ export class Abgleich {
     await strom.write(daten);
     await strom.close();
     this._zeiten.set(ziel, (await griff.getFile()).lastModified);
+    await this._summeSetzen(ziel, daten);
     return true;
+  }
+
+  private async _summeSetzen(pfad: string, daten: Bytes): Promise<void> {
+    const neu = await summe(pfad, daten);
+    this._geaendert ||= this._summen[pfad] !== neu;
+    this._summen[pfad] = neu;
+  }
+
+  private async _merken(): Promise<void> {
+    await speicher('readwrite', s => s.put(this._summen, 'summen'));
+    this._geaendert = false;
   }
 
   private async _griff(pfad: string, anlegen: boolean): Promise<FileSystemFileHandle | null> {
@@ -159,6 +207,8 @@ export class Abgleich {
   }
 
   private _lauf: Promise<number> = Promise.resolve(0);
+  private _summen: Record<string, string> = {};
+  private _geaendert = false;
   private _stand = new Map<string, string>();
   private _zeiten = new Map<string, number>();
   private _umleitung = new Map<string, string>();

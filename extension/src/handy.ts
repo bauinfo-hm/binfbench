@@ -4,6 +4,7 @@ import { IDocumentManager } from '@jupyterlab/docmanager';
 import { IDefaultFileBrowser } from '@jupyterlab/filebrowser';
 import { BoxLayout, Widget } from '@lumino/widgets';
 
+import { kannAnmelden } from './konto';
 import { type Symbol, symbol } from './symbole';
 
 const KLEIN = '(max-width: 700px), (max-height: 500px) and (pointer: coarse)';
@@ -11,6 +12,8 @@ const KLEIN = '(max-width: 700px), (max-height: 500px) and (pointer: coarse)';
 const SCHMAL = { einfach: 1135, experte: 1365 };
 /** So viel mehr braucht der Knopf „Neue Version laden“. */
 const VERSION = 420;
+/** So viel mehr braucht in der Expertenansicht der Knopf für das OneDrive. */
+const ONEDRIVE = 375;
 /** Was der große Knopf unten startet, je nachdem, was vorn liegt */
 const AUSFUEHREN = ['notebook:run-cell-and-select-next', 'binfbench-sql:ausfuehren'];
 
@@ -83,7 +86,8 @@ export const handy: JupyterFrontEndPlugin<void> = {
     let doppelklick: boolean | null = null;
     const kennzeichnen = () => {
       document.body.classList.toggle('binf-klein', klein.matches);
-      const grenze = SCHMAL[document.body.dataset.ansicht === 'experte' ? 'experte' : 'einfach'];
+      const experte = document.body.dataset.ansicht === 'experte';
+      const grenze = SCHMAL[experte ? 'experte' : 'einfach'] + (experte && kannAnmelden() ? ONEDRIVE : 0);
       const version = document.body.classList.contains('binf-version-da') ? VERSION : 0;
       const schmal = innerWidth <= grenze + version;
       const neu = schmal !== document.body.classList.contains('binf-schmal');
