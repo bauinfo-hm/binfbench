@@ -1,0 +1,10 @@
+{
+  "title": "Blöcke",
+  "description": "Knopf „Blöcke“ in der Notebook-Leiste",
+  "jupyter.lab.toolbars": {
+    "Notebook": [{ "name": "bloecke", "command": "binfbench:bloecke", "rank": 44 }]
+  },
+  "properties": {},
+  "additionalProperties": false,
+  "type": "object"
+}

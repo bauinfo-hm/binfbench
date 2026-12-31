@@ -1,0 +1,174 @@
+.jp-Toolbar-item[data-jp-item-name='bloecke'] .jp-ToolbarButtonComponent-label {
+  font-weight: 600;
+  color: var(--jp-brand-color1);
+}
+
+.jp-InputArea[data-bloecke] {
+  flex-wrap: wrap;
+}
+
+.jp-InputArea[data-bloecke] > .binf-bl {
+  order: 1;
+  flex: 3 1 420px;
+  min-width: 0;
+}
+
+.jp-InputArea[data-bloecke='beides'] > .jp-InputArea-editor {
+  order: 2;
+  flex: 2 1 280px;
+  min-width: 0;
+}
+
+.jp-InputArea[data-bloecke='bloecke'] > .jp-InputArea-editor {
+  display: none;
+}
+
+.binf-bl {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--jp-border-color1);
+  background: var(--jp-layout-color1);
+  color: var(--jp-ui-font-color1);
+  font: 13px/1.4 var(--jp-ui-font-family);
+}
+
+.binf-bl-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px;
+  border-bottom: 1px solid var(--jp-border-color1);
+}
+
+.binf-bl-wahl {
+  display: flex;
+  margin-right: auto;
+}
+
+.binf-bl-kopf button {
+  min-height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--jp-border-color1);
+  background: var(--jp-layout-color1);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.binf-bl-wahl button + button {
+  border-left: 0;
+}
+
+.binf-bl-kopf button:hover {
+  background: var(--jp-layout-color2);
+}
+
+.binf-bl-kopf button:focus-visible {
+  outline: 2px solid var(--jp-brand-color1);
+  outline-offset: 1px;
+}
+
+.binf-bl-kopf [aria-pressed='true'],
+.binf-bl-kopf [aria-pressed='true']:hover {
+  border-color: var(--jp-brand-color1);
+  background: var(--jp-brand-color1);
+  color: #fff;
+  font-weight: 600;
+}
+
+.binf-bl-flaeche {
+  position: relative;
+  height: 380px;
+}
+
+.binf-bl-pause {
+  opacity: 0.45;
+}
+
+.binf-bl-meldung {
+  margin: 0;
+  padding: 6px 10px;
+  border-top: 1px solid var(--jp-border-color1);
+  color: var(--jp-ui-font-color2);
+}
+
+.binf-bl-warnung {
+  border-left: 4px solid #fc5555;
+  color: var(--jp-ui-font-color1);
+}
+
+.cm-line.binf-block-zeile {
+  background: #fff1b8;
+}
+
+[data-jp-theme-light='false'] .cm-line.binf-block-zeile {
+  background: #5c4a00;
+}
+
+/* Blockly in den Farben der Umgebung */
+.binf-bl .injectionDiv {
+  background: var(--jp-layout-color1);
+}
+
+.binf-bl .blocklySvg {
+  background: var(--jp-layout-color1);
+}
+
+.binf-bl .blocklyToolbox {
+  padding: 4px 0;
+  background: var(--jp-layout-color2);
+  color: var(--jp-ui-font-color1);
+}
+
+.binf-bl .blocklyFlyoutBackground {
+  fill: var(--jp-layout-color2);
+  fill-opacity: 1;
+}
+
+/* Blockly würde hier ein unsichtbares Bild von einem fremden Server holen. */
+.binf-bl .blocklyToolbox .blocklyToolboxCategoryIcon {
+  background-image: none;
+}
+
+/* Der Block zur Zeile, in der der Cursor steht oder der Debugger hält */
+.binf-bl .blocklyHighlighted > .blocklyPath {
+  filter: none;
+  stroke: #ffb000;
+  stroke-width: 5px;
+}
+
+/* Vorschläge zum Code stören, während jemand in den Blöcken arbeitet. */
+body:has(.binf-bl-aktiv) .jp-Completer {
+  display: none;
+}
+
+/* Die Knöpfe der Zelle lägen sonst über der Kopfzeile. */
+.jp-Cell:has(.binf-bl) .jp-cell-toolbar {
+  top: 60px;
+}
+
+/* Schmale Leiste, damit auch auf dem Handy Platz für die Blöcke bleibt */
+.binf-bl .blocklyToolboxCategoryIcon {
+  display: none;
+}
+
+.binf-bl .blocklyToolboxCategory {
+  height: 28px;
+  line-height: 28px;
+}
+
+.binf-bl .blocklyToolboxCategoryLabel {
+  padding-left: 2px;
+  font: 14px var(--jp-ui-font-family);
+}
+
+@media (pointer: coarse) {
+  .binf-bl .blocklyToolboxCategory {
+    height: 36px;
+    line-height: 36px;
+  }
+
+  .binf-bl-kopf button {
+    min-height: 38px;
+  }
+}

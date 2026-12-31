@@ -29,6 +29,16 @@ git status
 - Dateien über 25 MB und versteckte Dateien werden nicht geladen.
 - GitHub erlaubt je Internetanschluss 60 Abfragen pro Stunde. Darüber kommt die Dateiliste von jsDelivr und kann einige Stunden alt sein. Lade neues Material deshalb am Vortag hoch.
 
+## Programmieren mit Blöcken
+
+Der Knopf „Blöcke“ zeigt die gewählte Codezelle als Blöcke, wie bei Scratch. Der Python-Code steht daneben.
+
+- Beide Seiten gehören zusammen: Ein verschobener Block ändert den Code, getippter Code ändert die Blöcke. „Nur Blöcke“, „Beides“ und „Nur Python“ schalten um.
+- Ein Klick auf einen Block markiert seine Zeile im Code und umgekehrt. Der Debugger zeigt den Block, der gerade an der Reihe ist.
+- Code ohne eigenen Block, zum Beispiel `[x ** 2 for x in liste]`, steht wörtlich in einem grauen Python-Block. Es geht nichts verloren.
+- Bei einem Schreibfehler im Code warten die Blöcke, bis er behoben ist.
+- Die Ansicht wird im Notebook gespeichert. So lassen sich Aufgaben vorbereiten, die sich gleich als Blöcke öffnen.
+
 ## Wo die Dateien der Studierenden liegen
 
 Im Speicher des jeweiligen Browsers. „Ordner verbinden“ gleicht sie mit einem Ordner auf dem Rechner ab (Chrome und Edge), der auch in OneDrive liegen darf. „Sichern“ und „Laden“ gehen in jedem Browser über eine ZIP-Datei. An einem fremden Rechner sollte man vor dem Gehen sichern.
@@ -64,10 +74,12 @@ Jede Änderung im Zweig `main` baut GitHub Actions und veröffentlicht sie nach 
 pip install -r requirements-build.txt
 python werkzeuge/bauen.py
 node tests/bench.spec.mjs chromium dist
+node tests/bloecke.mjs
+node tests/bloecke.spec.mjs
 ```
 
 - `pakete/`: mitgelieferte Pakete und eigene Pakete (`binf`, `tkinter`, `open3d`)
 - `extension/`: Hochschulstil, Sicherung, Terminal und Git
-- `extensions/`: Editor mit Debugger, KI-Hilfe
+- `extensions/`: Editor mit Debugger, Blöcke, KI-Hilfe
 - `seite/`: Startseite und Linkgenerator
 - `inhalte/`: Notebooks, die alle beim ersten Öffnen sehen
