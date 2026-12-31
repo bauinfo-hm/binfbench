@@ -1,22 +1,32 @@
 {
   "name": "binfbench-ki",
   "version": "0.1.0",
-  "description": "Knopf „KI fragen“: nimmt Aufgabe, Code und Fehlermeldung mit in die KI des Hochschulkontos",
+  "description": "Seitenleiste mit KI-Hilfe zum Lernen und Programmieren",
   "license": "BSD-3-Clause",
   "private": true,
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
   "style": "style/index.css",
   "styleModule": "style/index.js",
-  "sideEffects": ["style/*"],
-  "files": ["lib/**/*.js", "style/**/*", "schema/*.json"],
+  "sideEffects": [
+    "style/*"
+  ],
+  "files": [
+    "lib/**/*.js",
+    "style/**/*",
+    "schema/*.json"
+  ],
   "scripts": {
     "build": "tsc && jupyter labextension build ."
   },
   "dependencies": {
     "@jupyterlab/application": "4.5.0",
     "@jupyterlab/apputils": "4.6.0",
+    "@jupyterlab/cells": "4.5.0",
     "@jupyterlab/notebook": "4.5.0",
+    "@jupyterlab/rendermime": "4.5.0",
+    "@jupyterlab/ui-components": "4.5.0",
+    "@lumino/messaging": "^2.0.0",
     "@lumino/widgets": "^2.0.0"
   },
   "devDependencies": {

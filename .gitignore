@@ -11,7 +11,7 @@ extension/labextension/
 test-results/
 __pycache__/
 *.egg-info/
-/pakete/binf/build/
+/pakete/*/build/
 extensions/*/lib/
 extensions/*/labextension/
 extensions/*/tsconfig.tsbuildinfo

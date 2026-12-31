@@ -145,7 +145,8 @@ def main() -> None:
     subprocess.run([*pip, "download", "-q", "--no-deps", "--only-binary=:all:", "--python-version", "3.13",
                     "--platform", "any", "-d", raeder, "-r", WURZEL / "pakete" / "pypi.txt"], check=True)
     subprocess.run([*pip, "wheel", "-q", "--no-deps", "--no-build-isolation", "-w", raeder,
-                    WURZEL / "pakete" / "binf"], check=True)
+                    *[p.parent for p in sorted((WURZEL / "pakete").glob("*/pyproject.toml"))]], check=True)
+    subprocess.run([*pip, "wheel", "-q", "--no-deps", "-w", raeder, "-r", WURZEL / "pakete" / "quellen.txt"], check=True)
     for zeile in liste(WURZEL / "pakete" / "wheels.txt"):
         url, pruefsumme = zeile.split()
         ablage = cache / url.rsplit("/", 1)[1]
@@ -158,6 +159,8 @@ def main() -> None:
     bekannt = set(nach_name) | {canonicalize_name(p.name.split("-")[0]) for p in alle}
     for pfad in alle:
         eintrag = rad_eintrag(pfad, bekannt)
+        if eintrag["name"] == "plotly":
+            eintrag["depends"].append("nbformat")  # ohne nbformat zeigt plotly in Notebooks nichts an
         pakete[eintrag["name"]] = eintrag
         shutil.copy(pfad, ziel)
 

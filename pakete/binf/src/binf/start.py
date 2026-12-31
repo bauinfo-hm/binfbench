@@ -4,6 +4,7 @@
 def _einrichten():
     import builtins
     import functools
+    import importlib
     import importlib.abc
     import importlib.util
     import io
@@ -28,6 +29,8 @@ def _einrichten():
     # 2. Einzelne Bibliotheken nach dem Import anpassen
     def ifcopenshell(modul):
         modul.open = erstes_argument(modul.open)
+        # Notebooks nutzen ifcopenshell.util.element oft ohne eigenen Import.
+        importlib.import_module("ifcopenshell.util.element")
 
     def imagetk(modul):
         import tkinter
@@ -77,6 +80,8 @@ def _einrichten():
             https_open = http_open
 
         modul.install_opener(modul.build_opener(Browser))
+        if not hasattr(modul, "HTTPSHandler"):
+            modul.HTTPSHandler = Browser
 
     anpassen = {"ifcopenshell": ifcopenshell, "PIL.ImageTk": imagetk, "urllib.request": urllib_request}
 
@@ -101,27 +106,27 @@ def _einrichten():
 
     sys.meta_path.insert(0, Finder())
 
-    # 3. "pip install x" und "!pip install x" wie "%pip install x" behandeln
-    eingebaut = {"tkinter", "tk", "sqlite3"}
-
+    # 3. "pip install x", "!pip install x" und "%pip install x" gleich behandeln
     async def pip_zeilen(zeilen):
         neu = []
         for zeile in zeilen:
             treffer = re.match(r"^(\s*)[!%]?\s*(?:python3?\s+-m\s+)?pip3?\s+(install|list)\b(.*)$", zeile.rstrip("\n"))
-            if treffer:
-                einzug, was, rest = treffer.groups()
-                worte = [w for w in rest.split() if w not in eingebaut and w not in ("-q", "-U", "--upgrade", "--quiet")]
-                if was == "install" and not [w for w in worte if not w.startswith("-")]:
-                    zeile = f"{einzug}print('Ist hier schon dabei.')\n"
-                else:
-                    zeile = f"{einzug}%pip {was} {' '.join(worte)}\n"
+            if treffer and treffer[2] == "install":
+                worte = treffer[3].split("#")[0].split()
+                zeile = f"{treffer[1]}_pip_ = await __import__('binf.paket').paket.installieren({worte!r})\n"
+            elif treffer:
+                zeile = f"{treffer[1]}%pip list\n"
             elif re.match(r"^\s*%load_ext\s+sql\s*$", zeile):
-                neu.append("%pip install ipython-sql\n")
+                neu.append("_pip_ = await __import__('binf.paket').paket.installieren(['ipython-sql'])\n")
             neu.append(zeile)
         return neu
 
     if "urllib.request" in sys.modules:
         urllib_request(sys.modules["urllib.request"])
+
+    from binf import prozess
+
+    prozess.einrichten(get_ipython())
 
     kernel = get_ipython().kernel
     kernel.lite_transform_manager.line_transforms.insert(0, pip_zeilen)

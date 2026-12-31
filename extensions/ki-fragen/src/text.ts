@@ -1,20 +1,22 @@
+import type { Modus } from './funktionen';
+
 /** Eine Zelle, reduziert auf das, was die KI sehen soll. */
 export interface IZelle {
+  id: string;
   art: 'code' | 'text';
   inhalt: string;
   ausgabe: string;
   fehler: string;
 }
 
-export type Modus = 'lernen' | 'bauen';
 
 const MAX_VORHER = 4000;
 const MAX_AUSGABE = 1500;
 
 const UMGEBUNG =
   'Meine Umgebung ist ein Jupyter-Notebook, das mit Pyodide (Python) komplett im Browser läuft. ' +
-  'Vorhanden sind unter anderem numpy, pandas, matplotlib, scipy, scikit-learn, plotly und ipywidgets. ' +
-  'Fenster mit tkinter oder PyQt gehen dort nicht.';
+  'Vorhanden sind unter anderem numpy, pandas, matplotlib, scipy, scikit-learn, plotly, ipywidgets und ifcopenshell. ' +
+  'tkinter gibt es in einer vereinfachten Browser-Fassung für einfache Fenster. PyQt und andere Desktop-Programme gehen nicht.';
 
 const AUFTRAG: Record<Modus, string> = {
   lernen: `Ich studiere Bauingenieurwesen und lerne gerade programmieren. Hilf mir, selbst auf die Lösung zu kommen.
@@ -33,7 +35,7 @@ const AUFTRAG: Record<Modus, string> = {
 - Antworte auf Deutsch. Frag nach, wenn meine Beschreibung nicht reicht.`
 };
 
-const ohneFarben = (text: string) => text.replace(/\x1b\[[0-9;]*m/g, '');
+export const ohneFarben = (text: string) => text.replace(/\x1b\[[0-9;]*m/g, '');
 
 /** Behält das Ende, denn dort steht bei Fehlern die eigentliche Meldung. */
 const ende = (text: string, max: number) => (text.length > max ? `[…]\n${text.slice(-max)}` : text);
