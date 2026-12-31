@@ -54,4 +54,4 @@ textarea { font: 14px/1.5 monospace; resize: vertical; }
 .text li { margin-bottom: 6px; }
 .text pre { padding: 16px; background: var(--grau); font: 13px/1.5 monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .text summary { padding: 6px 0; cursor: pointer; }
-.text summary span { color: #595959; }
+.text summary span { opacity: .75; }
