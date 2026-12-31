@@ -59,6 +59,9 @@ export class Sprachdienst {
   /** Meldet Hinweise zu einer Zelle oder Datei. */
   beiHinweisen: (uri: string, hinweise: IHinweis[]) => void = () => undefined;
 
+  /** Neue Beschreibungen sind angekommen. Was vorher über Namen aus Paketen gemeldet wurde, gilt nicht mehr. */
+  beiNeuenPaketen: () => void = () => undefined;
+
   /** Solange Beschreibungen fehlen, wären Hinweise wie „DataFrame gibt es nicht“ falsch. */
   laedt = 0;
 
@@ -106,6 +109,9 @@ export class Sprachdienst {
         }
         const strom = antwort.body!.pipeThrough(new DecompressionStream('gzip'));
         this.dateien(await new Response(strom).json());
+        // Eine Rückfrage, die es nicht gibt: Kommt die Antwort, hat der Dienst die Dateien, und alle älteren Meldungen sind da.
+        await this.fragen('binf/angekommen', null);
+        this.beiNeuenPaketen();
       })().catch(fehler => {
         console.warn('Beschreibungen nicht geladen:', fehler);
         this.geladen.delete(datei);

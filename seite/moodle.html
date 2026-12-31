@@ -6,6 +6,7 @@
   <title>Links für Moodle – BINF Bench</title>
   <link rel="icon" href="logo.svg">
   <link rel="apple-touch-icon" href="logo-180.png">
+  <script src="design.js"></script>
   <link rel="stylesheet" href="stil.css">
 </head>
 <body>
@@ -39,7 +40,7 @@
     const a = document.createElement('a');
     a.target = '_blank';
     a.rel = 'noopener';
-    a.style.cssText = 'display:inline-block;padding:12px 20px;background:#161616;color:#fff;text-decoration:none';
+    a.style.cssText = 'display:inline-block;padding:12px 20px;background:#0033cc;color:#fff;text-decoration:none';
     a.textContent = 'Programmierumgebung öffnen';
     const zeigen = () => {
       const link = new URL('lab/index.html', location.href);

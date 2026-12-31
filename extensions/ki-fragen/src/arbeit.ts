@@ -14,6 +14,10 @@ export interface IArbeit {
   thema: Thema;
   name: string;
   readonly geschlossen: boolean;
+  /** Eigene Anweisung an die KI statt der für Thema und Modus */
+  anweisung?: string;
+  /** Was beim Weg ohne Schlüssel in der Zwischenablage landet */
+  kopiert?: string;
   /** Vor jeder Frage: das auswählen, was vermutlich gemeint ist */
   vorbereiten(): void;
   /** Das Dokument als Text für die KI */

@@ -48,7 +48,7 @@
 .binf-bl-kopf button {
   min-height: 30px;
   padding: 0 8px;
-  border: 1px solid var(--jp-border-color1);
+  border: 1px solid var(--binf-rand);
   background: var(--jp-layout-color1);
   color: inherit;
   font: inherit;
@@ -70,8 +70,8 @@
 
 .binf-bl-kopf [aria-pressed='true'],
 .binf-bl-kopf [aria-pressed='true']:hover {
-  border-color: var(--jp-brand-color1);
-  background: var(--jp-brand-color1);
+  border-color: var(--binf-flaeche);
+  background: var(--binf-flaeche);
   color: #fff;
   font-weight: 600;
 }
@@ -93,16 +93,12 @@
 }
 
 .binf-bl-warnung {
-  border-left: 4px solid #fc5555;
+  border-left: 4px solid var(--binf-rot);
   color: var(--jp-ui-font-color1);
 }
 
 .cm-line.binf-block-zeile {
-  background: #fff1b8;
-}
-
-[data-jp-theme-light='false'] .cm-line.binf-block-zeile {
-  background: #5c4a00;
+  background: var(--binf-gelb);
 }
 
 /* Blockly in den Farben der Umgebung */
@@ -142,9 +138,10 @@ body:has(.binf-bl-aktiv) .jp-Completer {
   display: none;
 }
 
-/* Die Knöpfe der Zelle lägen sonst über der Kopfzeile. */
+/* Die Knöpfe der Zelle lägen oben über der Kopfzeile oder dem Code. Unten rechts ist Platz. */
 .jp-Cell:has(.binf-bl) .jp-cell-toolbar {
-  top: 60px;
+  top: auto;
+  bottom: 6px;
 }
 
 /* Schmale Leiste, damit auch auf dem Handy Platz für die Blöcke bleibt */
@@ -171,4 +168,8 @@ body:has(.binf-bl-aktiv) .jp-Completer {
   .binf-bl-kopf button {
     min-height: 38px;
   }
+}
+
+.binf-bl .blocklyScrollbarHandle {
+  fill: var(--binf-rand);
 }

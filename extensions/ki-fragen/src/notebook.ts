@@ -7,28 +7,28 @@ import { gemeinteZelle, IZelle, ohneFarben, prompt } from './text';
 const MAX_AUSGABE = 1000;
 const MAX_GESAMT = 24_000;
 
-function lesen(panel: NotebookPanel): IZelle[] {
-  return panel.content.widgets.map(({ model }) => {
-    const zelle = model.toJSON();
-    const text = (wert: unknown) => (Array.isArray(wert) ? wert.join('') : String(wert ?? ''));
-    let ausgabe = '';
-    let fehler = '';
-    for (const o of (zelle.outputs ?? []) as any[]) {
-      if (o.output_type === 'error') {
-        fehler = o.traceback?.length ? o.traceback.join('\n') : `${o.ename}: ${o.evalue}`;
-      } else {
-        ausgabe += (o.data?.['image/png'] ? '[Diagramm] ' : '') + text(o.text ?? o.data?.['text/plain']) + '\n';
-      }
+/** Eine Zelle aus dem geöffneten Notebook oder aus der Datei */
+export function zelleLesen(id: string, zelle: any): IZelle {
+  const text = (wert: unknown) => (Array.isArray(wert) ? wert.join('') : String(wert ?? ''));
+  let ausgabe = '';
+  let fehler = '';
+  for (const o of (zelle.outputs ?? []) as any[]) {
+    if (o.output_type === 'error') {
+      fehler = o.traceback?.length ? o.traceback.join('\n') : `${o.ename}: ${o.evalue}`;
+    } else {
+      ausgabe += (o.data?.['image/png'] ? '[Diagramm] ' : '') + text(o.text ?? o.data?.['text/plain']) + '\n';
     }
-    return {
-      id: model.id,
-      art: model.type === 'code' ? 'code' : 'text',
-      inhalt: text(zelle.source),
-      ausgabe: ohneFarben(ausgabe).trim(),
-      fehler: ohneFarben(fehler).trim()
-    };
-  });
+  }
+  return {
+    id,
+    art: zelle.cell_type === 'code' ? 'code' : 'text',
+    inhalt: text(zelle.source),
+    ausgabe: ohneFarben(ausgabe).trim(),
+    fehler: ohneFarben(fehler).trim()
+  };
 }
+
+const lesen = (panel: NotebookPanel): IZelle[] => panel.content.widgets.map(({ model }) => zelleLesen(model.id, model.toJSON()));
 
 /** Wählt die Zelle aus, um die es vermutlich geht, damit alle dasselbe meinen. */
 function auswaehlen(panel: NotebookPanel): void {

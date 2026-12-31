@@ -4,12 +4,16 @@ import { PageConfig } from '@jupyterlab/coreutils';
 import { IDocumentManager } from '@jupyterlab/docmanager';
 import { ILauncher } from '@jupyterlab/launcher';
 import { IStateDB } from '@jupyterlab/statedb';
+import { type LabIcon, terminalIcon } from '@jupyterlab/ui-components';
+import { CommandRegistry } from '@lumino/commands';
 import { Widget } from '@lumino/widgets';
 import { unzipSync, zipSync } from 'fflate';
 
 import { absturz } from './absturz';
 import { ansicht } from './ansicht';
+import { design } from './design';
 import { rechtliches } from './rechtliches';
+import { symboleBereitstellen } from './symbole';
 import { ausfuehren } from './ausfuehren';
 import { auflisten, Bytes, gleich, istEigen, lesen, mitZusatz, original, schreiben, zeitstempel } from './dateien';
 import { handy } from './handy';
@@ -32,6 +36,14 @@ const plugin: JupyterFrontEndPlugin<void> = {
   requires: [IDocumentManager],
   optional: [ICommandPalette, ILauncher, IStateDB, IWindowResolver],
   activate: (app: JupyterFrontEnd, docs: IDocumentManager, palette: ICommandPalette | null, launcher: ILauncher | null, zustand: IStateDB | null, fenster: IWindowResolver | null) => {
+    symboleBereitstellen();
+    tastenAufDeutsch();
+    void app.restored.then(() => {
+      const sprung = document.querySelector('#jp-skiplink a');
+      if (sprung) {
+        sprung.textContent = 'Zum Inhalt springen'; // im Kern fest auf Englisch
+      }
+    });
     const { commands, shell } = app;
     const contents = app.serviceManager.contents;
     const eingebettet = window.self !== window.top;
@@ -53,10 +65,11 @@ const plugin: JupyterFrontEndPlugin<void> = {
     shell.add(leiste, 'top', { rank: 1000 });
 
     const knoepfe = new Map<string, HTMLButtonElement>();
-    const befehl = (id: string, text: string, hilfe: string, tun: () => Promise<void>) => {
+    const befehl = (id: string, text: string, hilfe: string, tun: () => Promise<void>, icon?: LabIcon) => {
       commands.addCommand(id, {
         label: text,
         caption: hilfe,
+        icon,
         describedBy: { args: { type: 'object', properties: {} } },
         execute: async () => {
           try {
@@ -571,8 +584,8 @@ const plugin: JupyterFrontEndPlugin<void> = {
       }
     });
 
-    befehl('binfbench:terminal', 'Terminal', 'Befehle wie git clone, ls oder python eingeben', async () => void zeigeTerminal());
-    launcher?.add({ command: 'binfbench:terminal', category: 'Other', rank: 0 });
+    befehl('binfbench:terminal', 'Terminal', 'Befehle wie git clone, ls oder python eingeben', async () => void zeigeTerminal(), terminalIcon);
+    launcher?.add({ command: 'binfbench:terminal', category: 'Andere', rank: 0 });
     befehl('binfbench:git', 'Git-Repo', 'Ein öffentliches Git-Repo laden', gitRepo);
     befehl('binfbench:sichern', 'Sichern', 'Eigene Dateien als ZIP herunterladen', sichern);
     befehl('binfbench:laden', 'Laden', 'Dateien aus einer Sicherung zurückholen', laden);
@@ -618,6 +631,14 @@ const plugin: JupyterFrontEndPlugin<void> = {
   }
 };
 
+/** „Strg+C“ statt „Ctrl+C“ in Menüs und Hinweisen */
+function tastenAufDeutsch(): void {
+  const vorher = CommandRegistry.formatKeystroke;
+  const namen: Record<string, string> = { Ctrl: 'Strg', Shift: 'Umschalt', Delete: 'Entf', Del: 'Entf', Escape: 'Esc', Space: 'Leertaste' };
+  CommandRegistry.formatKeystroke = taste =>
+    vorher(taste).replace(/\b(Ctrl|Shift|Delete|Del|Escape|Space)\b/g, wort => namen[wort]);
+}
+
 function liste(einleitung: string, pfade: string[]): Widget {
   const widget = new Widget();
   const text = document.createElement('p');
@@ -637,4 +658,4 @@ function liste(einleitung: string, pfade: string[]): Widget {
   return widget;
 }
 
-export default [plugin, ausfuehren, absturz, laufwerk, ansicht, handy, rechtliches];
+export default [plugin, ausfuehren, absturz, laufwerk, ansicht, design, handy, rechtliches];

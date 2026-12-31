@@ -99,7 +99,7 @@ export const THEMEN: Record<string, IThema> = {
     frage: 'SQL oder eine Datenbank macht Probleme',
     pruefungen: ['speicher'],
     schritte: [
-      { text: 'Prüf oben rechts im SQL-Dokument, ob die richtige Datenbank ausgewählt ist. Links siehst du, welche Tabellen sie enthält.' },
+      { text: 'Prüf oben rechts in der SQL-Datei, ob die richtige Datenbank ausgewählt ist. Links siehst du, welche Tabellen sie enthält.' },
       { text: 'Führ die Anweisungen einzeln aus, von oben nach unten: Cursor in die Anweisung, dann Umschalt+Enter. So siehst du, welche nicht stimmt.' },
       { text: 'Ist die Datenbank gesperrt oder zeigt alte Werte? In Python musst du Änderungen mit commit() abschließen und die Verbindung mit close() schließen.' },
       { text: 'Lässt sich die Datei gar nicht öffnen, ist sie vielleicht beschädigt oder keine SQLite-Datenbank. Nimm eine frühere Fassung oder leg sie neu an.' }

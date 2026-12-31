@@ -66,7 +66,10 @@ const enthaelt = (ist, soll) => {
 };
 const zelle = (seite, n) => seite.locator('.jp-Notebook .jp-CodeCell').nth(n);
 const code = (seite, n) => zelle(seite, n).locator('.cm-content');
-const text = (seite, n) => zelle(seite, n).locator('.cm-line').evaluateAll(l => l.map(e => e.textContent).join('\n'));
+const text = async (seite, n) => {
+  await zelle(seite, n).locator('.cm-line').first().waitFor(); // Zellen erscheinen erst nach und nach
+  return zelle(seite, n).locator('.cm-line').evaluateAll(l => l.map(e => e.textContent).join('\n'));
+};
 const block = (seite, n, t) => zelle(seite, n).locator('.blocklyBlockCanvas .blocklyText', { hasText: t }).first();
 const meldung = (seite, n) => zelle(seite, n).locator('.binf-bl-meldung').innerText();
 const kopf = (seite, n, name) => zelle(seite, n).getByRole('button', { name, exact: true });
@@ -140,7 +143,8 @@ const ziehen = async (seite, n, gruppe, muster, ziel, dx = 0, dy = 0) => {
     await seite.waitForTimeout(300);
     gleich(await text(seite, 0), danach);
     gleich(await seite.locator('.jp-Notebook .jp-Cell').count(), zellen);
-    for (let i = 0; i < 5; i++) await seite.keyboard.press('Control+z');
+    // Playwrights WebKit gibt sich als Mac aus, dort macht Blockly mit der Befehlstaste rückgängig.
+    for (let i = 0; i < 5; i++) await seite.keyboard.press(name === 'webkit' ? 'Meta+z' : 'Control+z');
     await bis(seite, 0, 'summe += flaeche');
   }),
   pruefe('Aus leerer Zelle bauen, erweitern und wieder öffnen', async seite => {
@@ -204,7 +208,7 @@ const ziehen = async (seite, n, gruppe, muster, ziel, dx = 0, dy = 0) => {
   pruefe('Debugger zeigt den Block', async seite => {
     await oeffnen(seite, 0);
     await zelle(seite, 0).locator('.jp-InputPrompt').click();
-    await seite.waitForTimeout(8000);
+    // Gleich nach dem Öffnen: Der Debugger wartet selbst, bis Python bereit ist.
     await seite.getByRole('button', { name: 'Debuggen' }).click();
     await seite.locator('.binf-lage', { hasText: 'Zeile' }).waitFor({ timeout: 45_000 });
     for (let i = 0; i < 2; i++) {
@@ -214,7 +218,7 @@ const ziehen = async (seite, n, gruppe, muster, ziel, dx = 0, dy = 0) => {
     await zelle(seite, 0).locator('.fuer.blocklyHighlighted').waitFor();
     await seite.screenshot({ path: 'test-results/bloecke-debugger.png' });
   }),
-  pruefe('Handy mit Touch', async seite => {
+  name === 'chromium' && pruefe('Handy mit Touch', async seite => {
     await zelle(seite, 1).locator('.cm-content').tap();
     await seite.locator('.binf-notebookleiste').getByRole('button', { name: 'Blöcke' }).tap();
     await zelle(seite, 1).locator('.blocklySvg .blocklyText', { hasText: 'Start' }).waitFor();
