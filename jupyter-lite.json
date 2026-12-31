@@ -9,7 +9,8 @@
       "@jupyterlab/application-extension:logo",
       "@jupyterlite/application-extension:logo",
       "@jupyterlite/notebook-application-extension:logo",
-      "@jupyter-notebook/application-extension:logo"
+      "@jupyter-notebook/application-extension:logo",
+      "@jupyterlab/notebook-extension:cell-executor"
     ],
     "litePluginSettings": {
       "@jupyterlite/pyodide-kernel-extension:kernel": {

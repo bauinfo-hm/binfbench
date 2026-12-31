@@ -34,7 +34,51 @@ def _einrichten():
 
         modul.PhotoImage = tkinter.PhotoImage
 
-    anpassen = {"ifcopenshell": ifcopenshell, "PIL.ImageTk": imagetk}
+    def urllib_request(modul):
+        """Webadressen über den Browser laden, zum Beispiel pd.read_csv("https://...")."""
+        from email.message import Message
+
+        import js
+
+        class Browser(modul.HTTPHandler):
+            handler_order = 100
+
+            def http_open(self, anfrage):
+                url = anfrage.full_url
+                if url.startswith("http:") and js.location.protocol == "https:":
+                    url = "https:" + url[5:]
+                xhr = js.XMLHttpRequest.new()
+                xhr.open(anfrage.get_method(), url, False)
+                xhr.responseType = "arraybuffer"
+                for name, wert in anfrage.header_items():
+                    if name.lower() not in ("host", "user-agent", "connection", "accept-encoding", "content-length"):
+                        xhr.setRequestHeader(name, wert)
+                daten = anfrage.data
+                if daten is not None and not isinstance(daten, (bytes, bytearray)):
+                    daten = daten.read() if hasattr(daten, "read") else b"".join(daten)
+                try:
+                    xhr.send(None if daten is None else js.Uint8Array.new(daten))
+                except Exception:
+                    raise modul.URLError(
+                        f"{url} lässt sich nicht laden. Entweder fehlt die Internetverbindung, oder diese Seite "
+                        "erlaubt keinen Zugriff aus dem Browser. Lade die Datei dann selbst herunter und zieh sie "
+                        "links in die Dateiliste."
+                    ) from None
+                kopf = Message()
+                for zeile in xhr.getAllResponseHeaders().splitlines():
+                    name, _, wert = zeile.partition(": ")
+                    # Der Browser hat den Inhalt schon entpackt.
+                    if name.lower() not in ("content-encoding", "content-length"):
+                        kopf[name] = wert
+                antwort = modul.addinfourl(io.BytesIO(xhr.response.to_bytes()), kopf, url, xhr.status)
+                antwort.msg = xhr.statusText or str(xhr.status)
+                return antwort
+
+            https_open = http_open
+
+        modul.install_opener(modul.build_opener(Browser))
+
+    anpassen = {"ifcopenshell": ifcopenshell, "PIL.ImageTk": imagetk, "urllib.request": urllib_request}
 
     class Finder(importlib.abc.MetaPathFinder):
         def find_spec(self, name, path, target=None):
@@ -75,6 +119,9 @@ def _einrichten():
                 neu.append("%pip install ipython-sql\n")
             neu.append(zeile)
         return neu
+
+    if "urllib.request" in sys.modules:
+        urllib_request(sys.modules["urllib.request"])
 
     kernel = get_ipython().kernel
     kernel.lite_transform_manager.line_transforms.insert(0, pip_zeilen)
