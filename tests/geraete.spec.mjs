@@ -68,7 +68,7 @@ for (const [geraet, ansicht] of [['Pixel 7', 'einfach'], ['iPhone SE', 'einfach'
     await zelle(0).locator('.jp-OutputArea-output', { hasText: 'Fläche: 16.0 m²' }).waitFor({ timeout: 90_000 });
     wahr(!dienst.length, 'Sprachdienst startet ohne Tippen');
 
-    for (const [text, id] of [['Dateien', '#filebrowser'], ['KI-Hilfe', '#binf-ki-leiste'], ['Variablen', '#binf-werkbank']]) {
+    for (const [text, id] of [['Dateien', '#filebrowser'], ['Fragen', '#binf-ki-leiste'], ['Variablen', '#binf-werkbank']]) {
       await knopf(text).tap();
       await seite.locator(id).waitFor({ timeout: 5000 });
       wahr((await seite.locator(id).boundingBox()).width > breite * 0.9, `${text} nutzt nicht die volle Breite`);

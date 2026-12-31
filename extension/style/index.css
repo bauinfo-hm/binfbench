@@ -286,3 +286,4 @@ body[data-jp-theme-light='true'] {
 
 /* Kommt ein Vorschlag erst nach dem Ausführen an, hängt er sonst oben am Rand. */
 body:not(:has(.cm-editor.cm-focused)) .jp-Completer { display: none !important; }
+.binf-klein #binf-seiten { display: none; }
