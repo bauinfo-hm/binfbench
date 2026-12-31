@@ -38,7 +38,9 @@ mkdirSync('test-results', { recursive: true });
 
 const browser = await playwright[name].launch();
 let fehler = 0;
-async function pruefe(titel, tun, app = 'lab') {
+const warteschlange = [];
+const pruefe = (...was) => void warteschlange.push(was);
+async function pruefen(titel, tun, app = 'lab') {
   if (nur && !titel.includes(nur)) return;
   const start = Date.now();
   const kontext = await browser.newContext({ viewport: { width: 1360, height: 850 }, locale: 'de-DE' });
@@ -95,7 +97,8 @@ const wort = async (seite, n, text) => {
 const vorschlaege = seite => seite.locator('.jp-Completer:not(.lm-mod-hidden) .jp-Completer-match');
 const lage = async (seite, text) => bank(seite).locator('.binf-lage', { hasText: text }).waitFor({ timeout: 15_000 });
 
-await Promise.all([
+// Jede Prüfung ist ein eigener Eintrag, drei laufen gleichzeitig. Mehr überlasten den Rechner.
+[
   pruefe('Vorschläge ohne ausgeführten Code', async seite => {
     await ansEnde(seite, 4);
     await seite.keyboard.type('pd.read_cs', { delay: 60 });
@@ -235,7 +238,10 @@ await Promise.all([
     await zelle(seite, 3).locator('.jp-OutputArea', { hasText: 'Debuggen beendet' }).waitFor({ timeout: 10_000 });
     await ausfuehren(seite, 2);
   }, app))
-]);
+];
+await Promise.all([1, 2, 3].map(async () => {
+  while (warteschlange.length) await pruefen(...warteschlange.shift());
+}));
 
 await browser.close();
 server.close();
