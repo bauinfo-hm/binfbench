@@ -131,3 +131,7 @@ body[data-ansicht='einfach'] #binf-leiste { margin-left: 0; }
 .binf-schmal[data-ansicht='einfach'] #jp-top-panel button { padding: 0 8px !important; }
 .binf-schmal[data-ansicht='einfach'] #binf-version button span { display: none; }
 body[data-ansicht='experte'] .binf-symbol + span { margin-left: 0; }
+/* Hochkant auf dem Tablet zählt jeder Punkt, sonst ragt der letzte Knopf hinaus. */
+@media (max-width: 820px) {
+  .binf-schmal[data-ansicht='einfach'] #jp-top-panel button { padding: 0 5px !important; }
+}
