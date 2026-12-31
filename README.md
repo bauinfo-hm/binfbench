@@ -1,0 +1,72 @@
+# BINF Bench
+
+Programmierumgebung für Bauinformatik 1 und 2 im Browser: https://bauinfo-hm.github.io/binfbench/
+
+Notebooks, Python, Terminal und Debugger laufen vollständig auf dem Rechner der Studierenden. Es gibt keinen Rechenserver und keine Anmeldung. GitHub Pages liefert nur Dateien aus.
+
+## In Moodle einbinden
+
+1. Öffne [Links für Moodle](https://bauinfo-hm.github.io/binfbench/moodle.html).
+2. Trage die Adresse deines öffentlichen Git-Repos ein und, wenn du magst, das Notebook, das sich gleich öffnen soll. Ohne Repo öffnet der Link die leere Umgebung.
+3. Kopiere die Adresse und lege in Moodle eine Aktivität „Link/URL“ damit an.
+4. Wähle unter „Darstellung“ die Option „Neues Fenster“. In Moodle eingebettet trennen Browser den Speicher ab, und Dateien können verloren gehen.
+
+Der erste Klick lädt das Material in den Browser. Spätere Klicks holen Neues nach. Wer eine Datei selbst geändert hat, behält sie, und die neue Fassung liegt mit `_neu` im Namen daneben.
+
+## Git im Terminal
+
+```
+git clone https://github.com/name/repo
+cd repo
+git pull
+git status
+```
+
+`help` zeigt alle Befehle. Dasselbe wie `git clone` macht der Knopf „Git-Repo“ oben rechts.
+
+- Es gehen öffentliche Repos auf GitHub und auf GitLab-Servern, die Zugriffe aus dem Browser erlauben. `git push` geht nicht, denn dafür bräuchte die Seite ein Zugangskonto.
+- Dateien über 25 MB und versteckte Dateien werden nicht geladen.
+- GitHub erlaubt je Internetanschluss 60 Abfragen pro Stunde. Darüber kommt die Dateiliste von jsDelivr und kann einige Stunden alt sein. Lade neues Material deshalb am Vortag hoch.
+
+## Wo die Dateien der Studierenden liegen
+
+Im Speicher des jeweiligen Browsers. „Ordner verbinden“ gleicht sie mit einem Ordner auf dem Rechner ab (Chrome und Edge), der auch in OneDrive liegen darf. „Sichern“ und „Laden“ gehen in jedem Browser über eine ZIP-Datei. An einem fremden Rechner sollte man vor dem Gehen sichern.
+
+## Was läuft und was nicht
+
+| Thema | Läuft | Läuft nicht | Stattdessen |
+|---|---|---|---|
+| Daten | numpy, pandas, openpyxl, geopandas, sqlite3, tinydb | polars, duckdb, Verbindung zu MySQL oder PostgreSQL | pandas, SQLite |
+| Diagramme | matplotlib, seaborn, plotly, folium, pyvis, Regler mit ipywidgets | dash, streamlit, flask (brauchen einen Server) | plotly mit ipywidgets |
+| IFC und CAD | ifcopenshell samt Geometrie, ezdxf | | |
+| Punktwolken und Netze | laspy, trimesh, open3d als Nachbau mit den wichtigsten Funktionen | pyvista, vtk | open3d-Nachbau, plotly |
+| KI-Training | scikit-learn, xgboost, lightgbm | torch, tensorflow, onnxruntime | neuronale Netze mit `MLPClassifier` aus scikit-learn |
+| Ingenieurwesen | scipy, sympy, pint, handcalcs | PyNiteFEA, anastruct, sectionproperties | eigene Berechnung mit numpy |
+| Oberflächen | tkinter als Nachbau, ipywidgets | PyQt, pygame | tkinter |
+| Hardware | | Roboter und serielle Schnittstellen | Python auf dem eigenen Rechner |
+
+Pakete, die nicht mitgeliefert sind, holt `pip install name`, sofern es eine Fassung für den Browser gibt. Sonst nennt die Meldung eine Alternative.
+
+Gut zu wissen:
+
+- `mainloop()` von tkinter kehrt sofort zurück. Code, der auf eine Eingabe im Fenster wartet, gehört in die Funktion des Knopfs.
+- Bei der IFC-Geometrie muss das Ergebnis in einer Variablen bleiben: erst `form = ifcopenshell.geom.create_shape(einstellungen, bauteil)`, dann `form.geometry.verts`.
+- Eine Endlosschleife im Terminal bricht Strg+C ab, im Notebook hilft „Kernel neu starten“.
+
+## Aktualisieren
+
+Jede Änderung im Zweig `main` baut GitHub Actions und veröffentlicht sie nach etwa zwei Minuten. Studierende bekommen sie beim nächsten Öffnen, spätestens zehn Minuten danach. Offene Tabs laufen weiter, weil frühere Fassungen 14 Tage online bleiben.
+
+## Entwickeln
+
+```
+pip install -r requirements-build.txt
+python werkzeuge/bauen.py
+node tests/bench.spec.mjs chromium dist
+```
+
+- `pakete/`: mitgelieferte Pakete und eigene Pakete (`binf`, `tkinter`, `open3d`)
+- `extension/`: Hochschulstil, Sicherung, Terminal und Git
+- `extensions/`: Editor mit Debugger, KI-Hilfe
+- `seite/`: Startseite und Linkgenerator
+- `inhalte/`: Notebooks, die alle beim ersten Öffnen sehen

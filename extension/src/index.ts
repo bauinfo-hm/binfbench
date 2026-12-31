@@ -1,7 +1,8 @@
 import type { JupyterFrontEnd, JupyterFrontEndPlugin } from '@jupyterlab/application';
-import { Dialog, ICommandPalette, Notification, showDialog, showErrorMessage } from '@jupyterlab/apputils';
+import { Dialog, ICommandPalette, InputDialog, Notification, showDialog, showErrorMessage } from '@jupyterlab/apputils';
 import { PageConfig } from '@jupyterlab/coreutils';
 import { IDocumentManager } from '@jupyterlab/docmanager';
+import { ILauncher } from '@jupyterlab/launcher';
 import { Widget } from '@lumino/widgets';
 import { unzipSync, zipSync } from 'fflate';
 
@@ -9,7 +10,10 @@ import { absturz } from './absturz';
 import { ausfuehren } from './ausfuehren';
 import { auflisten, Bytes, gleich, istEigen, lesen, mitZusatz, original, schreiben, zeitstempel } from './dateien';
 import { handy } from './handy';
+import { bereitstellen, MERKDATEI, nachholen, originalAusRepo, pull, unveraendert } from './git';
+import { laufwerk } from './laufwerk';
 import { Abgleich, Entscheidung, gemerkterOrdner, IOrdner, kannOrdner, ordnerVergessen, ordnerWaehlen } from './ordner';
+import { Terminal, terminalOeffnen } from './terminal';
 
 const HINWEIS = 'binfbench-letzte-sicherung';
 const WOCHE = 7 * 24 * 60 * 60 * 1000;
@@ -19,8 +23,8 @@ const plugin: JupyterFrontEndPlugin<void> = {
   description: 'Hochschulstil und Sicherung der eigenen Dateien',
   autoStart: true,
   requires: [IDocumentManager],
-  optional: [ICommandPalette],
-  activate: (app: JupyterFrontEnd, docs: IDocumentManager, palette: ICommandPalette | null) => {
+  optional: [ICommandPalette, ILauncher],
+  activate: (app: JupyterFrontEnd, docs: IDocumentManager, palette: ICommandPalette | null, launcher: ILauncher | null) => {
     const { commands, shell } = app;
     const contents = app.serviceManager.contents;
     const eingebettet = window.self !== window.top;
@@ -86,7 +90,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
       const inhalt: Record<string, Bytes> = {};
       for (const { pfad } of await auflisten(contents)) {
         const daten = await lesen(contents, pfad);
-        if (await istEigen(pfad, daten)) {
+        if ((await istEigen(pfad, daten)) && !(await unveraendert(contents, pfad, daten))) {
           inhalt[pfad] = daten;
         }
       }
@@ -119,7 +123,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
       }
       await allesSpeichern();
       const inhalt = Object.entries(unzipSync(new Uint8Array(await datei.arrayBuffer())) as Record<string, Bytes>)
-        .filter(([pfad]) => !pfad.endsWith('/') && !pfad.split('/').some(t => t === '..' || t.startsWith('.')));
+        .filter(([pfad]) => !pfad.endsWith('/') && !pfad.split('/').some(t => t === '..' || (t.startsWith('.') && t !== MERKDATEI)));
       const vorhanden = new Set((await auflisten(contents)).map(e => e.pfad));
       const strittig: string[] = [];
       for (const [pfad, daten] of inhalt) {
@@ -142,6 +146,12 @@ const plugin: JupyterFrontEndPlugin<void> = {
       }
       for (const [pfad, daten] of inhalt) {
         await schreiben(contents, pfad, daten);
+      }
+      // Unveränderte Dateien aus Repos stehen nicht in der Sicherung und kommen von dort zurück.
+      for (const [pfad] of inhalt.filter(([p]) => p.endsWith(`/${MERKDATEI}`))) {
+        await pull(contents, pfad.slice(0, -MERKDATEI.length - 1), console.info).catch(fehler =>
+          Notification.warning(`Das Repo ließ sich nicht vollständig laden. ${fehler.message}`, { autoClose: 10_000 })
+        );
       }
       await offeneNeuLaden();
       Notification.success(`${inhalt.length} Datei(en) wiederhergestellt.`, { autoClose: 5000 });
@@ -235,7 +245,9 @@ const plugin: JupyterFrontEndPlugin<void> = {
     // ---- Aufgabe zurücksetzen ----------------------------------------------
     const zuruecksetzen = async () => {
       const kontext = shell.currentWidget ? docs.contextForWidget(shell.currentWidget) : undefined;
-      const vorlage = kontext ? await original(kontext.path) : null;
+      const vorlage = kontext
+        ? (await original(kontext.path)) ?? (await originalAusRepo(contents, kontext.path).catch(() => null))
+        : null;
       if (!kontext || !vorlage) {
         await showDialog({
           title: 'Aufgabe zurücksetzen',
@@ -259,6 +271,62 @@ const plugin: JupyterFrontEndPlugin<void> = {
       await kontext.revert();
     };
 
+    // ---- Git und Terminal ---------------------------------------------------
+    let terminal: Terminal | null = null;
+    const zeigeTerminal = () => {
+      if (!terminal || terminal.isDisposed) {
+        terminal = terminalOeffnen(app);
+      } else if (terminal.parent) {
+        shell.activateById(terminal.parent.id);
+      }
+      return terminal;
+    };
+
+    const gitRepo = async () => {
+      const antwort = await InputDialog.getText({
+        title: 'Git-Repo laden',
+        label: 'Adresse eines öffentlichen Repos. Im Terminal macht das der Befehl „git clone <adresse>“.',
+        placeholder: 'https://github.com/name/repo',
+        okLabel: 'Laden',
+        cancelLabel: 'Abbrechen'
+      });
+      if (antwort.button.accept && antwort.value?.trim()) {
+        await zeigeTerminal().ausfuehren(`git clone ${antwort.value.trim()}`);
+      }
+    };
+    /** Link aus Moodle: lab/index.html?repo=<Adresse>&datei=<Pfad im Repo> */
+    const ausLink = async () => {
+      const suche = new URLSearchParams(location.search);
+      const repo = suche.get('repo');
+      if (!repo) {
+        return;
+      }
+      const meldungen: string[] = [];
+      const id = Notification.emit('Kursmaterial wird geladen …', 'in-progress', { autoClose: false });
+      try {
+        const ordner = await bereitstellen(contents, repo, text => {
+          meldungen.push(text);
+          Notification.update({ id, message: text });
+        });
+        const datei = suche.get('datei');
+        if (datei) {
+          await nachholen(contents, ordner, datei);
+          await commands.execute('docmanager:open', { path: `${ordner}/${datei}` });
+        } else {
+          await commands.execute('filebrowser:go-to-path', { path: ordner }).catch(() => undefined);
+        }
+        const wichtig = meldungen.filter(t => /^(Deine Änderungen|Nicht )/.test(t));
+        Notification.update({
+          id, type: wichtig.length ? 'warning' : 'success', message: wichtig.join('\n') || 'Kursmaterial ist da.', autoClose: wichtig.length ? 15_000 : 3000
+        });
+      } catch (fehler) {
+        Notification.update({ id, type: 'error', message: `Kursmaterial nicht geladen. ${(fehler as Error).message}`, autoClose: false });
+      }
+    };
+
+    befehl('binfbench:terminal', 'Terminal', 'Befehle wie git clone, ls oder python eingeben', async () => void zeigeTerminal());
+    launcher?.add({ command: 'binfbench:terminal', category: 'Other', rank: 0 });
+    befehl('binfbench:git', 'Git-Repo', 'Ein öffentliches Git-Repo laden', gitRepo);
     befehl('binfbench:sichern', 'Sichern', 'Eigene Dateien als ZIP herunterladen', sichern);
     befehl('binfbench:laden', 'Laden', 'Dateien aus einer Sicherung zurückholen', laden);
     befehl(
@@ -277,6 +345,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
     // Dateien, die Python selbst schreibt, melden sich nicht von allein.
     window.setInterval(() => void uebertragen(), 30_000);
 
+    void app.restored.then(ausLink).catch(console.error);
     void app.restored.then(async () => {
       await navigator.storage?.persist?.().catch(() => false);
       if (kannOrdner()) {
@@ -323,4 +392,4 @@ function liste(einleitung: string, pfade: string[]): Widget {
   return widget;
 }
 
-export default [plugin, ausfuehren, absturz, handy];
+export default [plugin, ausfuehren, absturz, laufwerk, handy];

@@ -83,9 +83,13 @@ export const handy: JupyterFrontEndPlugin<void> = {
     });
 
     let doppelklick: boolean | null = null;
-    const anpassen = () => {
+    const kennzeichnen = () => {
       document.body.classList.toggle('binf-klein', klein.matches);
       document.body.classList.toggle('binf-schmal', schmal.matches);
+    };
+    kennzeichnen(); // sofort, denn die Ansichten richten sich beim Start danach
+    const anpassen = () => {
+      kennzeichnen();
       leiste.setHidden(!klein.matches);
       // Die schmalen Randleisten machen Platz. Alles darin steht auch im Menü „Anzeigen“.
       for (const seite of ['left', 'right'] as const) {
