@@ -4,9 +4,15 @@ import { IDocumentManager } from '@jupyterlab/docmanager';
 import { IDefaultFileBrowser } from '@jupyterlab/filebrowser';
 import { BoxLayout, Widget } from '@lumino/widgets';
 
+import { kannAnmelden } from './konto';
+
 const KLEIN = '(max-width: 700px), (max-height: 500px) and (pointer: coarse)';
 /** Ab hier passen Menü und Knöpfe nicht mehr in eine Zeile. */
 const SCHMAL = '(max-width: 1060px)';
+/** Dasselbe, solange auch noch der Knopf „Neue Version laden“ da steht */
+const SCHMAL_MIT_VERSION = '(max-width: 1480px)';
+/** Neben dem ganzen Menü der Expertenansicht braucht der Knopf für das OneDrive noch mehr Platz. */
+const SCHMAL_MIT_ONEDRIVE = '(max-width: 1740px)';
 /** Was der große Knopf unten startet, je nachdem, was vorn liegt */
 const AUSFUEHREN = ['notebook:run-cell-and-select-next', 'binfbench-sql:ausfuehren'];
 
@@ -24,6 +30,8 @@ export const handy: JupyterFrontEndPlugin<void> = {
     const { commands } = app;
     const klein = matchMedia(KLEIN);
     const schmal = matchMedia(SCHMAL);
+    const schmalMitVersion = matchMedia(SCHMAL_MIT_VERSION);
+    const schmalMitOnedrive = matchMedia(SCHMAL_MIT_ONEDRIVE);
 
     const istAktiv = (id: string) => commands.hasCommand(id) && commands.isEnabled(id);
 
@@ -58,7 +66,7 @@ export const handy: JupyterFrontEndPlugin<void> = {
       return commands.execute(AUSFUEHREN.find(istAktiv) ?? AUSFUEHREN[0]);
     });
     knopf('▤', 'Dateien', () => umschalten('filebrowser', () => sichtbar('filebrowser')));
-    knopf('?', 'KI-Hilfe', () => umschalten('binf-ki-leiste', () => sichtbar('binf-ki-leiste')));
+    knopf('✦', 'Fragen', () => umschalten('binf-ki-leiste', () => sichtbar('binf-ki-leiste')));
     knopf('x=', 'Variablen', () => umschalten('binf-werkbank', () => sichtbar('binf-werkbank')));
     leiste.hide();
     shell.add(leiste, 'bottom', { rank: 0 });
@@ -82,7 +90,12 @@ export const handy: JupyterFrontEndPlugin<void> = {
     let doppelklick: boolean | null = null;
     const kennzeichnen = () => {
       document.body.classList.toggle('binf-klein', klein.matches);
-      document.body.classList.toggle('binf-schmal', schmal.matches);
+      document.body.classList.toggle(
+        'binf-schmal',
+        schmal.matches ||
+          (schmalMitVersion.matches && document.body.classList.contains('binf-version-da')) ||
+          (schmalMitOnedrive.matches && kannAnmelden() && document.body.dataset.ansicht === 'experte')
+      );
     };
     kennzeichnen(); // sofort, denn die Ansichten richten sich beim Start danach
     const anpassen = () => {
@@ -127,8 +140,17 @@ export const handy: JupyterFrontEndPlugin<void> = {
       anpassen();
       klein.addEventListener('change', anpassen);
       schmal.addEventListener('change', anpassen);
+      schmalMitVersion.addEventListener('change', anpassen);
+      schmalMitOnedrive.addEventListener('change', anpassen);
+      window.addEventListener('binf-version', () => {
+        kennzeichnen();
+        shell.fit();
+      });
       // Die Expertenansicht braucht auf schmalen Bildschirmen eine zweite Zeile für das Menü.
-      new MutationObserver(() => shell.fit()).observe(document.body, { attributeFilter: ['data-ansicht'] });
+      new MutationObserver(() => {
+        kennzeichnen();
+        shell.fit();
+      }).observe(document.body, { attributeFilter: ['data-ansicht'] });
     });
 
     // Das iPhone vergrößert die Seite sonst bei jedem Tipp in eine Zelle. Von Hand zoomen geht weiterhin.

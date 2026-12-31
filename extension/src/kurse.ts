@@ -2,7 +2,7 @@ import type { Contents } from '@jupyterlab/services';
 import { PageConfig, URLExt } from '@jupyterlab/coreutils';
 
 import { appsSetzen } from './gitlab';
-import { merkLesen, quelle } from './git';
+import { finden } from './git';
 
 /** Ein Eintrag aus kurse.json. Die Liste pflegen die Lehrenden im Repo der BINF Bench. */
 export interface IKurs {
@@ -10,6 +10,10 @@ export interface IKurs {
   name: string;
   beschreibung: string;
   repo: string;
+  /** Wer den Kurs hält, für welche Fächer er ist und wer ihn nutzen darf. Alles darf fehlen. */
+  von?: string;
+  fach?: string;
+  zugang?: string;
   /** Datei, die sich nach dem Laden öffnet */
   start?: string;
 }
@@ -31,6 +35,5 @@ export function kurse(): Promise<IKurs[]> {
 
 /** Ist der Kurs auf diesem Gerät schon geladen? */
 export async function geladen(contents: Contents.IManager, kurs: IKurs): Promise<boolean> {
-  const q = quelle(kurs.repo);
-  return (await merkLesen(contents, q.name))?.url === q.url;
+  return (await finden(contents, kurs.repo)).length > 0;
 }

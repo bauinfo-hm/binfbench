@@ -1,12 +1,13 @@
 import { CodeCell } from '@jupyterlab/cells';
 import { NotebookActions, type NotebookPanel } from '@jupyterlab/notebook';
 
-import { gemeinteZelle, IZelle, ohneFarben } from './text';
+import { IArbeit, text, werkzeug } from './arbeit';
+import { gemeinteZelle, IZelle, ohneFarben, prompt } from './text';
 
 const MAX_AUSGABE = 1000;
 const MAX_GESAMT = 24_000;
 
-export function lesen(panel: NotebookPanel): IZelle[] {
+function lesen(panel: NotebookPanel): IZelle[] {
   return panel.content.widgets.map(({ model }) => {
     const zelle = model.toJSON();
     const text = (wert: unknown) => (Array.isArray(wert) ? wert.join('') : String(wert ?? ''));
@@ -30,7 +31,7 @@ export function lesen(panel: NotebookPanel): IZelle[] {
 }
 
 /** Wählt die Zelle aus, um die es vermutlich geht, damit alle dasselbe meinen. */
-export function auswaehlen(panel: NotebookPanel): void {
+function auswaehlen(panel: NotebookPanel): void {
   const ziel = gemeinteZelle(lesen(panel), panel.content.activeCellIndex);
   if (ziel >= 0) {
     zeigen(panel, ziel);
@@ -43,7 +44,7 @@ function zeigen(panel: NotebookPanel, index: number): void {
 }
 
 /** Das Notebook als Text für die KI. Lange Notebooks werden vorne gekürzt. */
-export function abschrift(panel: NotebookPanel): string {
+function abschrift(panel: NotebookPanel): string {
   const kurz = (t: string) => (t.length > MAX_AUSGABE ? `[…]${t.slice(-MAX_AUSGABE)}` : t);
   const teile = lesen(panel).map((z, i) =>
     [
@@ -67,11 +68,11 @@ const stelle = (panel: NotebookPanel, id: string): number => {
   return index;
 };
 
-export function inhalt(panel: NotebookPanel, id: string): string {
+function inhalt(panel: NotebookPanel, id: string): string {
   return panel.content.widgets[stelle(panel, id)].model.sharedModel.getSource();
 }
 
-export function anlegen(panel: NotebookPanel, art: string, quelle: string, nach?: string): string {
+function anlegen(panel: NotebookPanel, art: string, quelle: string, nach?: string): string {
   const modell = panel.content.model!.sharedModel;
   const vorher = nach ? stelle(panel, nach) : panel.content.widgets.length - 1;
   // Eine leere Zelle an der Stelle wird gefüllt statt übersprungen.
@@ -95,13 +96,13 @@ export function anlegen(panel: NotebookPanel, art: string, quelle: string, nach?
   return zelle.getId();
 }
 
-export function aendern(panel: NotebookPanel, id: string, quelle: string): void {
+function aendern(panel: NotebookPanel, id: string, quelle: string): void {
   const index = stelle(panel, id);
   panel.content.widgets[index].model.sharedModel.setSource(quelle);
   zeigen(panel, index);
 }
 
-export async function ausfuehren(panel: NotebookPanel, id: string): Promise<string> {
+async function ausfuehren(panel: NotebookPanel, id: string): Promise<string> {
   const index = stelle(panel, id);
   const zelle = panel.content.widgets[index];
   if (!(zelle instanceof CodeCell)) {
@@ -112,4 +113,67 @@ export async function ausfuehren(panel: NotebookPanel, id: string): Promise<stri
   await NotebookActions.runCells(panel.content, [zelle], panel.sessionContext);
   const { ausgabe, fehler } = lesen(panel)[stelle(panel, id)];
   return fehler ? `Fehlermeldung:\n${fehler.slice(-2000)}` : ausgabe.slice(-2000) || 'Lief ohne Ausgabe durch.';
+}
+
+const WERKZEUGE = [
+  werkzeug(
+    'zelle_anlegen',
+    'Fügt eine neue Zelle ins Notebook ein und liefert ihre Kennung.',
+    {
+      art: { type: 'string', enum: ['code', 'text'] },
+      inhalt: text('Python-Code oder Markdown'),
+      nach: text('Kennung der Zelle, hinter der die neue stehen soll. Ohne Angabe kommt sie ans Ende.')
+    },
+    ['art', 'inhalt']
+  ),
+  werkzeug(
+    'zelle_aendern',
+    'Ersetzt den gesamten Inhalt einer vorhandenen Zelle. Die Studierenden müssen zustimmen.',
+    { id: text('Kennung der Zelle'), inhalt: text('Der vollständige neue Inhalt') },
+    ['id', 'inhalt']
+  ),
+  werkzeug(
+    'zelle_ausfuehren',
+    'Führt eine Codezelle aus und liefert Ausgabe oder Fehlermeldung. Die Studierenden müssen zustimmen.',
+    { id: text('Kennung der Zelle') },
+    ['id']
+  )
+];
+
+export function notebookArbeit(panel: NotebookPanel): IArbeit {
+  const name = panel.title.label;
+  return {
+    thema: 'python',
+    name,
+    get geschlossen() {
+      return panel.isDisposed;
+    },
+    vorbereiten: () => auswaehlen(panel),
+    abschrift: () => `# Das Notebook „${name}“ in diesem Moment\n\n${abschrift(panel)}`,
+    zumKopieren: (modus, frage) => prompt(lesen(panel), panel.content.activeCellIndex, modus, frage),
+    werkzeuge: WERKZEUGE,
+    anwenden: async (werkzeug, a, anzeige) => {
+      switch (werkzeug) {
+        case 'zelle_anlegen': {
+          const id = anlegen(panel, a.art, String(a.inhalt ?? ''), a.nach || undefined);
+          anzeige.hinweis(a.art === 'code' ? 'Neue Codezelle eingefügt' : 'Neue Textzelle eingefügt');
+          return `Angelegt mit der Kennung ${id}.`;
+        }
+        case 'zelle_aendern':
+          inhalt(panel, a.id);
+          if (!(await anzeige.erlauben('Darf ich diese Zelle so ändern?', String(a.inhalt), 'Ändern'))) {
+            return 'Abgelehnt. Frag nach, was stattdessen passieren soll.';
+          }
+          aendern(panel, a.id, String(a.inhalt));
+          return 'Geändert.';
+        case 'zelle_ausfuehren':
+          if (!(await anzeige.erlauben('Lies den Code kurz durch. Soll ich ihn ausführen?', inhalt(panel, a.id), 'Ausführen'))) {
+            return 'Abgelehnt. Frag nach, was unklar ist.';
+          }
+          return ausfuehren(panel, a.id);
+        default:
+          return `Das Werkzeug ${werkzeug} gibt es nicht.`;
+      }
+    }
+  };
 }

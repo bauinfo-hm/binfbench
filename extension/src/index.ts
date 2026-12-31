@@ -11,13 +11,14 @@ import { ansicht } from './ansicht';
 import { ausfuehren } from './ausfuehren';
 import { auflisten, Bytes, gleich, istEigen, lesen, mitZusatz, original, schreiben, zeitstempel } from './dateien';
 import { handy } from './handy';
-import { bereitstellen, MERKDATEI, nachholen, originalAusRepo, pull, unveraendert } from './git';
+import { bereitstellen, MERKDATEI, nachholen, originalAusRepo, pull, unveraendert, zusammenfuehren } from './git';
 import { gemerktesKonto, kannAnmelden } from './konto';
 import { laufwerk } from './laufwerk';
 import { onedrive } from './onedrive';
 import { abmelden, angemeldet, AnmeldungNoetig, mitAnmeldung } from './gitlab';
 import { geladen, kurse } from './kurse';
 import { Abgleich, Entscheidung, gemerkterOrdner, IOrdner, kannOrdner, ordnerVergessen, ordnerWaehlen } from './ordner';
+import { versionshinweis } from './version';
 import { Terminal, terminalOeffnen } from './terminal';
 
 const HINWEIS = 'binfbench-letzte-sicherung';
@@ -42,7 +43,8 @@ const plugin: JupyterFrontEndPlugin<void> = {
     const link = marke.node as HTMLAnchorElement;
     link.href = PageConfig.getBaseUrl();
     link.title = 'Zur Kursübersicht';
-    link.innerHTML = '<span class="binf-quadrat"></span>BINF&nbsp;Bench';
+    link.setAttribute('aria-label', 'BINF Bench, zur Kursübersicht');
+    link.innerHTML = `<img src="${PageConfig.getBaseUrl()}logo.svg" alt="">BINF&nbsp;Bench`;
     shell.add(marke, 'top', { rank: 0 });
 
     const leiste = new Widget();
@@ -81,9 +83,16 @@ const plugin: JupyterFrontEndPlugin<void> = {
       for (const kontext of offene) {
         if (kontext?.model.dirty) {
           await kontext.save();
+          if (kontext.model.dirty) {
+            throw new Error(`„${kontext.path}“ ist noch nicht gespeichert.`);
+          }
         }
       }
     };
+    versionshinweis(app, docs, async () => {
+      await allesSpeichern();
+      await abgleich?.ausgeben();
+    });
     const offeneNeuLaden = async () => {
       for (const widget of [...shell.widgets('main')]) {
         await docs.contextForWidget(widget)?.revert();
@@ -300,6 +309,35 @@ const plugin: JupyterFrontEndPlugin<void> = {
         await zeigeTerminal().ausfuehren(`git clone ${antwort.value.trim()}`);
       }
     };
+    const kopienAufloesen = async (name: string, ordner: string, kopien: string[]) => {
+      try {
+        await allesSpeichern();
+        for (const widget of [...shell.widgets('main')]) {
+          const pfad = docs.contextForWidget(widget)?.path;
+          if (pfad && kopien.some(k => pfad.startsWith(`${k}/`))) {
+            widget.close();
+          }
+        }
+        const uebernommen: string[] = [];
+        for (const kopie of kopien) {
+          uebernommen.push(...(await zusammenfuehren(contents, ordner, kopie)));
+        }
+        for (const widget of [...shell.widgets('main')]) {
+          const kontext = docs.contextForWidget(widget);
+          if (kontext && uebernommen.includes(kontext.path)) {
+            await kontext.revert();
+          }
+        }
+        await commands.execute('filebrowser:go-to-path', { path: ordner, dontShowBrowser: true }).catch(() => undefined);
+        Notification.success(
+          `${name} liegt jetzt nur noch in „${ordner}“.${uebernommen.length ? ` Übernommen: ${uebernommen.join(', ')}` : ''}`,
+          { autoClose: 10_000 }
+        );
+      } catch (fehler) {
+        console.error(fehler);
+        void showErrorMessage('Nicht zusammengeführt', fehler as Error);
+      }
+    };
     /** Lädt ein Repo oder aktualisiert es. Geöffnete Dateien zeigen danach die neue Fassung. */
     const materialLaden = async (repo: string, name: string, datei?: string | null, leise = false) => {
       const wichtig = new Set<string>();
@@ -315,7 +353,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
         await allesSpeichern();
         let rest: Promise<void> | null = null;
         const holen = (nurVorhandenes = false) => bereitstellen(contents, repo, melden, r => (rest = r), nurVorhandenes);
-        const { ordner, neu, geschrieben } = await (leise
+        const { ordner, neu, geschrieben, kopien } = await (leise
           ? holen()
           : mitAnmeldung(() => holen()).catch(fehler => {
               if (!(fehler instanceof AnmeldungNoetig)) {
@@ -351,6 +389,12 @@ const plugin: JupyterFrontEndPlugin<void> = {
           Notification.emit(text, art, optionen);
         }
         void (rest as Promise<void> | null)?.catch(console.error);
+        if (kopien.length) {
+          Notification.warning(
+            `${name} liegt mehrfach hier: ${[ordner, ...kopien].join(', ')}. Zusammengeführt bleibt nur „${ordner}“, deine Änderungen kommen mit.`,
+            { autoClose: false, actions: [{ label: 'Zusammenführen', callback: () => void kopienAufloesen(name, ordner, kopien) }] }
+          );
+        }
       } catch (fehler) {
         if (leise) {
           console.warn(fehler);

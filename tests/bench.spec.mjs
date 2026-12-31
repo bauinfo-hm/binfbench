@@ -169,18 +169,17 @@ await pruefe('Einfache Ansicht und Expertenansicht', async () => {
     await sichtbar('.binf-notebookleiste', ja);
   };
   await einfach(true);
-  const ki = seite.locator('.binf-notebookleiste button', { hasText: 'KI-Hilfe' });
+  gleich(await seite.locator('#binf-marke img').evaluate(i => i.complete && i.naturalWidth > 0), true, 'Logo oben links');
+  const ki = seite.locator('#binf-seiten button', { hasText: 'Fragen' });
   await ki.click();
   await seite.locator('#binf-ki-leiste').waitFor();
   const neu = await seite.locator('.binf-rechts button').boundingBox();
   const leiste = await seite.locator('.binf-notebookleiste').boundingBox();
   if (neu.x + neu.width > leiste.x + leiste.width) throw new Error('„Neu starten“ ist abgeschnitten');
-  const kiOrt = await ki.boundingBox(), standOrt = await seite.locator('.binf-rechts').boundingBox();
-  if (kiOrt.x + kiOrt.width > standOrt.x + 1) throw new Error('Knöpfe der Leiste überdecken sich');
   await ki.click();
   await seite.locator('#binf-ki-leiste').waitFor({ state: 'hidden' });
   const anzahl = await seite.locator('.jp-Notebook .jp-Cell').count();
-  await seite.locator('.binf-notebookleiste button', { hasText: '+ Text' }).click();
+  await seite.locator('.binf-notebookleiste button', { hasText: 'Text' }).click();
   gleich(await seite.locator('.jp-Notebook .jp-Cell').count(), anzahl + 1, 'Zellen');
   await seite.waitForTimeout(700); // kürzer aufeinander gilt beides als ein Schritt
   await seite.locator('.jp-Cell.jp-mod-active [data-jp-item-name="delete-cell"]').click();
@@ -201,7 +200,7 @@ await pruefe('Moodle-Link macht das sichtbare Notebook zum aktiven', async () =>
   const link = `${basis}${PFAD}lab/index.html?path=${NB}`;
   await seite.goto(link);
   await seite.locator('.jp-Notebook .jp-CodeCell').first().waitFor({ timeout: 40_000 });
-  await seite.click('#binf-einfach-links button:text-is("Neues Notebook")');
+  await seite.click('#binf-einfach-links button:has-text("Neues Notebook")');
   await seite.locator('.lm-DockPanel-tabBar .lm-TabBar-tab', { hasText: 'Untitled' }).waitFor();
   await seite.waitForTimeout(3000); // so lange sammelt JupyterLab Änderungen am Arbeitsbereich
   await seite.goto(link);
@@ -223,16 +222,19 @@ const repo = {
   'aus.py': 'import netz\nprint("Flächen", netz.f())', 'netz.py': 'import trimesh\ndef f(): return len(trimesh.creation.box().faces)'
 };
 let gesperrt = false;
-await kontext.route('https://api.github.com/repos/hm/**', r => gesperrt ? r.fulfill({ status: 403, json: {} }) : r.fulfill({
-  json: { tree: Object.entries(repo).map(([path, t]) => ({ path, type: 'blob', size: t.length, sha: Buffer.from(t).toString('hex') })) }
-}));
-await kontext.route('https://data.jsdelivr.com/**', r => r.fulfill({
-  json: { files: Object.entries(repo).map(([n, t]) => ({ name: `/${n}`, size: t.length, hash: `j${Buffer.from(t).toString('hex')}` })) }
-}));
-await kontext.route('https://raw.githubusercontent.com/hm/**', r => {
-  const inhalt = repo[decodeURIComponent(new URL(r.request().url()).pathname).split('/HEAD/')[1]];
-  return inhalt === undefined ? r.fulfill({ status: 404 }) : r.fulfill({ body: inhalt });
-});
+const githubNachbilden = async k => {
+  await k.route('https://api.github.com/repos/hm/**', r => gesperrt ? r.fulfill({ status: 403, json: {} }) : r.fulfill({
+    json: { tree: Object.entries(repo).map(([path, t]) => ({ path, type: 'blob', size: t.length, sha: Buffer.from(t).toString('hex') })) }
+  }));
+  await k.route('https://data.jsdelivr.com/**', r => r.fulfill({
+    json: { files: Object.entries(repo).map(([n, t]) => ({ name: `/${n}`, size: t.length, hash: `j${Buffer.from(t).toString('hex')}` })) }
+  }));
+  await k.route('https://raw.githubusercontent.com/hm/**', r => {
+    const inhalt = repo[decodeURIComponent(new URL(r.request().url()).pathname).split('/HEAD/')[1]];
+    return inhalt === undefined ? r.fulfill({ status: 404 }) : r.fulfill({ body: inhalt });
+  });
+};
+await githubNachbilden(kontext);
 
 // In Firefox und WebKit gehen Anfragen am nachgebildeten GitHub vorbei, weil der Service Worker sie weiterreicht.
 if (name === 'chromium') await pruefe('Git-Repo per Moodle-Link und im Terminal', async () => {
@@ -269,7 +271,41 @@ if (name === 'chromium') await pruefe('Git-Repo per Moodle-Link und im Terminal'
   gesperrt = true; // Anfragelimit erreicht: gleiche Dateien, andere Kennungen
   await enthaelt('git pull', 'neuesten Stand');
   gesperrt = false;
+
+  // Dasselbe Repo noch einmal: kein zweiter Ordner, auch bei anderer Schreibweise und anderem Namen
+  await befehl('cd ..');
+  await enthaelt('git clone https://GitHub.com/HM/Kurs.git zweiter', 'liegt schon im Ordner „kurs“');
+  if ((await befehl('ls')).includes('zweiter')) throw new Error('zweiter Ordner angelegt');
+  // Kopie aus früheren Fassungen mit eigener Arbeit, dazu im ersten Ordner die Herkunft verloren
+  await befehl('mkdir alt');
+  await befehl('cp kurs/.binf-git.json alt/.binf-git.json');
+  await befehl('cp kurs/README.md alt/README.md');
+  await befehl('cp kurs/aus.py alt/notiz.py');
+  await befehl('cp kurs/eigen.py alt/netz.py');
+  const vorher = await befehl('ls kurs');
+  await seite.goto(link);
+  await seite.locator('.Toastify__toast button', { hasText: 'Zusammenführen' }).click({ timeout: 40_000 });
+  await seite.locator('.Toastify__toast', { hasText: 'nur noch in „kurs“' }).waitFor();
+  await seite.locator('button', { hasText: /^Terminal$/ }).click();
+  if (/\balt\b/.test(await befehl('ls'))) throw new Error('Kopie noch da');
+  await enthaelt('cat kurs/notiz.py', 'import netz');
+  await enthaelt('cat kurs/netz.py', '# Kurs');
+  await befehl('rm kurs/notiz.py');
+  await befehl('rm kurs/.binf-git.json');
+  await seite.goto(link);
+  await seite.locator('.Toastify__toast', { hasText: 'Kursmaterial ist da' }).waitFor({ timeout: 40_000 });
+  await seite.locator('button', { hasText: /^Terminal$/ }).click();
+  const nachher = await befehl('ls kurs');
+  gleich(nachher.replace(/netz_neu\.py\s*/, '').trim(), vorher.trim(), 'Dateien nach verlorener Herkunft');
   await seite.close();
+
+  const frisch = await browser.newContext({ locale: 'de-DE' });
+  await githubNachbilden(frisch);
+  const tabs = await Promise.all([frisch.newPage(), frisch.newPage()]);
+  await Promise.all(tabs.map(t => t.goto(link)));
+  for (const t of tabs) await t.locator('.jp-Notebook .cm-content', { hasText: 'print(6*7)' }).waitFor({ timeout: 60_000 });
+  gleich(await tabs[0].locator('.jp-DirListing-item', { hasText: '_neu' }).count(), 0, 'Doppeltes aus zwei Tabs');
+  await frisch.close();
 });
 
 await pruefe('Kurs wählen, bearbeiten und aktualisieren', async () => {
@@ -359,6 +395,67 @@ await pruefe('Eigene Änderungen überstehen das Neuladen', async () => {
   const [laden] = await Promise.all([seite.waitForEvent('download'), seite.click('#binf-leiste button:text-is("Sichern")')]);
   sicherung = `test-results/${name}-sicherung.zip`;
   await laden.saveAs(sicherung);
+  await seite.close();
+});
+
+await pruefe('Neue Version: Hinweis, sichern und neu laden', async () => {
+  const frisch = await browser.newContext({ viewport: { width: 1360, height: 850 }, locale: 'de-DE' });
+  const seite = await frisch.newPage();
+  const fragen = [];
+  seite.on('dialog', d => (fragen.push(d.type()), d.accept()));
+  let online = null;
+  await frisch.route('**/version.json', async r => {
+    const echt = await (await r.fetch()).json();
+    return r.fulfill({ json: { ...echt, version: online ?? echt.version } });
+  });
+  // Moodle-Link auf ein Notebook, gearbeitet wird aber in einem anderen
+  await seite.goto(`${basis}${PFAD}lab/index.html?path=Willkommen.ipynb`);
+  await seite.locator('.jp-Notebook:visible').waitFor({ timeout: 60_000 });
+  await seite.locator('#binf-einfach-links button', { hasText: 'Neues Notebook' }).click();
+  const zelle = seite.locator('.jp-Notebook:visible .jp-CodeCell .cm-content').first();
+  await seite.locator('.lm-TabBar-tab.jp-mod-current', { hasText: /Unbenannt|Untitled/ }).waitFor();
+  gleich(await seite.locator('#binf-version').isVisible(), false, 'Knopf ohne neue Version');
+  online = 'neu';
+  await seite.evaluate(() => {
+    const jetzt = Date.now;
+    Date.now = () => jetzt() + 11 * 60_000;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await seite.locator('#binf-version button').waitFor();
+  await zelle.click();
+  await seite.keyboard.type('ungesichert = 7');
+  await seite.click('#binf-version button');
+  await seite.locator('.jp-Dialog', { hasText: 'Variablen sind dann leer' }).locator('button', { hasText: 'Später' }).click();
+  await seite.click('#binf-version button');
+  online = null; // nach dem Neuladen läuft die neue Fassung
+  await Promise.all([seite.waitForEvent('load'), seite.locator('.jp-Dialog button', { hasText: 'Speichern und laden' }).click()]);
+  await seite.locator('.jp-Notebook:visible .cm-content', { hasText: 'ungesichert = 7' }).waitFor({ timeout: 60_000 });
+  gleich(await seite.locator('.lm-DockPanel-tabBar .lm-TabBar-tab', { hasText: 'Willkommen' }).count(), 1, 'zweites Dokument');
+  gleich(await seite.locator('#binf-version').isVisible(), false, 'Knopf nach dem Laden');
+  gleich(fragen.length, 0, 'Rückfragen des Browsers');
+  await frisch.close();
+});
+
+await pruefe('Ring zeigt rechnende und wartende Zellen, Anhalten geht', async () => {
+  const seite = await oeffnen(NB);
+  await tippen(seite, 1, 'while True: pass');
+  await tippen(seite, 2, '1 + 1');
+  const lauf = stand => seite.locator(`.binf-lauf[data-stand="${stand}"]`);
+  await zelle(seite, 1).locator('.cm-content').click();
+  await seite.keyboard.press('Shift+Enter');
+  await zelle(seite, 2).locator('.cm-content').click();
+  await seite.keyboard.press('Shift+Enter');
+  await lauf('rechnet').waitFor({ timeout: 60_000 });
+  await lauf('wartet').waitFor();
+  await seite.locator('.binf-lauf-zeit', { hasText: /^3 s$/ }).waitFor();
+  gleich(await lauf('rechnet').count(), 1, 'rechnende Zellen');
+  if (process.env.BILD) await seite.screenshot({ path: process.env.BILD });
+  await lauf('rechnet').locator('button').click();
+  await seite.locator('.jp-Dialog button', { hasText: 'Anhalten' }).click();
+  await seite.waitForFunction(() => !document.querySelector('.binf-lauf'), null, { timeout: 30_000 });
+  await tippen(seite, 2, '20 + 3');
+  await seite.keyboard.press('Shift+Enter');
+  await seite.locator('.jp-OutputArea-output', { hasText: /^\s*23\s*$/ }).waitFor({ timeout: 60_000 });
   await seite.close();
 });
 

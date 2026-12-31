@@ -1,0 +1,14 @@
+{
+  "name": "BINF Bench",
+  "short_name": "BINF Bench",
+  "description": "Python für die Bauinformatik, direkt im Browser",
+  "lang": "de",
+  "icons": [
+    { "src": "logo-180.png", "type": "image/png", "sizes": "180x180" },
+    { "src": "logo-512.png", "type": "image/png", "sizes": "512x512" }
+  ],
+  "start_url": "./lab/index.html",
+  "scope": "./",
+  "background_color": "#ffffff",
+  "display": "standalone"
+}

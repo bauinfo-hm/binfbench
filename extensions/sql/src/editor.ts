@@ -109,9 +109,8 @@ export class SqlEditor {
     this.view.dispatch({ changes: bereich });
   }
 
-  /** Hängt eine Anweisung hinter der aktuellen an und stellt den Cursor hinein. */
-  einfuegen(anweisung: string): void {
-    const stelle = this.view.state.selection.main.head;
+  /** Hängt eine Anweisung hinter der an dieser Stelle an und stellt den Cursor hinein. */
+  einfuegen(anweisung: string, stelle = this.view.state.selection.main.head, fokus = true): void {
     const a = teilen(this.text).find(x => x.von <= stelle && x.bis >= stelle);
     const zeile = this.view.state.doc.lineAt(a?.bis ?? stelle);
     const offen = a && !a.sql.endsWith(';') ? ';' : '';
@@ -122,6 +121,8 @@ export class SqlEditor {
       selection: { anchor: ab + offen.length + davor.length },
       scrollIntoView: true
     });
-    this.view.focus();
+    if (fokus) {
+      this.view.focus();
+    }
   }
 }

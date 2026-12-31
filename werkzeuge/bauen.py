@@ -52,10 +52,15 @@ def seite_anpassen() -> None:
         text = ersetzen(text, r"initial-scale=1\"", 'initial-scale=1, interactive-widget=resizes-content"', seite)
         if app != "tree":
             text = ersetzen(text, r"Loading JupyterLite\.\.\.", f"{logo}<p>Programmierumgebung wird geladen …</p>", seite)
+        text = ersetzen(text, r"</title>", '</title>\n    <link rel="apple-touch-icon" href="../logo-180.png" />', seite)
         seite.write_text(text, "utf-8")
+        shutil.copy(WURZEL / "seite" / "favicon.ico", DIST / app)
 
-    for datei in ["index.html", "moodle.html", "anmelden.html", "anmelden-gitlab.html", "stil.css", "logo.svg"]:
+    for datei in ["index.html", "moodle.html", "anmelden.html", "anmelden-gitlab.html", "stil.css", "logo.svg",
+                  "logo-180.png", "logo-512.png", "favicon.ico", "manifest.webmanifest"]:
         shutil.copy(WURZEL / "seite" / datei, DIST)
+    for datei in DIST.glob("icon-*.png"):
+        datei.unlink()  # Logos von JupyterLite
     # Nimmt auf anmelden.html die Antwort von Microsoft entgegen. Muss zur Fassung in der Erweiterung passen.
     msal = WURZEL / "extension/node_modules/@azure/msal-browser/lib/redirect-bridge/msal-redirect-bridge.min.js"
     shutil.copy(msal, DIST / "anmelden.js")
@@ -77,6 +82,7 @@ def main() -> None:
 
     seite_anpassen()
     lauf(sys.executable, "werkzeuge/sprache.py")
+    lauf(sys.executable, "werkzeuge/version.py")
 
     groesse = sum(p.stat().st_size for p in DIST.rglob("*") if p.is_file()) / 1e6
     print(f"Fertig: dist/ mit {groesse:.0f} MB")

@@ -524,6 +524,22 @@ pruefe('Offenes Notebook zeigt den Stand vom anderen Gerät', async (wolke, gera
   await b.seite.locator('.jp-Notebook .cm-content', { hasText: 'neu = 2' }).waitFor({ timeout: 10_000 });
 });
 
+pruefe('Alle Knöpfe der Kopfzeile sind in beiden Ansichten erreichbar', async (wolke, geraet) => {
+  const a = await geraet();
+  await a.verbunden();
+  for (const ansicht of ['einfach', 'experte']) {
+    if (ansicht === 'experte') await a.seite.click('#binf-umschalter');
+    else wahr(await a.seite.locator('#jp-top-panel .binf-symbol').first().isVisible(), 'Symbole der einfachen Ansicht fehlen');
+    for (const breite of [1100, 1366, 1440, 1536, 1570, 1750, 1920]) {
+      await a.seite.setViewportSize({ width: breite, height: 850 });
+      await a.seite.waitForTimeout(300);
+      const rechts = await a.seite.evaluate(() => Math.max(...[...document.querySelectorAll('#jp-top-panel button')]
+        .filter(k => k.offsetParent).map(k => k.getBoundingClientRect().right)));
+      wahr(rechts <= breite, `${ansicht}, ${breite} px breit: Knöpfe reichen bis ${Math.round(rechts)} px`);
+    }
+  }
+});
+
 // Die Prüfungen warten viel und rechnen wenig, deshalb laufen einige gleichzeitig.
 await Promise.all(Array.from({ length: 4 }, async () => {
   for (let f = faelle.shift(); f; f = faelle.shift()) await f();
