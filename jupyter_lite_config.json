@@ -16,7 +16,8 @@
       "extension/labextension/binfbench",
       "extensions/bloecke/labextension/binfbench-bloecke",
       "extensions/ki-fragen/labextension/binfbench-ki",
-      "extensions/editor/labextension/binfbench-editor"
+      "extensions/editor/labextension/binfbench-editor",
+      "extensions/sql/labextension/binfbench-sql"
     ],
     "no_sourcemaps": true
   }
