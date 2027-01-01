@@ -2,14 +2,22 @@
  * Das Fenster für den Beamer. Es zeigt live, was in der Lektion steht: Zellen beim Tippen, Ausgaben, Fragen, Erklärungen,
  * Variablen im Debugger. Es ist ein Abbild ohne eigene Bedienung, Meldungen und Notizen bleiben bei der Lehrperson.
  */
+import { CodeCell } from '@jupyterlab/cells';
+import type { CodeMirrorEditor } from '@jupyterlab/codemirror';
+
 import type { Ablauf } from './ablauf.ts';
 import { el, knopf } from './bau.ts';
 import type { IBildschirm } from './bildschirme.ts';
+import { gegenpunkt, type Paar } from './gleichlauf.ts';
 
 const VOLLBILD = 'binf-vollbild';
 const ZOOM = 'binfbench-lektion-zoom';
 /** Teile einer Zelle, die einzeln erneuert werden. So flackert eine Karte in der Ausgabe nicht beim Tippen. */
 const TEILE = '.jp-Cell-inputWrapper, .jp-Cell-outputWrapper';
+/** Was in einer Zelle selbst rollt: lange Codezeilen, breite Tabellen, hohe Ausgaben */
+const ROLLT = '.cm-scroller, .jp-OutputArea, .jp-OutputArea-output, .jp-RenderedHTMLCommon';
+/** So lange hält eine neue Marke die Ansicht bei sich, bis alles seinen Platz hat. */
+const RUHE = 700;
 
 /** Im Dokument des Fensters angelegt, dort sind die Bausteine von JupyterLab nur Hüllen ohne eigenes Verhalten. */
 function abbild(quelle: Element, d: Document): HTMLElement {
@@ -38,11 +46,16 @@ export class Publikum {
   private schmutzig = new Set<Element>();
   private geplant = 0;
   private beobachter = new MutationObserver(liste => this.aendern(liste));
+  private masse = new ResizeObserver(() => this.planen());
   private stile = new MutationObserver(() => this.stileHolen());
   /** Woran gerade gearbeitet wird. Das bleibt im Bild, bis die Lehrperson selbst weiterrollt. */
   private zuletzt: Element | null = null;
   private schrittZuletzt = -1;
   private anzahl = 0;
+  /** Platz unter der letzten Zelle, damit sich auf dem Beamer auch das Ende zeigen lässt */
+  private nachlauf = el('div', 'binf-publikum-nachlauf');
+  /** Ab hier reicht das Bild auf dem Beamer nicht mehr */
+  private grenze = el('div', 'binf-publikum-grenze', el('span', '', 'Ab hier nicht auf dem Beamer'));
   private punkt: HTMLElement | null = null;
   /** Liegt schon auf dem richtigen Bildschirm und wird beim nächsten Klick zum Vollbild. */
   private wartet = false;
@@ -115,6 +128,12 @@ export class Publikum {
     this.stile.observe(document.head, { childList: true, subtree: true, characterData: true });
     panel.content.node.addEventListener('scroll', this.rollen, { capture: true, passive: true });
     panel.content.node.addEventListener('wheel', this.loslassen, { passive: true });
+    panel.content.node.addEventListener('touchmove', this.loslassen, { passive: true });
+    panel.content.outerNode.addEventListener('pointerdown', this.ziehen);
+    panel.content.outerNode.append(this.nachlauf);
+    panel.node.append(this.grenze);
+    this.masse.observe(panel.content.outerNode);
+    fuss.node.addEventListener('scroll', this.rollen, { capture: true, passive: true });
     panel.node.addEventListener('pointermove', this.zeigen);
     panel.node.addEventListener('pointerleave', this.verbergen);
     this.abgleichen();
@@ -162,7 +181,13 @@ export class Publikum {
       return;
     }
     this.fenster = null;
-    const { node } = this.ablauf.panel;
+    const { node, content } = this.ablauf.panel;
+    content.node?.removeEventListener('touchmove', this.loslassen);
+    content.outerNode?.removeEventListener('pointerdown', this.ziehen);
+    this.ablauf.fuss.node.removeEventListener('scroll', this.rollen, { capture: true });
+    this.masse.disconnect();
+    this.nachlauf.remove();
+    this.grenze.remove();
     this.beobachter.disconnect();
     this.stile.disconnect();
     clearTimeout(this.geplant);
@@ -188,20 +213,41 @@ export class Publikum {
 
   // ---- Abgleich -----------------------------------------------------------------------
 
+  /** Der Editor ergänzt seine Regeln später, ohne dass sich am Dokument etwas ändert. Die Zahl der Regeln verrät es. */
+  private regeln = -1;
+  private stilePruefen(): void {
+    const leer = [...document.head.querySelectorAll('style')].filter(s => !s.textContent).map(s => s.sheet);
+    const regeln = [...document.adoptedStyleSheets, ...leer].reduce((n, b) => n + (b?.cssRules.length ?? 0), 0);
+    if (regeln !== this.regeln) {
+      this.regeln = regeln;
+      this.stileHolen();
+    }
+  }
+
   private stileHolen(): void {
     const kopf = this.fenster?.document.head;
     if (!kopf) {
       return;
     }
-    const neu = [...document.querySelectorAll<HTMLElement>('head style, link[rel=stylesheet]')].map(s => {
+    const text = (b: CSSStyleSheet) => [...b.cssRules].map(r => r.cssText).join('\n');
+    const neu = [...document.querySelectorAll<HTMLStyleElement | HTMLLinkElement>('head style, link[rel=stylesheet]')].map(s => {
       const kopie = s.cloneNode(true) as HTMLElement;
-      if (s instanceof HTMLLinkElement) {
-        (kopie as HTMLLinkElement).href = s.href;
-        kopie.addEventListener('load', () => this.planen());
-      } else if (s instanceof HTMLStyleElement && !s.textContent && s.sheet) {
-        kopie.textContent = [...s.sheet.cssRules].map(r => r.cssText).join('\n');
+      if (s instanceof HTMLStyleElement) {
+        if (!s.textContent && s.sheet) {
+          kopie.textContent = text(s.sheet);
+        }
+        return kopie;
       }
-      return kopie;
+      // Die Farben sind hier schon geladen. Vorn sollen sie nicht noch einmal aus dem Netz kommen müssen.
+      try {
+        const regeln = text(s.sheet!).replace(/url\("(?!data:|#)([^"]+)"\)/g, (_, u) => `url("${new URL(u, s.href)}")`);
+        return el('style', '', regeln);
+      } catch {
+        // Noch nicht geladen oder von einer anderen Adresse
+        s.addEventListener('load', () => this.stileHolen(), { once: true });
+        (kopie as HTMLLinkElement).href = (s as HTMLLinkElement).href;
+        return kopie;
+      }
     });
     const eigene = el('style');
     eigene.textContent = document.adoptedStyleSheets.flatMap(b => [...b.cssRules].map(r => r.cssText)).join('\n');
@@ -234,6 +280,7 @@ export class Publikum {
     const w = this.fenster!;
     const d = w.document;
     const { panel, lektion, fuss } = this.ablauf;
+    this.stilePruefen();
     for (const { name, value } of [...document.body.attributes].filter(a => a.name.startsWith('data-') || a.name === 'class')) {
       d.body.setAttribute(name, value);
     }
@@ -250,9 +297,11 @@ export class Publikum {
     // ---- Zellen: Nur Geändertes entsteht neu
     const halter = d.querySelector<HTMLElement>('.binf-publikum-zellen')!;
     const zellen: HTMLElement[] = [];
+    const neue: Paar[] = [];
     if (this.schrittZuletzt !== lektion.schritt) {
       this.schrittZuletzt = lektion.schritt;
       this.zuletzt = null;
+      this.frei = false;
       this.anzahl = 0;
       halter.scrollTop = 0;
       this.schmutzig.clear();
@@ -276,7 +325,8 @@ export class Publikum {
         }
         const neu = abbild(q, d);
         this.teile.set(q, neu);
-        if (alt && zelle.model.type === 'code') {
+        neue.push([q, neu]);
+        if (zelle instanceof CodeCell && this.passiert(zelle, q) && alt) {
           this.zuletzt = q;
         }
         return neu;
@@ -292,6 +342,10 @@ export class Publikum {
     this.anzahl = zellen.length;
     this.schmutzig.clear();
     this.setzen(halter, zellen);
+    for (const [q, neu] of neue) {
+      const von = q.querySelectorAll(ROLLT);
+      neu.querySelectorAll(ROLLT).forEach((n, i) => von[i] && this.mitrollen(von[i], n));
+    }
 
     const inhalt = fuss.node.querySelector('.binf-lektion-inhalt');
     if (inhalt) {
@@ -303,10 +357,152 @@ export class Publikum {
     seite.hidden = !bank?.offsetParent;
     seite.replaceChildren(...(bank && !seite.hidden ? [abbild(bank, d)] : []));
 
-    // Was gerade erklärt oder getippt wird, muss zu sehen sein.
-    const neu = this.zuletzt && this.teile.get(this.zuletzt);
-    const ziel = halter.querySelector('.binf-lektion-zeile, .binf-zeile, .binf-zeile-fehler') || (this.zuletzt?.matches(TEILE) && neu?.querySelector('.cm-cursor-primary, .jp-OutputArea-child:last-child')) || neu;
-    ziel?.scrollIntoView({ block: 'nearest' });
+    this.einpassen(d, halter);
+    this.angleichen();
+  }
+
+  /** Aufgabe und Antworten sollen ganz zu sehen sein. Reicht der Platz nicht, wird ihre Schrift kleiner. */
+  private einpassen(d: Document, halter: HTMLElement): void {
+    const unten = d.querySelector<HTMLElement>('footer')!;
+    const gesamt = halter.parentElement!.getBoundingClientRect();
+    const frei = unten.getBoundingClientRect().bottom - gesamt.top;
+    const letzte = halter.lastElementChild?.getBoundingClientRect();
+    const zellen = letzte ? letzte.bottom - halter.firstElementChild!.getBoundingClientRect().top + 24 * this.zoom : 0;
+    // Zeilen ordnen und Werte eintragen stehen auf einem breiten Beamer neben dem Code, dort ist die ganze Höhe frei.
+    const daneben = unten.getBoundingClientRect().left > gesamt.left + 10;
+    const hoechstens = daneben ? frei : Math.max(frei / 2, frei - zellen);
+    for (let z = this.zoom; ; z -= 0.1) {
+      unten.style.setProperty('--binf-zoom-fuss', z.toFixed(2));
+      unten.style.setProperty('--binf-hoechstens', `${Math.floor(hoechstens / z)}px`);
+      if (z <= 1 || unten.scrollHeight <= unten.clientHeight + 1) {
+        return;
+      }
+    }
+  }
+
+  // ---- Gleichlauf -----------------------------------------------------------------------
+
+  private paare(umgekehrt = false): Paar[] {
+    return this.ablauf.panel.content.widgets.flatMap(z => (z.hasClass('binf-lektion-verdeckt') ? [] : [...z.node.children])
+      .map((q): Paar => [q, this.teile.get(q)!]).filter(([, n]) => n)
+      .map(([q, n]): Paar => (umgekehrt ? [n, q] : [q, n])));
+  }
+
+  /**
+   * Das Notebook der Lehrperson gibt vor, was vorn zu sehen ist: Die oberste Zeile ist in beiden Fenstern dieselbe.
+   * Die Schrift ist auf dem Beamer größer. Was deshalb dort nicht mehr aufs Bild passt, ist hier abgeblendet.
+   */
+  private angleichen(): void {
+    const d = this.fenster?.document;
+    const nach = d?.querySelector<HTMLElement>('.binf-publikum-zellen');
+    const von = this.ablauf.panel.content.outerNode;
+    if (!d || !nach || !von?.clientHeight) {
+      return;
+    }
+    const { zoom } = this;
+    const hin = this.paare();
+    const her = this.paare(true);
+    const rand = () => nach.getBoundingClientRect();
+    const oben = () => von.getBoundingClientRect().top;
+    const gleich = () => {
+      // Die erste Zelle hat oben etwas Luft. Ganz oben ist in beiden Fenstern ganz oben.
+      if (von.scrollTop < 1) {
+        nach.scrollTop = 0;
+        return;
+      }
+      for (let i = 0; i < 3; i++) {
+        const ziel = gegenpunkt(hin, oben(), zoom);
+        const weg = ziel === null ? 0 : ziel - rand().top;
+        if (Math.abs(weg) < 1) {
+          return;
+        }
+        nach.scrollTop += weg / zoom;
+      }
+    };
+
+    // Auch das Ende muss sich nach vorn holen lassen, selbst wenn hier schon alles zu sehen ist.
+    const ende = her.at(-1)?.[0].getBoundingClientRect().bottom;
+    let luft = 0;
+    if (ende !== undefined && nach.scrollHeight > nach.clientHeight + 1) {
+      const seite = gegenpunkt(her, ende - nach.clientHeight * (rand().height / nach.offsetHeight) + 8 * zoom, 1 / zoom)!;
+      const unten = this.nachlauf.getBoundingClientRect().top;
+      luft = Math.max(0, Math.ceil(von.clientHeight - (unten - seite)));
+    }
+    if (Math.abs(luft - this.nachlauf.offsetHeight) > 2) {
+      this.nachlauf.style.height = `${luft}px`;
+    }
+    gleich();
+
+    // Was gerade erklärt oder getippt wird, muss in beiden Fenstern zu sehen sein. Dafür rollen beide.
+    const marke = von.querySelector('.binf-lektion-zeile, .binf-zeile, .binf-zeile-fehler');
+    const folgt = marke && this.markeNeu(marke) ? marke : null;
+    // In einem Teil zählt nur die Stelle, an der etwas passiert. Ohne sie bleibt die Ansicht stehen.
+    const { zuletzt } = this;
+    const stelle = folgt ?? (zuletzt?.matches(TEILE) ? zuletzt.querySelector('.cm-cursor-primary, .jp-OutputArea-child:last-child') : zuletzt);
+    if (stelle?.isConnected) {
+      const ziel = stelle.getBoundingClientRect();
+      const unten = Math.min(von.getBoundingClientRect().bottom, gegenpunkt(her, rand().bottom, 1 / zoom) ?? Infinity);
+      // Bei einer markierten Zeile gehören auch die Nachbarn ins Bild, etwa der Kommentar über einer Lücke.
+      const rund = folgt ? Math.min(2.5 * ziel.height, (unten - oben()) / 4) : 4;
+      const hoch = ziel.top - rund - oben();
+      const weg = hoch < 0 ? hoch : Math.max(0, Math.min(ziel.bottom + rund - unten, hoch));
+      if (ziel.height && Math.abs(weg) > 1) {
+        von.scrollTop += weg;
+        gleich();
+      }
+    }
+
+    // Bis wohin reicht das Bild vorn?
+    const bis = ende === undefined ? null : her.at(-1)![0].getBoundingClientRect().bottom > rand().bottom + 2 ? gegenpunkt(her, rand().bottom, 1 / zoom) : null;
+    const hier = von.getBoundingClientRect();
+    this.grenze.hidden = bis === null || bis > hier.bottom - 6;
+    if (!this.grenze.hidden) {
+      const platz = this.ablauf.panel.node.getBoundingClientRect();
+      const y = Math.max(bis!, hier.top);
+      Object.assign(this.grenze.style, { top: `${y - platz.top}px`, left: `${hier.left - platz.left}px`, width: `${von.clientWidth}px`, height: `${hier.bottom - y}px` });
+    }
+
+    const inhalt = this.ablauf.fuss.node.querySelector('.binf-lektion-inhalt');
+    const unten = d.querySelector<HTMLElement>('footer')!;
+    if (inhalt && unten.scrollHeight > unten.clientHeight + 1) {
+      const rollt = inhalt.parentElement!.parentElement!;
+      const ziel = gegenpunkt([[inhalt, unten.firstElementChild!]], rollt.getBoundingClientRect().top, zoom);
+      unten.scrollTop = rollt.scrollTop < 1 || ziel === null ? 0 : unten.scrollTop + (ziel - unten.getBoundingClientRect().top) / zoom;
+    }
+  }
+
+  /**
+   * Tippen, den Cursor bewegen und Ausführen holen die Ansicht zu sich, die Ausgabe danach auch.
+   * Wer inzwischen selbst gerollt hat, bleibt dort, bis er wieder tippt oder ausführt.
+   */
+  private frei = false;
+  private taten = new WeakMap<CodeCell, { text: string; lauf: string }>();
+  private passiert(zelle: CodeCell, teil: Element): boolean {
+    const stelle = zelle.editor?.getCursorPosition();
+    const text = [zelle.model.sharedModel.getSource(), stelle?.line, stelle?.column].join();
+    const lauf = teil.parentElement!.querySelector('.jp-InputPrompt')?.textContent ?? '';
+    const vorher = this.taten.get(zelle);
+    this.taten.set(zelle, { text, lauf });
+    const getippt = !!vorher && vorher.text !== text;
+    // „[*]“ heißt: Die Zelle läuft. Aus „[*]“ wird „[3]“, das ist keine neue Tat.
+    if (getippt || (vorher && vorher.lauf !== lauf && !vorher.lauf.includes('*'))) {
+      this.frei = false;
+    }
+    return getippt || (teil.matches('.jp-Cell-outputWrapper') && !this.frei);
+  }
+
+  /** Eine neue Marke holt die Ansicht kurz zu sich, bis alles seinen Platz hat. Danach darf man weg von ihr. */
+  private marke = '';
+  private markeBis = 0;
+  private markeNeu(marke: Element): boolean {
+    const zelle = this.ablauf.panel.content.widgets.find(z => z.node.contains(marke));
+    const sicht = (zelle?.editor as CodeMirrorEditor | null | undefined)?.editor;
+    const wo = [this.schrittZuletzt, this.ablauf.stufeJetzt, zelle?.id, sicht?.state.doc.lineAt(sicht.posAtDOM(marke)).number].join();
+    if (wo !== this.marke) {
+      this.marke = wo;
+      this.markeBis = performance.now() + RUHE;
+    }
+    return performance.now() < this.markeBis;
   }
 
   private setzen(halter: HTMLElement, kinder: HTMLElement[]): void {
@@ -315,16 +511,55 @@ export class Publikum {
     }
   }
 
-  private loslassen = () => (this.zuletzt = null);
-
-  private rollen = (e: Event) => {
-    const von = e.target as HTMLElement;
-    const nach = this.fenster?.document.querySelector('.binf-publikum-zellen');
-    const weg = von.scrollHeight - von.clientHeight;
-    if (nach && weg > 0 && von.contains(this.ablauf.panel.content.widgets[0]?.node ?? null)) {
-      nach.scrollTop = (von.scrollTop / weg) * (nach.scrollHeight - nach.clientHeight);
+  private loslassen = () => {
+    this.zuletzt = null;
+    this.markeBis = 0;
+    this.frei = true;
+  };
+  /** Ziehen am Rollbalken */
+  private ziehen = (e: PointerEvent) => {
+    if (e.target === e.currentTarget) {
+      this.loslassen();
+      window.addEventListener('pointerup', this.loslassen, { once: true });
     }
   };
+
+  private rollen = (e: Event) => {
+    const von = e.target as Element;
+    if (!von.closest?.(TEILE)) {
+      this.angleichen();
+      return;
+    }
+    const nach = this.partner(von);
+    if (nach) {
+      this.mitrollen(von, nach);
+    }
+  };
+  private mitrollen(von: Element, nach: Element): void {
+    if (von.scrollLeft || nach.scrollLeft) {
+      nach.scrollLeft = (von.scrollLeft * nach.scrollWidth) / von.scrollWidth;
+    }
+    if (von.scrollTop || nach.scrollTop) {
+      nach.scrollTop = (von.scrollTop * nach.scrollHeight) / von.scrollHeight;
+    }
+  }
+
+  /** Dasselbe Element im Fenster für den Beamer */
+  private partner(ziel: Element): Element | null {
+    const wurzel = ziel.closest(TEILE) ?? ziel.closest('.binf-lektion-inhalt');
+    let gegen: Element | null | undefined = wurzel?.matches(TEILE) ? this.teile.get(wurzel) : this.fenster?.document.querySelector('.binf-lektion-inhalt');
+    if (!wurzel || !gegen) {
+      return null;
+    }
+    const weg: number[] = [];
+    for (let k = ziel; k !== wurzel; k = k.parentElement!) {
+      weg.unshift([...k.parentElement!.children].indexOf(k));
+    }
+    for (const i of weg) {
+      gegen = gegen?.children[i];
+    }
+    return gegen ?? null;
+  }
 
   // ---- Zeiger ---------------------------------------------------------------------------
 
@@ -337,18 +572,7 @@ export class Publikum {
       return this.verbergen();
     }
     const ziel = e.target as Element;
-    const wurzel = ziel.closest(TEILE) ?? ziel.closest('.binf-lektion-inhalt');
-    let gegen: Element | null | undefined = wurzel?.matches(TEILE) ? this.teile.get(wurzel) : this.fenster?.document.querySelector('.binf-lektion-inhalt');
-    if (!wurzel || !gegen) {
-      return this.verbergen();
-    }
-    const weg: number[] = [];
-    for (let k = ziel; k !== wurzel; k = k.parentElement!) {
-      weg.unshift([...k.parentElement!.children].indexOf(k));
-    }
-    for (const i of weg) {
-      gegen = gegen?.children[i];
-    }
+    const gegen = this.partner(ziel);
     if (!gegen) {
       return this.verbergen();
     }

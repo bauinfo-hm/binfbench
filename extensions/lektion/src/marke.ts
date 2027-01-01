@@ -45,6 +45,14 @@ export function zeileInsBild(zelle: Cell, zeile: number): void {
   }
 }
 
+/** Rollt eine Zeile ins Bild, mit etwas Code darum. Bei langem Code gibt es ferne Zeilen sonst gar nicht im Dokument. */
+export function zeileHolen(zelle: Cell, zeile: number): void {
+  const sicht = (zelle.editor as CodeMirrorEditor | null)?.editor;
+  if (sicht && zeile <= sicht.state.doc.lines) {
+    sicht.dispatch({ effects: EditorView.scrollIntoView(sicht.state.doc.line(zeile).from, { y: 'nearest', yMargin: 2.5 * sicht.defaultLineHeight }) });
+  }
+}
+
 /** Die Zeile unter dem Mauszeiger, von 1 an */
 export function zeileAn(zelle: Cell, x: number, y: number): number | null {
   const sicht = (zelle.editor as CodeMirrorEditor | null)?.editor;

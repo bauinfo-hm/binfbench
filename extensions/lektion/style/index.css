@@ -37,6 +37,8 @@
 .binf-lektion-fuss { overflow-y: auto; border-top: 3px solid var(--jp-brand-color1); }
 .binf-lektion-fuss.lm-mod-hidden { display: none; }
 .binf-lektion-innen { display: grid; gap: 10px; padding: 12px 16px; }
+/* „Weiter“ bleibt erreichbar, auch wenn die Übung länger ist als der Platz. */
+.binf-lektion-innen > .binf-lektion-leiste { position: sticky; z-index: 2; bottom: 0; margin: 0 -16px -12px; padding: 8px 16px 12px; background: var(--jp-layout-color1); }
 .binf-lektion-inhalt { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; max-width: 900px; }
 .binf-lektion-inhalt :is(p, ul, ol) { margin: 0; }
 .binf-lektion-inhalt :is(ul, ol) { padding-left: 22px; }
@@ -49,6 +51,7 @@
 :is(.binf-lektion-fuss, .binf-lektion-seite) code { font-family: var(--jp-code-font-family); font-size: 0.95em; }
 .binf-lektion-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .binf-lektion-auswahl { display: flex; flex-wrap: wrap; gap: 8px; }
+.binf-lektion-auswahl button { text-align: left; }
 .binf-lektion-auswahl button b { margin-right: 8px; }
 .binf-lektion-auswahl button:disabled { opacity: 1; }
 .binf-lektion-auswahl button[aria-pressed=true] { border-color: var(--jp-brand-color1); background: var(--jp-brand-color4); }
@@ -104,8 +107,7 @@ body.binf-vorfuehren {
   .binf-lektion-kopf > strong, .binf-lektion-balken { display: none; }
   .binf-lektion-innen { padding: 8px 10px; }
   .binf-lektion-seite { padding: 16px; }
-  /* „Weiter“ bleibt erreichbar, auch wenn die Übung länger ist als der Platz. */
-  .binf-lektion-innen > .binf-lektion-leiste { position: sticky; bottom: 0; margin: 0 -10px -8px; padding: 8px 10px; background: var(--jp-layout-color1); }
+  .binf-lektion-innen > .binf-lektion-leiste { margin: 0 -10px -8px; padding: 8px 10px; }
 }
 
 /* Referentenansicht */
@@ -246,7 +248,7 @@ body.binf-publikum { position: fixed; inset: 0; display: flex; flex-direction: c
 .binf-publikum-buehne { display: flex; flex: 1; min-height: 0; }
 .binf-publikum .binf-publikum-zellen { position: relative; flex: 1; min-width: 0; height: auto; box-sizing: border-box; padding: 8px 12px; overflow: hidden auto; contain: none; zoom: var(--binf-zoom); }
 .binf-publikum .binf-publikum-zellen > .jp-Cell { position: relative; padding: 5px; content-visibility: visible; }
-.binf-publikum .jp-Collapser, .binf-publikum .jp-cell-toolbar { display: none !important; }
+.binf-publikum :is(.jp-Collapser, .jp-cell-toolbar, .jp-collapseHeadingButton) { display: none !important; }
 /* Unsichtbar statt weg, sonst stünde die Schreibmarke neben dem Buchstaben. */
 .binf-publikum .cm-foldGutter { visibility: hidden; }
 .binf-publikum .jp-InputPrompt::after { display: none !important; }
@@ -258,7 +260,12 @@ body.binf-publikum { position: fixed; inset: 0; display: flex; flex-direction: c
 .binf-publikum-seite[hidden] { display: none; }
 .binf-publikum-seite .binf-werkbank { contain: none !important; overflow: visible; position: static !important; width: auto !important; height: auto !important; max-height: none; min-width: 0; zoom: calc(var(--binf-zoom) * 0.85); }
 .binf-publikum-seite :is(button, form, .binf-hilfe, .binf-verlauf, .binf-knoepfe) { display: none !important; }
-.binf-publikum > .binf-lektion-fuss { flex: none; max-height: 50%; box-sizing: border-box; padding: 12px 24px 16px; zoom: var(--binf-zoom); }
+.binf-publikum > .binf-lektion-fuss { flex: none; max-height: var(--binf-hoechstens, 50%); box-sizing: border-box; padding: 12px 24px 16px; zoom: var(--binf-zoom-fuss, var(--binf-zoom)); }
+.binf-publikum-grenze { position: absolute; z-index: 3; box-sizing: border-box; border-top: 2px dashed var(--jp-brand-color1); background: color-mix(in srgb, var(--jp-layout-color1) 55%, transparent); pointer-events: none; }
+/* Jupyter lässt unter der letzten Zelle fast eine Bildschirmhöhe frei. Dort wären hier keine Zeilen mehr zu sehen, vorn aber schon. */
+.binf-zwei .jp-Notebook.jp-mod-scrollPastEnd .jp-WindowedPanel-outer::after { min-height: 0; }
+.binf-publikum-grenze[hidden] { display: none; }
+.binf-publikum-grenze span { float: right; padding: 1px 8px; background: var(--jp-brand-color1); color: var(--jp-layout-color1); font-size: 12px; }
 .binf-publikum .binf-lektion-inhalt { max-width: none; }
 .binf-rueckblick .binf-publikum-buehne { display: none; }
 .binf-publikum.binf-rueckblick > .binf-lektion-fuss { flex: 1; max-height: none; border: 0; }
@@ -403,3 +410,19 @@ body.binf-publikum { position: fixed; inset: 0; display: flex; flex-direction: c
 .binf-publikum .binf-live-ergebnis { background: linear-gradient(var(--jp-brand-color3), var(--jp-brand-color3)) 0 0 / var(--anteil) 100% no-repeat var(--jp-layout-color1); }
 .binf-live-ergebnis strong { margin-left: 14px; }
 @media (max-width: 700px) { #binf-live-leiste > .binf-live-innen { flex-wrap: wrap; } .binf-live-frage { flex-basis: 100%; } .binf-live-signale { margin-right: auto; } }
+
+/* Vorführen auf einem kleinen Notebook, üblich sind 14 Zoll: weniger Luft, damit Code, Aufgabe und Notizen zusammen Platz haben */
+@media (max-height: 820px) {
+  .binf-zwei .binf-lektion-innen { gap: 6px; padding-block: 8px; }
+  .binf-zwei .binf-lektion-innen > .binf-lektion-leiste { margin-bottom: -8px; padding-block: 6px 8px; }
+  .binf-zwei .binf-lektion-fuss button { min-height: 32px; padding-block: 3px; }
+  .binf-zwei .binf-lektion-fuss .binf-uebung-zeilen button, .binf-zwei .binf-uebung-griff { min-height: 0; height: 26px; }
+  .binf-zwei .binf-uebung-werte :is(th, td) { height: 28px; }
+  .binf-zwei .binf-lektion-fuss .binf-uebung-werte input[type=text] { height: 26px; }
+  .binf-zwei .binf-regie-zeit { padding: 6px 12px; }
+  .binf-zwei .binf-regie-zeit > strong { font-size: 30px; }
+  .binf-zwei .binf-regie-leiste { padding-block: 1px; }
+  .binf-zwei .binf-regie-inhalt > section { gap: 8px; padding: 6px 12px; }
+  .binf-zwei .binf-regie-inhalt > .binf-regie-notiz { font-size: 16px; }
+  .binf-zwei .binf-regie-inhalt > .binf-regie-gleich { padding-block: 8px; font-size: 15px; }
+}

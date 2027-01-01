@@ -49,6 +49,8 @@ const wahr = (bedingung, was) => {
 const pruefe = async (titel, tun, { leer = false, ohneLektion = false, dozent = false, ...optionen } = {}) => {
   if (!titel.includes(nur) || mehrere !== titel.startsWith('Bildschirme')) return;
   const kontext = await browser.newContext({ locale: 'de-DE', viewport: { width: 1360, height: 850 }, deviceScaleFactor: process.env.BILDER ? 2 : 1, serviceWorkers: 'block', colorScheme: process.env.DUNKEL ? 'dark' : 'light', ...optionen, ...(mehrere ? { viewport: null, deviceScaleFactor: undefined } : {}) });
+  // Der Live-Dienst hat eigene Tests, hier ist er nicht erreichbar.
+  await kontext.route('https://bench.bauinformatik.de/**', r => r.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*' } }));
   const seite = await kontext.newPage();
   const start = Date.now();
   const kaputt = [];
@@ -107,6 +109,23 @@ const schreibe = async (seite, code) => {
   await seite.keyboard.press('ControlOrMeta+A');
   await seite.keyboard.insertText(code);
 };
+
+/** Aufgaben, die auf keinen Bildschirm ganz passen */
+const GROSS = {
+  format: 'binf-lektion', version: 1, titel: 'Groß', notebook: 'gross.ipynb', schritte: [
+    { art: 'gemeinsam', titel: 'Langes Programm', zellen: [], minuten: 5, notiz: 'Erst fragen, dann tippen.', auftrag: '**Aufgabe:** ' + 'Ein Träger trägt mehrere Lasten, und für jede wird das Moment berechnet. '.repeat(8),
+      code: ['def momente(l):', ...Array.from({ length: 44 }, (_, i) => `    m${i + 1} = ${i + 1} * l  # Zeile ${i + 2}${i === 20 ? ' mit einem sehr langen Kommentar, der über den rechten Rand hinausgeht und deshalb seitlich gerollt werden muss, ENDE' : ''}`), '    return m44', '', 'for l in range(30):', '    print("Ergebnis", l, momente(l))'].join('\n'),
+      luecken: [{ von: 3, bis: 3, text: 'Anfang' }, { von: 24, bis: 24, text: 'Mitte' }, { von: 45, bis: 45, text: 'Ende' }] },
+    { art: 'ordnen', titel: 'Viele Zeilen', zellen: [], auftrag: 'Ordne die Zeilen.', code: ['def summe(a, b):', ...'cdefghijklmn'.split('').map((n, i) => `    ${n} = ${i} + a`), '    return n'].join('\n') },
+    { art: 'erklaeren', titel: 'Lange Antworten', zellen: [], auftrag: '## Umfrage', frage: 'Welche dieser Aussagen trifft auf dein Programm zu, wenn du es mit mehreren Trägern aufrufst?', antworten: Array.from({ length: 6 }, (_, i) => `Aussage ${i + 1}: ${'Das Programm rechnet jeden Träger einzeln. '.repeat(3)}`) },
+    { art: 'werte', titel: 'Lange Tabelle', zellen: [], start: Array.from({ length: 12 }, (_, i) => `a = ${i}`).join('\n'), tabelle: { namen: ['a'], zeilen: Array.from({ length: 12 }, (_, i) => ({ zeile: i + 1, werte: [String(i)] })) } }
+  ]
+};
+const ablegen = (seite, name, lektion) => seite.evaluate(async ([name, text]) => {
+  const c = window.jupyterapp.serviceManager.contents;
+  await c.save(`${name}.ipynb`, { type: 'notebook', format: 'json', content: { cells: [], metadata: {}, nbformat: 4, nbformat_minor: 5 }, path: `${name}.ipynb`, name: `${name}.ipynb` });
+  await c.save(`${name}.lektion`, { type: 'file', format: 'text', content: text, path: `${name}.lektion`, name: `${name}.lektion` });
+}, [name, JSON.stringify(lektion)]);
 
 await Promise.all([
   pruefe('Selbststudium: vorhersagen, springen, prüfen, Lösung, Rückblick', async seite => {
@@ -263,7 +282,7 @@ await Promise.all([
       if (nr === 3) await seite.keyboard.insertText('return lad');
       await regie.getByRole('button', { name: `Lücke ${nr} füllen` }).click();
     }
-    wahr(!(await amBeamer()).includes('return lad'), 'Der Versuch steht noch da');
+    await beamer.waitForFunction(() => !document.querySelector('.binf-publikum-zellen').innerText.includes('return lad'), null, { timeout: 3000 }); // Der Versuch ist weg
     await seite.keyboard.press('PageDown');
     await beamer.locator('.jp-OutputArea-output', { hasText: '36.0' }).waitFor({ timeout: 90_000 });
     await regie.getByRole('button', { name: 'Beenden' }).click();
@@ -468,6 +487,104 @@ await Promise.all([
     await regie.getByRole('button', { name: 'Beenden' }).click();
     await regie.waitFor({ state: 'detached' });
   }, { dozent: true }),
+
+  pruefe('Gleichlauf: große Aufgabe auf einem 14-Zoll-Notebook', async (seite, kontext) => {
+    await ablegen(seite, 'gross', GROSS);
+    await oeffnen(seite, 'gross.lektion');
+    const beamer = await vorfuehren(seite, kontext, seite.getByRole('button', { name: 'Vorführen', exact: true }));
+    await beamer.setViewportSize({ width: 1920, height: 1080 });
+    const regie = seite.locator('#binf-regie');
+    await regie.waitFor();
+    /** Erste und letzte ganz sichtbare Codezeile, hier und vorn. Was hier abgeblendet ist, zählt nicht. */
+    const zeilen = async () => {
+      await seite.waitForTimeout(250);
+      const lesen = (s, kasten, grenze) => s.evaluate(([kasten, grenze]) => {
+        const k = document.querySelector(kasten).getBoundingClientRect();
+        const g = grenze && document.querySelector(grenze);
+        const unten = g && !g.hidden ? g.getBoundingClientRect().top : k.bottom;
+        const sicht = [...document.querySelectorAll(`${kasten} .cm-line`)].filter(z => {
+          const r = z.getBoundingClientRect();
+          const rund = grenze ? 0.5 : 3; // vorn ist die Schrift größer, ein Bruchteil eines Punkts hier sind dort mehrere
+          return r.height && r.top >= k.top - rund && r.bottom <= unten + rund;
+        }).map(z => z.textContent);
+        return { oben: sicht[0], unten: sicht.at(-1), alle: sicht };
+      }, [kasten, grenze]);
+      return { hier: await lesen(seite, '.jp-NotebookPanel:not(.lm-mod-hidden) .jp-WindowedPanel-outer', '.binf-publikum-grenze'), vorn: await lesen(beamer, '.binf-publikum-zellen') };
+    };
+    /** Alles, was die Lehrperson sieht, sehen auch die Studierenden, spätestens nach einer Sekunde. */
+    const gleich = async was => {
+      for (let i = 0; ; i++) {
+        const { hier, vorn } = await zeilen();
+        const fehlt = hier.alle.filter(z => !vorn.alle.includes(z));
+        if (hier.alle.length && !fehlt.length) return hier;
+        wahr(i < 3, `${was}: vorn fehlt „${fehlt.join(' | ')}“, dort steht ${vorn.oben} bis ${vorn.unten}`);
+      }
+    };
+    await beamer.waitForFunction(() => { // Codeschrift, auch im dunklen Design
+      const e = document.querySelector('.jp-CodeCell .cm-scroller');
+      return e && getComputedStyle(e).fontFamily.includes('monospace');
+    }, null, { timeout: 5000 });
+    const rollen = async weg => {
+      const k = await seite.locator('.jp-NotebookPanel:visible .jp-WindowedPanel-outer').boundingBox();
+      await seite.mouse.move(k.x + k.width / 2, k.y + k.height / 2);
+      // Firefox rollt je Dreh höchstens eine Seite.
+      for (let i = 0; i < (Math.abs(weg) > 999 ? 6 : 1); i++) await seite.mouse.wheel(0, weg), await seite.waitForTimeout(30);
+    };
+    await bild(seite, '14-code');
+    await bild(beamer, '14-code-beamer');
+    for (const groesse of [0, 3, -5]) {
+      for (let i = 0; i < Math.abs(groesse); i++) await regie.getByRole('button', { name: groesse > 0 ? 'Schrift größer' : 'Schrift kleiner' }).click();
+      await rollen(-9000);
+      for (let i = 0; i < 9; i++) {
+        await rollen(137);
+        await gleich(`Schrift ${groesse}, ${i + 1}-mal gerollt`);
+        if (i === 3) await bild(seite, `14-mitte${groesse}`), await bild(beamer, `14-mitte${groesse}-beamer`);
+      }
+      await rollen(9000);
+      wahr((await gleich(`Schrift ${groesse}, ganz unten`)).unten.includes('print("Ergebnis"'), 'Das Ende lässt sich nicht nach vorn holen');
+    }
+    // Lücken: Beide Fenster springen zur selben Stelle, auch beim Tippen. Danach darf man wieder wegrollen.
+    await rollen(-9000);
+    for (const nr of [1, 2, 3]) {
+      await seite.waitForTimeout(800);
+      await seite.keyboard.press('PageDown');
+      await beamer.getByText(`Schritt 1, Lücke ${nr}`).waitFor();
+      await seite.waitForTimeout(300);
+      await bild(seite, `14-luecke${nr}`);
+      const lage = await gleich(`Lücke ${nr}`);
+      wahr(lage.alle.some(z => z.includes(`# Lücke ${nr}`)), `Lücke ${nr} ist nicht im Bild, sondern ${lage.oben} bis ${lage.unten}`);
+      await seite.keyboard.insertText(`x = ${nr}`);
+      for (let i = 0; i < 12; i++) await seite.keyboard.press('Enter'), await seite.keyboard.type('y = 1');
+      await seite.keyboard.type(` # getippt ${nr}`);
+      wahr((await gleich(`Getippt in Lücke ${nr}`)).alle.some(z => z.includes(`# getippt ${nr}`)), 'Getipptes ist nicht im Bild');
+      if (nr === 2) await bild(seite, '14-luecke'), await bild(beamer, '14-luecke-beamer');
+    }
+    await seite.waitForTimeout(300);
+    await rollen(-9000);
+    wahr((await gleich('Weggerollt')).alle.some(z => z.includes('def momente')) , 'Die Ansicht springt zurück');
+    await seite.waitForTimeout(900);
+    wahr((await gleich('Weggerollt, später')).alle.some(z => z.includes('def momente')), 'Die Ansicht springt später zurück');
+    // Lange Zeile nach rechts
+    await seite.locator('.jp-NotebookPanel:visible .jp-CodeCell:visible .cm-scroller').first().evaluate(e => (e.scrollLeft = 9999));
+    await beamer.waitForTimeout(200);
+    const rechts = await beamer.locator('.cm-scroller').first().evaluate(e => [e.scrollLeft + e.clientWidth, e.scrollWidth]);
+    wahr(rechts[1] - rechts[0] < 12, `Seitlich nicht mitgerollt: ${rechts}`);
+
+    // Übungen und lange Antworten stehen vorn ganz im Bild, „Weiter“ ist hier immer erreichbar.
+    for (const [nr, was] of [[2, 'ordnen'], [3, 'antworten'], [4, 'werte']]) {
+      await regie.getByRole('button', { name: new RegExp(`^${nr}\\. `) }).click();
+      await seite.waitForTimeout(500);
+      await bild(seite, `14-${was}`);
+      await bild(beamer, `14-${was}-beamer`);
+      const fehlt = await beamer.locator('footer').evaluate(f => f.scrollHeight - f.clientHeight);
+      wahr(fehlt <= 1, `${was}: vorn fehlen unten ${fehlt} Punkte`);
+      const k = await seite.locator('.binf-lektion-fuss [data-tun=weiter]').boundingBox();
+      wahr(k.y + k.height <= seite.viewportSize().height, `${was}: „Weiter“ ist nicht im Bild`);
+    }
+    await regie.getByRole('button', { name: 'Beenden' }).click();
+    await seite.locator('#jp-top-panel').waitFor();
+    wahr(!(await seite.locator('.binf-publikum-grenze, .binf-publikum-nachlauf').count()), 'Reste nach dem Beenden');
+  }, { dozent: true, viewport: { width: 1280, height: 600 } }),
 
   pruefe('Ganze Vorlesung: jeder Schritt mit der Fernbedienung, Pannen, Arbeitszeit, Mitschrift', async (seite, kontext) => {
     await oeffnen(seite, LEKTION);
