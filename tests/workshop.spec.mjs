@@ -134,7 +134,8 @@ await pruefe('Fehler, Testen und Abgabe', async (s, kontext) => {
   await fenster(s).getByRole('button', { name: /los/ }).waitFor();
   await ausfuehren(s, 'halt_an()', 'schnell = 80  # Kommentar\n\ndef run(bot):\n    bot.set_motors(schnell, schnell, schnell, schnell)\n    bot.sleep(1)\n    bot.stop()\n    bot.sleep(0.5)');
   z = await ausfuehren(s, 'testen(run)');
-  await z.getByText('0 von 5 Strecken bestanden').waitFor({ timeout: 90_000 });
+  await z.getByText('0 von 5 Strecken geschafft').waitFor({ timeout: 90_000 });
+  await z.screenshot({ path: 'test-results/testen.png' });
   await z.getByRole('button', { name: 'Ansehen' }).nth(3).click();
   await fenster(s).getByRole('button', { name: 'Pause' }).waitFor();
   wahr((await fenster(s).getByLabel('Welche Fahrt?').inputValue()) === '3', 'falsche Fahrt gewählt');
