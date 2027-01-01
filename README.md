@@ -36,7 +36,7 @@ Die BINF Bench lässt sich auf Windows, Mac, Linux, Android, iPhone und iPad als
 
 ## Kurse pflegen
 
-Die Kurse auf der Startseite stehen in [kurse.json](kurse.json). Du kannst die Datei direkt auf GitHub mit dem Stift bearbeiten. Nach etwa drei Minuten ist die Änderung online, ein Tippfehler stoppt die Veröffentlichung mit einer Fehlermeldung unter „Actions“.
+Die Kurse auf der Startseite stehen in [kurse.json](kurse.json). Du kannst die Datei direkt auf GitHub mit dem Stift bearbeiten. Nach ein bis zwei Minuten ist die Änderung online, ein Tippfehler stoppt die Veröffentlichung mit einer Fehlermeldung unter „Actions“.
 
 ```json
 {
@@ -248,7 +248,7 @@ Gut zu wissen:
 
 ## Aktualisieren
 
-Jede Änderung im Zweig `main` baut GitHub Actions und veröffentlicht sie nach etwa drei Minuten. Studierende bekommen sie beim nächsten Öffnen, spätestens zehn Minuten danach. In offenen Tabs erscheint oben rechts der Knopf „Neue Version laden“. Er speichert die Arbeit und lädt neu, von selbst lädt nichts neu. Bis dahin laufen offene Tabs weiter, weil frühere Fassungen 14 Tage online bleiben.
+Jede Änderung im Zweig `main` baut GitHub Actions und veröffentlicht sie nach ein bis zwei Minuten. Studierende bekommen sie beim nächsten Öffnen, spätestens zehn Minuten danach. In offenen Tabs erscheint oben rechts der Knopf „Neue Version laden“. Er speichert die Arbeit und lädt neu, von selbst lädt nichts neu. Bis dahin laufen offene Tabs weiter, weil frühere Fassungen 14 Tage online bleiben.
 
 ## Entwickeln
 

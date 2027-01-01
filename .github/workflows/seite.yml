@@ -43,6 +43,9 @@ jobs:
           path: .cache
           key: pakete-${{ hashFiles('pakete/*.txt', 'werkzeuge/pyodide_holen.py') }}
           restore-keys: pakete-
+      # Als eigener Schritt: Direkt am Zwischenspeicher rechnet GitHub am Ende noch einmal, dann über alle node_modules (eine Minute).
+      - id: teile
+        run: echo "summe=${{ hashFiles('extension/**', 'extensions/**', 'ifc/**', 'tests/*.mjs', 'werkzeuge/teile.py', 'requirements-build.txt') }}" >> "$GITHUB_OUTPUT"
       # werkzeuge/teile.py prüft selbst, welche Teile noch stimmen, und baut nur die übrigen.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -50,7 +53,7 @@ jobs:
             extension/labextension
             extensions/*/labextension
             ifc/dist
-          key: teile-${{ hashFiles('extension/**', 'extensions/**', 'ifc/**', 'tests/*.mjs', 'werkzeuge/teile.py', 'requirements-build.txt') }}
+          key: teile-${{ steps.teile.outputs.summe }}
           restore-keys: teile-
       - if: steps.werkzeuge.outputs.cache-hit != 'true'
         run: |

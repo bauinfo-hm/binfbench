@@ -77,7 +77,7 @@ Die Suiten nacheinander laufen lassen. Jede startet Python mehrmals, parallel la
 Der Bau soll klein bleiben, auch wenn die BINF Bench wächst. Eine neue Erweiterung oder eigene Seite ist deshalb ein eigener Ordner mit `package.json` und `package-lock.json`, kein eigener Workflow und kein zusätzlicher Schritt in `seite.yml`.
 
 - **Erweiterung:** Ordner unter `extensions/` anlegen, wird von selbst gefunden. Dazu in `jupyter_lite_config.json` eintragen.
-- **Eigene Seite:** Ordner in `teile()` in `werkzeuge/teile.py` und sein `dist/` im Zwischenspeicher `teile-…` in `seite.yml` eintragen (Pfad und `hashFiles`). `npm run build` legt das Ergebnis nach `dist/` im eigenen Ordner, `bauen.py` kopiert es auf die Seite.
+- **Eigene Seite:** Ordner in `teile()` in `werkzeuge/teile.py` und sein `dist/` im Zwischenspeicher `teile-…` in `seite.yml` eintragen (Pfad und Schritt `teile`). `npm run build` legt das Ergebnis nach `dist/` im eigenen Ordner, `bauen.py` kopiert es auf die Seite.
 - **Nur Inhalte** wie Notebooks brauchen keinen Bau und gehören nicht in einen Teil.
 - Dateien anderer Teile darf man mit `../` importieren. `teile.py` erkennt das und baut mit, wenn sie sich ändern. Andere Wege, etwa zusammengesetzte Pfade, erkennt es nicht.
 - Tests ohne Browser und Dateien, die aus `node_modules` auf die Seite sollen, stehen in der `package.json` unter `binf` (`tests`, `beigaben`). Beim späteren Zusammensetzen gibt es `node_modules` oft nicht.
