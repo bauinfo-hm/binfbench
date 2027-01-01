@@ -174,6 +174,17 @@ await Promise.all([
     await fuss(seite).getByText('Das nimmst du mit').waitFor({ timeout: 60_000 });
   }),
 
+  pruefe('Schrittweise gibt es nur für Python, nicht für SQL', async seite => {
+    const schritt = (titel, start) => ({ art: 'nachvollziehen', titel, zellen: [], start });
+    await ablegen(seite, 'sql', { format: 'binf-lektion', version: 1, titel: 'SQL', notebook: 'sql.ipynb', schritte: [schritt('Python', 'a = 1'), schritt('SQL', '%%sql\nSELECT 1')] });
+    await oeffnen(seite, 'sql.lektion');
+    await seite.getByRole('button', { name: 'Ausprobieren' }).click();
+    const knopf = fuss(seite).getByRole('button', { name: 'Schrittweise ausführen' });
+    await knopf.waitFor();
+    await springe(seite, 2);
+    await knopf.waitFor({ state: 'detached' });
+  }, { dozent: true }),
+
   pruefe('Übungen: Werte eintragen, Zeilen ordnen, Fehler finden', async seite => {
     await oeffnen(seite, SELBST);
     await fuss(seite).waitFor({ timeout: 30_000 });
