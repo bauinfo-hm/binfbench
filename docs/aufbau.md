@@ -1,0 +1,83 @@
+# Aufbau und Entscheidungen
+
+## Das Wichtigste in Kürze
+
+Die BINF Bench ist eine statische Webseite. GitHub Pages liefert Dateien aus, alles andere passiert im Browser: Python läuft als WebAssembly ([Pyodide](https://pyodide.org)), die Oberfläche ist JupyterLab in der Fassung ohne Server ([JupyterLite](https://jupyterlite.readthedocs.io)). Darauf sitzen sieben eigene Erweiterungen und drei eigene Python-Pakete.
+
+Kein Server rechnet, keine Datenbank speichert Dateien von Studierenden. Zwei kleine Dienste sind freiwillige Zusätze (Feedback und Live-Runden). Fallen sie aus, läuft der Rest weiter.
+
+## Die Teile
+
+| Ordner | Inhalt |
+|---|---|
+| `seite/` | Startseite, Linkgenerator, Installationshilfe, Rechtsseiten, Logos, Start ohne Internet (`offline.js`) |
+| `extension/` | Grundlage: Kopfzeile, einfache Ansicht und Expertenansicht, Design, Sichern und Laden, Kurse, Git, Terminal, GitLab-Anmeldung, App, Handyansicht |
+| `extensions/editor/` | Vorschläge und Hinweise beim Tippen (basedpyright), Aufräumen (Ruff), Variablenliste und Debugger |
+| `extensions/bloecke/` | Programmieren mit Blöcken (Blockly), übersetzt in beide Richtungen |
+| `extensions/ki-fragen/` | Seitenleiste „KI fragen“, siehe [eigene Beschreibung](../extensions/ki-fragen/README.md) |
+| `extensions/hilfe/` | geführte Fehlersuche, Erklärungen zu Python-Fehlern, Feedback |
+| `extensions/lektion/` | Lektionen, Vorführen mit Referentenansicht, Live-Runden |
+| `extensions/sql/` | SQL-Dokumente und Datenbankansicht (SQLite) |
+| `pakete/binf/` | macht übliche Notebooks im Browser lauffähig: `pip install`, `input()`, Dateien, Debugger, SQLite, Selbstcheck der Lektionen |
+| `pakete/tkinter/`, `pakete/open3d/` | Nachbauten, weil es die Originale für den Browser nicht gibt |
+| `pakete/*.txt` | Listen der mitgelieferten Pakete |
+| `werkzeuge/` | Skripte, die daraus die fertige Seite bauen |
+| `tests/` | Prüfungen, die meisten im echten Browser |
+| `inhalte/` | Notebooks, die alle beim ersten Öffnen sehen |
+
+## Vom Repo zur Webseite
+
+`werkzeuge/bauen.py` erledigt alles nacheinander:
+
+1. `pyodide_holen.py` lädt Pyodide und die Pakete, vergleicht Prüfsummen und legt sie unter `static/pyodide` ab.
+2. Jede Erweiterung wird mit npm gebaut.
+3. JupyterLite setzt daraus `dist/` zusammen, gesteuert von `jupyter_lite_config.json`, `jupyter-lite.json` und `overrides.json`.
+4. Die Seiten aus `seite/` kommen dazu, fehlende deutsche Texte werden ergänzt, `kurse.json` wird geprüft.
+5. `sprache.py` legt den Sprachdienst für die Vorschläge an, `lizenzen.py` die Lizenzseite, `version.py` die Versionskennung und die Dateiliste für die App.
+
+Bei jeder Änderung in `main` macht das GitHub Actions ([seite.yml](../.github/workflows/seite.yml)) und veröffentlicht `dist/`. Der Ordner steht nicht im Repo.
+
+## Was beim Öffnen passiert
+
+1. Der Browser lädt die Oberfläche, danach startet Python im Hintergrund. Pakete kommen erst, wenn ein Notebook sie importiert.
+2. Steht im Link ein Kurs oder Repo, holt `extension/src/git.ts` die Dateien direkt von GitHub oder GitLab. In der Datei `.binf-git.json` merkt sich der Kursordner, was von dort kam. So erkennt der nächste Abgleich, was jemand selbst geändert hat.
+3. Alle Dateien liegen im Speicher dieses Browsers (IndexedDB), Einstellungen und Zugänge im `localStorage`.
+
+Beim Start fragt die Seite nur die eigene Adresse an. Verbindungen nach außen entstehen erst durch eine Handlung:
+
+| Wohin | Wann |
+|---|---|
+| GitHub, GitLab, jsDelivr | beim Laden und Abgleichen eines Kurses oder Repos |
+| jsDelivr, PyPI | bei Paketen, die nicht mitgeliefert sind |
+| KI-Anbieter | nur mit eigenem Schlüssel und nur, wenn jemand die KI fragt |
+| Dienst für Feedback | beim Abschicken von Feedback |
+| Dienst für Live-Runden | beim Starten einer Runde oder beim Teilnehmen |
+| Server des Kurses, PyPI, jsDelivr, Microsoft oder KI-Anbieter | je nach Thema, wenn jemand die Fehlersuche benutzt |
+
+Was eigener Code aufruft, zum Beispiel Karten mit folium, kommt hinzu. Die vollständige Beschreibung für Nutzende steht in `seite/datenschutz.html`.
+
+## Warum es so gebaut ist
+
+| Entscheidung | Grund |
+|---|---|
+| Alles im Browser, kein Rechenserver | keine Betriebskosten, keine Konten, keine Studierendendaten auf fremden Rechnern, kein Ausfall vor der Vorlesung |
+| JupyterLite statt eigener Oberfläche | Notebooks bleiben gewöhnliche `.ipynb`-Dateien und laufen überall sonst auch |
+| einfache Ansicht als Standard, volles Jupyter auf Klick | Anfänger sollen nur sehen, was sie brauchen. Es gibt trotzdem keine abgespeckte zweite Umgebung. |
+| eigener Debugger über `sys.settrace` | Der Debugger von JupyterLab läuft mit Python im Browser nicht. |
+| KI mit eigenem Schlüssel | Ein gemeinsamer Schlüssel wäre in einer statischen Seite für alle lesbar. |
+| Feedback und Live-Runden über eigene Dienste | Ein GitHub-Zugang darf nicht in die Seite, und Handys im Hörsaal brauchen eine Vermittlung. Beide sind abschaltbar und speichern selbst nichts dauerhaft. |
+| Python 3.13 und JupyterLite 0.7 bleiben fest | IfcOpenShell gibt es für den Browser nur für Python 3.13. Neuere Pyodide-Kernel bringen 3.14 mit. |
+| Pakete unter Adressen mit Prüfsumme | Ein offener Tab kann nie eine alte Paketliste mit neuen Paketen mischen. |
+| Lektion als eigene Datei neben dem Notebook | Ein Notebook genügt für Vorlesung, Selbststudium und Lösung. |
+| Symbol immer mit Wort, außer in der Referentenansicht | Symbole allein verstehen Anfänger nicht. In der Referentenansicht zählt der Platz, dort helfen Tooltips. |
+
+## Grenzen
+
+- Python lässt sich im Notebook nur durch einen Neustart anhalten. GitHub Pages sendet die Kopfzeilen nicht, die ein Abbruch bräuchte.
+- Löscht jemand die Websitedaten, sind die Dateien weg. Schutz bieten nur „Sichern“ oder ein verbundener Ordner.
+- Der Debugger hält nur in Notebook-Zellen, nicht in `.py`-Dateien. Dasselbe gilt für die Blöcke.
+- Ein Tab mit pandas braucht bis etwa 900 MB Arbeitsspeicher.
+- Alle Seiten unter derselben Adresse teilen sich den Browserspeicher, bei GitHub Pages also alle Projekte von `bauinfo-hm.github.io`. Dort darf nichts liegen, dem man nicht vertraut.
+- Was mit Paketen geht und was nicht, steht in der [README](../README.md#was-läuft-und-was-nicht).
+
+Nicht mit echten Geräten oder Konten geprüft (Stand 1. Januar 2027): Screenreader, Android-Geräte, große Punktwolken auf schwachen Laptops, Vorführen mit echtem Beamer, Live-Runden im Hörsaal-WLAN, die Sicherung im OneDrive.

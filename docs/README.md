@@ -1,0 +1,25 @@
+# Anleitungen zur BINF Bench
+
+Hier steht alles, was man braucht, um die BINF Bench zu verstehen, selbst aufzusetzen, zu betreiben und weiterzuentwickeln. Die [README](../README.md) erklärt dagegen, was die Umgebung kann und wie Lehrende sie bedienen.
+
+| Ich möchte … | Anleitung |
+|---|---|
+| einen Kurs eintragen oder einen Link für Moodle bauen | [README, „In Moodle einbinden“ und „Kurse pflegen“](../README.md#in-moodle-einbinden) |
+| verstehen, wie alles zusammenhängt und warum es so gebaut ist | [aufbau.md](aufbau.md) |
+| die BINF Bench unter eigener Adresse oder für eine andere Hochschule aufsetzen | [einrichten.md](einrichten.md) |
+| sie veröffentlichen, aktuell halten und Störungen beheben | [betrieb.md](betrieb.md) |
+| am Code arbeiten, testen, Pakete oder Funktionen ergänzen | [entwickeln.md](entwickeln.md) |
+| nachschlagen, was eine Einstellung, ein Link-Zusatz oder ein Dateifeld bedeutet | [nachschlagen.md](nachschlagen.md) |
+| die Dienste für Feedback und Live-Runden selbst betreiben | [dienste.md](dienste.md) |
+| eine Sicherheitslücke melden | [SECURITY.md](../SECURITY.md) |
+
+## Was nicht in diesem Repo liegt
+
+| Was | Wo | Warum |
+|---|---|---|
+| Kursmaterial | eigene Git-Repos, eingetragen in [kurse.json](../kurse.json) | Jeder Kurs wird unabhängig von der Umgebung gepflegt. |
+| Code und Zugänge der beiden Dienste | privates Repo `iabi_server`, Ordner `hosting/bench-feedback` und `hosting/bench-live` | Dort stehen Angaben zum Server. Die Schnittstellen sind in [dienste.md](dienste.md) vollständig beschrieben. |
+| eingegangenes Feedback | privates Repo `bauinfo-hm/binfbench-feedback` | Screenshots und Namen sollen nicht öffentlich sein. |
+| Schlüssel und Passwörter | nur beim jeweiligen Dienst | Dieses Repo ist öffentlich. Für Bau und Veröffentlichung braucht es kein einziges Geheimnis. |
+
+Ändert sich etwas an Aufbau, Betrieb oder Schnittstellen, gehört die passende Anleitung in denselben Pull Request.

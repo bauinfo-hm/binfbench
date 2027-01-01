@@ -15,7 +15,7 @@ from pathlib import Path
 WURZEL = Path(__file__).resolve().parent.parent
 DIST = WURZEL / "dist"
 # Kurse liest die Startseite ohnehin frisch, der Rest ändert an der Umgebung nichts.
-OHNE = ["kurse.json", "README.md", "tests", ".github", ".gitignore"]
+OHNE = ["kurse.json", "README.md", "docs", "tests", ".github", ".gitignore"]
 MIT_PRUEFSUMME = re.compile(r"(\.|/|-)[0-9a-f]{7,}[./]")
 
 # Was die App von Anfang an auch ohne Internet kann. Alles Übrige kommt nach oder beim ersten Benutzen dazu.

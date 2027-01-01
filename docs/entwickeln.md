@@ -1,0 +1,147 @@
+# Entwickeln
+
+## Voraussetzungen
+
+- Python 3.13, genau diese Version. Die Pakete werden dafür ausgewählt.
+- Node.js 22.18 oder neuer. Einige Tests lesen TypeScript direkt, das können ältere Versionen nicht.
+- Git und etwa 2 GB freier Platz. Der erste Bau lädt Pyodide, Pakete und die npm-Abhängigkeiten.
+
+Gebaut wird unter Linux, auf GitHub und beim Prüfen dieser Anleitung. macOS sollte genauso gehen. Unter Windows am besten in WSL.
+
+## Bauen und ansehen
+
+```bash
+git clone --branch main https://github.com/bauinfo-hm/binfbench
+cd binfbench
+python3.13 -m venv .venv
+source .venv/bin/activate
+pip install --require-hashes -r requirements-build.txt
+python werkzeuge/bauen.py
+python -m http.server 8000 -d dist
+```
+
+Dann http://localhost:8000 öffnen. Der erste Bau dauert wenige Minuten, spätere sind schneller. Das venv muss aktiv sein, sonst finden die Erweiterungen `jupyter` nicht.
+
+- `python werkzeuge/bauen.py --nur-cdn` lässt die Pakete der Pyodide-Distribution weg und lädt sie im Browser vom CDN. Das reicht für Arbeiten an der Oberfläche, nicht für die App und nicht zum Veröffentlichen.
+- Hat sich eine `package-lock.json` geändert, vorher den Ordner `node_modules` dieser Erweiterung löschen. Das Skript installiert nur, wenn er fehlt.
+- Nach jeder Änderung neu bauen, einen Modus mit automatischem Neuladen gibt es nicht. Alte Fassungen hält der Browser gern fest, ein privates Fenster hilft.
+
+## Testen
+
+Einmalig Playwright bereitstellen. Es steht in keiner `package.json`, damit es nicht in den Bau gerät:
+
+```bash
+npm install --no-save --no-package-lock --prefix . playwright
+npx playwright install chromium firefox webkit
+```
+
+**Ohne Browser**, jeweils wenige Sekunden:
+
+```bash
+node tests/sql.mjs
+node tests/ki.mjs
+node tests/bloecke.mjs
+node tests/hilfe.mjs
+node tests/lektion.mjs
+```
+
+Die Warnung `MODULE_TYPELESS_PACKAGE_JSON` ist harmlos.
+
+**Im Browser**, nach dem Bauen:
+
+| Aufruf | Prüft |
+|---|---|
+| `node tests/bench.spec.mjs chromium dist` | Grundfunktionen, Kurse, Git, Sichern, Pakete |
+| `node tests/app.spec.mjs chromium dist` | installierte App, Start ohne Internet, Updates |
+| `node tests/geraete.spec.mjs chromium dist` | Handy und Tablet, nachgestellt |
+| `node tests/design.spec.mjs chromium dist` | Kontrast in beiden Designs, Tastatur |
+| `node tests/editor.spec.mjs chromium` | Vorschläge, Hinweise, Debugger |
+| `node tests/bloecke.spec.mjs chromium` | Blöcke |
+| `node tests/sql.spec.mjs chromium dist` | SQL und Datenbanken |
+| `node tests/hilfe.spec.mjs chromium dist` | Fehlersuche |
+| `node tests/feedback.spec.mjs chromium dist` | Feedback, mit nachgebildetem Dienst |
+| `node tests/lektion.spec.mjs chromium dist` | Lektionen und Vorführen |
+| `node tests/lektion.spec.mjs chromium dist Bildschirme` | Auswahl der Bildschirme, mit drei nachgestellten |
+| `node tests/onedrive.spec.mjs chromium dist` | OneDrive, mit nachgebildetem Microsoft |
+| `node extensions/ki-fragen/test.spec.mjs` | KI fragen, mit nachgebildeter KI |
+| `node tests/open3d/ansicht.spec.mjs chromium dist` | Nachbau von Open3D |
+| `node tests/live.spec.mjs PFAD/hosting/bench-live` | Live-Runden, braucht den Dienst aus dem privaten Repo |
+
+Statt `chromium` geht auch `firefox` oder `webkit`. Ein Wort am Ende wählt Prüfungen nach ihrem Titel aus. Bei `editor.spec.mjs` und `bloecke.spec.mjs` steht es direkt hinter dem Browser, sie nehmen kein `dist`.
+
+Die Suiten nacheinander laufen lassen. Jede startet Python mehrmals, parallel laufen Zeitgrenzen ab und Prüfungen schlagen grundlos fehl.
+
+## Einen Kurs, Text oder eine Farbe ändern
+
+| Was | Wo |
+|---|---|
+| Kurse und Hinweise zum Anmelden | `kurse.json`, Felder in [nachschlagen.md](nachschlagen.md#kursejson) |
+| Texte der Oberfläche | in der jeweiligen Erweiterung |
+| fehlende deutsche Texte von JupyterLab | `werkzeuge/texte.json` |
+| Farben | Variablen oben in `extension/style/index.css` und `seite/stil.css` |
+| Symbole | `extension/src/symbole.ts`, für alle Erweiterungen |
+| Fragen und Schritte der Fehlersuche | `extensions/hilfe/src/themen.ts` |
+| Erklärungen zu Python-Fehlern | `extensions/hilfe/src/fehlertexte.ts` |
+| Anweisungen an die KI | `extensions/ki-fragen/src/funktionen.ts` |
+
+## Ein Python-Paket ergänzen
+
+Zuerst in der laufenden BINF Bench `pip install name` versuchen. Geht das, kann man das Paket mitliefern, damit es sofort und ohne fremde Server da ist:
+
+| Herkunft | Eintragen in |
+|---|---|
+| in der [Pyodide-Distribution](https://pyodide.org/en/stable/usage/packages-in-pyodide.html) enthalten | `pakete/pyodide.txt` |
+| reines Python-Paket auf PyPI | `pakete/pypi.txt`, mit fester Version |
+| auf PyPI nur als Quelltext | `pakete/quellen.txt` |
+| fertiges Wheel von anderer Stelle | `pakete/wheels.txt`, Adresse und SHA-256 |
+
+Der Bau bricht ab, wenn eine Abhängigkeit oder ein Lizenztext fehlt, und nennt die Datei, in die der Nachtrag gehört. Die Lizenz dabei wirklich prüfen. Danach die Tabelle „Was läuft und was nicht“ in der README ergänzen.
+
+Pakete mit kompilierten Teilen laufen nur, wenn es sie für Pyodide gibt. Braucht schon der Start von Python ein neues Paket, muss es in `GRUNDAUSSTATTUNG` in `werkzeuge/version.py`, sonst hängt die App ohne Internet.
+
+## Eine Erweiterung ergänzen
+
+1. Einen Ordner unter `extensions/` nach dem Muster von `extensions/hilfe` anlegen. Gebaut wird jeder Ordner dort von selbst.
+2. In `jupyter_lite_config.json` unter `federated_extensions` eintragen.
+3. Knöpfe der einfachen Ansicht stehen in `extension/src/ansicht.ts`. Kommt in der Kopfzeile etwas dazu, die Breiten `SCHMAL` in `extension/src/handy.ts` anpassen.
+4. Einen Test nach dem Muster der vorhandenen schreiben.
+
+Erweiterungen rufen sich nur über Befehle auf, zum Beispiel `binfbench:fehlersuche` mit `{ thema, meldung }`. Vorher mit `commands.hasCommand` fragen, damit eine fehlende Erweiterung nichts stört.
+
+## Regeln
+
+- **Nie von selbst Code aus geladenen Dateien ausführen.** Zugänge zu GitLab und KI liegen im Browser, fremder Code könnte sie lesen. Inhalte aus Repos und ZIP-Dateien gelten als fremd (`extension/src/vertrauen.ts`).
+- **Keine Geheimnisse ins Repo.** Alles in `dist/` ist öffentlich, auch `jupyter-lite.json`.
+- **Nichts nach außen senden ohne Klick.** Kommt eine Verbindung dazu, gehört sie in `seite/datenschutz.html`.
+- **Zusatzdienste dürfen ausfallen.** Ohne Adresse in `jupyter-lite.json` ist von ihnen nichts zu sehen.
+- **Funktionen für Lehrende nur im Dozentenmodus** zeigen (`istDozent()` in `extensions/lektion/src/dozent.ts`).
+- **Farben nur über die Variablen**, sonst bricht das dunkle Design. Der Kontrast muss `tests/design.spec.mjs` bestehen.
+- **Texte** auf Deutsch, per Du, kurz, ohne Fachwörter, wo es geht. Knöpfe tragen Symbol und Wort.
+- **Hilfen erklären, sie verraten keine Lösung.**
+- Actions auf Commits festlegen, Werkzeuge mit Prüfsummen, npm nur mit `npm ci --ignore-scripts`.
+
+## Fallen
+
+- **Hochgeladene Notebooks** liefert `contents.get` als Base64-Text, nicht als JSON. Immer auch mit echtem Hochladen testen.
+- **Der Editor einer Zelle** entsteht in Firefox und WebKit erst, wenn sie zu sehen ist. Vorher ist `zelle.editor` `null`.
+- **Der Debugger in Tests** braucht den Service Worker (`serviceWorkers: 'allow'`), sonst hält er nie an.
+- **Blockly** beim Bauen nicht noch einmal verkleinern (`extensions/bloecke/webpack.config.cjs`), sonst brechen Verbindungen zwischen Blöcken.
+- **Start ohne Internet** mit ausgeschaltetem HTTP-Cache prüfen, sonst fallen fehlende Dateien nicht auf.
+- **JupyterLite** meldet den Service Worker beim zweiten Start ab und neu an. Offline bliebe Safari dann hängen, deshalb setzt `extension/src/app.ts` den Versionsmerker selbst.
+- **Rückgängig** im Notebook geht nur über den Befehl `editmenu:undo`, nicht über nachgestellte Tasten.
+- **axe-core** meldet in JupyterLab keine Kontrastfehler. Verlässlich ist nur `tests/design.spec.mjs`.
+- **IfcOpenShell** bleibt auf 0.8.5. Mit 0.9.0 stürzt Python beim Öffnen einer Datei ab.
+
+## Versionen anheben
+
+JupyterLite, Pyodide, Python und IfcOpenShell hängen zusammen und gehen nur gemeinsam:
+
+1. Prüfen, ob es IfcOpenShell [für den Browser](https://ifcopenshell.github.io/wasm-wheels/) in der neuen Python-Version gibt.
+2. Versionen in `requirements-build.in` ändern, dann den Befehl aus dessen erster Zeile ausführen. Er braucht `pip-tools`. `requirements-build.txt` nie von Hand ändern.
+3. In `werkzeuge/pyodide_holen.py` `KERN_SHA256`, `UMGEBUNG` und `--python-version` anpassen, in `jupyter-lite.json` den Pfad `python3.13`, in `.github/workflows/seite.yml` die Python-Version.
+4. `pakete/wheels.txt` und die Versionen in `pakete/pypi.txt` nachziehen. `ipywidgets`, `anywidget` und `plotly` müssen dort und in `requirements-build.in` gleich sein.
+5. Alle Tests in allen drei Browsern laufen lassen. Meldet `bauen.py` „nicht gefunden. Hat sich JupyterLite geändert?“, passt eine Ersetzung nicht mehr.
+
+## Pull Requests
+
+Ein Pull Request nach `main` je Thema, mit einem Satz, was sich für Studierende oder Lehrende ändert, und was geprüft wurde. Ändert sich die Bedienung, gehört die README dazu, sonst die passende Anleitung in `docs/`.
