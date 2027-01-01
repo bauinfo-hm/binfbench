@@ -146,7 +146,7 @@ export class Abgleich {
         await this._summeSetzen(ziel, daten);
         return false;
       }
-      // OneDrive kann den Zeitstempel ändern, ohne dass sich am Inhalt etwas tut.
+      // Abgleichprogramme können den Zeitstempel ändern, ohne dass sich am Inhalt etwas tut.
       if (this._zeiten.get(ziel) !== aussen.lastModified && this._summen[ziel] !== (await summe(ziel, inhalt))) {
         // Jemand anderes hat die Datei geändert: nicht überschreiben, sondern daneben legen.
         ziel = mitZusatz(pfad, `Browser_${zeitstempel()}`);
