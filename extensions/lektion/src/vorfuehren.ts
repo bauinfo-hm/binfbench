@@ -4,6 +4,7 @@
  */
 import type { ILabShell, JupyterFrontEnd } from '@jupyterlab/application';
 import { Notification } from '@jupyterlab/apputils';
+import { LabIcon } from '@jupyterlab/ui-components';
 import type { DockLayout, DockPanel, Widget } from '@lumino/widgets';
 
 import type { Ablauf } from './ablauf.ts';
@@ -13,10 +14,16 @@ import { Publikum } from './publikum.ts';
 import { Regie } from './regie.ts';
 
 const GROESSE = 'binfbench-lektion-groesse';
+const VORN = 'binf-vorgefuehrt';
+const beamer = new LabIcon({
+  name: 'binfbench:beamer',
+  svgstr: '<svg xmlns="http://www.w3.org/2000/svg" width="16" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M2 4h20M4 4v11h16V4M12 15v5M8 21l4-3 4 3"/></g></svg>'
+});
 
 export class Vorfuehrung {
   private static laufende: Vorfuehrung | null = null;
   private versteckt: Widget[] = [];
+  private markiert: (() => void) | null = null;
   private publikum: Publikum | null = null;
   private regie: Regie | null = null;
   private losgesteckt: (() => void) | null = null;
@@ -58,7 +65,9 @@ export class Vorfuehrung {
     panel.disposed.connect(this.beenden, this);
     if (zweiBildschirme) {
       this.publikum = new Publikum(ablauf, this.taste, () => this.regie?.zeigen());
+      this.markieren();
       this.regie = new Regie(ablauf, this.publikum, {
+        zurueck: () => shell.activateById(panel.id),
         publikum: () => this.publikumZeigen(),
         bildschirme: waehlbar() ? () => void this.umstellen() : null,
         variablen: app.commands.hasCommand('binfbench-editor:variablen') ? () => this.variablen() : null,
@@ -81,6 +90,25 @@ export class Vorfuehrung {
     void this.wachhalten();
     document.addEventListener('visibilitychange', this.wachhalten);
     ablauf.gehe(ablauf.lektion.schritt);
+  }
+
+  /** Neben der Vorführung können andere Dateien offen sein. Der Tab, der auf dem Beamer ist, sieht deshalb anders aus. */
+  private markieren(): void {
+    const { title } = this.ablauf.panel;
+    const { icon, caption } = title;
+    title.icon = beamer;
+    title.caption = `Wird gerade vorgeführt\n${caption}`;
+    title.className += ` ${VORN}`;
+    const pruefen = () => this.regie?.ortZeigen();
+    this.shell.layoutModified.connect(pruefen);
+    this.markiert = () => {
+      this.shell.layoutModified.disconnect(pruefen);
+      if (!this.ablauf.panel.isDisposed) {
+        title.icon = icon;
+        title.caption = caption;
+        title.className = title.className.replace(` ${VORN}`, '');
+      }
+    };
   }
 
   private verstecken(oben: string[], auch: (w: Widget) => boolean): void {
@@ -122,6 +150,7 @@ export class Vorfuehrung {
       return;
     }
     Vorfuehrung.laufende = null;
+    this.markiert?.();
     document.removeEventListener('visibilitychange', this.wachhalten);
     document.removeEventListener('click', this.vollbild, true);
     this.losgesteckt?.();

@@ -143,6 +143,14 @@ body.binf-vorfuehren {
 .binf-regie-stand button.binf-bildknopf { width: 28px; height: 28px; }
 .binf-regie-stand .binf-bildknopf .binf-symbol { width: 16px; height: 16px; }
 .binf-lektion-seite.binf-regie button[aria-pressed=true], .binf-lektion-seite.binf-regie button[aria-pressed=true]:hover:not(:disabled) { background: var(--binf-flaeche); color: #fff; border-color: transparent; }
+.binf-regie-ort { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 8px 12px; background: var(--binf-gelb); font-size: 14px; border-bottom: 2px solid var(--jp-border-color1); }
+.binf-regie-ort:empty { display: none; }
+.binf-regie-ort .binf-symbol { flex: none; width: 20px; height: 20px; }
+.binf-regie-ort span { flex: 1 1 200px; }
+/* Der Tab, der gerade auf dem Beamer ist: Farbe und Zeichen */
+.lm-DockPanel-tabBar .lm-TabBar-tab.binf-vorgefuehrt { background: var(--binf-flaeche); color: #fff; }
+.lm-DockPanel-tabBar .lm-TabBar-tab.binf-vorgefuehrt .lm-TabBar-tabLabel { color: #fff; font-weight: 600; }
+.lm-DockPanel-tabBar .lm-TabBar-tab.binf-vorgefuehrt .lm-TabBar-tabCloseIcon .jp-icon3[fill] { fill: #fff; }
 .binf-regie-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; padding: 4px 10px; border-block: 1px solid var(--jp-border-color2); }
 .binf-regie-leiste > div { display: flex; gap: 2px; padding: 0 8px; border-left: 1px solid var(--jp-border-color2); }
 .binf-regie-leiste > div:first-child { padding-left: 0; border: 0; }

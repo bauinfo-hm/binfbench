@@ -22,10 +22,11 @@ export class Regie extends Widget {
   private zeit = el('div', 'binf-regie-zeit');
   private leiste = el('div', 'binf-regie-leiste');
   private inhalt = el('div', 'binf-regie-inhalt');
+  private ort = el('div', 'binf-regie-ort');
   private tipp = tooltips(this.node);
   private live: Live;
 
-  constructor(private ablauf: Ablauf, private publikum: Publikum, private tun: { publikum(): void; bildschirme: (() => void) | null; variablen: (() => void) | null; beenden(): void }) {
+  constructor(private ablauf: Ablauf, private publikum: Publikum, private tun: { zurueck(): void; publikum(): void; bildschirme: (() => void) | null; variablen: (() => void) | null; beenden(): void }) {
     super();
     ablauf.beginnen();
     this.live = new Live(ablauf, () => this.zeigen(), () => this.zahlen());
@@ -37,7 +38,9 @@ export class Regie extends Widget {
     this.title.closable = false;
     this.leiste.setAttribute('role', 'toolbar');
     this.leiste.setAttribute('aria-label', 'Vorführung');
-    this.node.append(this.zeit, this.leiste, this.inhalt);
+    this.ort.setAttribute('role', 'status');
+    this.node.append(this.zeit, this.leiste, this.ort, this.inhalt);
+    this.ortZeigen();
     // Wer gerade programmiert, tippt nach einem Klick hier gleich weiter.
     this.node.addEventListener('mousedown', e => (e.target as Element).closest('button') && e.preventDefault());
     this.takt = window.setInterval(() => this.ticken(), 1000);
@@ -49,6 +52,16 @@ export class Regie extends Widget {
     this.live.schluss();
     this.tipp.weg();
     super.dispose();
+  }
+
+  /** Liegt ein anderer Tab über der Vorführung, steht hier, was auf dem Beamer ist, und der Weg zurück. */
+  ortZeigen(): void {
+    const verdeckt = !this.ablauf.panel.isVisible;
+    if (verdeckt === !!this.ort.childElementCount) {
+      return;
+    }
+    const zurueck = knopf('Zurück zur Vorführung', this.tun.zurueck, 'binf-lektion-haupt', 'Holt den Tab nach vorn, der auf dem Beamer zu sehen ist');
+    this.ort.replaceChildren(...(verdeckt ? [symbol('bildschirme'), el('span', '', 'Du siehst gerade einen anderen Tab. Auf dem Beamer ist weiter die Lektion.'), zurueck] : []));
   }
 
   // ---- Zeit -----------------------------------------------------------------------------
