@@ -66,8 +66,8 @@ const lesbar = async (s, wo) => {
   const blass = Object.entries(await s.evaluate(() => window.kontrast().aus)).filter(([w]) => !w.includes('jp-InputPrompt'));
   wahr(!blass.length, `${wo}: zu blass\n${blass.map(b => b.join(' ')).join('\n')}`);
 };
-// NUR_LEKTION=1 zusammen mit LEKTION (siehe unten) lässt alles andere aus
-const schritt = async (was, tun) => { if (process.env.NUR_LEKTION && !was.startsWith('Jede')) return; const t = Date.now(); await tun(); console.log(`ok      ${was} (${((Date.now() - t) / 1000).toFixed(1)} s)`); };
+// NUR=Wort wählt Schritte nach ihrem Namen, NUR_LEKTION=1 zusammen mit LEKTION (siehe unten) lässt alles andere aus
+const schritt = async (was, tun) => { if ((process.env.NUR_LEKTION && !was.startsWith('Jede')) || (process.env.NUR && !was.includes(process.env.NUR))) return; const t = Date.now(); await tun(); console.log(`ok      ${was} (${((Date.now() - t) / 1000).toFixed(1)} s)`); };
 
 // Schritte der Probe-Lektion mit Übungen
 const UEBUNGEN = [
@@ -415,6 +415,38 @@ try {
   });
   const fremd = gesendet.filter(t => !/^(K:.{1,200}|[A-Z]{1,26}|[01]{1,120}|[1-9]\d?|-|[GH][0-9a-f]{16}|D[0-9a-f]{32}|(panik|schnell|beispiel|begriff)(-aus)?)$/.test(t)).map(t => JSON.parse(t)).filter(m => !['lage', 'tuer', 'ende', 'vorn', 'material-weg', 'ort', 'kommentare'].includes(m.art));
   wahr(!fremd.length, `Unerwartet gesendet: ${JSON.stringify(fremd)}`);
+  await schritt('Auswertung nach der Runde: nur wenn die Lektion es will, nur Anzahlen', async () => {
+    const s = await bench('?modus=dozent');
+    await ablegen(s, [[NB, material(NB)], [LE, material(LE)]]);
+    await s.evaluate(p => window.jupyterapp.commands.execute('docmanager:open', { path: p }), LE).catch(() => {});
+    const form = s.locator('.binf-lektion-seite:visible');
+    await form.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+    await form.getByLabel('Nach einer Live-Runde eine Auswertung anbieten').check();
+    await bild(s, 'auswertung-formular');
+    await s.evaluate(() => window.jupyterapp.commands.execute('docmanager:save'));
+    await s.evaluate(() => window.jupyterapp.shell.currentWidget.close());
+    await vorfuehren(s, LE);
+    await s.evaluate(k => localStorage.setItem('binfbench-live-schluessel', k), KEY);
+    const r = s.locator('#binf-regie');
+    await r.getByRole('button', { name: 'Live-Runde starten' }).click();
+    const id = (await r.locator('.binf-live-id').innerText()).replace(' ', '');
+    await r.getByRole('button', { name: /^2\. / }).click();
+    const gaeste = await Promise.all(Array.from({ length: 5 }, () => bench(`?live=${id}`)));
+    await r.getByRole('button', { name: 'Abstimmen lassen' }).click();
+    for (const t of gaeste) await t.locator('#binf-live-leiste .binf-lektion-auswahl button').first().click();
+    await r.locator('.binf-live-balken').getByText('100 %').waitFor();
+    await gaeste[0].locator('#binf-live-leiste').getByRole('button', { name: 'Zu schnell' }).click();
+    await r.locator('.binf-live-zeichen', { hasText: 'Zu schnell' }).first().waitFor();
+    await r.getByRole('button', { name: 'Live-Runde beenden' }).click();
+    await bild(s, 'auswertung-frage');
+    await s.getByRole('button', { name: 'Speichern und ansehen' }).click();
+    const text = s.locator('.jp-MarkdownViewer:visible');
+    await text.getByText('Das lohnt eine Wiederholung').waitFor();
+    await text.getByText('5 von 5 haben geantwortet').waitFor();
+    await text.getByText('Zu schnell (1)').waitFor();
+    await bild(s, 'auswertung'); await lesbar(s, 'Auswertung');
+    await Promise.all([s, ...gaeste].map(x => x.context().close()));
+  });
   await schritt('Mit einem veralteten Dienst startet keine Runde, und das steht da', async () => {
     const s = await bench('?modus=dozent');
     await s.route('**/live/gesund', r => r.fulfill({ body: 'bench-live 2', headers: { 'Access-Control-Allow-Origin': '*' } }));

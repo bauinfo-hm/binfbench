@@ -217,6 +217,14 @@ export class LektionSeite extends Widget {
       });
       teile.push(el('label', '', 'Wie beginnt die Datenbank?', wahl));
     }
+    const k = el('input');
+    k.type = 'checkbox';
+    k.checked = !!l.auswertung;
+    k.addEventListener('change', () => {
+      l.auswertung = k.checked || undefined;
+      this.speichern();
+    });
+    teile.push(el('label', 'binf-lektion-schalter', k, el('span', '', 'Nach einer Live-Runde eine Auswertung anbieten', el('small', '', 'Nur Anzahlen, ohne Namen: wie die Fragen ausgingen und wo es gehakt hat. Du entscheidest danach, ob du sie speicherst.'))));
     teile.push(el('h2', '', 'Schritte'), this.wiederholung());
     l.schritte.forEach((s, i) => teile.push(this.schritt(s, i, zeilen)));
     const dazu = (s: ISchritt, wohin: number) => {

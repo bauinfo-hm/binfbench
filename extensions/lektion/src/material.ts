@@ -31,7 +31,7 @@ export interface IPaket {
 // ---- Lehrende ---------------------------------------------------------------------------------
 
 /** Was beim Vorführen entsteht oder Lösungen enthält, geht nie mit. */
-const NIE = /\.lektion$|_(vorfuehrung|meine_lektion|mitschrift)(_bis_[^/]*)?\.ipynb$|_arbeit\.db$|^\./;
+const NIE = /\.lektion$|_(vorfuehrung|meine_lektion|mitschrift)(_bis_[^/]*)?\.ipynb$|_arbeit\.db$|_auswertung_[\d-]+(_\d+)?\.md$|^\./;
 const stammVon = (pfad: string) => pfad.replace(/_(vorfuehrung|meine_lektion)(_bis_[^/]*)?\.ipynb$/, '');
 
 /** Das Notebook zum Verteilen, frisch aus der Lektion gebaut. So kann aus der laufenden Vorführung nichts hineingeraten. */

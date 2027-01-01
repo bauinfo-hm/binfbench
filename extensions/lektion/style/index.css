@@ -304,6 +304,9 @@ body.binf-publikum { position: fixed; inset: 0; display: flex; flex-direction: c
 .binf-lektion-modellwahl { display: grid; gap: 12px; }
 .binf-lektion-seite .binf-lektion-modellwahl label { display: flex; align-items: baseline; gap: 8px; font-weight: 400; }
 .binf-lektion-seite .binf-lektion-modellwahl input { width: auto; }
+.binf-lektion-seite label.binf-lektion-schalter { display: flex; align-items: baseline; gap: 8px; }
+.binf-lektion-seite label.binf-lektion-schalter input { width: auto; }
+.binf-lektion-schalter small { display: block; }
 @media (max-width: 700px) {
   .binf-lektion .jp-Notebook.binf-mit-modell { display: flex; flex-direction: column; }
   .binf-lektion .jp-Notebook.binf-mit-modell > .jp-WindowedPanel-outer { flex: 1; max-width: 100%; height: auto; min-height: 0; }

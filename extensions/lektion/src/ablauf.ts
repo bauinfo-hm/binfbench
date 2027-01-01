@@ -939,6 +939,10 @@ export class Ablauf {
 
   // ---- Mit vorn mitgehen --------------------------------------------------------------------
 
+  /** Zeigt eine Textdatei fertig gesetzt */
+  ansehen(path: string): void {
+    void this.app.commands.execute('docmanager:open', { path, factory: 'Markdown Preview' });
+  }
   get contents() {
     return this.app.serviceManager.contents;
   }

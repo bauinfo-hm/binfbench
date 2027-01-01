@@ -112,6 +112,8 @@ export interface ILektion {
   /** Nur bei SQL: womit die Datenbank beginnt. Ohne Angabe leer, wenn die SQL-Datei ihre Tabellen selbst anlegt. */
   beginnt?: 'leer' | 'datenbank';
   ziele?: string[];
+  /** Nach einer Live-Runde anbieten, Anzahlen und Anteile zu speichern */
+  auswertung?: boolean;
   schritte: ISchritt[];
 }
 
@@ -133,6 +135,7 @@ export interface IArbeit {
   weiteste?: number;
   titel: string;
   ziele: string[];
+  auswertung?: boolean;
   quelle: string;
   fassung: string;
   schritte: IArbeitsschritt[];
@@ -320,7 +323,7 @@ export function zusammenbauen(lektion: ILektion, notebook: INotebookContent, ken
     return { ...rest, ...(!code && (s.art === 'vorhersagen' || s.antworten?.length) ? { ohneCode: true } : {}), ...(loesungCode ? { loesungCode } : {}), ...(luecken?.length ? { luecken } : {}), ...(laeuft ? { laeuft } : {}) };
   });
   const arbeit: IArbeit = {
-    titel: lektion.titel, ziele: lektion.ziele ?? [], quelle: lektion.notebook,
+    titel: lektion.titel, ziele: lektion.ziele ?? [], quelle: lektion.notebook, ...(lektion.auswertung ? { auswertung: true } : {}),
     fassung: pruefsumme(JSON.stringify([schritte, zellen.map(z => z.source)])),
     schritte, schritt: 0, vorhersagen: {}, geschafft: []
   };

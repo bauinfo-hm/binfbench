@@ -98,7 +98,7 @@ Studierende stimmen ab, lösen Übungen mit und melden „Ich komme nicht mit“
 4. Bei einem Schritt mit Antworten auf „Abstimmen lassen“. Das Ergebnis erscheint auf dem Beamer erst, wenn du die Frage schließt.
 5. Rückmeldungen und Kommentare siehst nur du, ohne Namen. Wird es zu viel, klick neben „Kommentare sind erlaubt“ auf „Ausschalten“, dann kann niemand mehr schreiben, bis du sie wieder einschaltest. Die „Live-Ansicht“ zeigt alle Fragen und Ergebnisse der Runde.
 
-Fällt das Netz aus, geht deine Vorführung normal weiter. Mit ihrem Ende ist die Runde samt Ergebnissen gelöscht. Für Noten oder Anwesenheit taugt sie nicht.
+Fällt das Netz aus, geht deine Vorführung normal weiter. Mit ihrem Ende ist die Runde samt Ergebnissen gelöscht, außer du speicherst die Auswertung. Für Noten oder Anwesenheit taugt sie nicht.
 
 **Das Notebook kommt mit.** In der BINF Bench werden Studierende beim Beitreten gefragt, ob sie es laden möchten. Sie bekommen nur das leere Skript, nie deine Lektion, Lösungen oder Notizen. Brauchen sie dazu eine Datei, zum Beispiel eine CSV, wähl sie in der Referentenansicht neben „Notebook verteilt“ unter „Ändern“ aus.
 
@@ -114,6 +114,8 @@ Fällt das Netz aus, geht deine Vorführung normal weiter. Mit ihrem Ende ist di
 Die Lösung einer Lücke geht erst hinaus, wenn du sie vorn gefüllt hast.
 
 ## 6. Nach der Vorlesung
+
+**Auswertung:** Setz im Formular der Lektion den Haken bei „Nach einer Live-Runde eine Auswertung anbieten“. Endet die Runde, fragt die BINF Bench, ob du sie speichern möchtest. Oben steht, was eine Wiederholung lohnt (weniger als 60 % richtig), darunter alle Fragen mit Ergebnis und die Rückmeldungen je Schritt. Es sind nur Anzahlen. Unter fünf Antworten steht kein Ergebnis darin, Kommentare nie.
 
 1. In der Referentenansicht „Mitschrift herunterladen“, bevor du sie beendest. Das ist ein gewöhnliches Notebook mit allem, was zu sehen war, auch deinem live geschriebenen Code, ohne deine Notizen.
 2. Mitschrift in Moodle stellen, zum Üben dazu „Fürs Selbststudium“.

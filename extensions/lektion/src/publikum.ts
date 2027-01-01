@@ -398,10 +398,10 @@ export class Publikum {
       film.playsInline = true;
       seite.replaceChildren(film, el('ul', 'binf-publikum-legende'), el('span', 'binf-publikum-mass'));
     }
-    const { legende, mass } = modell.beiwerk();
+    const { titel, legende, mass } = modell.beiwerk();
     const [liste, zahl] = [seite.querySelector<HTMLElement>('.binf-publikum-legende')!, seite.querySelector<HTMLElement>('.binf-publikum-mass')!];
     liste.hidden = !legende.length;
-    liste.replaceChildren(...legende.map(([farbe, name]) => {
+    liste.replaceChildren(...(titel ? [el('li', '', el('strong', '', titel))] : []), ...legende.map(([farbe, name]) => {
       const feld = el('i');
       feld.style.background = farbe;
       return el('li', '', feld, el('span', '', name));

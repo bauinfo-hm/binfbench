@@ -42,6 +42,7 @@ UTF-8, JSON, Endung `.lektion`, im selben Ordner wie das Notebook oder die SQL-D
 | `notebook` | ja | Dateiname des Notebooks (`.ipynb`) oder der SQL-Datei (`.sql`) |
 | `beginnt` | | nur SQL: `"leer"` oder `"datenbank"`, also womit die Datenbank anfängt. Ohne Angabe leer, wenn die SQL-Datei ihre Tabellen selbst anlegt |
 | `ziele` | | Liste von Lernzielen |
+| `auswertung` | | `true`: Nach einer Live-Runde bietet die BINF Bench an, Anzahlen und Anteile zu speichern |
 | `schritte` | ja | Liste der Schritte, in dieser Reihenfolge |
 
 ## Ein Schritt

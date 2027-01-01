@@ -215,12 +215,13 @@ export class Modellfenster {
     return this.bildstrom;
   }
   /** Was als Text über dem Bild liegt und deshalb im Strom fehlt: Legende und Maßzahl, deren Ort als Anteil von Breite und Höhe */
-  beiwerk(): { legende: [farbe: string, name: string][]; mass: { text: string; x: number; y: number } | null } {
+  beiwerk(): { titel: string; legende: [farbe: string, name: string][]; mass: { text: string; x: number; y: number } | null } {
     const d = this.rahmen.contentDocument;
     const bild = d?.querySelector('canvas.modellbild')?.getBoundingClientRect();
     const zahl = d?.querySelector<HTMLElement>('.masszahl:not([hidden])');
     const ort = zahl?.getBoundingClientRect();
     return {
+      titel: d?.querySelector('.legende > p')?.textContent ?? '',
       legende: [...(d?.querySelectorAll<HTMLElement>('.legende button') ?? [])].map(z => [z.querySelector('i')?.style.background ?? '', z.querySelector('span')?.textContent ?? '']),
       mass: bild && zahl && ort ? { text: zahl.textContent ?? '', x: (ort.left + ort.width / 2 - bild.left) / bild.width, y: (ort.top + ort.height / 2 - bild.top) / bild.height } : null
     };
