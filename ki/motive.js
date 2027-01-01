@@ -1,6 +1,4 @@
-// Alles, was zum Beispiel „Risse im Beton“ gehört. Das Werkzeug selbst kennt nur zwei Gruppen von Bildern.
-export { BETON, BOGEN, LERNEN, MARKEN } from './fotos.js';
-
+// Gezeichnete Motive, die ein Fotosatz mit „motiv“ verwenden kann. Gemalt wird auf 256 × 256 Punkten.
 const dunkel = '#26221f';
 
 function linie(c, punkte, breite) {
@@ -19,6 +17,7 @@ function linie(c, punkte, breite) {
 export const MOTIVE = {
   riss: {
     name: 'Riss',
+    mehrzahl: 'Risse',
     malen(c, z) {
       let x = 50 + z() * 150;
       const p = [];
@@ -60,7 +59,6 @@ export const MOTIVE = {
   loch: {
     name: 'Bohrloch',
     mehrzahl: 'Bohrlöcher',
-    dativ: 'Bohrlöchern',
     malen(c, z) {
       c.fillStyle = dunkel;
       for (let n = 1 + z() * 2; n > 0; n--) {
@@ -72,6 +70,9 @@ export const MOTIVE = {
   },
   gesicht: {
     name: 'Smiley',
+    mehrzahl: 'Smileys',
+    /** Zum Staunen, nicht zum Weiterlernen */
+    nurZeigen: true,
     malen(c) {
       c.strokeStyle = c.fillStyle = dunkel;
       c.lineWidth = 9;
@@ -84,6 +85,3 @@ export const MOTIVE = {
     }
   }
 };
-/** Motive, auf die die KI hereinfällt und die man ihr zeigen kann */
-export const FALLEN = ['schatten', 'fuge', 'loch'];
-export const KLASSEN = ['Kein Riss', 'Riss'];

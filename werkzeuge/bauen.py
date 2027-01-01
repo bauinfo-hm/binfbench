@@ -167,6 +167,8 @@ def main() -> None:
 
     seite_anpassen()
     shutil.copytree(WURZEL / "ifc" / "dist", DIST / "ifc", ignore=shutil.ignore_patterns("stand"))
+    lauf("node", "tests/ki-bilder.mjs")
+    shutil.copytree(WURZEL / "ki", DIST / "ki", ignore=shutil.ignore_patterns("README.md"))
     workshops_bauen()
     startseite()
     lauf(sys.executable, "werkzeuge/sprache.py")

@@ -3,16 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>KI erleben: Risse im Beton</title>
-  <meta name="claude:search" content="Interaktive Lernseite auf Deutsch: Man bringt einer winzigen KI im Browser bei, Risse auf Fotos von Beton zu erkennen. Zeichnen, Beispiele sortieren, beim Lernen zusehen, hineinschauen und sie austricksen. Helle und dunkle Ansicht, ähnlich wie Teachable Machine oder TensorFlow Playground.">
-  <link rel="icon" href="logo.svg">
+  <title>KI erleben · BINF Bench</title>
+  <meta name="description" content="Einer kleinen KI selbst beibringen, Bilder zu unterscheiden, hineinschauen und sie austricksen.">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="../logo.svg">
+  <script src="../design.js"></script>
   <link rel="stylesheet" href="stil.css">
 </head>
 <body>
 <header>
-  <img src="logo.svg" alt="" width="28" height="28"><strong>KI erleben</strong><span class="marke">Versuch</span>
-  <button type="button" id="design" class="still"></button>
+  <a href="../index.html" title="Zur Startseite"><img src="../logo.svg" alt="" width="28" height="28"><span>BINF Bench</span></a><strong>KI erleben</strong>
+  <button type="button" id="satzknopf" class="still" title="Mit anderen Fotos arbeiten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h13v13H3zM8 7V4h13v13h-5M3 16l4-4 4 4 2-2 3 3"/></svg><span id="satzname">Fotos</span></button>
 </header>
+<p id="meldung" role="alert" hidden></p>
 <nav aria-label="Schritte"><ol id="schritte"></ol></nav>
 <main>
   <noscript>Diese Seite braucht JavaScript.</noscript>
@@ -21,12 +24,12 @@
     <div class="zwei">
       <div class="platz" data-buehne></div>
       <div>
-        <h1 tabindex="-1">Male einen Riss auf den Beton</h1>
-        <p class="gross">Eine KI rät mit, während du malst. Sie ist ganz neu und hat noch nie Beton gesehen.</p>
+        <h1 tabindex="-1" id="malen">Male</h1>
+        <p class="gross">Eine KI rät mit. Sie ist ganz neu und hat so etwas noch nie gesehen.</p>
         <div class="platz" data-urteil></div>
         <div id="neuling" class="satz" aria-live="polite"></div>
         <details><summary>Was heißt hier „KI“?</summary>
-          <p>Ein Programm, dem niemand eine Regel gegeben hat. Nirgends steht „ein Riss ist eine dunkle, zackige Linie“. Es besteht aus 205 Zahlen, die im Moment zufällig sind. Deshalb rät es nur.</p>
+          <p>Ein Programm, dem niemand eine Regel gegeben hat. Nirgends steht, woran man die beiden Gruppen erkennt. Es besteht aus 205 Zahlen, die im Moment zufällig sind. Deshalb rät es nur.</p>
           <p>Alles läuft auf deinem Gerät. Kein Bild verlässt den Browser.</p></details>
       </div>
     </div>
@@ -36,16 +39,16 @@
     <h1 tabindex="-1">Zeig ihr, was du siehst</h1>
     <p class="gross">Sortiere acht Fotos. Mehr bekommt die KI nicht: nur Bilder und dein Wort dazu.</p>
     <div class="sortieren">
-      <div class="stapel nein"><h2>Kein Riss</h2><div id="stapel0"></div></div>
+      <div class="stapel nein"><h2 data-g="0"></h2><div id="stapel0"></div></div>
       <div class="mitte">
         <div id="karte" role="img"></div>
         <div class="paar" id="sortknoepfe">
-          <button type="button" class="wahl nein" data-marke="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6"/></svg>Kein Riss</button>
-          <button type="button" class="wahl ja" data-marke="1">Riss<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></button>
+          <button type="button" class="wahl nein" data-marke="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6"/></svg><span data-g="0"></span></button>
+          <button type="button" class="wahl ja" data-marke="1"><span data-g="1"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></button>
         </div>
         <p id="sortstand" class="leise" aria-live="polite"></p>
       </div>
-      <div class="stapel ja"><h2>Riss</h2><div id="stapel1"></div></div>
+      <div class="stapel ja"><h2 data-g="1"></h2><div id="stapel1"></div></div>
     </div>
   </section>
 
@@ -54,9 +57,9 @@
       <div>
         <h1 tabindex="-1">Sieh ihr beim Lernen zu</h1>
         <fieldset id="vorrat"><legend>Womit soll sie lernen?</legend>
-          <label><input type="radio" name="vorrat" value="alle" checked><span>200 sortierte Fotos</span></label>
+          <label><input type="radio" name="vorrat" value="alle" checked><span id="nuralle"></span></label>
           <label><input type="radio" name="vorrat" value="meine"><span id="nurmeine">Nur deine 8</span></label>
-          <label><input type="radio" name="vorrat" value="vertauscht"><span>200, absichtlich vertauscht</span></label>
+          <label><input type="radio" name="vorrat" value="vertauscht"><span id="nurvertauscht"></span></label>
         </fieldset>
         <div class="reihe">
           <button type="button" class="knopf" id="los">Lernen lassen</button>
@@ -71,7 +74,7 @@
         <div id="lernsatz" class="satz" aria-live="polite"></div>
       </div>
       <div>
-        <p class="zahl"><strong id="treffer"></strong> <span>von 80 neuen Fotos richtig</span></p>
+        <p class="zahl"><strong id="treffer"></strong> <span id="vonneuen"></span></p>
         <div id="wand" aria-label="Prüffotos. Ein Klick öffnet das Foto beim Hineinschauen."></div>
         <div class="unten">
           <div><h2>Richtige im Lauf des Lernens</h2><svg id="kurve" role="img" aria-label="Kurve der richtigen Antworten"></svg></div>
@@ -91,9 +94,9 @@
         <button type="button" class="knopf zweit" id="abtasten" title="Zusehen, wie das Fenster Stelle für Stelle über das Bild wandert">Abtasten lassen</button>
       </div>
       <div class="stufe"><h2>Passt das Muster hier?</h2>
+        <div id="passt" class="passt"></div>
         <div class="lupen"><figure><canvas id="lupe" width="196" height="196"></canvas><figcaption>Ausschnitt</figcaption></figure>
         <figure><canvas id="lupenmuster" width="196" height="196"></canvas><figcaption id="musterwort">Suchmuster A</figcaption></figure></div>
-        <div id="passt" class="passt"></div>
       </div>
       <div class="stufe"><h2>Alle Treffer zusammen</h2>
         <div id="detektoren"></div>
@@ -108,7 +111,7 @@
       <div class="platz" data-buehne></div>
       <div>
         <h1 tabindex="-1">Trickse sie aus</h1>
-        <p class="gross">Leg etwas auf den Beton, das kein Riss ist.</p>
+        <p class="gross">Zeig ihr etwas, das sie nicht kennt. Fällt sie darauf herein?</p>
         <div class="reihe" id="fallen"></div>
         <div class="platz" data-urteil></div>
         <div id="warum"></div>
@@ -120,32 +123,42 @@
     <h1 tabindex="-1">Was du jetzt über KI weißt</h1>
     <p class="gross">Deine KI hat 205 Zahlen. Sprachmodelle wie ChatGPT haben Milliarden davon. Diese vier Dinge gelten für beide.</p>
     <ol class="merken">
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM15 16.500h5M17.500 14v5"/></svg><h2>Sie lernt aus Beispielen</h2><p>Du hast ihr keine Regel gegeben, nur sortierte Fotos.</p><p class="auch">Ein Sprachmodell lernt aus sehr vielen Texten, welches Wort wohl als nächstes kommt.</p></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM15 16.500h5M17.500 14v5"/></svg><h2>Sie lernt aus Beispielen</h2><p>Du hast ihr keine Regel gegeben, nur sortierte Bilder.</p><p class="auch">Ein Sprachmodell lernt aus sehr vielen Texten, welches Wort wohl als nächstes kommt.</p></li>
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21M8 13l5-5"/></svg><h2>Sie erkennt Muster, keine Bedeutung</h2><p>Vertauscht beschriftet hätte sie das Gegenteil genauso eifrig gelernt.</p><p class="auch">Auch ein Text, der gut klingt, ist dadurch noch nicht wahr.</p></li>
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9.500 17h-19zM12 10v5M12 17v1"/></svg><h2>Sicher klingen heißt nicht richtig liegen</h2><p id="merk-sicher">Die Prozentzahl sagt, wie gut etwas zu ihren Mustern passt. Ob es stimmt, sagt sie nicht.</p><p class="auch">Sprachmodelle erfinden manchmal Normen und Quellen, im selben sicheren Ton.</p></li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-5 3.500-8 8-8s8 3 8 8M9 18l2 2 4-4"/></svg><h2>Prüfen musst du</h2><p id="merk-pruefen">Weniger Fehlalarme können mehr übersehene Risse bedeuten. Was schlimmer ist, entscheidet ein Mensch.</p><p class="auch">Für ein Bauwerk verantwortest du das Ergebnis, nicht die KI.</p></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-5 3.500-8 8-8s8 3 8 8M9 18l2 2 4-4"/></svg><h2>Prüfen musst du</h2><p id="merk-pruefen"></p><p class="auch" id="merk-verantworten"></p></li>
     </ol>
-    <div class="reihe"><button type="button" class="knopf zweit" id="neu">Noch einmal von vorn</button></div>
-    <p class="leise">Fotos: Çağlar Fırat Özgenel, <a href="https://doi.org/10.17632/5y9wdsg2zt.2">Concrete Crack Images for Classification</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>, Auswahl und verkleinert. Schatten, Fugen und Bohrlöcher sind gezeichnet.</p>
+    <div class="reihe"><button type="button" class="knopf zweit" id="neu" title="Die KI vergisst alles und rät wieder">Noch einmal von vorn</button></div>
+    <p class="leise" id="quelle"></p>
   </section>
 </main>
 <footer><button type="button" class="knopf zweit" id="zurueck">Zurück</button><button type="button" class="knopf" id="weiter">Weiter</button></footer>
 
+<dialog id="satzfenster" aria-labelledby="satztitel">
+  <h2 id="satztitel">Fotos</h2>
+  <p>Gerade lernt die KI mit: <b id="satzjetzt"></b></p>
+  <div class="reihe"><label class="knopf zweit">Fotosatz öffnen …<input type="file" id="satzdatei" accept=".json,application/json"></label>
+  <button type="button" class="knopf zweit" id="satzbeispiel">Beispiel „Risse im Beton“</button></div>
+  <p class="leise">Einen Fotosatz bekommst du von deiner Lehrperson. Er bleibt auf deinem Gerät.</p>
+  <div id="satzlehrende"></div>
+  <div class="reihe ende"><button type="button" class="knopf" data-zu>Schließen</button></div>
+</dialog>
+<dialog id="erstellen" aria-labelledby="erstelltitel"></dialog>
 <template id="buehne">
   <div class="buehne">
-    <div class="bild"><canvas class="foto" width="256" height="256" role="img" aria-label="Beton zum Bemalen"></canvas><canvas class="spur" width="256" height="256" aria-hidden="true"></canvas><span class="malhinweis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg>Hier malen</span></div>
-    <label class="schalter"><input type="checkbox" id="spuren"><span>Zeigen, was für „Riss“ spricht</span></label>
+    <div class="bild"><canvas class="foto" width="256" height="256" role="img" aria-label="Bild, das die KI gerade sieht. Du kannst darauf malen."></canvas><canvas class="spur" width="256" height="256" aria-hidden="true"></canvas><span class="malhinweis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg>Hier malen</span></div>
+    <label class="schalter"><input type="checkbox" id="spuren"><span>Zeigen, was für „<b data-g="1"></b>“ spricht</span></label>
     <div class="reihe klein">
-      <button type="button" class="still" data-tun="riss" title="Einen Riss malen lassen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2l-3 6 4 4-4 4 2 6"/></svg>Riss</button>
+      <button type="button" class="still" data-tun="muster"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg><span data-g="1"></span></button>
       <button type="button" class="still" data-tun="leeren" title="Alles Gemalte entfernen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15l9-9 7 7-7 7H8zM12 20h9"/></svg>Leeren</button>
-      <button type="button" class="still" data-tun="beton" title="Ein anderes Stück Beton nehmen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg>Anderer Beton</button>
+      <button type="button" class="still" data-tun="beton" title="Ein anderes Bild nehmen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg><span id="anderes"></span></button>
       <label class="still" title="Ein Foto von deinem Gerät nehmen. Es bleibt auf deinem Gerät."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>Eigenes Foto<input type="file" id="eigenes" accept="image/*"></label>
     </div>
   </div>
 </template>
 <template id="urteil">
   <div class="urteil"><p class="spruch" aria-live="polite"><span>Die KI sagt:</span> <strong></strong> <em></em></p>
-    <div class="skala" aria-hidden="true"><i></i></div><div class="enden" aria-hidden="true"><span>Kein Riss</span><span>50 : 50</span><span>Riss</span></div></div>
+    <div class="skala" aria-hidden="true"><i></i></div><div class="enden" aria-hidden="true"><span data-g="0"></span><span>50 : 50</span><span data-g="1"></span></div></div>
 </template>
 <script type="module" src="haupt.js"></script>
 </body>

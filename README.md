@@ -245,6 +245,23 @@ Unter https://bauinfo-hm.github.io/binfbench/ifc/ lassen sich IFC-Modelle ansehe
 
 Code und Hinweise zur Entwicklung: [docs/entwickeln.md](docs/entwickeln.md#die-ifc-modell-umgebung).
 
+## KI erleben
+
+Unter https://bauinfo-hm.github.io/binfbench/ki/ bringt man einer winzigen KI selbst bei, Bilder zu unterscheiden. Sie lernt in Sekunden auf dem eigenen Gerät, ohne Anmeldung und ohne Verbindung nach außen.
+
+| Station | Was passiert |
+|---|---|
+| Malen | Die ungelernte KI rät, während man malt. |
+| Zeigen | acht Bilder selbst einsortieren, den Rest dazulegen |
+| Lernen | zusehen, wie sie Treffer sammelt, auch mit nur acht oder mit vertauschten Beispielen |
+| Hineinschauen | die vier Suchmuster über das Bild schieben, abschalten und die Rechnung ansehen |
+| Austricksen | Bilder finden, auf die sie hereinfällt, ihr davon Beispiele zeigen und sehen, was dabei schlechter wird |
+| Mitnehmen | was davon für jede KI gilt |
+
+- Was sie lernt, bestimmt ein Fotosatz. Dabei ist „Risse im Beton“. Im Dozentenmodus lassen sich eigene zusammenstellen: Bilder, Namen, Fallen, Stationen und Texte. Sie sind eine Datei für Moodle, hochgeladen wird nichts.
+- Anleitung: [docs/lehrende.md](docs/lehrende.md#10-ki-erleben). Dateiformat: [docs/nachschlagen.md](docs/nachschlagen.md#fotosätze-für-ki-erleben-json).
+- Grenzen: zwei Gruppen, graue Bilder mit 32 × 32 Punkten. Was sich nur an Farbe oder Form im Großen unterscheidet, lernt sie nicht.
+
 ## Helles und dunkles Design
 
 Der Knopf „Dunkel“ oder „Hell“ oben rechts wechselt das Design, in beiden Ansichten und auf der Startseite. Wer nie umschaltet, bekommt das Design seines Geräts. Die Wahl bleibt in diesem Browser gespeichert.

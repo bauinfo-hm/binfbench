@@ -44,6 +44,7 @@ node tests/bloecke.mjs
 node tests/hilfe.mjs
 node tests/lektion.mjs
 node tests/umfrage.mjs
+node tests/ki-bilder.mjs
 python tests/raspbot.py
 ```
 
@@ -69,6 +70,7 @@ Die Warnung `MODULE_TYPELESS_PACKAGE_JSON` ist harmlos.
 | `node tests/open3d/ansicht.spec.mjs chromium dist` | Nachbau von Open3D |
 | `node tests/workshop.spec.mjs chromium dist` | Workshops, Robotik, getrennter Speicher |
 | `node tests/ifc.spec.mjs chromium dist` | IFC-Modell-Umgebung. Mit `PFAD/hosting/bench-live` am Ende auch deren Live-Runde, `NUR=Wort` wählt aus. |
+| `node tests/ki.spec.mjs chromium dist` | KI erleben, `NUR=Wort` davor wählt aus |
 | `node tests/live.spec.mjs PFAD/hosting/bench-live` | Live-Runden, braucht den Dienst aus dem privaten Repo |
 
 Statt `chromium` geht auch `firefox` oder `webkit`. Ein Wort am Ende wählt Prüfungen nach ihrem Titel aus. Bei `editor.spec.mjs` und `bloecke.spec.mjs` steht es direkt hinter dem Browser, sie nehmen kein `dist`.
@@ -216,6 +218,35 @@ Beide Seiten sprechen über `postMessage`, nur unter derselben Adresse (`locatio
 - Ändert sich das Format, zählt `ifcAnsicht` hoch, und die alte Fassung muss lesbar bleiben.
 
 **Spiegeln auf den Beamer:** Das Bild ist `canvas.modellbild`, `captureStream()` liefert es ohne ein zweites Modell. Gezeichnet wird nur, wenn sich etwas ändert. Nach dem Verbinden deshalb einmal `neuZeichnen` schicken. Legende, Maßzahl und Schnittgriff liegen als HTML darüber und sind im gespiegelten Bild nicht dabei.
+
+## KI erleben
+
+Liegt in `ki/`, reines JavaScript ohne Bau und ohne npm. `bauen.py` kopiert den Ordner nach `dist/ki/`. Zum Ansehen reicht ein Ordner mit `seite/design.js`, `seite/logo.svg` und `ki/`.
+
+| Datei | Inhalt |
+|---|---|
+| `netz.js` | das Netz: vier Suchmuster mit 7 × 7 Feldern, Mittelwert, gewichtete Summe, Lernen, Rückverfolgung aufs Bild |
+| `haupt.js` | Oberfläche und Zustand |
+| `satz.js` | liest, prüft und schreibt Fotosätze. Kennt das Format, sonst niemand. |
+| `motive.js` | Fallen, die gezeichnet werden |
+| `fotos.js`, `erstellen.js` | Fotosatz wählen, eigenen zusammenstellen (nur Dozentenmodus, lädt erst dann) |
+| `eingebettet.js` | Fenster in einer anderen Seite |
+
+- Inhaltliches gehört in den Fotosatz, nicht in den Code. Namen und Texte daraus sind fremd und gehen nur durch `esc()` oder `textContent` auf die Seite.
+- Aussagen wie „fällt jetzt seltener herein“ hängen an gemessenen Werten. Wer am Netz dreht, prüft mit `tests/ki.spec.mjs`, ob sie noch stimmen.
+
+### KI erleben in eine andere Seite einbetten
+
+`ki/?eingebettet` arbeitet wie das [eingebettete Modell](#das-modell-in-eine-andere-seite-einbetten), mit `binfKi: 1` statt `binfIfc: 1`.
+
+| `tun` | dazu | Ergebnis |
+|---|---|---|
+| `satz` | `daten: Blob`, der Fotosatz | `{}`. Muss zuerst kommen. |
+| `zustand` | `zustand` | `{}`. `{ "station": "austricksen" }` genügt, dann lernt die KI vorher schnell. |
+| `zustandLesen` | | `{ zustand }`, samt Zahlen der KI und Bild, etwa 50 KB bis 200 KB. Ein zweites Fenster zeigt damit genau dasselbe. |
+| `design` | `design: 'hell'` oder `'dunkel'` | `{}` |
+
+Von selbst kommen `bereit` und, höchstens etwa siebenmal in der Sekunde, `geaendert`. Der Zustand trägt `version: 1`, alle Felder darin sind freiwillig.
 
 ## Regeln
 

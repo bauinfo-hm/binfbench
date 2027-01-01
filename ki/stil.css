@@ -6,8 +6,12 @@
 body { margin:0; background:var(--papier); color:var(--text); font:17px/1.5 'Untitled Sans',Arial,Helvetica,sans-serif; display:flex; flex-direction:column; min-height:100vh; }
 header,nav,main,footer { width:100%; max-width:1240px; margin:0 auto; padding:0 24px; }
 header { display:flex; align-items:center; gap:10px; height:56px; }
-.marke { padding:1px 8px; border:1px solid var(--rand); font-size:14px; }
-#design { margin-left:auto; }
+header a { display:flex; align-items:center; gap:10px; text-decoration:none; }
+#satzknopf { margin-left:auto; max-width:45vw; } #satzname { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.design { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 10px; border:0; background:none; font-size:15px; } .design:hover { background:var(--grau); }
+#meldung { width:calc(100% - 48px); max-width:1192px; margin:0 auto 12px; padding:12px 16px; background:var(--grau); border-left:4px solid var(--blau); }
+.leer main,.leer nav,.leer footer { display:none; }
+.eingebettet main { padding-top:14px; }
 svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; flex:none; }
 h1 { margin:0 0 8px; font-size:clamp(28px,3.4vw,40px); font-weight:400; line-height:1.1; }
 h1:focus { outline:none; }
@@ -16,7 +20,7 @@ p { margin:0 0 12px; max-width:62ch; }
 .gross { font-size:19px; }
 .leise { font-size:15px; margin:6px 0 10px; }
 a { color:inherit; }
-:is(a,button,summary,canvas,input):focus-visible, label:has(input:focus-visible) { outline:3px solid var(--blau); outline-offset:2px; }
+:is(a,button,summary,canvas,input):focus-visible, label:not(.feld):has(input:focus-visible) { outline:3px solid var(--blau); outline-offset:2px; }
 button { font:inherit; color:inherit; cursor:pointer; }
 .knopf { min-height:44px; padding:9px 20px; border:1px solid var(--knopf); background:var(--knopf); color:#fff; }
 .knopf:hover { background:var(--knopf2); }
@@ -64,11 +68,11 @@ summary { padding:8px 0; cursor:pointer; }
 .sortieren { display:grid; grid-template-columns:1fr clamp(250px,100vh - 430px,380px) 1fr; gap:28px; }
 .stapel { padding:16px; } .stapel.nein { background:var(--neinfl); } .stapel.ja { background:var(--jafl); }
 .stapel > div { display:flex; flex-wrap:wrap; gap:6px; }
-.kachel { display:block; width:var(--k,64px); height:var(--k,64px); background-size:calc(var(--k,64px)*20) auto; flex:none; }
+.kachel { display:block; width:var(--k,64px); height:var(--k,64px); background-size:cover; flex:none; }
 .stapel .kachel { animation:rein .25s; }
 .stapel.voll .kachel { --k:30px; } .stapel.voll > div { gap:3px; }
 @keyframes rein { from { transform:scale(1.6); opacity:0; } }
-#karte { aspect-ratio:1; display:grid; place-items:center; background-color:var(--grau); text-align:center; }
+#karte { width:100%; height:auto; aspect-ratio:1; display:grid; place-items:center; background-color:var(--grau); text-align:center; }
 #karte .knopf { margin:8px 24px; }
 .paar { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
 .wahl { white-space:nowrap; font-size:16px; display:flex; align-items:center; justify-content:center; gap:8px; min-height:52px; border:2px solid currentColor; background:none; font-weight:600; }
@@ -86,7 +90,7 @@ input[type=radio] { width:20px; height:20px; margin:0; flex:none; }
 .ablauf b, .ablauf div span { display:block; } .ablauf div span { font-size:15px; line-height:1.35; }
 .zahl { margin:0 0 8px; font-size:19px; } .zahl strong { font-size:44px; line-height:1; font-weight:600; }
 #wand { --k:calc((min(100vw - 48px,1192px) - 390px - 75px)/16); display:grid; grid-template-columns:repeat(16,var(--k)); gap:5px; }
-#wand button { position:relative; padding:0; border:0; width:var(--k); height:var(--k); }
+#wand button { background-size:cover; position:relative; padding:0; border:0; width:var(--k); height:var(--k); }
 #wand button.falsch { outline:3px solid var(--text); outline-offset:-1px; }
 #wand button.falsch::after { content:'✕'; position:absolute; right:0; bottom:0; width:18px; height:18px; background:var(--text); color:var(--papier); font:700 13px/18px Arial; }
 #wand button:not(.falsch) { opacity:.55; } #wand button:hover { opacity:1; }
@@ -101,7 +105,7 @@ input[type=radio] { width:20px; height:20px; margin:0; flex:none; }
 #abtasten { margin-top:10px; }
 #sicht { width:100%; image-rendering:pixelated; cursor:move; touch-action:none; display:block; }
 .lupen { display:grid; gap:10px; } figure { margin:0; } figcaption { font-size:14px; } .lupen canvas { width:100%; max-width:clamp(140px,(100vh - 390px)/2,196px); display:block; }
-.passt { margin-top:10px; font-size:15px; } .passt b { font-size:20px; }
+.passt { margin-bottom:10px; font-size:15px; } .passt b { font-size:20px; }
 .leiste { height:10px; margin-top:6px; background:var(--linie); } .leiste i { display:block; height:100%; background:var(--text); }
 .detektor { display:grid; grid-template-columns:40px 58px 1fr; gap:8px; align-items:center; width:100%; padding:2px 4px; border:2px solid transparent; }
 .detektor.an { border-color:var(--blau); }
@@ -118,6 +122,17 @@ table { border-collapse:collapse; margin:10px 0; } th,td { padding:7px 18px 7px 
 .merken svg { width:36px; height:36px; stroke-width:1.5; color:var(--blau); } .merken h2 { margin:10px 0 8px; font-size:21px; font-weight:400; }
 .merken .auch { padding-top:10px; border-top:1px solid var(--linie); }
 
+dialog { width:min(560px,calc(100vw - 32px)); max-height:calc(100vh - 48px); padding:24px; border:1px solid var(--rand); background:var(--papier); color:var(--text); overflow:auto; }
+dialog::backdrop { background:rgba(0,0,0,.55); }
+dialog h2 { font-size:26px; font-weight:400; } dialog h3 { margin:20px 0 6px; font-size:18px; }
+.ende { justify-content:flex-end; } label.knopf { display:inline-block; cursor:pointer; }
+#erstellen { width:min(960px,calc(100vw - 32px)); }
+.feld { display:block; margin:8px 0; } .feld span { display:block; font-size:15px; } .feld :is(input,select) { width:100%; min-height:42px; padding:6px 10px; border:1px solid var(--rand); background:var(--papier); color:inherit; font:inherit; }
+.gruppen { display:grid; grid-template-columns:1fr 1fr; gap:16px; } .gruppen section { padding:4px 16px 16px; } .gruppen .nein { background:var(--neinfl); } .gruppen .ja { background:var(--jafl); }
+.falle { margin:10px 0; padding:12px 16px; border:1px solid var(--linie); }
+.vorschau { display:flex; flex-wrap:wrap; gap:4px; max-height:220px; margin-top:8px; overflow:auto; }
+.vorschau button { position:relative; width:52px; height:52px; padding:0; border:0; background-size:cover; } .vorschau button:is(:hover,:focus-visible)::after { content:'✕'; position:absolute; inset:0; display:grid; place-items:center; background:rgba(0,0,0,.6); color:#fff; font-size:20px; }
+
 @media (max-width:1000px) {
   .innen { grid-template-columns:1fr 1fr; } .merken { grid-template-columns:1fr 1fr; }
   .lernen { grid-template-columns:1fr; gap:20px; } #wand { --k:calc((100vw - 48px - 75px)/16); }
@@ -131,6 +146,7 @@ table { border-collapse:collapse; margin:10px 0; } th,td { padding:7px 18px 7px 
   #s1 .zwei, #s5 .zwei { display:flex; flex-direction:column; gap:8px; } #s1 h1,#s5 h1 { order:-3; } #s1 .gross,#s5 .gross { order:-2; } #s5 #fallen { order:-1; margin:0; } #s1 [data-urteil],#s5 [data-urteil] { order:-1; } .zwei .urteil { padding:8px 12px; } .zwei .enden { display:none; }
   #s1 .urteil,#s5 .urteil { margin:4px 0; }
   #wand { grid-template-columns:repeat(10,var(--k)); gap:4px; --k:calc((100vw - 32px - 36px)/10); }
+  .gruppen { grid-template-columns:1fr; } header { gap:6px; } header a span { display:none; } .design { font-size:0; gap:0; }
   .sortieren { grid-template-columns:1fr 1fr; gap:10px; } .mitte { grid-column:1/3; grid-row:1; } #karte { max-width:280px; margin:auto; } .stapel { padding:10px; } .stapel .kachel { --k:44px; } .stapel.voll .kachel { --k:22px; }
   .lupen { grid-template-columns:1fr 1fr; } .lupen canvas { max-width:none; } #s1 #neuling,#s5 #warum { order:1; } #s1 details { order:2; }
   #sicht { max-width:320px; }

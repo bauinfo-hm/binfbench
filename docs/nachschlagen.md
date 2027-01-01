@@ -8,6 +8,7 @@
 | `lab/index.html` | die Programmierumgebung |
 | `workshop/index.html` | die Workshops |
 | `ifc/` | die IFC-Modell-Umgebung |
+| `ki/` | KI erleben |
 | `moodle.html` | Links für Moodle erzeugen |
 | `installieren.html` | Anleitung zum Installieren, je nach Gerät |
 | `impressum.html`, `datenschutz.html`, `lizenzen.html` | Rechtsseiten |
@@ -40,6 +41,16 @@ Sie gehören an `ifc/`, zum Beispiel `ifc/?modell=https://raw.githubusercontent.
 | `modell=ADRESSE` | öffnet nach einer Rückfrage dieses Modell, mehrfach möglich. Der Server muss Zugriffe von anderen Seiten erlauben, GitHub tut das. |
 | `uebung=ADRESSE` | öffnet nach derselben Rückfrage dieses Notebook unter „Programmieren“, ohne es auszuführen. Ohne `modell` kommt das Beispielhaus dazu. |
 | `live=ID` | nimmt an einer Live-Runde teil |
+
+### Zusätze im Link von „KI erleben“
+
+Sie gehören an `ki/`.
+
+| Zusatz | Wirkung |
+|---|---|
+| `satz=ADRESSE` | lädt nach einer Rückfrage diesen Fotosatz. Nur mit `https`, und der Server muss Zugriffe von anderen Seiten erlauben, GitHub tut das. |
+| `modus=dozent` | schaltet in diesem Browser den Dozentenmodus ein |
+| `eingebettet` | als Fenster in einer anderen Seite von uns, siehe [Entwickeln](entwickeln.md#ki-erleben-in-eine-andere-seite-einbetten) |
 
 ## jupyter-lite.json
 
@@ -129,6 +140,23 @@ JSON-Datei neben dem Notebook, mit demselben Namen, nur für Lehrende. Normalerw
 In SQL steht unter `notebook` der Name der SQL-Datei. `"beginnt": "leer"` oder `"datenbank"` legt fest, womit die Datenbank anfängt.
 
 Vollständige Beispiele liegen in `tests/material/lektion`, `baustelle.sql` ist das für SQL.
+
+## Fotosätze für „KI erleben“ (.json)
+
+Ein Fotosatz legt fest, was die KI lernt. Zusammenstellen lässt er sich im Dozentenmodus ohne diese Tabelle. Das Beispiel steht in [ki/beispiele/risse.json](../ki/beispiele/risse.json).
+
+| Feld | Bedeutung |
+|---|---|
+| `format`, `version` | immer `"binf-ki-bilder"` und `1` |
+| `titel` | höchstens 80 Zeichen |
+| `gruppen` | genau zwei, die zweite ist die gesuchte. Je `name`, `bilder` (14 bis 300), freiwillig `mehrzahl` und `motiv`. Die letzten zwei Siebtel der Bilder dienen zum Prüfen. |
+| `untergrund` | leere Flächen zum Bemalen, freiwillig |
+| `fallen` | freiwillig. Entweder `motiv` (`riss`, `schatten`, `fuge`, `loch`, `gesicht`, wird gezeichnet) oder `name` und mindestens 5 `bilder`. `richtig` ist die Gruppe, in die es gehört, `0` oder `1`. |
+| `stationen` | Auswahl aus `malen`, `zeigen`, `lernen`, `hineinschauen`, `austricksen`, `mitnehmen`. Ohne Angabe alle. |
+| `texte` | freiwillig: `malen`, `untergrund`, `leicht`, `warum`, `abwaegen`, `verantworten` |
+| `quelle`, `quelleLink` | Herkunft der Bilder |
+
+Bilder stehen als `data:`-Adresse (JPEG, PNG oder WebP) in der Datei. Die KI sieht sie mit 32 × 32 Bildpunkten in Grau.
 
 ## Weitere Dateien in der Umgebung
 
