@@ -267,7 +267,7 @@ export class Vorfuehrung {
     this.ablauf.fuss.node.querySelector('.binf-lektion-leiste')?.append(el('div', 'binf-lektion-rechts',
       knopf('A−', () => this.groesse(-2), '', 'Schrift kleiner'),
       knopf('A+', () => this.groesse(2), '', 'Schrift größer'),
-      ...(this.app.commands.hasCommand('binfbench-editor:variablen') ? [knopf('Variablen', () => this.variablen(), '', 'Zeigt rechts alle Variablen mit ihrem Wert')] : []),
+      ...(!this.ablauf.datenbank && this.app.commands.hasCommand('binfbench-editor:variablen') ? [knopf('Variablen', () => this.variablen(), '', 'Zeigt rechts alle Variablen mit ihrem Wert')] : []),
       ...(document.fullscreenElement ? [] : [knopf('Vollbild', () => document.documentElement.requestFullscreen?.().then(() => this.ablauf.zeigen()))])
     ));
   }

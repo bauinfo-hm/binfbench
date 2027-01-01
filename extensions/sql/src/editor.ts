@@ -1,7 +1,7 @@
 import { autocompletion } from '@codemirror/autocomplete';
 import { sql, SQLite } from '@codemirror/lang-sql';
 import { Compartment, Extension, Prec, StateEffect, StateField } from '@codemirror/state';
-import { Decoration, DecorationSet, EditorView, keymap } from '@codemirror/view';
+import { Decoration, DecorationSet, EditorView, keymap, tooltips } from '@codemirror/view';
 
 import { anweisungBei, teilen } from './teilen.ts';
 import type { ITabelle } from './texte.ts';
@@ -37,22 +37,22 @@ const aktuelleAnweisung = EditorView.decorations.compute(['doc', 'selection'], (
 export class SqlEditor {
   private sprache = new Compartment();
 
-  constructor(private view: EditorView, tasten: { ausfuehren: (weiter: boolean) => void }) {
+  /** Ohne Tasten in den Zellen einer Lektion, dort führt das Notebook aus. */
+  constructor(private view: EditorView, tasten?: { ausfuehren: (weiter: boolean) => void }) {
     const taste = (key: string, weiter: boolean) => ({
       key,
       preventDefault: true,
       run: () => {
-        tasten.ausfuehren(weiter);
+        tasten?.ausfuehren(weiter);
         return true;
       }
     });
     view.dispatch({
       effects: StateEffect.appendConfig.of([
-        Prec.highest(keymap.of([taste('Shift-Enter', true), taste('Mod-Enter', false)])),
+        ...(tasten ? [Prec.highest(keymap.of([taste('Shift-Enter', true), taste('Mod-Enter', false)])), aktuelleAnweisung] : [tooltips({ parent: document.body }), EditorView.lineWrapping]),
         Prec.highest(this.sprache.of(this.fuer([]))),
         autocompletion({ icons: false }),
         fehlerFeld,
-        aktuelleAnweisung,
         EditorView.contentAttributes.of({ 'aria-label': 'SQL-Anweisungen' })
       ])
     });

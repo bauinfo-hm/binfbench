@@ -2,7 +2,7 @@
 // Der Dienst liegt in corneliuspreidel/iabi_server. Dort vorher „npm ci“.
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { createReadStream, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { createReadStream, mkdirSync, mkdtempSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize, resolve } from 'node:path';
@@ -385,7 +385,7 @@ try {
   // LEKTION=ordner/name (ohne Endung): geht eine andere Lektion ganz durch und macht bei jeder Übung mit
   if (process.env.LEKTION) await schritt('Jede Übung der anderen Lektion', async () => {
     const pfad = process.env.LEKTION, n = pfad.split('/').pop(), s = await bench('?modus=dozent');
-    await ablegen(s, ['ipynb', 'lektion'].map(e => [`${n}.${e}`, readFileSync(`${pfad}.${e}`, 'utf8')]));
+    await ablegen(s, ['ipynb', 'sql', 'lektion'].filter(e => existsSync(`${pfad}.${e}`)).map(e => [`${n}.${e}`, readFileSync(`${pfad}.${e}`, 'utf8')]));
     const b = await vorfuehren(s, `${n}.lektion`), r = s.locator('#binf-regie');
     await s.evaluate(k => localStorage.setItem('binfbench-live-schluessel', k), KEY);
     await r.getByRole('button', { name: 'Live-Runde starten' }).click();

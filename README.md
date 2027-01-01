@@ -161,6 +161,18 @@ Weiter und zurück geht es mit Bild ab und Bild auf, also auch mit einem Present
 - „Leeres Skript“ für die Vorlesung: mit denselben Schritten und Lücken wie auf dem Beamer. Lösungen, Inhalte der Lücken und Notizen fehlen auch im Text der Datei. Nur „Zeilen ordnen“ und „Werte eintragen“ enthalten, womit sie prüfen.
 - „Fürs Selbststudium“: mit allen Schritten, ohne Notizen, Hinweise und Zeitplan. Lösungen lassen sich darin aufdecken, stehen also auch in der Datei.
 
+### Lektionen in SQL
+
+Grundlage ist eine gewöhnliche SQL-Datei, gerechnet wird direkt in der Datenbank, ohne Python. Rechts neben dem SQL steht immer die Datenbank, im Programmierfenster und auf dem Beamer: alle Tabellen mit ihren Zeilen oder die Beziehungen dazwischen. Nach jeder Anweisung ist Neues grün, Geändertes gelb und Gelöschtes durchgestrichen. Die Referentenansicht hat dafür zwei Piktogramme, „Tabellen“ und „Beziehungen“.
+
+- SQL-Datei öffnen, „Mehr“, „Lektion zu dieser SQL-Datei …“. Alles Weitere ist wie bei Notebooks.
+- Eine Leerzeile nach dem Semikolon trennt die Teile, die man im Formular auswählt. Ein Kommentar, der für sich allein steht (`/* … */`), erscheint als Text, auch mit Überschriften in Markdown.
+- Jeder Lauf beginnt auf demselben Stand: leer, wenn die SQL-Datei ihre Tabellen selbst anlegt, sonst mit dem Inhalt der Datenbank daneben. Umstellen lässt sich das im Formular. Gearbeitet wird in einer eigenen Datei (`…_arbeit.db`), das Original bleibt unberührt.
+- Führt man ein `INSERT` oder `UPDATE` noch einmal aus, geht die Datenbank vorher auf den Stand vor dieser Zelle zurück. Springt man zu einem späteren Schritt, läuft der Code davor von selbst, für offene Aufgaben die Lösung. „Zurücksetzen“ stellt den Stand vor dem Schritt wieder her.
+- „Prüfen“ braucht nur eine Lösung: Verglichen wird, was herauskommt, oder bei Änderungen der Inhalt der Tabellen. Es zählt also nicht, wie jemand die Abfrage schreibt.
+- „Leeres Skript“ und die Mitschrift sind SQL-Dateien. „Fürs Selbststudium“ und das Material der Live-Runde bringen die Datenbank daneben mit.
+- „Nachvollziehen“ und „Werte eintragen“ gibt es nur in Python. Die Datenbank darf höchstens 3 MB groß sein.
+
 ### Live-Runde
 
 In der Vorlesung alle mitmachen lassen, freiwillig und ohne Namen. Das Piktogramm „Live-Runde starten“ in der Referentenansicht fragt einmal nach dem Dozentenschlüssel und zeigt dann QR-Code und ID groß auf dem Beamer, später klein in der Ecke.
@@ -184,7 +196,7 @@ Der Dienst dazu läuft auf einem Server des iabi e.V. Seine Adresse steht in der
 
 ### Aufbau
 
-`extensions/lektion/src/format.ts` beschreibt das Format und baut daraus das Arbeits-Notebook, `ablauf.ts` geht die Schritte durch, `uebungen.ts` enthält die Übungen zum Anfassen, `luecken.ts` das Leeren und Füllen von Lücken, `publikum.ts` spiegelt sie in das Fenster für den Beamer, `gleichlauf.ts` ordnet die Stellen beider Fenster einander zu, `regie.ts` ist die Referentenansicht, `bildschirme.ts` die Auswahl der Bildschirme. Der Selbstcheck liegt in `pakete/binf/src/binf/lektion.py`. Eine Zelle wird über ihre Nummer und ihren Anfang gefunden, kleine Änderungen am Notebook stören also nicht. Ein Beispiel liegt in `tests/material/lektion`.
+`extensions/lektion/src/format.ts` beschreibt das Format und baut daraus das Arbeits-Notebook, `ablauf.ts` geht die Schritte durch, `uebungen.ts` enthält die Übungen zum Anfassen, `luecken.ts` das Leeren und Füllen von Lücken, `publikum.ts` spiegelt sie in das Fenster für den Beamer, `gleichlauf.ts` ordnet die Stellen beider Fenster einander zu, `regie.ts` ist die Referentenansicht, `bildschirme.ts` die Auswahl der Bildschirme. Für SQL liest `sql.ts` die SQL-Datei und vergleicht Ergebnisse, `extensions/sql/src/lektion.ts` rechnet, `bild.ts` zeigt die Datenbank. Der Selbstcheck liegt in `pakete/binf/src/binf/lektion.py`. Eine Zelle wird über ihre Nummer und ihren Anfang gefunden, kleine Änderungen am Notebook stören also nicht. Ein Beispiel liegt in `tests/material/lektion`.
 
 ## SQL und Datenbanken
 

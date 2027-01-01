@@ -30,6 +30,8 @@ Dein Notebook ist der Inhalt. Die Lektion ist das Drehbuch dazu: Sie legt fest, 
 3. Geh die Schritte durch und passe sie an. Ein Klick auf einen Schritt öffnet sein Formular. Du musst nicht alles ausfüllen, Titel und Zellen genügen.
 4. „Fertig“ klicken, dann „Ausprobieren“. So erleben Studierende die Lektion.
 
+**Statt Python SQL?** Dann ist eine SQL-Datei (`.sql`) der Inhalt, und der Eintrag unter „Mehr“ heißt „Lektion zu dieser SQL-Datei …“. Beim Vorführen steht die Datenbank mit Tabellen und Beziehungen immer daneben, auch auf dem Beamer. Mehr dazu in der [README](../README.md#lektionen-in-sql).
+
 **Für den Anfang reichen drei Arten von Schritten:**
 
 | Art | Wofür | Was du einträgst |

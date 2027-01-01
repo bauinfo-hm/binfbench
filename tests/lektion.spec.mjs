@@ -127,6 +127,10 @@ const ablegen = (seite, name, lektion) => seite.evaluate(async ([name, text]) =>
   await c.save(`${name}.lektion`, { type: 'file', format: 'text', content: text, path: `${name}.lektion`, name: `${name}.lektion` });
 }, [name, JSON.stringify(lektion)]);
 
+const sqlAblegen = seite => seite.evaluate(async dateien => {
+  for (const [path, content] of dateien) await window.jupyterapp.serviceManager.contents.save(path, { type: 'file', format: 'text', content, path, name: path });
+}, ['baustelle.sql', 'baustelle.lektion'].map(d => [d, material(d)]));
+
 await Promise.all([
   pruefe('Selbststudium: vorhersagen, springen, prüfen, Lösung, Rückblick', async seite => {
     await oeffnen(seite, SELBST);
@@ -819,6 +823,131 @@ await Promise.all([
     const namen = await seite.evaluate(async () => (await window.jupyterapp.serviceManager.contents.get('', { content: true })).content.map(d => d.name));
     wahr(namen.filter(n => n.includes('_meine_lektion')).length === 2, namen.join(', '));
   }, { ohneLektion: true, dozent: true }),
+
+  pruefe('SQL-Lektion: vorführen ohne Python, Datenbank auch auf dem Beamer', async (seite, kontext) => {
+    await sqlAblegen(seite);
+    await oeffnen(seite, 'baustelle.lektion');
+    const beamer = await vorfuehren(seite, kontext, seite.getByRole('button', { name: 'Vorführen', exact: true }));
+    const db = seite.locator('.binf-db'), vorn = beamer.locator('.binf-publikum-seite'), gehe = nr => seite.locator('.binf-regie-ablauf button').nth(nr - 1).click();
+    await vorn.getByText('Die Datenbank ist noch leer').waitFor();
+    // Ein Sprung holt den Code davor nach, offene Aufgaben vertritt ihre Lösung.
+    await gehe(5);
+    await vorn.getByText('Holzbau Weiß').waitFor();
+    await fuss(seite).getByRole('button', { name: 'Ausführen', exact: true }).click();
+    await vorn.getByText('lieferant_id').waitFor();
+    await seite.locator('#binf-regie').getByRole('button', { name: 'Beziehungen', exact: true }).click();
+    await vorn.locator('path.linie').first().waitFor();
+    const schief = await beamer.evaluate(() => [...document.querySelectorAll('.cm-editor')].flatMap(e => {
+      const zeilen = [...e.querySelectorAll('.cm-line')], nummern = [...e.querySelectorAll('.cm-lineNumbers .cm-gutterElement')].filter(n => n.style.visibility !== 'hidden');
+      if (!nummern.length) return []; // Text hat keine Nummern.
+      if (nummern.length !== zeilen.length) return [`${zeilen.length} Zeilen, ${nummern.length} Nummern`];
+      return zeilen.map((z, i) => Math.abs(z.getBoundingClientRect().top - nummern[i].getBoundingClientRect().top)).filter(a => a > 3);
+    }));
+    wahr(!schief.length, `Zeilennummern stehen auf dem Beamer neben der falschen Zeile: ${schief}`);
+    await bild(beamer, 'sql-beziehungen');
+    await seite.locator('#binf-regie').getByRole('button', { name: 'Tabellen', exact: true }).click();
+    await gehe(12);
+    await db.getByText('Brettschichtholz').waitFor();
+    for (let i = 0; i < 4; i++) await weiter(seite);
+    await fuss(seite).locator('[data-tun=weiter]:enabled', { hasText: 'Code ausführen' }).click();
+    await vorn.locator('.binf-db-anders').waitFor();
+    wahr(await vorn.locator('.binf-db-anders').allInnerTexts().then(t => t.join()) === 'geliefert', 'Auf dem Beamer ist nicht genau die geänderte Stelle markiert');
+    await seite.getByRole('button', { name: 'Ohne WHERE', exact: true }).click();
+    await fuss(seite).getByRole('button', { name: 'Ausführen', exact: true }).click();
+    await vorn.locator('.binf-db-anders').nth(3).waitFor();
+    await lesbar(seite, 'SQL vorn'); await lesbar(beamer, 'SQL Beamer');
+    await bild(seite, 'sql-regie'); await bild(beamer, 'sql-beamer');
+    // Ein zweiter Lauf beginnt beim Stand davor, sonst bliebe alles geliefert.
+    await seite.getByRole('button', { name: 'Zurück zum Ausgang' }).click();
+    await fuss(seite).getByRole('button', { name: 'Ausführen', exact: true }).click();
+    await vorn.locator('.binf-db-anders').nth(1).waitFor({ state: 'detached' });
+    wahr((await db.getByRole('cell', { name: 'bestellt' }).count()) === 3, 'Wiederholen rechnet nicht vom Stand davor');
+    wahr(!(await seite.evaluate(() => [...window.jupyterapp.serviceManager.sessions.running()].length)), 'Python läuft mit');
+    const laden = seite.waitForEvent('download');
+    await seite.getByRole('button', { name: 'Mitschrift herunterladen' }).click();
+    const datei = await laden;
+    wahr(datei.suggestedFilename() === 'baustelle_mitschrift.sql', datei.suggestedFilename());
+    const text = readFileSync(await datei.path(), 'utf8');
+    wahr(text.includes('WHERE id = 3;') && text.includes('Merke:') && !text.includes('LEFT JOIN'), text);
+  }, { dozent: true, leer: true }),
+
+  pruefe('SQL-Lektion: Skript und Selbststudium', async seite => {
+    await sqlAblegen(seite);
+    await oeffnen(seite, 'baustelle.lektion');
+    const laden = async was => {
+      const warten = seite.waitForEvent('download');
+      await seite.getByRole('button', { name: was }).click();
+      const d = await warten;
+      return [d.suggestedFilename(), readFileSync(await d.path(), 'utf8')];
+    };
+    const [[skript, sql], [selbst, nb]] = [await laden('Leeres Skript'), await laden('Fürs Selbststudium')];
+    wahr(skript === 'baustelle_skript.sql' && selbst === 'baustelle_selbststudium.ipynb', `${skript} ${selbst}`);
+    await seite.evaluate(async ([s, sql, n, nb]) => {
+      const c = window.jupyterapp.serviceManager.contents;
+      await c.save(s, { type: 'file', format: 'text', content: sql, path: s, name: s });
+      await c.save(n, { type: 'notebook', format: 'json', content: JSON.parse(nb), path: n, name: n });
+      await window.jupyterapp.commands.execute('binfbench-lektion:dozent');
+    }, [skript, sql, selbst, nb]);
+    await oeffnen(seite, skript);
+    await seite.locator('.binf-sql:visible .cm-content').getByText('Schritt 1').first().waitFor();
+    await bild(seite, 'sql-skript');
+    await oeffnen(seite, selbst);
+    await fuss(seite).getByText('Das kannst du danach').waitFor();
+    await springe(seite, 9);
+    await seite.locator('.binf-db:visible').getByText('Kies').waitFor();
+    wahr(!(await seite.getByRole('button', { name: 'Schrittweise' }).count()), 'Ein Knopf für Python steht da');
+    await fuss(seite).getByRole('button', { name: 'Prüfen' }).click();
+    await seite.locator('.jp-Cell:visible').getByText('Die Spalte „geliefert“ gibt es hier nicht').waitFor();
+    await schreibe(seite, "SELECT material FROM lieferungen WHERE status = 'geliefert'");
+    await fuss(seite).getByRole('button', { name: 'Prüfen' }).click();
+    await fuss(seite).getByText('Geschafft.').waitFor();
+    await bild(seite, 'sql-selbst'); await lesbar(seite, 'SQL Selbststudium');
+    await springe(seite, 4);
+    await schreibe(seite, "INSERT INTO lieferanten (id, name, ort) VALUES (1, 'Betonwerk Nord', 'Garching'), (2, 'Stahl Huber', 'Dachau'), (4, 'Glas Maier', 'Augsburg');");
+    await fuss(seite).getByRole('button', { name: 'Prüfen' }).click();
+    await fuss(seite).getByText('In der Tabelle „lieferanten“ stehen 3 Zeilen, erwartet: 4.').waitFor();
+    await schreibe(seite, "INSERT INTO lieferanten (id, name, ort) VALUES (1, 'Betonwerk Nord', 'Garching'), (2, 'Stahl Huber', 'Dachau'), (4, 'Glas Maier', 'Augsburg'), (3, 'Holzbau Weiß', 'Freising');");
+    await fuss(seite).getByRole('button', { name: 'Prüfen' }).click();
+    await fuss(seite).getByText('Geschafft.').waitFor();
+    // Nach dem Schließen und Öffnen steht noch dasselbe da, und der nächste Schritt baut darauf auf.
+    await seite.evaluate(async () => { const w = window.jupyterapp.shell.currentWidget; await w.context.save(); w.dispose(); });
+    await oeffnen(seite, selbst);
+    await seite.locator('.binf-db:visible').getByText('Holzbau Weiß').waitFor();
+    await springe(seite, 15);
+    await seite.locator('.binf-db:visible').getByText('Kies').waitFor();
+    await fuss(seite).getByRole('button', { name: 'Ausführen', exact: true }).click();
+    await seite.locator('.jp-Cell:visible').getByText('5 Zeilen').waitFor();
+    wahr((await seite.locator('.binf-db:visible').getByRole('cell', { name: 'Glas Maier' }).count()) === 1, 'Die Zeilen stehen doppelt in der Datenbank');
+  }, { dozent: true, leer: true }),
+
+  pruefe('SQL-Lektion: aus einer SQL-Datei erstellen, mit vorhandener Datenbank', async seite => {
+    await seite.evaluate(async () => {
+      const c = window.jupyterapp.serviceManager.contents;
+      const text = (path, content) => c.save(path, { type: 'file', format: 'text', content, path, name: path });
+      await text('fragen.sql', '-- Datenbank: bestand.db\n\n/* ## Was ist da? */\n\nSELECT * FROM t;\n\nDELETE FROM t;\n');
+      await text('anlegen.sql', '-- Datenbank: bestand.db\nCREATE TABLE t (a TEXT);\nINSERT INTO t VALUES (\'Ziegel\');\n');
+    });
+    await oeffnen(seite, 'anlegen.sql');
+    await seite.locator('.binf-sql:visible').getByRole('button', { name: /^Alle/ }).click();
+    await seite.locator('.binf-sql:visible').getByText('1 Zeile eingefügt').waitFor();
+    await oeffnen(seite, 'fragen.sql');
+    await seite.locator('.binf-sql:visible .cm-content').getByText('Was ist da').waitFor();
+    await seite.getByRole('button', { name: 'Mehr', exact: true }).click();
+    await seite.getByText('Lektion zu dieser SQL-Datei …').click();
+    await seite.getByText('Wie beginnt die Datenbank?').waitFor();
+    await bild(seite, 'sql-formular'); await lesbar(seite, 'SQL Formular');
+    await seite.getByRole('button', { name: 'Ausprobieren' }).click();
+    await seite.locator('.binf-db:visible').getByText('Ziegel').waitFor();
+    await springe(seite, 2);
+    await weiter(seite);
+    await seite.locator('.binf-db:visible tr[data-art=weg]').getByText('Ziegel').waitFor();
+    await seite.locator('.binf-db:visible').getByRole('button', { name: 'Zurücksetzen' }).click();
+    await seite.locator('.binf-db:visible tr:not([data-art])').getByText('Ziegel').waitFor();
+    await oeffnen(seite, 'fragen.sql');
+    await seite.getByText('Zu dieser SQL-Datei gibt es eine Lektion.').waitFor();
+    await oeffnen(seite, 'bestand.db');
+    await seite.locator('.binf-sql:visible').getByText('Ziegel').waitFor(); // Das Original bleibt, wie es war.
+  }, { dozent: true, leer: true }),
 
   pruefe('Handy und dunkles Design', async seite => {
     await oeffnen(seite, SELBST);

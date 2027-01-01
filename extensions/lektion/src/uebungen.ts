@@ -112,7 +112,7 @@ export function ordnen(code: string, stand: string[] | undefined, merken: (stand
       if (gut === zeilen.length) {
         geschafft();
       } else {
-        meldung.textContent = gut ? `Bis Zeile ${gut} passt es. Was muss danach kommen?` : 'Womit muss das Programm anfangen? Die erste Zeile passt noch nicht.';
+        meldung.textContent = gut ? `Bis Zeile ${gut} passt es. Was muss danach kommen?` : 'Womit muss es anfangen? Die erste Zeile passt noch nicht.';
       }
     }
   };

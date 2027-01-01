@@ -92,7 +92,10 @@ export interface ILektion {
   format: typeof FORMAT;
   version: 1;
   titel: string;
+  /** Name des Notebooks oder der SQL-Datei */
   notebook: string;
+  /** Nur bei SQL: womit die Datenbank beginnt. Ohne Angabe leer, wenn die SQL-Datei ihre Tabellen selbst anlegt. */
+  beginnt?: 'leer' | 'datenbank';
   ziele?: string[];
   schritte: ISchritt[];
 }
@@ -122,6 +125,8 @@ export interface IArbeit {
   /** Was in den Übungen eingetragen ist: Reihenfolge der Zeilen, Werte der Tabelle oder gewählte Zeile */
   eingaben?: Record<string, string[]>;
   aus?: boolean;
+  /** Nur bei SQL: Was schon in der Datenbank steht, in dieser Reihenfolge. Die Datei bleibt ja liegen. */
+  gelaufen?: string[];
 }
 
 export const quelltext = (zelle: Pick<ICell, 'source'>): string => [zelle.source].flat().join('');
@@ -152,8 +157,8 @@ export function lesen(text: string): ILektion {
   if (roh.version !== 1) {
     throw new Error('Diese Lektion braucht eine neuere Fassung der BINF Bench. Lade die Seite neu.');
   }
-  if (typeof roh.notebook !== 'string' || !roh.notebook.endsWith('.ipynb')) {
-    throw new Error('In der Lektion fehlt unter „notebook“ der Name des Notebooks.');
+  if (typeof roh.notebook !== 'string' || !/\.(ipynb|sql)$/i.test(roh.notebook)) {
+    throw new Error('In der Lektion fehlt unter „notebook“ der Name des Notebooks oder der SQL-Datei.');
   }
   const verweise = (liste: unknown) => Array.isArray(liste) && liste.every(v => Number.isInteger(v?.zelle) && typeof v.beginnt === 'string');
   const texte = (liste: unknown) => Array.isArray(liste) && liste.every(t => typeof t === 'string');
@@ -208,6 +213,7 @@ export function fertigerCode(s: ISchritt, zellen: ICell[]): string {
 
 /** Baut aus Lektion und Notebook das Arbeits-Notebook. Das Original bleibt, wie es ist. */
 export function zusammenbauen(lektion: ILektion, notebook: INotebookContent, kennung: () => string): INotebookContent {
+  const sql = !!notebook.metadata.binf_sql;
   const zellen: ICell[] = [];
   const neu = (schritt: number, art: string, source: string, rolle: string, metadata = {}) => {
     const z: any = { cell_type: art, id: kennung(), metadata: { ...metadata, [MERKMAL]: { schritt, rolle } }, source };
@@ -231,13 +237,13 @@ export function zusammenbauen(lektion: ILektion, notebook: INotebookContent, ken
     const loesungCode = fertigerCode(s, notebook.cells);
     let luecken: IOffen[] | undefined;
     if (s.art === 'gemeinsam' && loesungCode) {
-      const { leer, offen } = leeren(loesungCode, geplant ?? []);
+      const { leer, offen } = leeren(loesungCode, geplant ?? [], sql);
       luecken = offen;
       neu(i, 'code', leer, 'aufgabe');
     }
     const selbst = s.art === 'loesen' || !!s.start;
     if (selbst) {
-      neu(i, 'code', s.start || '# Dein Code\n', 'aufgabe');
+      neu(i, 'code', s.start || (sql ? '-- Dein SQL\n' : '# Dein Code\n'), 'aufgabe');
     }
     if (!zellen.some(z => (z.metadata as any)[MERKMAL].schritt === i)) {
       neu(i, 'markdown', `## ${s.titel}`, 'zelle'); // Ein Schritt ohne Zelle wäre eine leere Seite.
@@ -264,9 +270,18 @@ function gibtAus(code: string): boolean {
     || /^[\w.[\]'"]+(\(.*\))?$/.test(letzte) || (/^\S/.test(letzte) && !/^(def|class|import|from|return|%|!|\))|[^=!<>]=[^=]/.test(letzte));
 }
 
+/** Was eine Anweisung tut, als Titel für ihren Schritt */
+function sqlTitel(sql: string): string | null {
+  const text = sql.replace(/--.*|\/\*[^]*?\*\//g, ' ');
+  const name = text.match(/\b(?:table(?:\s+if\s+(?:not\s+)?exists)?|into|update|from)\s+"?([\p{L}\d_]+)/iu)?.[1];
+  const tut = { create: 'anlegen', insert: 'füllen', update: 'ändern', delete: 'löschen', select: 'abfragen' }[text.trim().split(/\s/)[0].toLowerCase()];
+  return name && tut ? (tut === 'löschen' ? `Zeilen aus ${name} löschen` : `Tabelle ${name} ${tut}`) : null;
+}
+
 /** Ein erster Vorschlag, der dem Aufbau des Notebooks folgt. Fragen und Erklärungen ergänzt die Lehrperson. */
 export function entwurf(notebook: INotebookContent, pfad: string): ILektion {
   const { cells } = notebook;
+  const sql = !!notebook.metadata.binf_sql;
   const gruppen: { text: number[]; code: number[] }[] = [];
   cells.forEach((z, i) => {
     if (!quelltext(z).trim() || z.cell_type === 'raw') {
@@ -274,7 +289,8 @@ export function entwurf(notebook: INotebookContent, pfad: string): ILektion {
     }
     let g = gruppen.at(-1);
     if (z.cell_type === 'code') {
-      if (!g) gruppen.push((g = { text: [], code: [] }));
+      // In SQL ist jede Anweisung schon ein Schritt für sich.
+      if (!g || (sql && g.code.length)) gruppen.push((g = { text: [], code: [] }));
       g.code.push(i);
     } else {
       if (!g || g.code.length) gruppen.push((g = { text: [], code: [] }));
@@ -290,17 +306,17 @@ export function entwurf(notebook: INotebookContent, pfad: string): ILektion {
     erste ||= kapitel;
     const quelle = code.map(i => quelltext(cells[i])).join('\n');
     const name = quelle.match(/^\s*(?:def|class)\s+(\w+)/m)?.[1];
-    const titel = ueberschrift ?? (name ? `${kapitel || 'Beispiel'}: ${name}` : kapitel || 'Beispiel');
+    const titel = ueberschrift ?? (sql ? sqlTitel(quelle) : null) ?? (name ? `${kapitel || 'Beispiel'}: ${name}` : kapitel || 'Beispiel');
     const zeigen = (liste: number[]) => liste.map(i => verweis(cells, i));
     if (code.length && /\b(Aufgabe|Übung|Lösung)\b/.test(alles)) {
       return { art: 'loesen', titel, zellen: zeigen(text), loesung: zeigen(code) };
     }
-    return code.length && gibtAus(quelle)
-      ? { art: 'vorhersagen', titel, zellen: zeigen([...text, ...code]), frage: 'Was gibt dieser Code aus?' }
+    return code.length && (sql ? /^\s*(select|with)\b/im.test(quelle) && !/^\s*(create|insert|update|delete|drop|alter)\b/im.test(quelle) : gibtAus(quelle))
+      ? { art: 'vorhersagen', titel, zellen: zeigen([...text, ...code]), frage: sql ? 'Was kommt bei dieser Abfrage heraus?' : 'Was gibt dieser Code aus?' }
       : { art: 'erklaeren', titel, zellen: zeigen([...text, ...code]) };
   });
   const datei = pfad.split('/').pop()!;
-  return { format: FORMAT, version: 1, titel: erste || datei.replace(/\.ipynb$/, ''), notebook: datei, ziele: [], schritte };
+  return { format: FORMAT, version: 1, titel: erste || datei.replace(/\.(ipynb|sql)$/i, ''), notebook: datei, ziele: [], schritte };
 }
 
 export type Stufe = { art: 'anfang' | 'arbeit' | 'aufloesung' | 'ergebnis' | 'loesung' | 'merke' } | { art: 'luecke' | 'gefuellt' | 'zeile' | 'erklaerung' | 'tipp'; nr: number };

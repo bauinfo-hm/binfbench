@@ -14,6 +14,7 @@ import { csvAlsSQL, csvLesen, csvSchreiben, dekodieren } from './csv.ts';
 import { ABGEBROCHEN, Datenbank } from './datenbank.ts';
 import { diagramm } from './diagramm.ts';
 import type { SqlEditor } from './editor.ts';
+import { fehlerZeigen, mehrzahl, meldung } from './ergebnis.ts';
 import { dokumentText, ergebnisText, IFuerKI, ohneWerte, schemaText, zeilenText } from './ki.ts';
 import { raster } from './tabelle.ts';
 import { teilen } from './teilen.ts';
@@ -43,8 +44,6 @@ export async function freierPfad(docs: IDocumentManager, pfad: string): Promise<
     }
   }
 }
-
-const mehrzahl = (n: number, einzahl: string, viele: string) => `${zahl(n)} ${n === 1 ? einzahl : viele}`;
 
 /** SQL-Dokument oder Datenbankdatei: links die Tabellen, rechts SQL und darunter das Ergebnis */
 export class Arbeitsplatz extends Widget {
@@ -327,7 +326,7 @@ export class Arbeitsplatz extends Widget {
       const { ergebnisse, fehler } = (this.letzterLauf = await db.ausfuehren(anweisungen));
       this.ergebnisse = ergebnisse.map(e => this.ergebnisZeigen(e, anweisungen.length > 1));
       if (fehler) {
-        this.ergebnisse.push(this.fehlerZeigen(fehler.text, anweisungen.length > 1 ? fehler.sql : null, ergebnisse.length));
+        this.ergebnisse.push(fehlerZeigen(fehler.text, this.db?.schema ?? [], anweisungen.length > 1 ? fehler.sql : null, ergebnisse.length));
         // Der Text kann sich inzwischen geändert haben, dann stimmt die Stelle nicht mehr.
         if (sql.text.slice(fehler.von, fehler.von + fehler.sql.length) === fehler.sql) {
           sql.fehler(fehler.von + (fehler.stelle ?? fehlerstelle(fehler.text, fehler.sql)));
@@ -336,7 +335,7 @@ export class Arbeitsplatz extends Widget {
       gut = !fehler;
     } catch (fehler) {
       const text = (fehler as Error).message;
-      this.ergebnisse = [text === ABGEBROCHEN ? el('p', 'binf-sql-hinweis', text) : this.fehlerZeigen(text, null, 0)];
+      this.ergebnisse = [text === ABGEBROCHEN ? el('p', 'binf-sql-hinweis', text) : fehlerZeigen(text, this.db?.schema ?? [], null, 0)];
     } finally {
       clearTimeout(uhr);
       if (!this.isDisposed) {
@@ -380,7 +379,7 @@ export class Arbeitsplatz extends Widget {
             const { sql: stelle, text } = lauf.fehler;
             teile.push(`## Letzte Fehlermeldung\nBei: ${ohneWerte(stelle, 3)}\nSQLite: ${text}\nErklärung in der Oberfläche: ${erklaeren(text, db?.schema ?? [])}`);
           } else if (letztes) {
-            teile.push(`## Letztes Ergebnis\nVon: ${ohneWerte(letztes.sql)}\n${letztes.spalten ? ergebnisText(letztes) : this.meldung(letztes)}`);
+            teile.push(`## Letztes Ergebnis\nVon: ${ohneWerte(letztes.sql)}\n${letztes.spalten ? ergebnisText(letztes) : meldung(letztes)}`);
           }
         } else if (this.tabelle) {
           teile.push(`Geöffnet ist gerade: ${this.reiter === 'beziehungen' ? 'das Diagramm der Beziehungen' : `die Tabelle ${this.tabelle}`}.`);
@@ -415,7 +414,7 @@ export class Arbeitsplatz extends Widget {
           return `Fehlermeldung: ${lauf.fehler.text}`;
         }
         const e = lauf.ergebnisse.at(-1);
-        return !e ? 'Ausgeführt.' : e.spalten ? ergebnisText(e) : this.meldung(e);
+        return !e ? 'Ausgeführt.' : e.spalten ? ergebnisText(e) : meldung(e);
       },
       ergebnisZeilen: () => {
         const e = this.letzterLauf?.ergebnisse.at(-1);
@@ -440,56 +439,7 @@ export class Arbeitsplatz extends Widget {
       }
       block.append(raster(e.spalten, e.zeilen), fuss);
     } else {
-      block.append(el('p', 'binf-sql-ok', this.meldung(e)));
-    }
-    return block;
-  }
-
-  private meldung({ sql, geaendert: n }: IErgebnis): string {
-    const worte = sql.replace(/--.*|\/\*[\s\S]*?\*\//g, ' ').trim().split(/\s+/);
-    const art = worte[0].toUpperCase();
-    const ohneWhere = !/\bWHERE\b/i.test(sql) && n > 1 ? ' Ohne WHERE gilt das für alle Zeilen. „Rückgängig“ holt den alten Stand zurück.' : '';
-    switch (art) {
-      case 'INSERT':
-      case 'REPLACE':
-        return `${mehrzahl(n, 'Zeile', 'Zeilen')} eingefügt.`;
-      case 'UPDATE':
-        return n ? `${mehrzahl(n, 'Zeile', 'Zeilen')} geändert.${ohneWhere}` : 'Nichts geändert, denn keine Zeile passt zur Bedingung.';
-      case 'DELETE':
-        return n ? `${mehrzahl(n, 'Zeile', 'Zeilen')} gelöscht.${ohneWhere}` : 'Nichts gelöscht, denn keine Zeile passt zur Bedingung.';
-      case 'BEGIN':
-        return 'Transaktion begonnen. Gespeichert wird erst mit COMMIT, ROLLBACK verwirft alles seit hier.';
-      case 'COMMIT':
-      case 'END':
-        return 'Transaktion abgeschlossen und gespeichert.';
-      case 'ROLLBACK':
-        return 'Alle Änderungen der Transaktion sind verworfen.';
-      case 'CREATE':
-      case 'DROP':
-      case 'ALTER': {
-        const was = /\b(TABLE|VIEW|INDEX|TRIGGER)\s+(?:IF\s+(?:NOT\s+)?EXISTS\s+)?("[^"]+"|[^\s(;]+)/i.exec(sql);
-        const arten: Record<string, string> = { TABLE: 'Tabelle', VIEW: 'Ansicht', INDEX: 'Index', TRIGGER: 'Trigger' };
-        return was ? `${arten[was[1].toUpperCase()]} ${was[2].replaceAll('"', '')} ${art === 'CREATE' ? 'angelegt' : art === 'DROP' ? 'gelöscht' : 'geändert'}.` : 'Ausgeführt.';
-      }
-      default:
-        return 'Ausgeführt.';
-    }
-  }
-
-  private fehlerZeigen(text: string, sql: string | null, davor: number): HTMLElement {
-    const block = el('div', 'binf-sql-block binf-sql-fehler');
-    block.setAttribute('role', 'alert');
-    if (sql) {
-      block.append(el('code', 'binf-sql-zitat', sql));
-    }
-    const erklaert = erklaeren(text, this.db?.schema ?? []);
-    block.append(el('p', '', erklaert));
-    const roh = text.replace(/^(SQLITE_\w+: )?(sqlite3 result code \d+: )?/, '');
-    if (roh !== erklaert) {
-      block.append(el('small', '', `Meldung von SQLite: ${roh}`));
-    }
-    if (davor) {
-      block.append(el('p', '', davor === 1 ? 'Die Anweisung davor wurde ausgeführt.' : `Die ${davor} Anweisungen davor wurden ausgeführt.`));
+      block.append(el('p', 'binf-sql-ok', meldung(e).replace('für alle Zeilen.', 'für alle Zeilen. „Rückgängig“ holt den alten Stand zurück.')));
     }
     return block;
   }
@@ -741,7 +691,7 @@ export class Arbeitsplatz extends Widget {
     if (!this.db) {
       void this.auswahlZeigen(zeigen);
     } else if (this.db.problem) {
-      zeigen(this.fehlerZeigen(this.db.problem, null, 0));
+      zeigen(fehlerZeigen(this.db.problem, this.db?.schema ?? [], null, 0));
     } else if (this.reiter === 'ergebnis') {
       this.ergebnisse.length ? zeigen(...this.ergebnisse) : hinweis('Hier erscheint das Ergebnis. Klicke oben in eine Anweisung und drücke Umschalt+Enter.');
     } else if (!this.db.schema.length) {
@@ -795,7 +745,7 @@ export class Arbeitsplatz extends Widget {
       }
       e = ergebnisse[0];
     } catch (fehler) {
-      zeigen(this.fehlerZeigen((fehler as Error).message, null, 0));
+      zeigen(fehlerZeigen((fehler as Error).message, this.db?.schema ?? [], null, 0));
       return;
     }
     const schluessel = mitRowid ? e.zeilen.map(z => z[0]) : [];

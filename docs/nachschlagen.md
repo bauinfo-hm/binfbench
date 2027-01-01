@@ -126,7 +126,9 @@ JSON-Datei neben dem Notebook, mit demselben Namen, nur für Lehrende. Normalerw
 - Eine Umfrage ohne richtige Antwort ist ein Schritt `erklaeren` mit `antworten`, aber ohne `richtig`.
 - Notizen und Lösungen stehen lesbar in der Datei. Zum Weitergeben „Leeres Skript“ oder „Fürs Selbststudium“ erzeugen.
 
-Ein vollständiges Beispiel liegt in `tests/material/lektion`.
+In SQL steht unter `notebook` der Name der SQL-Datei. `"beginnt": "leer"` oder `"datenbank"` legt fest, womit die Datenbank anfängt.
+
+Vollständige Beispiele liegen in `tests/material/lektion`, `baustelle.sql` ist das für SQL.
 
 ## Weitere Dateien in der Umgebung
 
@@ -134,6 +136,7 @@ Ein vollständiges Beispiel liegt in `tests/material/lektion`.
 |---|---|
 | `.sql` mit `-- Datenbank: name.db` in der ersten Zeile | SQL-Dokument und die Datenbank dazu |
 | `…_meine_lektion.ipynb`, `…_vorfuehrung.ipynb` | Arbeitsfassungen einer Lektion beim Ausprobieren und Vorführen, das Original bleibt unverändert |
+| `…_arbeit.db` | Datenbank einer Lektion in SQL beim Ausprobieren und Vorführen |
 | `…_neu…` | neue Fassung aus dem Kurs, wenn jemand die eigene Datei geändert hat |
 | `Meine Aufgaben.ipynb` | Aufgaben aus „KI fragen“, „Üben“ |
 | `BINF-Sicherung_….zip` | Sicherung eigener und geänderter Dateien |
