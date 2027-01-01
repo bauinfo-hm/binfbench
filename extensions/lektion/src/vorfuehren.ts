@@ -4,7 +4,7 @@
  */
 import type { ILabShell, JupyterFrontEnd } from '@jupyterlab/application';
 import { Notification } from '@jupyterlab/apputils';
-import type { Widget } from '@lumino/widgets';
+import type { DockLayout, DockPanel, Widget } from '@lumino/widgets';
 
 import type { Ablauf } from './ablauf.ts';
 import { el, knopf } from './bau.ts';
@@ -52,7 +52,8 @@ export class Vorfuehrung {
     shell.collapseRight();
     ablauf.vorfuehren = true;
     ablauf.beiWechsel = () => (this.regie ? this.regie.zeigen() : this.leiste());
-    document.addEventListener('keydown', this.taste, true);
+    // Am Fenster, damit der Presenter auch weiterschaltet, wenn gerade Vorschläge zum Code offen sind.
+    window.addEventListener('keydown', this.taste, true);
     window.addEventListener('pagehide', this.schliessen);
     panel.disposed.connect(this.beenden, this);
     if (zweiBildschirme) {
@@ -63,18 +64,15 @@ export class Vorfuehrung {
         variablen: app.commands.hasCommand('binfbench-editor:variablen') ? () => this.variablen() : null,
         beenden: () => this.beenden()
       });
+      // Auf einem kleinen Notebook zählt jede Zeile. Was hier oben steht, gibt es auch in der Referentenansicht.
+      this.verstecken(['jp-top-panel', 'jp-menu-panel'], w => w === ablauf.kopf);
+      document.body.classList.add('binf-zwei');
       shell.add(this.regie, 'main', { mode: 'split-right', ref: panel.id, activate: false });
+      requestAnimationFrame(() => this.aufteilen());
       document.addEventListener('click', this.vollbild, true);
     } else {
       // Verstecken statt ausblenden per CSS, damit JupyterLab den Platz neu verteilt.
-      const oben = ['jp-top-panel', 'jp-menu-panel', 'jp-bottom-panel'];
-      const kinder = [...(shell.layout ?? [])].flatMap(w => [w, ...(w.layout ?? [])]);
-      for (const w of [...kinder.filter(w => oben.includes(w.id)), panel.toolbar, ...[...panel.contentHeader.children()].filter(w => w.hasClass('binf-notebookleiste'))]) {
-        if (!w.isHidden) {
-          w.hide();
-          this.versteckt.push(w);
-        }
-      }
+      this.verstecken(['jp-top-panel', 'jp-menu-panel', 'jp-bottom-panel'], w => w === panel.toolbar || w.hasClass('binf-notebookleiste'));
       document.body.classList.add('binf-vorfuehren');
       this.groesse(0);
       // Manche Browser erlauben Vollbild nicht. Dann geht es ohne weiter.
@@ -83,6 +81,29 @@ export class Vorfuehrung {
     void this.wachhalten();
     document.addEventListener('visibilitychange', this.wachhalten);
     ablauf.gehe(ablauf.lektion.schritt);
+  }
+
+  private verstecken(oben: string[], auch: (w: Widget) => boolean): void {
+    const { panel } = this.ablauf;
+    const kinder = [...(this.shell.layout ?? [])].flatMap(w => [w, ...(w.layout ?? [])]);
+    for (const w of [...kinder.filter(w => oben.includes(w.id)), ...[panel.toolbar, ...panel.contentHeader.children()].filter(auch)]) {
+      if (!w.isHidden) {
+        w.hide();
+        this.versteckt.push(w);
+      }
+    }
+  }
+
+  /** Code braucht mehr Breite als Notizen. Den Teiler kann man danach wie gewohnt ziehen. */
+  private aufteilen(versuche = 30): void {
+    const dock = this.regie?.parent as DockPanel | null | undefined;
+    const handle = dock?.node.querySelector<HTMLDivElement>(':scope > .lm-DockPanel-handle[data-orientation=horizontal]:not(.lm-mod-hidden)');
+    if (handle && handle.offsetLeft > 200 && this.regie!.node.offsetWidth > 200) {
+      (dock!.layout as DockLayout).moveHandle(handle, dock!.node.clientWidth * 0.57, 0);
+    } else if (versuche && this.regie) {
+      // Der Teiler steht erst nach dem nächsten Aufbau an seinem Platz, in Safari später als in Chrome.
+      requestAnimationFrame(() => this.aufteilen(versuche - 1));
+    }
   }
 
   /** Der Bildschirm soll nicht ausgehen, während die Studierenden arbeiten. Ohne diese Fähigkeit des Browsers geht es auch. */
@@ -105,12 +126,12 @@ export class Vorfuehrung {
     document.removeEventListener('click', this.vollbild, true);
     this.losgesteckt?.();
     void this.wach?.release();
-    document.removeEventListener('keydown', this.taste, true);
+    window.removeEventListener('keydown', this.taste, true);
     window.removeEventListener('pagehide', this.schliessen);
     this.schliessen();
     this.regie?.dispose();
     this.regie = null;
-    document.body.classList.remove('binf-vorfuehren');
+    document.body.classList.remove('binf-vorfuehren', 'binf-zwei');
     document.body.style.removeProperty('--binf-lektion-schrift');
     this.versteckt.forEach(w => w.isDisposed || w.show());
     if (this.links) {

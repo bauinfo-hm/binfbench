@@ -269,6 +269,7 @@ export class Regie extends Widget {
     // Ein neuer Schritt beginnt oben bei der Notiz, sonst bleibt die Ansicht, wo sie ist.
     this.inhalt.scrollTop = this.zuletzt === lektion.schritt ? scrollTop : 0;
     this.zuletzt = lektion.schritt;
+    this.inhalt.querySelector('.binf-regie-luecke[aria-current]')?.scrollIntoView({ block: 'nearest' });
     this.zahlen();
     this.ticken();
   }
