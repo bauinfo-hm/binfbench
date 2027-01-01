@@ -196,7 +196,7 @@ try {
     wahr(!(await vorn.count()), 'Hinweis, obwohl vorn nichts Neues steht');
     await tippen(lehre, 2, '    fahrten = locker / ladung  # live');
     await tippen(lehre, 3, '    return fahrten  # live');
-    await vorn.getByText('Vorn steht hier jetzt anderer Code').click();
+    await vorn.getByText('Vorn steht hier anderer Code').click();
     await bild(studi, 'zelle'); await lesbar(studi, 'Wahl an der Zelle'); await lesbar(lehre, 'Referentenansicht mit Material');
     await vorn.getByRole('button', { name: 'Nur Lücke 3' }).click();
     c = await code(studi);
@@ -245,6 +245,36 @@ try {
     await leiste.getByRole('button', { name: 'Selbst programmieren' }).click();
     await regie.getByRole('button', { name: /^13\. / }).click();
     await leiste.getByText('bei dir Schritt 14').waitFor();
+  });
+  await schritt('Unterschiede: nur abweichende Zeilen, auf Klick übernehmen und ausführen', async () => {
+    const leiste = studi.locator('#binf-live-leiste'), vorn = studi.locator('.binf-vorn:visible');
+    await tippen(studi, 1, '    locker = volumen * 2');
+    await leiste.getByRole('button', { name: 'Unterschiede zeigen (1)' }).click();
+    await leiste.getByRole('button', { name: 'Schritt 13: eine Zelle' }).click();
+    await vorn.locator('del').waitFor();
+    const zeilen = async art => (await vorn.locator(art).allInnerTexts()).map(t => t.trim()).join('|');
+    wahr(await zeilen('del') === 'locker = volumen * 2' && await zeilen('ins') === 'locker = volumen * 1.25  # live', `Unterschied: ${await zeilen('del')} / ${await zeilen('ins')}`);
+    wahr(!(await vorn.first().innerText()).includes('im Block'), 'Zeigt auch gleiche Zeilen');
+    wahr(!(await studi.evaluate(() => ['left', 'right'].some(s => window.jupyterapp.shell.isSideTabBarVisible(s)))), 'Randleisten in der einfachen Ansicht');
+    await bild(studi, 'unterschied'); await lesbar(studi, 'Unterschied');
+    wahr(!(await studi.evaluate(() => window.jupyterapp.shell.currentWidget.content.widgets.some(z => z.model.executionCount))), 'Anzeigen führt etwas aus');
+    await vorn.getByRole('button', { name: 'Übernehmen und ausführen' }).click();
+    await studi.locator('.jp-OutputArea-output:visible', { hasText: 'im Block 36.0' }).waitFor({ timeout: 60_000 });
+    await leiste.getByText('Dein Code ist wie vorn.').waitFor();
+    wahr(/^#     locker = volumen \* 2$/m.test(await code(studi)), 'Eigener Code ist weg');
+    await bild(studi, 'unterschied-gelaufen');
+    // Alle auf einmal: Auch ein geändertes Beispiel aus einem früheren Schritt zählt, und es läuft in der richtigen Reihenfolge.
+    await studi.evaluate(i => { const m = window.jupyterapp.shell.currentWidget.content.widgets.map(z => z.model).find(m => m.type === 'code' && m.getMetadata('binf_lektion')?.schritt < i && !['aufgabe', 'eigen'].includes(m.getMetadata('binf_lektion').rolle) && m.sharedModel.getSource().trim()); window.zellenId = m.id; m.sharedModel.setSource(`${m.sharedModel.getSource()}\nmein_zusatz = 1`); }, GEMEINSAM);
+    await tippen(studi, 1, '    locker = volumen * 3');
+    await leiste.getByRole('button', { name: 'Unterschiede zeigen (2)' }).waitFor();
+    await bild(studi, 'unterschiede-alle');
+    await leiste.getByRole('button', { name: 'Unterschiede übernehmen und ausführen' }).click();
+    await studi.locator('.jp-Dialog').getByText('In 2 Zellen hast du selbst etwas geschrieben').waitFor();
+    await studi.locator('.jp-Dialog').getByRole('button', { name: 'Übernehmen und ausführen' }).click();
+    await leiste.getByText('Dein Code ist wie vorn.').waitFor();
+    await studi.waitForFunction(i => { const z = window.jupyterapp.shell.currentWidget.content.widgets.map(z => z.model); const a = z.find(m => m.id === window.zellenId).executionCount, b = z.find(m => m.type === 'code' && m.getMetadata('binf_lektion')?.schritt === i).executionCount; return a && b && a < b; }, GEMEINSAM, { timeout: 20_000 });
+    await leiste.getByRole('button', { name: 'Unterschiede zeigen' }).click();
+    await vorn.getByRole('button', { name: 'Kopie löschen' }).first().click();
   });
   await schritt('Kommentare: gefiltert, nur vorn zu sehen, abschaltbar', async () => {
     const leiste = studi.locator('#binf-live-leiste'), feld = leiste.getByLabel('Frage oder Kommentar');

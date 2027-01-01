@@ -8,7 +8,7 @@
 .binf-lektion-balken div { height: 100%; background: var(--jp-brand-color1); }
 .binf-lektion-rechts { display: flex; flex: none; gap: 6px; margin-left: auto; }
 
-:is(.binf-lektion-kopf, .binf-lektion-fuss, .binf-lektion-seite) button {
+:is(.binf-lektion-kopf, .binf-lektion-fuss, .binf-lektion-seite, .binf-vorn) button {
   padding: 6px 12px;
   border: 1px solid var(--binf-rand, var(--jp-border-color1));
   background: var(--jp-layout-color1);
@@ -16,13 +16,13 @@
   font: inherit;
   cursor: pointer;
 }
-:is(.binf-lektion-kopf, .binf-lektion-fuss, .binf-lektion-seite) button:hover:not(:disabled) { border-color: var(--jp-brand-color1); }
-:is(.binf-lektion-kopf, .binf-lektion-fuss, .binf-lektion-seite) :is(button, input, select, textarea):focus-visible { outline: 2px solid var(--jp-brand-color1); outline-offset: 1px; }
-:is(.binf-lektion-kopf, .binf-lektion-fuss, .binf-lektion-seite) button:disabled { cursor: default; opacity: 0.6; }
-:is(.binf-lektion-fuss, .binf-lektion-seite) button.binf-lektion-haupt { border-color: transparent; background: var(--binf-flaeche); color: #fff; font-weight: 600; }
+:is(.binf-lektion-kopf, .binf-lektion-fuss, .binf-lektion-seite, .binf-vorn) button:hover:not(:disabled) { border-color: var(--jp-brand-color1); }
+:is(.binf-lektion-kopf, .binf-lektion-fuss, .binf-lektion-seite, .binf-vorn) :is(button, input, select, textarea):focus-visible { outline: 2px solid var(--jp-brand-color1); outline-offset: 1px; }
+:is(.binf-lektion-kopf, .binf-lektion-fuss, .binf-lektion-seite, .binf-vorn) button:disabled { cursor: default; opacity: 0.6; }
+:is(.binf-lektion-fuss, .binf-lektion-seite, .binf-vorn) button.binf-lektion-haupt { border-color: transparent; background: var(--binf-flaeche); color: #fff; font-weight: 600; }
 .binf-lektion-kopf button { padding: 3px 10px; font-size: 14px; }
 .binf-lektion-fuss button.binf-lektion-leise { border-color: transparent; color: var(--jp-content-link-color); text-decoration: underline; }
-:is(.binf-lektion-kopf, .binf-lektion-fuss, .binf-lektion-seite) :is(select, input:not([type=checkbox]), textarea) {
+:is(.binf-lektion-kopf, .binf-lektion-fuss, .binf-lektion-seite, .binf-vorn) :is(select, input:not([type=checkbox]), textarea) {
   box-sizing: border-box;
   min-width: 0;
   padding: 5px 8px;
@@ -340,12 +340,21 @@ body.binf-publikum { position: fixed; inset: 0; display: flex; flex-direction: c
 #binf-live-leiste:not(.binf-live-seitlich) .binf-live-mitgehen > :is(h3, p) { display: none; }
 .binf-live-modus { display: flex; gap: 6px; }
 .binf-live-seitlich .binf-live-modus { display: grid; gap: 6px; }
-#binf-live-leiste .binf-live-modus button[aria-pressed=true] { background: var(--jp-brand-color4); border-color: var(--jp-brand-color1); box-shadow: inset 4px 0 0 var(--jp-brand-color1); }
+#binf-live-leiste .binf-live-mitgehen button[aria-pressed=true] { background: var(--jp-brand-color4); border-color: var(--jp-brand-color1); box-shadow: inset 4px 0 0 var(--jp-brand-color1); }
 .binf-vorn { display: grid; gap: 8px; margin: 4px 0 8px var(--jp-cell-prompt-width); padding: 8px 12px; border-left: 4px solid var(--jp-brand-color1); background: var(--jp-layout-color2); color: var(--jp-ui-font-color1); font-size: 14px; }
 .binf-vorn > div { display: grid; gap: 8px; }
 .binf-vorn > .binf-lektion-leiste, .binf-vorn .binf-lektion-leiste { display: flex; flex-wrap: wrap; gap: 6px; }
+.binf-vorn button { min-height: 34px; padding: 4px 12px; font-size: 14px; }
 .binf-vorn summary { cursor: pointer; font-weight: 600; }
-.binf-vorn pre { margin: 6px 0 0; padding: 8px; overflow: auto; background: var(--jp-layout-color1); font-size: 13px; }
+.binf-vorn-zeilen { margin-top: 6px; padding: 6px 0; overflow: auto; background: var(--jp-layout-color1); font: 13px/1.5 var(--jp-code-font-family); }
+.binf-vorn-zeilen > div { display: flex; width: max-content; min-width: 100%; box-sizing: border-box; padding: 0 8px; white-space: pre; }
+.binf-vorn-zeilen small { flex: none; width: 44px; color: var(--jp-ui-font-color2); font: 12px/1.6 var(--jp-ui-font-family); }
+.binf-vorn-zeilen del, .binf-vorn-zeilen ins { text-decoration: none; }
+.binf-vorn-zeilen [data-art=weg] { background: var(--jp-layout-color2); box-shadow: inset 4px 0 0 var(--jp-border-color1); }
+.binf-vorn-zeilen [data-art=neu] { background: var(--jp-brand-color4); box-shadow: inset 4px 0 0 var(--jp-brand-color1); }
+.binf-vorn-zeilen [data-art] small { color: inherit; }
+.binf-live-anders { display: flex; flex-wrap: wrap; gap: 6px; }
+.binf-live-anders [aria-current] { font-weight: 700; }
 .cm-line.binf-vorn-zeile { background: var(--jp-brand-color4); box-shadow: inset 4px 0 0 var(--jp-brand-color1); }
 .binf-live-kommentieren[hidden], #binf-live-leiste button[hidden] { display: none; }
 .binf-live-kommentieren textarea { box-sizing: border-box; width: 100%; padding: 8px 10px; border: 1px solid var(--jp-border-color1); background: var(--jp-layout-color1); color: var(--jp-ui-font-color1); font: 400 15px/1.4 var(--jp-ui-font-family); resize: vertical; }

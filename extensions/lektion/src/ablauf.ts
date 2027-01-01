@@ -11,7 +11,7 @@ import { beiWechsel, istDozent } from './dozent.ts';
 import { type Art, ARTEN, type IArbeit, type IArbeitsschritt, MERKMAL, type Stufe, stufen } from './format.ts';
 import { vornMarkieren, zeileAn, zeileHolen, zeileInsBild, zeileZeigen } from './marke.ts';
 import { ersetzen, fuellen, inhalt, type IOffen, istLeer, lueckeFinden } from './luecken.ts';
-import { gefuellte, auskommentieren, type ICode, type IOrt, type IStand, type IVorn, type Basis, einkommentieren, ginge, mischen, nummerieren, schluessel } from './stand.ts';
+import { gefuellte, auskommentieren, type ICode, type IOrt, type IStand, type IVorn, type Basis, einkommentieren, ginge, mischen, nummerieren, schluessel, unterschied } from './stand.ts';
 import { fehlerzeile, type IUebung, ordnen, werte } from './uebungen.ts';
 
 const MARKE = '\u2063binf-pruefung:';
@@ -145,7 +145,12 @@ export class Ablauf {
     content.model?.contentChanged.connect(() => {
       clearTimeout(tippt);
       if (!this.vorfuehren && Ablauf.vorn) {
-        tippt = window.setTimeout(() => panel.isDisposed || this.vornZeigen(), 400);
+        tippt = window.setTimeout(() => {
+          if (!panel.isDisposed) {
+            this.vornZeigen();
+            Ablauf.beiJedem?.();
+          }
+        }, 400);
       } else if (this.vorfuehren && this.lueckeJetzt >= 0) {
         tippt = window.setTimeout(() => panel.isDisposed || this.beiWechsel?.(), 400);
       }
@@ -388,8 +393,9 @@ export class Ablauf {
     });
   }
 
-  /** Führt den Code früherer Schritte unsichtbar nach, damit jeder Schritt für sich läuft, auch nach einem Sprung. */
-  private nachholen(): void {
+  /** Führt den Code früherer Schritte unsichtbar nach, damit jeder Schritt für sich läuft, auch nach einem Sprung. Mit `vor` alles vor dieser Zelle. */
+  private nachholen(vor?: number): void {
+    const schritt = vor === undefined ? this.arbeit.schritt : this.schrittVon(vor);
     const kernel = this.panel.sessionContext.session?.kernel;
     if (!kernel || this.aus || ['dead', 'restarting', 'autorestarting', 'terminating', 'unknown'].includes(kernel.status)) {
       return;
@@ -401,7 +407,7 @@ export class Ablauf {
     this.panel.content.widgets.forEach((zelle, i) => {
       const { id, sharedModel, type } = zelle.model;
       const code = sharedModel.getSource();
-      if (type === 'code' && this.schrittVon(i) < this.arbeit.schritt && !this.gelaufen.has(id)) {
+      if (type === 'code' && (vor === undefined ? this.schrittVon(i) < schritt : i < vor) && !this.gelaufen.has(id)) {
         this.gelaufen.add(id);
         if (code.trim() && !/\binput\s*\(/.test(code)) {
           ausfuehren(code);
@@ -409,7 +415,7 @@ export class Ablauf {
       }
     });
     // Baut ein Schritt auf einer Aufgabe auf, die noch offen ist, hilft die Lösung aus.
-    this.arbeit.schritte.slice(0, this.arbeit.schritt).forEach((s, i) => {
+    this.arbeit.schritte.slice(0, schritt).forEach((s, i) => {
       if (s.loesungCode && !this.arbeit.geschafft.includes(i) && !this.gelaufen.has(`loesung${i}`) && !/\binput\s*\(/.test(s.loesungCode)) {
         this.gelaufen.add(`loesung${i}`);
         ausfuehren(s.loesungCode);
@@ -815,29 +821,96 @@ export class Ablauf {
   /** Startet Python noch, läuft der Code, sobald es bereit ist. */
   async bisHierAusfuehren(): Promise<void> {
     this.erlauben();
+    await this.pythonBereit();
+    if (!this.panel.isDisposed) {
+      this.nachholen();
+    }
+  }
+  private async pythonBereit(): Promise<void> {
     const { sessionContext } = this.panel;
     for (let i = 0; i < 300 && !this.panel.isDisposed && !['idle', 'busy'].includes(sessionContext.session?.kernel?.status ?? ''); i++) {
       await new Promise(weiter => setTimeout(weiter, 200));
+    }
+  }
+
+  /** Stand von vorn und das verteilte Notebook. Ohne Live-Runde gibt es beides nicht. */
+  static vorn: ((ablauf: Ablauf) => { stand: IStand; basis: Basis; alle: boolean } | null) | null = null;
+  /**
+   * Zellen, die anders sind als vorn, mit dem Code, der nach dem Übernehmen darin stünde. Solange eine Lücke vorn leer
+   * ist, gibt es dort nichts zu übernehmen. `alle` nimmt auch Zellen dazu, die nur hier jemand geändert hat.
+   */
+  unterschiede(alle: boolean): { v: IVorn; zelle?: Cell; neu: string }[] {
+    const vorn = this.vorfuehren || this.aus ? null : Ablauf.vorn?.(this);
+    if (!vorn) {
+      return [];
+    }
+    const { stand, basis } = vorn;
+    const dabei = new Set(stand.zellen.map(schluessel));
+    const unberuehrt = !alle ? [] : [...basis].filter(([k]) => !dabei.has(k)).map(([k, code]): IVorn => {
+      const [schritt, rolle, nr] = k.split(' ');
+      return [Number(schritt), rolle, Number(nr), code];
+      // Eigene Lösungen sind keine Abweichung, solange die Aufgabe vorn noch offen ist.
+    }).filter(v => v[0] >= (stand.ab ?? 0) && v[0] <= stand.schritt && v[1] !== 'aufgabe' && v[3].trim() && this.zelleZu(v));
+    return [...stand.zellen, ...unberuehrt].sort((a, b) => a[0] - b[0]).flatMap(v => {
+      const zelle = this.zelleZu(v);
+      const alt = zelle?.model.sharedModel.getSource();
+      const neu = alt === undefined ? v[3] : mischen(v[3], alt, this.lueckenVon(v));
+      return neu.trimEnd() !== alt?.trimEnd() ? [{ v, zelle, neu }] : [];
+    });
+  }
+  /** Nur die Zeilen, die anders sind, und je eine davor und danach */
+  private zeilenUnterschied(alt: string, neu: string): HTMLElement {
+    const zeilen = unterschied(alt, neu);
+    const kasten = el('div', 'binf-vorn-zeilen');
+    let luecke = false;
+    zeilen.forEach(([art, text], i) => {
+      if (![i - 1, i, i + 1].some(k => zeilen[k] && zeilen[k][0] !== 'gleich')) {
+        luecke ||= !!kasten.childElementCount;
+        return;
+      }
+      if (luecke) {
+        kasten.append(el('div', '', '⋮'));
+        luecke = false;
+      }
+      const wer = { gleich: '', weg: 'du', neu: 'vorn' }[art];
+      const zeile = el('div', '', el('small', '', wer), el(art === 'weg' ? 'del' : art === 'neu' ? 'ins' : 'span', '', text || ' '));
+      zeile.dataset.art = art;
+      kasten.append(zeile);
+    });
+    return kasten;
+  }
+  /**
+   * Übernimmt Zellen von vorn und führt genau diese aus, der Reihe nach. Was sie aus dem Code davor brauchen, läuft
+   * unsichtbar mit.
+   */
+  async uebernehmenUndAusfuehren(liste: { v: IVorn; neu: string }[]): Promise<void> {
+    liste.forEach(({ v, neu }) => this.uebernehmen(v, neu));
+    const { widgets } = this.panel.content;
+    const neue = liste.map(({ v }) => this.zelleZu(v)).filter((z): z is CodeCell => z instanceof CodeCell).sort((a, b) => widgets.indexOf(a) - widgets.indexOf(b));
+    if (neue.length) {
+      // Was weiter hinten schon lief, hat noch mit dem alten Code gerechnet.
+      widgets.slice(widgets.indexOf(neue[0])).forEach(z => this.gelaufen.delete(z.model.id));
+    }
+    this.zeigen();
+    void this.panel.context.save();
+    this.erlauben();
+    await this.pythonBereit();
+    for (const zelle of neue) {
+      if (!this.panel.isDisposed && !zelle.isDisposed) {
+        this.nachholen(this.panel.content.widgets.indexOf(zelle));
+        await this.ausfuehren([zelle]);
+      }
     }
     if (!this.panel.isDisposed) {
       this.nachholen();
     }
   }
-
-  /** Stand von vorn und das verteilte Notebook. Ohne Live-Runde gibt es beides nicht. */
-  static vorn: ((ablauf: Ablauf) => { stand: IStand; basis: Basis } | null) | null = null;
   /** Zeigt an jeder Zelle, was vorn anders ist. Jede Zelle entscheidet man für sich. */
   private vornZeigen(): void {
     const { widgets } = this.panel.content;
-    const stand = this.vorfuehren || this.aus ? null : Ablauf.vorn?.(this)?.stand;
+    const alle = !!Ablauf.vorn?.(this)?.alle;
     const letzte = this.zellen().at(-1);
-    // Solange eine Lücke vorn leer ist, gibt es dort nichts zu übernehmen.
-    const neues = (stand?.zellen ?? []).flatMap((v): { v: IVorn; zelle: Cell; neu: string }[] => {
-      const zelle = v[0] === this.arbeit.schritt ? this.zelleZu(v) ?? letzte : undefined;
-      const alt = this.zelleZu(v)?.model.sharedModel.getSource();
-      const neu = alt === undefined ? v[3] : mischen(v[3], alt, this.lueckenVon(v));
-      return zelle && neu !== alt ? [{ v, zelle, neu }] : [];
-    });
+    const neues = this.unterschiede(alle).filter(({ v }) => v[0] === this.arbeit.schritt).map(u => ({ ...u, zelle: u.zelle ?? letzte }));
     for (const zelle of widgets) {
       const alt = zelle.node.querySelector<HTMLElement>(':scope > .binf-vorn');
       const kopie = !this.vorfuehren && (zelle.model.getMetadata(MERKMAL) as any)?.rolle === 'eigen' && this.an(zelle);
@@ -849,7 +922,7 @@ export class Ablauf {
         const einzeln = luecken.length > 1 ? gefuellte(v[3], luecken).filter(([nr, text]) => inhalt(code, nr + 1, luecken[nr]) !== text) : [];
         return { v, neu, da, einzeln, luecken };
       });
-      const merkmal = JSON.stringify([kopie, bloecke]);
+      const merkmal = JSON.stringify([kopie, alle, code, bloecke]);
       if (!bloecke.length && !kopie) {
         alt?.remove();
         continue;
@@ -862,13 +935,22 @@ export class Ablauf {
         this.zeigen();
         void this.panel.context.save();
       };
+      // Tippt vorn jemand weiter, bleibt auf- oder zugeklappt, was hier jemand so gestellt hat.
+      const offen = alt && alt.dataset.alle === String(alle) ? [...alt.querySelectorAll('details')].map(d => d.open) : [];
+      const aufklappen = (titel: string, inhalt: HTMLElement) => {
+        const d = el('details', '', el('summary', '', titel), inhalt);
+        d.open = offen.shift() ?? alle;
+        return d;
+      };
       const leiste = el('div', 'binf-vorn', ...bloecke.map(({ v, neu, da, einzeln, luecken }) => el('div', '',
-        el('details', '', el('summary', '', da ? 'Vorn steht hier jetzt anderer Code' : 'Vorn ist eine Zelle dazugekommen'), el('pre', '', v[3])),
-        el('div', 'binf-lektion-leiste', knopf('Von vorn übernehmen', tun(() => this.uebernehmen(v, neu)), 'binf-lektion-haupt', 'Dein eigener Code bleibt als Kopie darunter'),
+        aufklappen(da ? 'Vorn steht hier anderer Code' : 'Vorn ist eine Zelle dazugekommen', this.zeilenUnterschied(da ? code : '', neu)),
+        el('div', 'binf-lektion-leiste', knopf('Übernehmen', tun(() => this.uebernehmen(v, neu)), 'binf-lektion-haupt', 'Dein eigener Code bleibt als Kopie darunter'),
+          knopf('Übernehmen und ausführen', () => this.uebernehmenUndAusfuehren([{ v, neu }]), '', 'Was die Zelle aus früheren Schritten braucht, läuft vorher mit'),
           ...(einzeln.length ? einzeln.map(([nr, text]) => knopf(`Nur Lücke ${nr + 1}`, tun(() => this.uebernehmen(v, ersetzen(code, nr + 1, { ...luecken[nr], code: text }))))) : [])))),
       ...(kopie ? [el('div', 'binf-lektion-leiste', knopf('Wieder einsetzen', tun(() => this.kopieZurueck(zelle)), '', 'Setzt deinen Code wieder in die Zelle darüber'),
         knopf('Kopie löschen', tun(() => this.loeschen(zelle))))] : []));
       leiste.dataset.stand = merkmal;
+      leiste.dataset.alle = String(alle);
       // Wer hier klickt oder tippt, meint nicht den Editor der Zelle.
       for (const art of ['mousedown', 'keydown', 'dblclick'] as const) {
         leiste.addEventListener(art, e => e.stopPropagation());

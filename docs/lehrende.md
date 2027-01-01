@@ -98,6 +98,7 @@ Fällt das Netz aus, geht deine Vorführung normal weiter. Mit ihrem Ende ist di
 |---|---|
 | Folgen | Dein Code, dein Schritt und die Zeile, in der du gerade bist, erscheinen von selbst in ihrem Notebook |
 | Selbst programmieren | Nichts ändert sich von selbst. Unter jeder Zelle können sie deinen Code ansehen und übernehmen. |
+| Unterschiede zeigen | Sie sehen nur die Zeilen, die bei dir anders sind, und können genau diese Zellen übernehmen und ausführen |
 | Auf Stand bringen | Ihr Notebook wird deinem angeglichen. Eigener Code bleibt als auskommentierte Kopie darunter. |
 
 Die Lösung einer Lücke geht erst hinaus, wenn du sie vorn gefüllt hast.
