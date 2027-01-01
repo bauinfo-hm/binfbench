@@ -11,16 +11,40 @@ export const SIGNALE: [id: string, text: string, zeichen: string][] = [
   ['panik', 'Ich komme nicht mit', 'warnung'], ['schnell', 'Zu schnell', 'schnell'],
   ['beispiel', 'Bitte ein Beispiel', 'einblenden'], ['begriff', 'Ein Begriff ist unklar', 'begriff']
 ];
-export interface ILage {
-  frage: string;
-  antworten: string[];
-  offen: boolean;
-  /** Nummer der richtigen Antwort, von 1 an. Kommt erst mit der Auflösung. */
-  richtig?: number;
-}
 /** Warum eine Verbindung endgültig zu Ende ist */
 export const ENDE = { runde: 4000, zutritt: 4001, gesperrt: 4003, keineRunde: 4004, ersetzt: 4005, voll: 4029, unerlaubt: 1003, flut: 1008 };
 const ENDGUELTIG = new Set(Object.values(ENDE).filter(c => c !== ENDE.keineRunde));
+
+export type Zustand = 'prueft' | 'bereit' | 'netz' | 'alt' | 'weg';
+/** Diese Fassung des Dienstes braucht die Bench */
+const FASSUNG = 'bench-live 2';
+
+/** Antwortet der Dienst, und lässt das Netz die Live-Verbindung durch? Eine Runde entsteht dabei nicht. */
+export async function pruefen(): Promise<Zustand> {
+  try {
+    const antwort = await fetch(`${DIENST}/gesund`, { cache: 'no-store', signal: AbortSignal.timeout(6000) });
+    if (!antwort.ok) {
+      return 'weg';
+    }
+    if ((await antwort.text()) !== FASSUNG) {
+      return 'alt';
+    }
+  } catch {
+    return 'weg';
+  }
+  // Auf eine ID, die es nicht gibt, antwortet der Dienst mit „keine Runde“. Dann ist der Weg frei.
+  return new Promise(fertig => {
+    const w = new WebSocket(`${DIENST.replace(/^http/, 'ws')}/r/222222`);
+    const ende = (z: Zustand) => {
+      clearTimeout(frist);
+      w.onclose = null;
+      w.close();
+      fertig(z);
+    };
+    const frist = setTimeout(() => ende('netz'), 6000);
+    w.onclose = ({ code }) => ende(code === ENDE.keineRunde ? 'bereit' : 'netz');
+  });
+}
 
 interface IBei {
   nachricht(m: any): void;
@@ -60,7 +84,13 @@ export class Leitung {
       if (!this.aus) {
         this.versuch = 0;
         this.warOffen = true;
-        this.bei.nachricht(JSON.parse(e.data));
+        let m: unknown;
+        try {
+          m = JSON.parse(e.data);
+        } catch {
+          return;
+        }
+        this.bei.nachricht(m);
       }
     };
     w.onclose = ({ code }) => {

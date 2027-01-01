@@ -130,15 +130,17 @@ Lösungen und Notizen stehen lesbar in der Lektion und im Original-Notebook. Zum
 
 ### Live-Runde
 
-In der Vorlesung abstimmen lassen, freiwillig und ohne Namen. Das Piktogramm „Live-Runde starten“ in der Referentenansicht fragt einmal nach dem Dozentenschlüssel und zeigt dann QR-Code und ID groß auf dem Beamer, später klein in der Ecke.
+In der Vorlesung alle mitmachen lassen, freiwillig und ohne Namen. Das Piktogramm „Live-Runde starten“ in der Referentenansicht fragt einmal nach dem Dozentenschlüssel und zeigt dann QR-Code und ID groß auf dem Beamer, später klein in der Ecke.
 
-- Studierende nehmen am Handy teil (QR-Code) oder in der Bench: „Mehr“, „An einer Live-Runde teilnehmen …“, oder über einen Link mit `?live=ID`. Dort erscheint unten eine schmale Leiste, das eigene Notebook bleibt offen.
-- Jeder Schritt „Vorhersagen“ mit Antworten lässt sich mit „Abstimmen lassen“ zur Frage machen. Das Ergebnis steht erst nach dem Schließen auf dem Beamer, die richtige Antwort erst mit der Auflösung.
+- Studierende nehmen am Handy teil (QR-Code) oder in der Bench: „Mehr“, „An einer Live-Runde teilnehmen …“, oder über einen Link mit `?live=ID`. Dort öffnet sich rechts die Seitenleiste „Live“, auf dem Handy unten eine schmale Leiste. Das eigene Notebook bleibt offen.
+- Jeder Schritt mit Antworten lässt sich mit „Abstimmen lassen“ zur Frage machen, auch eine Umfrage ohne richtige Antwort. Zeilen ordnen, Werte eintragen und Fehler finden lösen alle in der Seitenleiste, bei den anderen Aufgaben melden sie „Ich bin fertig“. Zeilen ordnen und Werte eintragen gehen nur in der Bench, nicht auf der Handyseite. Das Ergebnis steht erst nach dem Schließen auf dem Beamer, die richtige Antwort erst mit der Auflösung.
 - Vier feste Rückmeldungen, zum Beispiel „Ich komme nicht mit“, sieht nur die Referentenansicht, als Anzahl und höchstens zwei Minuten lang.
-- Übertragen werden von Studierenden nur A bis F, diese Rückmeldungen und eine Zufallsnummer des Fensters. Von der Lehrperson die Frage und die Antworten. Kein Code, keine Dateien, kein Name.
+- Die „Live-Ansicht“ in der Referentenansicht zeigt alle Fragen der Runde mit Ergebnis und bei welchem Schritt welche Rückmeldungen kamen.
+- Der Punkt am Piktogramm zeigt, ob der Dienst läuft und das Netz ihn durchlässt: grün bereit, rot mit Ausrufezeichen nicht. Der Tooltip nennt den Grund. Geprüft wird jede Minute, ohne eine Runde anzulegen.
+- Übertragen werden von Studierenden nur kurze feste Zeichen (`umfrage.ts`): Buchstaben, Zeilennummern, je Tabellenfeld stimmt oder nicht, „fertig“, diese Rückmeldungen und eine Zufallsnummer des Fensters. Von der Lehrperson die Aufgabe. Kein Code der Studierenden, nichts Eingetipptes, keine Dateien, kein Name.
 - Ohne Verbindung läuft die Vorführung normal weiter. Mit ihrem Ende ist die Runde gelöscht.
 
-Der Dienst dazu läuft auf einem Server des iabi e.V. Seine Adresse steht in der `jupyter-lite.json` unter `binfLive`. Ist sie leer, ist von alldem nichts zu sehen. Code: `live.ts` (Lehrperson), `teilnehmen.ts` (Studierende), `leitung.ts` (Verbindung). Test: `tests/live.spec.mjs`.
+Der Dienst dazu läuft auf einem Server des iabi e.V. Seine Adresse steht in der `jupyter-lite.json` unter `binfLive`. Ist sie leer, ist von alldem nichts zu sehen. Code: `live.ts` (Lehrperson), `teilnehmen.ts` (Studierende), `umfrage.ts` (Fragen und Auswertung), `leitung.ts` (Verbindung). Tests: `tests/umfrage.mjs`, `tests/live.spec.mjs`.
 
 ### Aufbau
 

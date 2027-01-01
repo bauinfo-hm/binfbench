@@ -35,6 +35,14 @@ mkdirSync('test-results', { recursive: true });
 const wahr = (b, was) => { if (!b) throw new Error(was); };
 const browser = await playwright[name].launch();
 const material = n => readFileSync(new URL(`material/lektion/${n}`, import.meta.url), 'utf8');
+const ablegen = (s, d) => s.evaluate(async d => { for (const [path, content] of d) await window.jupyterapp.serviceManager.contents.save(path, path.endsWith('.ipynb') ? { type: 'notebook', format: 'json', content: JSON.parse(content), path, name: path } : { type: 'file', format: 'text', content, path, name: path }); }, d);
+const vorfuehren = async (s, lektion) => {
+  await s.evaluate(p => window.jupyterapp.commands.execute('docmanager:open', { path: p }), lektion).catch(() => {});
+  const fenster = s.context().waitForEvent('page', { timeout: 40_000 });
+  await s.getByRole('button', { name: 'Vorführen', exact: true }).click();
+  if (name === 'chromium') await s.locator('.binf-bildschirme-dialog').getByRole('button', { name: 'Vorführung starten' }).click();
+  return fenster;
+};
 const NB = '04_python_funktionen.ipynb', LE = '04_python_funktionen.lektion', gesendet = [], kaputt = [];
 const bench = async (anhang = '', optionen = {}) => {
   const k = await browser.newContext({ locale: 'de-DE', viewport: { width: 1360, height: 850 }, serviceWorkers: 'block', colorScheme: process.env.DUNKEL ? 'dark' : 'light', ...optionen }), s = await k.newPage();
@@ -54,17 +62,21 @@ const lesbar = async (s, wo) => {
 };
 const schritt = async (was, tun) => { const t = Date.now(); await tun(); console.log(`ok      ${was} (${((Date.now() - t) / 1000).toFixed(1)} s)`); };
 
+// Schritte der Probe-Lektion mit Übungen
+const UEBUNGEN = [
+  [/^6\. /, async l => { await l.locator('input').first().fill('Max Mustermann'); await l.getByRole('button', { name: 'Abgeben' }).click(); await l.getByText('Abgegeben').waitFor(); }, 'werte'],
+  [/^15\. /, l => l.locator('.binf-live-code button').nth(1).click(), 'fehler'],
+  [/^14\. /, l => l.getByRole('button', { name: 'Ich bin fertig' }).click(), 'fertig']
+];
 let lehre, beamer, regie, studi, handy, id;
 try {
   await schritt('Lehrperson startet die Runde aus der Referentenansicht', async () => {
     lehre = await bench('?modus=dozent');
-    await lehre.evaluate(async d => { for (const [path, content] of d) await window.jupyterapp.serviceManager.contents.save(path, path.endsWith('.ipynb') ? { type: 'notebook', format: 'json', content: JSON.parse(content), path, name: path } : { type: 'file', format: 'text', content, path, name: path }); }, [[NB, material(NB)], [LE, material(LE)]]);
-    await lehre.evaluate(p => window.jupyterapp.commands.execute('docmanager:open', { path: p }), LE).catch(() => {});
-    const fenster = lehre.context().waitForEvent('page', { timeout: 40_000 });
-    await lehre.getByRole('button', { name: 'Vorführen', exact: true }).click();
-    if (name === 'chromium') await lehre.locator('.binf-bildschirme-dialog').getByRole('button', { name: 'Vorführung starten' }).click();
-    beamer = await fenster;
+    await ablegen(lehre, [[NB, material(NB)], [LE, material(LE)]]);
+    beamer = await vorfuehren(lehre, LE);
     regie = lehre.locator('#binf-regie');
+    await regie.locator('.binf-live-punkt[data-lage=gut]').waitFor();
+    await bild(lehre, 'bereit');
     await regie.getByRole('button', { name: 'Live-Runde starten' }).click();
     await lehre.locator('.jp-Dialog input').fill('falsch');
     await lehre.keyboard.press('Enter');
@@ -101,7 +113,7 @@ try {
     await beamer.locator('.binf-live-anzahl', { hasText: '2 von 2' }).waitFor();
     wahr(!(await beamer.locator('.binf-live-ergebnis').count()), 'Beamer verrät den Zwischenstand');
     await studi.waitForTimeout(300);
-    wahr(await studi.evaluate(() => { const l = document.getElementById('binf-live-leiste'); return l.scrollHeight <= l.clientHeight + 1; }), `Leiste ist zu niedrig: ${await studi.evaluate(() => { const l = document.getElementById('binf-live-leiste'); return [l.scrollHeight, l.clientHeight, l.style.cssText]; })}`);
+    wahr(await studi.evaluate(() => { const l = document.getElementById('binf-live-leiste'); return l.scrollHeight <= l.clientHeight + 1; }), `Inhalt läuft über: ${await studi.evaluate(() => { const l = document.getElementById('binf-live-leiste'); return [l.scrollHeight, l.clientHeight, l.style.cssText]; })}`);
     await bild(lehre, 'regie'); await bild(studi, 'bench'); await bild(beamer, 'beamer-offen');
     await lesbar(lehre, 'Referentenansicht'); await lesbar(studi, 'Leiste');
     await regie.getByRole('button', { name: 'Schließen und Ergebnis zeigen' }).click();
@@ -118,6 +130,36 @@ try {
     await regie.getByRole('button', { name: /^12\. / }).click();
     await studi.getByText('Du bist dabei').waitFor();
     await bild(beamer, 'beamer-ordnen');
+  });
+  await schritt('Übungen in der Seitenleiste, Live-Ansicht mit Verlauf', async () => {
+    const leiste = studi.locator('#binf-live-leiste'), mit = regie.getByRole('button', { name: 'Alle mitmachen lassen' }), zu = regie.getByRole('button', { name: 'Schließen und Ergebnis zeigen' });
+    await mit.click(); // Zeilen ordnen
+    await leiste.locator('.binf-uebung-zeilen li').nth(1).getByRole('button', { name: 'Nach oben' }).click();
+    await leiste.getByRole('button', { name: 'Abgeben' }).click();
+    await leiste.getByText('Abgegeben').waitFor();
+    await handy.getByText('braucht mehr Platz').waitFor();
+    await bild(studi, 'bench-ordnen'); await lesbar(studi, 'Zeilen ordnen');
+    await zu.click(); await beamer.locator('.binf-live-anzahl', { hasText: 'von 1' }).waitFor();
+    for (let i = 0; i < 8 && !(await leiste.getByText('So gehört es').count()); i++) { await regie.getByRole('button', { name: 'Nächstes zeigen' }).click(); await studi.waitForTimeout(700); }
+    wahr(await leiste.getByText('So gehört es').count(), 'Lösung beim Ordnen fehlt');
+    for (const [knopf, tun, name] of UEBUNGEN) {
+      await regie.getByRole('button', { name: knopf }).click();
+      await regie.getByRole('button', { name: /mitmachen lassen|wer fertig ist/ }).click();
+      await tun(leiste);
+      await beamer.locator('.binf-live-anzahl', { hasText: '1 von 2' }).waitFor();
+      await bild(studi, `bench-${name}`); await lesbar(studi, name);
+      await regie.getByRole('button', { name: /^Schließen/ }).click();
+    }
+    await regie.getByRole('button', { name: 'Live-Ansicht' }).click();
+    await regie.getByText('haben geantwortet').first().waitFor();
+    await regie.locator('.binf-live-schritt', { hasText: 'Ich komme nicht mit' }).waitFor();
+    await bild(lehre, 'live-ansicht'); await lesbar(lehre, 'Live-Ansicht');
+    await regie.getByRole('button', { name: 'Live-Ansicht' }).click();
+  });
+  await schritt('Seitenleiste zu- und wieder aufklappen', async () => {
+    const k = studi.getByRole('button', { name: 'Live', exact: true });
+    await k.click(); await studi.locator('#binf-live-leiste').waitFor({ state: 'hidden' });
+    await k.click(); await studi.locator('#binf-live-leiste').waitFor();
   });
   await schritt('Dienst startet neu: gleiche ID, Frage kommt wieder', async () => {
     await regie.getByRole('button', { name: /^7\. / }).click();
@@ -150,7 +192,38 @@ try {
     await studi.locator('#binf-live-leiste').waitFor({ state: 'detached' });
     await handy.getByText('Die Runde ist beendet').waitFor();
   });
-  const fremd = gesendet.filter(t => !/^([A-F]|G[0-9a-f]{16}|D[0-9a-f]{32}|(panik|schnell|beispiel|begriff)(-aus)?)$/.test(t)).map(t => JSON.parse(t)).filter(m => !['lage', 'tuer', 'ende'].includes(m.art));
+  // LEKTION=ordner/name (ohne Endung): geht eine andere Lektion ganz durch und macht bei jeder Übung mit
+  if (process.env.LEKTION) await schritt('Jede Übung der anderen Lektion', async () => {
+    const pfad = process.env.LEKTION, n = pfad.split('/').pop(), s = await bench('?modus=dozent');
+    await ablegen(s, ['ipynb', 'lektion'].map(e => [`${n}.${e}`, readFileSync(`${pfad}.${e}`, 'utf8')]));
+    const b = await vorfuehren(s, `${n}.lektion`), r = s.locator('#binf-regie');
+    await s.evaluate(k => localStorage.setItem('binfbench-live-schluessel', k), KEY);
+    await r.getByRole('button', { name: 'Live-Runde starten' }).click();
+    const t = await bench(`?live=${(await b.locator('.binf-live-gross strong').innerText()).replace(' ', '')}`, process.env.KLEIN ? { viewport: { width: 390, height: 760 } } : {}), l = t.locator('#binf-live-leiste');
+    await l.getByText('Du bist dabei').waitFor();
+    const schritte = JSON.parse(readFileSync(`${pfad}.lektion`, 'utf8')).schritte;
+    for (const [i, { art, antworten, richtig }] of schritte.entries()) {
+      await r.getByRole('button', { name: new RegExp(`^${i + 1}\\. `) }).click();
+      await l.getByText('Du bist dabei').waitFor();
+      const start = r.getByRole('button', { name: /^(Abstimmen lassen|Alle mitmachen lassen|Fragen, wer fertig ist)$/ });
+      if (!(await start.count())) { wahr(!antworten && ['erklaeren', 'nachvollziehen'].includes(art), `Schritt ${i + 1} (${art}) bietet nichts an`); continue; }
+      await start.click();
+      await l.locator('.binf-live-titel').waitFor();
+      const k = l.locator('.binf-live-frage .binf-lektion-auswahl button, .binf-live-code button, .binf-live-fertig, .binf-lektion-haupt').last();
+      if (antworten) wahr(await l.locator('.binf-lektion-auswahl button').count() === antworten.length, `Schritt ${i + 1}: Antworten fehlen`);
+      if (art === 'ordnen' || art === 'werte') await bild(t, `alles-${art}`);
+      await k.click();
+      await b.locator('.binf-live-anzahl', { hasText: '1 von 1' }).waitFor();
+      await r.getByRole('button', { name: /^Schließen/ }).click();
+      await l.getByText(/geschlossen|Weiter geht es vorn/).waitFor();
+      if (antworten && !richtig) wahr(!(await l.locator('[data-richtig]').count()) && !(await r.locator('.binf-live-balken').getByText('✓').count()), `Schritt ${i + 1}: Umfrage nennt eine richtige Antwort`);
+      if (i === 0) await bild(b, 'beamer-umfrage');
+    }
+    await r.getByRole('button', { name: 'Live-Ansicht' }).click();
+    await bild(s, 'live-ansicht-alles');
+    await r.getByRole('button', { name: 'Beenden', exact: true }).click();
+  });
+  const fremd = gesendet.filter(t => !/^([A-Z]{1,26}|[01]{1,120}|[1-9]\d?|-|G[0-9a-f]{16}|D[0-9a-f]{32}|(panik|schnell|beispiel|begriff)(-aus)?)$/.test(t)).map(t => JSON.parse(t)).filter(m => !['lage', 'tuer', 'ende'].includes(m.art));
   wahr(!fremd.length, `Unerwartet gesendet: ${JSON.stringify(fremd)}`);
   await schritt('Ohne Adresse ist nichts davon zu sehen', async () => {
     adresse = '';

@@ -5,9 +5,10 @@
 import { InputDialog, Notification } from '@jupyterlab/apputils';
 
 import { type Ablauf, FRAGEN } from './ablauf.ts';
-import { bildknopf, el, knopf, symbol } from './bau.ts';
+import { bildknopf, el, knopf, satz, symbol } from './bau.ts';
 import { stufen } from './format.ts';
-import { DIENST, ENDE, type ILage, Leitung, SIGNALE } from './leitung.ts';
+import { DIENST, ENDE, Leitung, pruefen, SIGNALE, type Zustand } from './leitung.ts';
+import { auswerten, buchstabe, frageZu, type IErgebnis, type ILage, inWorten, type Stimmen } from './umfrage.ts';
 
 const SCHLUESSEL = 'binfbench-live-schluessel';
 const RUNDE = 'binfbench-live-runde';
@@ -23,6 +24,22 @@ interface IStand {
   stimmen: Record<string, number>;
   signale: Record<string, number>;
 }
+/** Eine gestellte Frage mit ihrem letzten Stand */
+interface IGestellt {
+  /** Schritt der Lektion, von 0 an */
+  schritt: number;
+  lage: ILage;
+  richtig?: string;
+  stimmen: Stimmen;
+  da: number;
+}
+const ZUSTAND: Record<Zustand, [kurz: string, lang: string]> = {
+  prueft: ['wird geprüft', 'Der Live-Dienst wird gerade geprüft.'],
+  bereit: ['bereit', 'Der Live-Dienst läuft und ist von hier aus erreichbar.'],
+  netz: ['vom Netz blockiert', 'Der Live-Dienst läuft, aber dieses Netz lässt die Live-Verbindung nicht durch. Versuch es mit einem anderen WLAN oder dem Hotspot am Handy.'],
+  alt: ['veraltet', 'Der Live-Dienst läuft, ist aber älter als diese BINF Bench. Auf dem Server fehlt noch die neue Fassung (deploy.sh).'],
+  weg: ['nicht erreichbar', 'Der Live-Dienst antwortet nicht. Die Vorführung läuft ohne ihn ganz normal.']
+};
 const LEER: IStand = { da: 0, stimmen: {}, signale: {} };
 
 async function holen(schluessel: string, alt: object | null): Promise<IRunde> {
@@ -39,6 +56,15 @@ export class Live {
   private leitung: Leitung | null = null;
   private stand = LEER;
   private lage: ILage | null = null;
+  private richtig: string | undefined;
+  /** Alle Fragen dieser Runde, die jüngste zuletzt */
+  private verlauf: IGestellt[] = [];
+  /** Wie viele Rückmeldungen bei welchem Schritt kamen */
+  private gemeldet = new Map<number, Record<string, number>>();
+  /** Ist die Live-Ansicht statt des Ablaufs zu sehen? */
+  ansicht = false;
+  private zustand: Zustand = 'prueft';
+  private probe = 0;
   /** Zu welchem Schritt die Frage gehört */
   private fuer = -1;
   private gross = true;
@@ -47,7 +73,35 @@ export class Live {
   private vorbei = false;
 
   /** zeigen: Ansicht neu aufbauen. zahlen: nur Zahlen erneuern, damit kein Klick verloren geht, während Stimmen eintreffen. */
-  constructor(private ablauf: Ablauf, private zeigen: () => void, private zahlen: () => void) {}
+  constructor(private ablauf: Ablauf, private zeigen: () => void, private zahlen: () => void) {
+    if (Live.moeglich) {
+      void this.proben();
+      this.probe = window.setInterval(() => !document.hidden && !this.runde && void this.proben(), 60_000);
+    }
+  }
+
+  private async proben(): Promise<void> {
+    const z = await pruefen();
+    if (!this.vorbei && z !== this.zustand) {
+      this.zustand = z;
+      this.zeigen();
+    }
+  }
+
+  /** Punkt am Piktogramm: Läuft der Dienst? Auch ohne Farbe zu unterscheiden. */
+  knopfStarten(): HTMLButtonElement {
+    const [kurz, lang] = ZUSTAND[this.zustand];
+    const k = bildknopf('live', `Live-Runde starten, Dienst ${kurz}`, () => this.starten(), `Live-Runde starten: Die Studierenden machen am Laptop oder Handy mit. Freiwillig und ohne Namen. ${lang}`);
+    k.append(this.punkt(this.zustand === 'bereit' ? 'gut' : this.zustand === 'prueft' ? 'wartet' : 'schlecht'));
+    return k;
+  }
+
+  private punkt(lage: 'gut' | 'wartet' | 'schlecht'): HTMLElement {
+    const p = el('i', 'binf-live-punkt', lage === 'schlecht' ? '!' : '');
+    p.dataset.lage = lage;
+    p.setAttribute('aria-hidden', 'true');
+    return p;
+  }
 
   get laeuft(): boolean {
     return !!this.runde;
@@ -73,7 +127,8 @@ export class Live {
         return this.verbinden(runde, schluessel);
       } catch (fehler) {
         if ((fehler as { status?: number }).status !== 401) {
-          Notification.warning((fehler as { status?: number }).status === 503 ? 'Es laufen gerade zu viele Live-Runden.' : 'Der Live-Dienst antwortet nicht. Die Vorführung läuft ohne ihn weiter.', { autoClose: 8000 });
+          Notification.warning((fehler as { status?: number }).status === 503 ? 'Es laufen gerade zu viele Live-Runden.' : ZUSTAND.weg[1], { autoClose: 8000 });
+          void this.proben();
           return;
         }
         localStorage.removeItem(SCHLUESSEL);
@@ -89,13 +144,17 @@ export class Live {
     this.gesperrt = false;
     this.lage = null;
     this.stand = LEER;
+    this.verlauf = [];
+    this.gemeldet.clear();
     sessionStorage.setItem(RUNDE, JSON.stringify({ id, zutritt }));
     this.leitung = new Leitung(id, `D${zutritt}`, {
       nachricht: m => {
         const neu = !this.verbunden;
         this.verbunden = true;
         if (m.art === 'stand') {
+          const vorher = this.stand.signale;
           this.stand = m;
+          this.mitschreiben(vorher);
           return neu ? this.zeigen() : this.zahlen();
         }
         // Was vorn gilt, weiß diese Ansicht. Der Dienst hat es nach einem Neustart vergessen.
@@ -121,7 +180,7 @@ export class Live {
   private aufraeumen(): void {
     this.leitung?.beenden();
     this.leitung = this.runde = null;
-    this.verbunden = false;
+    this.verbunden = this.ansicht = false;
     sessionStorage.removeItem(RUNDE);
     if (!this.vorbei) {
       this.zeigen();
@@ -136,6 +195,7 @@ export class Live {
   /** Die Vorführung ist zu Ende. */
   schluss(): void {
     this.vorbei = true;
+    clearInterval(this.probe);
     this.beenden();
   }
 
@@ -149,9 +209,29 @@ export class Live {
     }
   }
 
-  private get aufgeloest(): boolean {
+  private mitschreiben(vorher: Record<string, number>): void {
+    const { schritt } = this.ablauf.lektion;
+    const frage = this.verlauf[this.verlauf.length - 1];
+    if (frage && this.lage && this.fuer === frage.schritt) {
+      // Nach einem Neustart des Dienstes fängt er bei null an. Was schon ausgewertet ist, bleibt stehen.
+      if (this.lage.offen || this.stimmen) {
+        Object.assign(frage, { stimmen: this.stand.stimmen, da: this.stand.da });
+      }
+    }
+    const bisher = this.gemeldet.get(schritt) ?? {};
+    for (const [id, n] of Object.entries(this.stand.signale)) {
+      // Eine Rückmeldung gilt zwei Minuten, zählt hier aber nur bei dem Schritt, bei dem sie kam.
+      bisher[id] = Math.min(this.stand.da, (bisher[id] ?? 0) + Math.max(0, n - (vorher[id] ?? 0)));
+    }
+    this.gemeldet.set(schritt, bisher);
+  }
+
+  private get stufe() {
     const s = this.ablauf.schritt;
-    return !!s && !['anfang', 'arbeit'].includes(stufen(s, true)[this.ablauf.stufeJetzt]?.art);
+    return s ? stufen(s, true)[this.ablauf.stufeJetzt] : undefined;
+  }
+  private get aufgeloest(): boolean {
+    return !['anfang', 'arbeit', 'tipp', 'luecke', 'gefuellt', undefined].includes(this.stufe?.art);
   }
 
   /** Folgt der Vorführung: Ein anderer Schritt nimmt die Frage weg, die Auflösung schließt sie. */
@@ -160,11 +240,23 @@ export class Live {
       return;
     }
     const { lektion, schritt } = this.ablauf;
+    const { stufe } = this;
     if (this.fuer !== lektion.schritt) {
       this.stellen(null);
-    } else if (this.aufgeloest && !(this.lage.richtig === schritt!.richtig && !this.lage.offen)) {
-      this.stellen({ ...this.lage, offen: false, richtig: schritt!.richtig });
+    } else if (this.aufgeloest) {
+      // Die Wertetabelle löst sich vorn Zeile für Zeile auf. Ganz zu sehen ist sie erst am Ende.
+      const ganz = stufe?.art !== 'zeile' || stufe.nr === schritt!.tabelle!.zeilen.length - 1;
+      const richtig = ganz ? this.richtig : undefined;
+      if (this.lage.offen || this.lage.richtig !== richtig) {
+        this.stellen({ ...this.lage, offen: false, richtig });
+      }
     }
+  }
+
+  /** Was es in diesem Schritt zum Mitmachen gibt */
+  private frage() {
+    const s = this.ablauf.schritt;
+    return s ? frageZu(s, s.art === 'fehler' ? this.ablauf.codezeilen : [], s.frage || FRAGEN[s.art] || s.titel) : null;
   }
 
   private get stimmen(): number {
@@ -181,7 +273,7 @@ export class Live {
       return k;
     };
     const links = localStorage.getItem(SEITE) === 'links';
-    const { schritt: s, lektion } = this.ablauf;
+    const { lektion } = this.ablauf;
     const meine = this.lage && this.fuer === lektion.schritt ? this.lage : null;
     const haupt = (zeichen: string, text: string, tun: () => void) => {
       const k = knopf('', () => { tun(); this.zeigen(); }, 'binf-lektion-haupt binf-live-tun');
@@ -199,37 +291,71 @@ export class Live {
     if (!this.verbunden) {
       teile.push(el('div', '', 'Verbindet … Die Vorführung läuft normal weiter.'));
     }
-    if (s?.antworten?.length && (meine || !this.aufgeloest)) {
+    const neu = meine ? null : this.frage();
+    if (meine || (neu && !this.aufgeloest)) {
+      const art = (meine ?? neu!.lage).art;
       teile.push(el('div', 'binf-live-balken'), el('div', 'binf-lektion-leiste', !meine
-        ? haupt('abstimmung', 'Abstimmen lassen', () => {
+        ? haupt('abstimmung', art === 'wahl' ? 'Abstimmen lassen' : art === 'fertig' ? 'Fragen, wer fertig ist' : 'Alle mitmachen lassen', () => {
           this.fuer = lektion.schritt;
           this.gross = false;
-          this.stellen({ frage: (s.frage || FRAGEN[s.art] || s.titel).slice(0, 300), antworten: s.antworten!.slice(0, 6).map(a => a.slice(0, 200)), offen: true }, true);
+          this.richtig = neu!.richtig;
+          this.verlauf.push({ schritt: this.fuer, lage: neu!.lage, richtig: neu!.richtig, stimmen: {}, da: this.stand.da });
+          this.stellen(neu!.lage, true);
         })
-        : meine.offen ? haupt('richtig', 'Schließen und Ergebnis zeigen', () => this.stellen({ ...meine, offen: false }))
-          : !this.aufgeloest && haupt('abstimmung', 'Noch einmal abstimmen', () => this.stellen({ ...meine, offen: true }, true)) || ''));
+        : meine.offen ? haupt('richtig', art === 'fertig' ? 'Schließen' : 'Schließen und Ergebnis zeigen', () => this.stellen({ ...meine, offen: false }))
+          : !this.aufgeloest && haupt('abstimmung', art === 'wahl' ? 'Noch einmal abstimmen' : 'Noch einmal', () => {
+            this.verlauf.push({ ...this.verlauf[this.verlauf.length - 1], stimmen: {} });
+            this.stellen({ ...meine, offen: true }, true);
+          }) || ''));
     }
     teile.push(el('div', 'binf-live-zeichen'));
     return teile;
   }
 
+  private balken(f: Pick<IGestellt, 'lage' | 'richtig' | 'stimmen' | 'da'>): HTMLElement[] {
+    return auswerten(f.lage, f.stimmen, f.richtig, f.da).map((e: IErgebnis, i) => {
+      const name = el('span', '', ...(f.lage.art === 'wahl' ? [el('b', '', buchstabe(i)), ' '] : []), ...satz(e.name).childNodes, ...(e.richtig ? [' ✓'] : []));
+      const balken = el('div', '', name, el('strong', '', String(e.anzahl)), el('small', '', `${Math.round(100 * e.anteil)} %`));
+      balken.style.setProperty('--anteil', `${100 * e.anteil}%`);
+      return balken;
+    });
+  }
+
+  /** Live-Ansicht: Rückmeldungen und alle Fragen dieser Runde mit Ergebnis */
+  auswertung(): [zeichen: string, name: string, hilfe: string, kinder: HTMLElement[]][] {
+    const titel = (i: number) => `${i + 1}. ${this.ablauf.lektion.schritte[i]?.titel ?? ''}`;
+    // Die laufende Frage steht schon oben
+    const laeuft = this.lage && this.fuer === this.ablauf.lektion.schritt;
+    const fragen = (laeuft ? this.verlauf.slice(0, -1) : [...this.verlauf]).reverse();
+    const gemeldet = [...this.gemeldet].filter(([, s]) => Object.values(s).some(Boolean)).sort(([a], [b]) => a - b);
+    return [
+      ['warnung', 'Rückmeldungen je Schritt', 'Rückmeldungen: wie viele bei welchem Schritt kamen', gemeldet.length
+        ? gemeldet.map(([i, s]) => el('div', 'binf-live-schritt', el('strong', '', titel(i)), el('div', 'binf-live-zeichen', ...this.zeichen(s))))
+        : [el('p', '', 'Noch keine Rückmeldungen. Hier siehst du später, bei welchem Schritt es gehakt hat.')]],
+      ['abstimmung', 'Bisherige Fragen', 'Bisherige Fragen mit Ergebnis, die jüngste oben', fragen.length
+        ? fragen.map(f => {
+          const n = Object.values(f.stimmen).reduce((a, b) => a + b, 0);
+          return el('div', 'binf-live-schritt', el('strong', '', titel(f.schritt)), satz(f.lage.frage), el('div', 'binf-live-balken', ...this.balken(f)), el('small', '', `${n} von ${f.da} haben geantwortet`));
+        })
+        : [el('p', '', 'Sobald eine Frage vorbei ist, steht ihr Ergebnis hier.')]]
+    ];
+  }
+
+  private zeichen(signale: Record<string, number>): HTMLElement[] {
+    return SIGNALE.filter(([id]) => signale[id]).map(([id, text, zeichen]) => el('span', '', symbol(zeichen), `${text}: `, el('strong', '', String(signale[id]))));
+  }
+
   /** Zahlen in der Referentenansicht eintragen */
   eintragen(node: HTMLElement): void {
-    const da = node.querySelector('.binf-live-da');
+    const da = node.querySelector<HTMLElement>('.binf-live-da');
     if (!da) {
       return;
     }
-    da.replaceChildren(symbol('gemeinsam'), String(this.stand.da));
-    (da as HTMLElement).dataset.tipp = 'So viele Geräte sind verbunden';
+    da.replaceChildren(this.punkt(this.verbunden ? 'gut' : 'schlecht'), symbol('gemeinsam'), String(this.stand.da));
+    da.dataset.tipp = this.verbunden ? 'Verbunden. So viele Geräte machen mit.' : 'Keine Verbindung zum Dienst. Sie baut sich von selbst wieder auf.';
     const meine = this.lage && this.fuer === this.ablauf.lektion.schritt ? this.lage : null;
-    node.querySelector('.binf-live-balken')?.replaceChildren(...(meine?.antworten ?? []).map((a, i) => {
-      const n = this.stand.stimmen['ABCDEF'[i]] ?? 0;
-      const balken = el('div', '', el('b', '', 'ABCDEF'[i]), el('span', '', a.replace(/[`*]/g, '')), el('strong', '', String(n)));
-      balken.style.setProperty('--anteil', `${(100 * n) / (this.stimmen || 1)}%`);
-      return balken;
-    }));
-    node.querySelector('.binf-live-zeichen')!.replaceChildren(...SIGNALE.filter(([id]) => this.stand.signale[id]).map(([id, text, zeichen]) => {
-      const z = el('span', '', symbol(zeichen), `${text}: `, el('strong', '', String(this.stand.signale[id])));
+    node.querySelector('.binf-live-balken')?.replaceChildren(...(meine ? this.balken({ lage: meine, richtig: this.richtig, stimmen: this.stand.stimmen, da: this.stand.da }) : []));
+    node.querySelector('.binf-live-regie .binf-live-zeichen')!.replaceChildren(...this.zeichen(this.stand.signale).map(z => {
       z.dataset.tipp = 'In den letzten zwei Minuten';
       return z;
     }));
@@ -269,18 +395,20 @@ export class Live {
       alt?.remove();
       d.querySelector('.binf-publikum-schwarz')!.before(ebene);
     }
-    const anzahl = offen ? `${this.stimmen} von ${this.stand.da}` : this.gross ? `${this.stand.da} dabei` : '';
+    const fertig = this.lage && this.fuer === this.ablauf.lektion.schritt ? this.lage : null;
+    const anzahl = offen ? `${this.stimmen} von ${this.stand.da}${fertig!.art === 'fertig' ? ' fertig' : ''}` : fertig && !this.gross ? inWorten(fertig, this.stand.stimmen, this.richtig) : this.gross ? `${this.stand.da} dabei` : '';
     const feld = ebene.querySelector('.binf-live-anzahl')!;
     if (feld.textContent !== anzahl) {
       feld.textContent = anzahl;
     }
     // Ergebnis erst nach dem Schließen, sonst stimmen alle mit der Mehrheit.
-    if (this.lage && !this.lage.offen && this.fuer === this.ablauf.lektion.schritt && this.stimmen) {
+    if (fertig && !fertig.offen && this.stimmen && (fertig.art === 'wahl' || fertig.art === 'zeile')) {
+      const kennung = fertig.art === 'wahl' ? fertig.antworten!.map((_, i) => buchstabe(i)) : fertig.zeilen!.flatMap((z, i) => (z.trim() ? [String(i + 1)] : []));
       d.querySelectorAll<HTMLElement>('footer .binf-lektion-auswahl button').forEach((k, i) => {
-        const n = this.stand.stimmen['ABCDEF'[i]] ?? 0;
+        const anteil = `${Math.round((100 * (this.stand.stimmen[kennung[i]] ?? 0)) / this.stimmen)}`;
         k.classList.add('binf-live-ergebnis');
-        k.style.setProperty('--anteil', `${(100 * n) / this.stimmen}%`);
-        k.append(el('strong', '', `${Math.round((100 * n) / this.stimmen)} %`));
+        k.style.setProperty('--anteil', `${anteil}%`);
+        k.append(el('strong', '', `${anteil} %`));
       });
     }
   }
