@@ -174,7 +174,7 @@ export class Idsbau {
       e.info.title = titel.value;
       this.merken();
     };
-    const form: HTMLFormElement = el('form', 'stapel', el('h3', '', 'IDS selbst schreiben'), satz('Lege fest, welche Angaben in einem Modell stehen müssen. Jede Anforderung sagt, für welche Bauteile sie gilt und was dort stehen muss.'), el('label', '', 'Titel der Datei', titel), this.regeln,
+    const form: HTMLFormElement = el('form', 'stapel', el('label', '', 'Titel der Datei', titel), this.regeln,
       taste('plus', 'Weitere Anforderung', () => {
         e.regeln.push(this.anfang());
         this.merken();

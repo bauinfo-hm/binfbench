@@ -41,7 +41,7 @@ export async function gemerkt(): Promise<IArbeit | undefined> {
   return a && daten.every(d => d) ? { ...a, modelle: a.modelle.map((m, i) => ({ ...m, daten: new Blob([daten[i]!]) })) } : undefined;
 }
 export const vergessen = (): Promise<unknown> => {
-  ['binf-ifc-ids-entwurf', 'binf-ifc-preise'].forEach(x => localStorage.removeItem(x));
+  ['binf-ifc-ids-entwurf', 'binf-ifc-preise', 'binf-ifc-spalten'].forEach(x => localStorage.removeItem(x));
   return mit('readwrite', s => s.clear());
 };
 export async function merken(a: Omit<IArbeit, 'modelle'> & { modelle: (IArbeit['modelle'][number] & { summe: string })[] }): Promise<void> {

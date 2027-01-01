@@ -1,7 +1,7 @@
 /** Linke Seite „Aufbau“: offene Modelle, Gliederung nach Geschoss oder Bauteilart, Suche */
 import { einzahl, groesse, mehrzahl, menge } from './begriffe.ts';
 import type { IKnoten, Modell } from './lesen.ts';
-import { bildknopf, el, knopf, portionsweise, reihe, satz, taste } from './oberflaeche.ts';
+import { bildknopf, bildreihe, bildtaste, el, knopf, kopfzeile, portionsweise, satz, taste } from './oberflaeche.ts';
 import type { ITeil } from './szene.ts';
 import type { Umgebung } from './umgebung.ts';
 
@@ -28,11 +28,11 @@ export class Aufbau {
       clearTimeout(this.uhr);
       this.uhr = window.setTimeout(() => this.suchen(), 150);
     });
-    this.node.append(el('h2', '', 'Aufbau'), this.modelle, taste('plus', 'Modell hinzufügen', oeffnen, 'Mehrere Modelle liegen übereinander, zum Beispiel Architektur und Tragwerk. IFC-Dateien kannst du auch ins Fenster ziehen.'), suche,
-      reihe('Gliederung', [['geschoss', 'Nach Geschoss'], ['art', 'Nach Bauteilart']], this.nach, w => {
-        this.nach = w;
-        this.bauen();
-      }), this.treffer, this.baum);
+    const nach = bildreihe('Gliederung', [['geschoss', 'haus', 'Nach Geschoss'], ['art', 'aufbau', 'Nach Bauteilart']], this.nach, w => {
+      this.nach = w;
+      this.bauen();
+    });
+    this.node.append(kopfzeile('Aufbau', '', bildtaste('plus', 'Modell hinzufügen', oeffnen, 'Mehrere Modelle liegen übereinander, zum Beispiel Architektur und Tragwerk. Dateien kannst du auch ins Fenster ziehen.')), this.modelle, el('div', 'suchzeile', suche, nach), this.treffer, this.baum);
     u.bei(['modelle'], () => this.bauen());
     u.bei(['sicht'], () => this.augen());
     u.bei(['auswahl'], () => this.markieren());

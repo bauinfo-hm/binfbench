@@ -140,9 +140,12 @@ Sie liegt in `ifc/`, gebaut mit Vite und TypeScript, und landet in `dist/ifc/`. 
 | `umgebungsseite.ts` | setzt die Seite zusammen, öffnet Dateien und Links |
 | `umgebung.ts` | gemeinsamer Zustand: Modelle, Auswahl, Sichtbarkeit, Farben. Meldet Änderungen, alle Bereiche hören darauf. |
 | `lesen.ts` | liest IFC mit ifc-lite, Namen, Geschosse, Eigenschaften, Mengen |
-| `szene.ts` | zeichnet mit Three.js, trifft Bauteile, schneidet, misst |
+| `szene.ts` | zeichnet mit Three.js, trifft Bauteile, schneidet, misst, heftet Knöpfe an Stellen im Modell |
+| `schnittflaeche.ts`, `zeichnung.ts` | Schnittfläche eines Bauteils aus seinen Dreiecken, Zeichnung als SVG |
+| `oberflaeche.ts` | Symbole, Knöpfe mit Tooltip, Griffe, Menüs, Fenster |
 | `aufbau.ts`, `details.ts`, `liste.ts`, `werkzeuge.ts` | Bereiche der Oberfläche |
-| `pruefen.ts`, `kollisionen.ts`, `anmerkungen.ts` | IDS, Kollisionen, BCF |
+| `pruefen.ts` | Übersicht über die Prüfungen. Eine neue erfüllt `IWerkzeug` und bekommt dort eine Kachel. |
+| `ids.ts`, `kollisionen.ts`, `anmerkungen.ts` | IDS, Kollisionen, BCF |
 | `check.ts`, `vergleich.ts`, `befund.ts` | Modell-Check (eine Regel ist ein Eintrag in `regeln`), Vergleich zweier Fassungen, gemeinsame Darstellung der Ergebnisse |
 | `idsbau.ts` | Formular für IDS, übersetzt in beide Richtungen. Was es nicht kennt, behält es unverändert. |
 | `kosten.ts` | Mengen in Gruppen, Zuordnung zur DIN 276, Preise |
@@ -154,6 +157,7 @@ Sie liegt in `ifc/`, gebaut mit Vite und TypeScript, und landet in `dist/ifc/`. 
 
 - Die Verbindung zum Live-Dienst und die Fragen kommen aus `extensions/lektion/src/leitung.ts` und `umfrage.ts`. Wer dort etwas ändert, prüft auch `tests/ifc.spec.mjs`.
 - Die Beispiele in `ifc/public/` erzeugen `beispielhaus.py`, `beispieltechnik.py` und `beispielfassung.py` mit IfcOpenShell. Nach `beispielhaus.py` muss auch `beispielfassung.py` laufen, sonst passen die GlobalIds nicht zusammen. Sie sind eingecheckt, der Bau braucht die Skripte nicht.
+- Knöpfe zeigen hier nur das Symbol. Das Wort gehört trotzdem hinein (`bildtaste`): Screenreader lesen es, der Tooltip zeigt es, und „Beschriftungen“ blendet es ein.
 - Die Versionen von ifc-lite sind fest. Das Projekt ändert seine Schnittstellen oft, nach dem Anheben alle Prüfungen laufen lassen.
 
 ## Regeln

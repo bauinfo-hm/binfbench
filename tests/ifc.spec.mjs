@@ -29,6 +29,7 @@ const zugleich = async aufgaben => { if (name !== 'firefox') return Promise.all(
 const gleich = (ist, soll, was) => { if (JSON.stringify(ist) !== JSON.stringify(soll)) throw new Error(`${was}: ${JSON.stringify(ist)} statt ${JSON.stringify(soll)}`); };
 const k = (s, n, exact = true) => s.getByRole('button', { name: n, exact });
 const bereich = (s, n) => s.locator('.schiene').getByRole('button', { name: n }).click();
+const kachel = (s, n) => s.locator('.kachel', { hasText: n }).click();
 const offen = s => s.waitForFunction(() => !document.body.classList.contains('leer') && document.querySelector('.fortschritt')?.hidden);
 const bild = (s, n) => process.env.BILDER && s.waitForTimeout(700).then(() => s.screenshot({ path: `${process.env.BILDER}/ifc-${n}.png` }));
 const fremde = [];
@@ -80,7 +81,19 @@ const ansehen = () => pruefe('Beispielhaus öffnen, Bauteil wählen, schneiden, 
   gleich(await k(s, 'Durchsicht').getAttribute('aria-pressed'), 'true', 'verdecktes Bauteil scheint durch');
   await bild(s, 'bauteil');
   await k(s, 'Schnitt').click();
-  await s.locator('.karte output').waitFor();
+  await s.locator('.stufen').getByRole('button', { name: 'Erdgeschoss' }).click();
+  await s.locator('.karte output').getByText('1,2 m').waitFor();
+  const griff = await s.locator('.schnittgriff').boundingBox();
+  await s.mouse.move(griff.x + 19, griff.y + 19);
+  await s.mouse.down();
+  await s.mouse.move(griff.x + 19, griff.y - 30, { steps: 4 });
+  await s.mouse.up();
+  await s.waitForFunction(() => parseFloat(document.querySelector('.karte output').value.replace(',', '.')) > 1.5);
+  await bild(s, 'schnitt');
+  await k(s, 'Zeichnung').click();
+  await s.waitForFunction(() => document.querySelector('img.zeichnung')?.naturalWidth > 0);
+  const [svg] = await Promise.all([s.waitForEvent('download'), k(s, 'Als SVG speichern').click()]);
+  gleich(/<path|<polygon|<line/.test(readFileSync(await svg.path(), 'utf8')), true, 'Linien in der Zeichnung');
   await k(s, 'Messen').click();
   const f = await s.locator('canvas').boundingBox();
   for (const x of [0.45, 0.6]) await s.mouse.click(f.x + f.width * x, f.y + f.height * 0.55);
@@ -89,20 +102,21 @@ const ansehen = () => pruefe('Beispielhaus öffnen, Bauteil wählen, schneiden, 
 const pruefen = () => pruefe('IDS, Kollisionen, Anmerkungen speichern und wieder laden', async mit => {
   const s = mit(await haus());
   await bereich(s, 'Prüfen');
-  await k(s, 'Anforderungen (IDS)').click();
+  await kachel(s, 'Anforderungen');
   await k(s, 'Beispielprüfung', false).click();
-  await s.getByText('3 von 6 Anforderungen erfüllt.').waitFor();
+  await s.locator('.bilanz').getByText('nicht erfüllt').waitFor();
   gleich(await s.locator('.pruefung').evaluateAll(l => l.filter(x => x.dataset.lage === 'schlecht').length), 3, 'nicht erfüllt');
-  await k(s, 'Ergebnis einfärben').click();
   await bild(s, 'ids');
-  await k(s, 'Kollisionen').click();
+  await k(s, 'Alle Prüfungen').click();
+  gleich(await s.locator('.kachel').nth(1).locator('.lage').textContent(), '3 von 6 erfüllt', 'Kachel');
+  await kachel(s, 'Kollisionen');
   await k(s, 'Haustechnik dazuladen', false).click();
-  await s.waitForFunction(() => document.querySelectorAll('select')[0]?.options.length > 2 && document.querySelector('.fortschritt')?.hidden);
+  await s.waitForFunction(() => document.querySelector('.paar select')?.options.length > 2 && document.querySelector('.fortschritt')?.hidden);
   await k(s, 'Suchen').click();
   await s.getByText('5 Stellen gefunden.').waitFor();
   await s.locator('.fund').first().click();
   await bild(s, 'kollision');
-  await k(s, 'Anmerken').first().click();
+  await s.locator('.zeile:has(.fund)').first().getByRole('button', { name: 'Anmerken' }).click();
   await bereich(s, 'Anmerkungen');
   await s.locator('.anmerkung').first().waitFor();
   const [datei] = await Promise.all([s.waitForEvent('download'), k(s, 'Als BCF speichern').click()]);
@@ -110,13 +124,48 @@ const pruefen = () => pruefe('IDS, Kollisionen, Anmerkungen speichern und wieder
   await bereich(z, 'Anmerkungen');
   const [wahl] = await Promise.all([z.waitForEvent('filechooser'), k(z, 'BCF-Datei laden').click()]);
   await wahl.setFiles({ name: 'a.bcfzip', mimeType: 'application/zip', buffer: readFileSync(await datei.path()) });
+  await z.locator('.nadel').waitFor();
   await z.locator('.anmerkung').first().click();
   await z.locator('.details').getByText('Innenwand', { exact: false }).first().waitFor();
+});
+const anmerken = () => pruefe('Anmerkung an einer Stelle anlegen, beantworten, ändern', async mit => {
+  const s = mit(await haus()), f = await s.locator('canvas').boundingBox();
+  await k(s, 'Anmerken').click();
+  await s.mouse.click(f.x + f.width * 0.5, f.y + f.height * 0.45);
+  await s.locator('.nadel.offen').waitFor();
+  await k(s, 'Frage').click();
+  await s.getByLabel('Titel').fill('Stimmt das so?');
+  await k(s, 'Anlegen').click();
+  await s.locator('.anmerkung').click();
+  await s.getByLabel('Antwort').fill('Ja.');
+  await s.keyboard.press('Enter');
+  await s.locator('.antwort').getByText('Ja.').waitFor();
+  await k(s, 'erledigt').click();
+  await k(s, 'Ändern').click();
+  await s.getByLabel('Titel').fill('Stimmt so');
+  await k(s, 'Ändern').click();
+  await s.locator('.titelzeile').getByText('Stimmt so').waitFor();
+  await s.locator('.nadel.erledigt').waitFor();
 });
 const liste = () => pruefe('Liste mit Summe, als CSV', async mit => {
   const s = mit(await haus());
   await bereich(s, 'Liste');
   await s.getByText('Summe über 14 Bauteile').waitFor();
+  await s.getByLabel('Gruppieren nach').selectOption('Geschoss');
+  gleich(await s.locator('.gruppenkopf').count(), 3, 'Gruppen');
+  await s.getByLabel('Gruppieren nach').selectOption('');
+  await s.getByLabel('Zeilen filtern').fill('material: kalk');
+  await s.getByText('4 von 14').waitFor();
+  await k(s, 'Nach Ansichtsfläche brutto einfärben').click();
+  await s.locator('.werkzeugleiste [aria-pressed=true]', { hasText: 'Einfärben' }).waitFor();
+  await s.getByLabel('Zeilen filtern').fill('');
+  await s.getByText('14 Zeilen').waitFor();
+  const hoch = () => s.locator('.unten').evaluate(x => x.offsetHeight), vorher = await hoch(), g = await s.locator('.griff.quer').boundingBox();
+  await s.mouse.move(g.x + 300, g.y);
+  await s.mouse.down();
+  await s.mouse.move(g.x + 300, g.y - 100, { steps: 3 });
+  await s.mouse.up();
+  gleich(await hoch(), vorher + 100, 'Höhe nach dem Ziehen');
   const [datei] = await Promise.all([s.waitForEvent('download'), k(s, 'Als CSV speichern').click()]);
   gleich(readFileSync(await datei.path(), 'utf8').trim().split('\n').length >= 15, true, 'Zeilen im CSV');
 });
@@ -129,9 +178,10 @@ const oeffnen = async (s, name, text) => {
 const vergleich = () => pruefe('Zwei Fassungen vergleichen, Zeile in der Datei lesen', async mit => {
   const s = mit(await haus());
   await bereich(s, 'Prüfen');
-  await k(s, 'Fassungen vergleichen').click();
+  await kachel(s, 'Fassungen');
   await k(s, 'Umgeplante Fassung dazuladen').click();
-  await s.getByText('1 neu, 8 geändert, 1 entfernt, 47 unverändert.').waitFor();
+  await s.getByText('47 unverändert').waitFor();
+  gleich(await s.locator('.pruefung:visible .marke').allTextContents(), ['1', '8', '1'], 'neu, geändert, entfernt');
   await s.locator('.pruefung:visible summary').nth(1).click();
   await s.getByText('vorher F30, jetzt F60').waitFor();
   await k(s, 'Innenwand quer EG').click();
@@ -154,8 +204,8 @@ const check = () => pruefe('Modell-Check findet eingebaute Fehler', async mit =>
   text = text.replace(zwei[0], zwei[0].replace(zwei[1], eins[1]).replace(zwei[2], eins[2])).replace(/=IFCBEAM\(('[^']+'),\$,'[^']*'(.*)\.BEAM\.\);/, "=IFCBUILDINGELEMENTPROXY($1,$,$$$2.NOTDEFINED.);");
   await oeffnen(s, 'fehler.ifc', text);
   await bereich(s, 'Prüfen');
-  await k(s, 'Modell prüfen').click();
-  await s.getByText('2 Fehler, 3 Hinweise.').waitFor();
+  await s.locator('.kachel').getByText('2 Fehler, 3 Hinweise').waitFor();
+  await kachel(s, 'Modell-Check');
   await k(s, 'Als Anmerkungen').click();
   await bereich(s, 'Anmerkungen');
   gleich(await s.locator('.anmerkung').count(), 5, 'Anmerkungen');
@@ -163,8 +213,8 @@ const check = () => pruefe('Modell-Check findet eingebaute Fehler', async mit =>
 const schreiben = () => pruefe('IDS selbst schreiben, prüfen, speichern, wieder bearbeiten', async mit => {
   const s = mit(await haus()), f = s.locator('fieldset');
   await bereich(s, 'Prüfen');
-  await k(s, 'Anforderungen (IDS)').click();
-  await k(s, 'Selbst schreiben').click();
+  await kachel(s, 'Anforderungen');
+  await k(s, 'Selbst schreiben', false).click();
   await k(s, 'Nur für manche davon').click();
   await f.nth(0).getByLabel('Angabe').selectOption('p:Pset_WallCommon|IsExternal');
   await f.nth(1).getByLabel('Angabe').selectOption('p:Pset_WallCommon|ThermalTransmittance');
@@ -173,7 +223,7 @@ const schreiben = () => pruefe('IDS selbst schreiben, prüfen, speichern, wieder
   const [datei] = await Promise.all([s.waitForEvent('download'), k(s, 'Als IDS-Datei speichern').click()]);
   gleich(/maxInclusive value="0.2"/.test(readFileSync(await datei.path(), 'utf8')), true, 'Grenze in der Datei');
   await k(s, 'Am Modell prüfen').click();
-  await s.getByText('0 von 1 Anforderungen erfüllt.').waitFor();
+  await s.locator('.bilanz').getByText('nicht erfüllt').waitFor();
   await k(s, 'Anforderungen bearbeiten').click();
   gleich(await f.nth(1).getByRole('textbox').inputValue(), '0,2', 'Wert nach dem Bearbeiten');
 });
@@ -210,11 +260,13 @@ const lesen = () => pruefe('Kontrast und Breite, hell und dunkel, Laptop und Han
     if ((await s.locator('.schiene').getByRole('button', { name: b }).getAttribute('aria-pressed')) !== 'true') await bereich(s, b);
     const sehen = async zusatz => { await lesbar(s, `${wo} ${b}${zusatz}`); await bild(s, `${wo}-${b}${zusatz}`); };
     if (b === 'Prüfen') {
-      await k(s, 'Modell prüfen').click();
+      await kachel(s, 'Modell-Check');
       await s.locator('.pruefung[data-lage=hinweis] summary').first().click();
       await sehen('-check');
-      await k(s, 'Anforderungen (IDS)').click();
-      await k(s, 'Selbst schreiben').click();
+      await k(s, 'Alle Prüfungen').click();
+      await sehen('-kacheln');
+      await kachel(s, 'Anforderungen');
+      await k(s, 'Selbst schreiben', false).click();
       await k(s, 'Nur für manche davon').click();
       await sehen('-schreiben');
       await k(s, 'Zurück').click();
@@ -240,9 +292,9 @@ const tasten = () => pruefe('Mit der Tastatur drehen, Auswahl aufheben', async m
   gleich((await sehen()) === vorher, false, 'Bild nach Pfeiltaste unverändert');
   await s.locator('.baum .blatt, .baum summary').nth(2).click();
   await s.keyboard.press('Escape');
-  await s.locator('.details').getByText('Klick auf ein Bauteil').waitFor();
+  await s.locator('.details .verteilung').waitFor();
 });
-await zugleich([ansehen, pruefen, liste, vergleich]);
+await zugleich([ansehen, pruefen, liste, vergleich, anmerken]);
 await zugleich([check, schreiben, kosten, weiter, tasten]);
 await zugleich([lesen]);
 
@@ -276,7 +328,7 @@ if (dienstordner) {
     }
     const zurueck = s => k(s, 'Zurück zur Ansicht von vorn');
     await bereich(v, 'Prüfen');
-    await k(v, 'Kollisionen').click();
+    await kachel(v, 'Kollisionen');
     await k(v, 'Suchen').click();
     await v.locator('.fund').first().click();
     for (const s of [a, h]) await s.waitForFunction(() => document.querySelector('.details h2')?.textContent.startsWith('2 Bauteile'));
