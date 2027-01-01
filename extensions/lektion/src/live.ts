@@ -6,7 +6,7 @@ import { InputDialog, Notification } from '@jupyterlab/apputils';
 
 import { type Ablauf, FRAGEN } from './ablauf.ts';
 import { bildknopf, el, knopf, satz, symbol } from './bau.ts';
-import { stufen } from './format.ts';
+import { type IArbeitsschritt, stufen } from './format.ts';
 import { DIENST, ENDE, Leitung, pruefen, SIGNALE, type Zustand } from './leitung.ts';
 import { auswerten, buchstabe, frageZu, type IErgebnis, type ILage, inWorten, type Stimmen } from './umfrage.ts';
 
@@ -23,6 +23,8 @@ interface IStand {
   da: number;
   stimmen: Record<string, number>;
   signale: Record<string, number>;
+  /** Hat der Dienst gerade eine Frage? */
+  frage?: boolean;
 }
 /** Eine gestellte Frage mit ihrem letzten Stand */
 interface IGestellt {
@@ -38,6 +40,7 @@ const ZUSTAND: Record<Zustand, [kurz: string, lang: string]> = {
   bereit: ['bereit', 'Der Live-Dienst läuft und ist von hier aus erreichbar.'],
   netz: ['vom Netz blockiert', 'Der Live-Dienst läuft, aber dieses Netz lässt die Live-Verbindung nicht durch. Versuch es mit einem anderen WLAN oder dem Hotspot am Handy.'],
   alt: ['veraltet', 'Der Live-Dienst läuft, ist aber älter als diese BINF Bench. Auf dem Server fehlt noch die neue Fassung (deploy.sh).'],
+  seite: ['neuer als diese Seite', 'Der Live-Dienst ist neuer als diese geöffnete BINF Bench. Lade die Seite neu.'],
   weg: ['nicht erreichbar', 'Der Live-Dienst antwortet nicht. Die Vorführung läuft ohne ihn ganz normal.']
 };
 const LEER: IStand = { da: 0, stimmen: {}, signale: {} };
@@ -108,6 +111,16 @@ export class Live {
   }
 
   async starten(): Promise<void> {
+    // Mit einem zu alten Dienst käme man zwar hinein, aber keine Frage käme an.
+    this.zustand = await pruefen();
+    if (this.vorbei || this.runde) {
+      return;
+    }
+    if (this.zustand !== 'bereit') {
+      this.zeigen();
+      Notification.warning(ZUSTAND[this.zustand][1], { autoClose: 15_000 });
+      return;
+    }
     let schluessel = localStorage.getItem(SCHLUESSEL);
     let titel = 'Live-Runde starten';
     for (;;) {
@@ -205,7 +218,7 @@ export class Live {
     this.lage = lage;
     this.leitung?.senden({ art: 'lage', neu, lage });
     if (neu) {
-      this.stand = { ...this.stand, stimmen: {} };
+      this.stand = { ...this.stand, stimmen: {}, frage: undefined };
     }
   }
 
@@ -256,7 +269,10 @@ export class Live {
   /** Was es in diesem Schritt zum Mitmachen gibt */
   private frage() {
     const s = this.ablauf.schritt;
-    return s ? frageZu(s, s.art === 'fehler' ? this.ablauf.codezeilen : [], s.frage || FRAGEN[s.art] || s.titel) : null;
+    return s ? this.frageVon(s, s.art === 'fehler' ? this.ablauf.codezeilen : []) : null;
+  }
+  private frageVon(s: IArbeitsschritt, code: string[] = []) {
+    return frageZu(s, code, s.frage || FRAGEN[s.art] || s.titel);
   }
 
   private get stimmen(): number {
@@ -308,6 +324,15 @@ export class Live {
             this.stellen({ ...meine, offen: true }, true);
           }) || ''));
     }
+    if (meine) {
+      const warnung = el('p', 'binf-live-warnung', 'Diese Frage ist nicht beim Live-Dienst angekommen, die Studierenden sehen sie nicht. Starte die Live-Runde neu.');
+      warnung.setAttribute('role', 'alert');
+      warnung.hidden = true;
+      teile.push(warnung);
+    } else if (!neu) {
+      const naechste = lektion.schritte.findIndex((s, i) => i > lektion.schritt && this.frageVon(s));
+      teile.push(el('div', '', `Hier gibt es nichts zum Mitmachen.${naechste < 0 ? '' : ` Die nächste Frage kommt in Schritt ${naechste + 1}.`}`));
+    }
     teile.push(el('div', 'binf-live-zeichen'));
     return teile;
   }
@@ -355,6 +380,10 @@ export class Live {
     da.dataset.tipp = this.verbunden ? 'Verbunden. So viele Geräte machen mit.' : 'Keine Verbindung zum Dienst. Sie baut sich von selbst wieder auf.';
     const meine = this.lage && this.fuer === this.ablauf.lektion.schritt ? this.lage : null;
     node.querySelector('.binf-live-balken')?.replaceChildren(...(meine ? this.balken({ lage: meine, richtig: this.richtig, stimmen: this.stand.stimmen, da: this.stand.da }) : []));
+    const warnung = node.querySelector<HTMLElement>('.binf-live-warnung');
+    if (warnung) {
+      warnung.hidden = !this.verbunden || this.stand.frage !== false;
+    }
     node.querySelector('.binf-live-regie .binf-live-zeichen')!.replaceChildren(...this.zeichen(this.stand.signale).map(z => {
       z.dataset.tipp = 'In den letzten zwei Minuten';
       return z;

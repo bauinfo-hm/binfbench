@@ -213,18 +213,17 @@ const plugin: JupyterFrontEndPlugin<void> = {
     });
     if (kannLive()) {
       const geaendert = () => [`${ID}:live`, `${ID}:live-zeigen`].forEach(id => commands.notifyCommandChanged(id));
-      // Knopf am rechten Rand, nur während einer Teilnahme
+      // Knopf oben in der Leiste, auf dem Handy unten
       commands.addCommand(`${ID}:live-zeigen`, {
-        label: 'Live-Runde zeigen',
+        label: 'Live-Runde',
         describedBy: { args: { type: 'object', properties: {} } },
-        isVisible: () => Teilnahme.seitlich,
-        execute: () => Teilnahme.oeffnen(app)
+        execute: () => Teilnahme.oeffnen(app, geaendert)
       });
       commands.addCommand(`${ID}:live`, {
-        label: () => (Teilnahme.laeuft ? 'Live-Runde verlassen' : 'An einer Live-Runde teilnehmen …'),
+        label: () => (Teilnahme.laeuft ? 'Live-Runde verlassen' : 'An einer Live-Runde teilnehmen'),
         caption: 'In der Vorlesung abstimmen und Rückmeldung geben, mit der ID vom Beamer',
         describedBy: { args: { type: 'object', properties: {} } },
-        execute: () => (Teilnahme.laeuft ? Teilnahme.verlassen() : Teilnahme.beitreten(app, null, geaendert))
+        execute: () => (Teilnahme.laeuft ? Teilnahme.verlassen() : Teilnahme.oeffnen(app, geaendert))
       });
       palette?.addItem({ command: `${ID}:live`, category: 'BINF Bench' });
       void app.restored.then(() => Teilnahme.fortsetzen(app, geaendert));

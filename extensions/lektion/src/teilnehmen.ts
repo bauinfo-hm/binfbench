@@ -31,20 +31,75 @@ const nummer = () => {
   return (sessionStorage[NUMMER] ??= neu) as string;
 };
 
+const breit = () => innerWidth > 700;
+const FALSCH = 'Die ID hat sechs Zeichen, ohne 0, 1, I, L und O';
+const kennung = (text: string): string | null => text.toUpperCase().replace(/[^0-9A-Z]/g, '').match(/^[2-9A-HJKMNP-Z]{6}$/)?.[0] ?? null;
+
+/** Seitenleiste ohne laufende Runde: die ID eingeben. Bis dahin entsteht keine Verbindung. */
+class Beitritt extends Widget {
+  private static offen: Beitritt | null = null;
+  static weg(): void {
+    Beitritt.offen?.dispose();
+    Beitritt.offen = null;
+  }
+  static zeigen(app: JupyterFrontEnd, geaendert: () => void, meldung = ''): void {
+    if (!Beitritt.offen || meldung) {
+      Beitritt.weg();
+      Beitritt.offen = new Beitritt(app, geaendert, meldung);
+    }
+    app.shell.activateById(ID);
+  }
+
+  private feld = el('input');
+
+  private constructor(app: JupyterFrontEnd, geaendert: () => void, text: string) {
+    super();
+    this.id = ID;
+    this.title.label = 'Live';
+    this.title.caption = 'Live-Runde';
+    this.addClass('binf-lektion-seite');
+    this.addClass('binf-live-seitlich');
+    const { feld } = this;
+    Object.assign(feld, { type: 'text', maxLength: 9, autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, placeholder: 'ABC 234' });
+    const meldung = el('p', 'binf-live-stand', text);
+    meldung.setAttribute('role', 'status');
+    const form = el('form', '', el('label', '', 'ID vom Beamer', feld), el('button', 'binf-lektion-haupt', 'Teilnehmen'), meldung);
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const id = kennung(feld.value);
+      if (id) {
+        void Teilnahme.beitreten(app, id, geaendert);
+      } else {
+        meldung.textContent = `${FALSCH}.`;
+        feld.focus();
+      }
+    });
+    this.node.append(el('div', 'binf-live-innen', el('header', '', symbol('live'), el('strong', '', 'Live-Runde')),
+      el('p', '', 'Läuft in der Vorlesung gerade eine Live-Runde? Dann machst du hier mit: abstimmen, Übungen lösen, Rückmeldung geben.'), form,
+      el('small', '', 'Freiwillig und ohne Namen. Dein Code wird nicht übertragen.')));
+    app.shell.add(this, 'right', { rank: 50 });
+  }
+
+  protected onActivateRequest(): void {
+    this.feld.focus();
+  }
+}
+
 export class Teilnahme extends Widget {
   private static laufende: Teilnahme | null = null;
   static get laeuft(): boolean {
     return !!Teilnahme.laufende;
   }
 
-  /** Seitenleiste zeigen. Auf dem Handy ist sie immer zu sehen. */
-  static oeffnen(app: JupyterFrontEnd): void {
-    if (Teilnahme.laufende?.seitlich) {
-      app.shell.activateById(ID);
+  /** Seitenleiste zeigen: die laufende Runde oder die Eingabe der ID. Auf dem Handy fragt ein kleines Fenster danach. */
+  static oeffnen(app: JupyterFrontEnd, geaendert: () => void): void {
+    if (Teilnahme.laufende) {
+      Teilnahme.laufende.seitlich ? app.shell.activateById(ID) : Teilnahme.laufende.node.querySelector<HTMLElement>('button')?.focus();
+    } else if (breit()) {
+      Beitritt.zeigen(app, geaendert);
+    } else {
+      void Teilnahme.beitreten(app, null, geaendert);
     }
-  }
-  static get seitlich(): boolean {
-    return !!Teilnahme.laufende?.seitlich;
   }
 
   static verlassen(): void {
@@ -59,13 +114,13 @@ export class Teilnahme extends Widget {
       if (text === null) {
         return;
       }
-      id = text.toUpperCase().replace(/[^0-9A-Z]/g, '');
-      if (/^[2-9A-HJKMNP-Z]{6}$/.test(id)) {
+      id = kennung(text);
+      if (id) {
         break;
       }
-      id = null;
-      titel = 'Die ID hat sechs Zeichen, ohne 0, 1, I, L und O';
+      titel = FALSCH;
     }
+    Beitritt.weg();
     Teilnahme.verlassen();
     Teilnahme.laufende = new Teilnahme(app, id, geaendert);
     geaendert();
@@ -82,11 +137,13 @@ export class Teilnahme extends Widget {
 
   private leitung: Leitung;
   private lage: ILage | null = null;
+  /** Vorn läuft eine Frage, aber diese Seite versteht sie nicht. */
+  private unlesbar = false;
   private wahl: string | null = null;
   private signale = new Map<string, number>();
   /** Was in der laufenden Übung eingetragen ist. Bleibt in diesem Fenster. */
   private eingabe: string[] | undefined;
-  private seitlich = innerWidth > 700;
+  private seitlich = breit();
   private frage = el('div', 'binf-live-frage');
   private knoepfe = new Map<string, HTMLButtonElement>();
   private tipp = tooltips(this.node);
@@ -149,11 +206,14 @@ export class Teilnahme extends Widget {
         if (m.art === 'da') {
           this.wahl = m.wahl;
           SIGNALE.forEach(([s]) => this.signalSetzen(s, m.signale.includes(s)));
+        } else if (m.art !== 'lage') {
+          return; // kennt erst eine neuere Fassung dieser Seite
         } else if (m.neu) {
           this.wahl = null;
           this.eingabe = undefined;
         }
         this.lage = lageLesen(m.lage);
+        this.unlesbar = !!m.lage && !this.lage;
         this.zeigen();
         if (this.lage?.offen && this.seitlich && (m.neu || m.art === 'da')) {
           this.app.shell.activateById(ID);
@@ -161,8 +221,14 @@ export class Teilnahme extends Widget {
       },
       getrennt: (versuch, warOffen) => this.melden(!warOffen && versuch > 2 ? 'Keine Verbindung. Dein Netz lässt sie offenbar nicht durch, am Handy geht es auch über mobile Daten.' : 'Verbindet …'),
       ende: code => {
+        const text = SCHLUSS[code] ?? 'Die Verbindung zur Live-Runde wurde getrennt. Tritt einfach noch einmal bei.';
+        const zuSehen = this.seitlich && this.isVisible;
         this.dispose();
-        Notification.info(SCHLUSS[code] ?? 'Die Verbindung zur Live-Runde wurde getrennt. Tritt einfach noch einmal bei.', { autoClose: 8000 });
+        if (zuSehen) {
+          Beitritt.zeigen(app, geaendert, text);
+        } else {
+          Notification.info(text, { autoClose: 8000 });
+        }
       }
     });
   }
@@ -196,6 +262,9 @@ export class Teilnahme extends Widget {
 
   private zeigen(): void {
     const { lage } = this;
+    if (this.unlesbar) {
+      return this.melden('Vorn läuft eine Frage, die hier nicht angezeigt werden kann. Lade die Seite neu, du bleibst dabei.');
+    }
     if (!lage) {
       return this.melden('Du bist dabei. Sobald vorn eine Frage läuft, antwortest du hier.');
     }

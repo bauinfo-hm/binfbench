@@ -46,7 +46,7 @@ export function frageZu(s: IArbeitsschritt, code: string[], frage: string): { la
       return { lage: { art: 'ordnen', ...kopf, zeilen: folge.map(i => kurz(zeilen[i])) }, richtig: zeilen.map((_, i) => buchstabe(folge.indexOf(i))).join('') };
     }
   }
-  if (s.art === 'werte' && s.tabelle && s.tabelle.namen.length <= 8 && s.tabelle.zeilen.length <= 40 && felder(s.tabelle).length <= 120) {
+  if (s.art === 'werte' && s.tabelle && s.tabelle.namen.every(n => n.length <= 60) && s.tabelle.zeilen.every(z => z.werte.every(w => w.length <= 100)) && s.tabelle.namen.length <= 8 && s.tabelle.zeilen.length <= 40 && felder(s.tabelle).length <= 120) {
     return { lage: { art: 'werte', ...kopf, tabelle: s.tabelle }, richtig: '1'.repeat(felder(s.tabelle).length) };
   }
   return ['loesen', 'veraendern', 'gemeinsam', 'vorhersagen', 'fehler', 'ordnen', 'werte'].includes(s.art) || s.arbeitszeit

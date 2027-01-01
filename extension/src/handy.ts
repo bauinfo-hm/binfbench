@@ -18,6 +18,8 @@ const VERSION = 420;
 const ONEDRIVE = 375;
 /** So viel mehr braucht der Knopf „Feedback“. */
 const FEEDBACK = 105;
+/** So viel mehr braucht in der einfachen Ansicht der Knopf „Live“. */
+const LIVE = 80;
 /** Was der große Knopf unten startet, je nachdem, was vorn liegt */
 const AUSFUEHREN = ['notebook:run-cell-and-select-next', 'binfbench-sql:ausfuehren'];
 
@@ -68,6 +70,12 @@ export const handy: JupyterFrontEndPlugin<void> = {
     knopf('dateien', 'Dateien', () => umschalten('filebrowser', () => sichtbar('filebrowser')));
     knopf('fragen', 'Fragen', () => umschalten('binf-ki-leiste', () => sichtbar('binf-ki-leiste')));
     knopf('variablen', 'Variablen', () => umschalten('binf-werkbank', () => sichtbar('binf-werkbank')));
+    if (PageConfig.getOption('binfLive')) {
+      knopf('live', 'Live', () => {
+        schliessen();
+        return commands.execute('binfbench-lektion:live-zeigen');
+      });
+    }
     leiste.hide();
     shell.add(leiste, 'bottom', { rank: 0 });
 
@@ -98,7 +106,7 @@ export const handy: JupyterFrontEndPlugin<void> = {
     const kennzeichnen = () => {
       document.body.classList.toggle('binf-klein', klein.matches);
       const experte = document.body.dataset.ansicht === 'experte';
-      const grenze = SCHMAL[experte ? 'experte' : 'einfach'] + (experte && kannAnmelden() ? ONEDRIVE : 0) + (PageConfig.getOption('binfFeedback') ? FEEDBACK : 0);
+      const grenze = SCHMAL[experte ? 'experte' : 'einfach'] + (experte && kannAnmelden() ? ONEDRIVE : 0) + (PageConfig.getOption('binfFeedback') ? FEEDBACK : 0) + (!experte && PageConfig.getOption('binfLive') ? LIVE : 0);
       const version = document.body.classList.contains('binf-version-da') ? VERSION : 0;
       const schmal = innerWidth <= grenze + version;
       const neu = schmal !== document.body.classList.contains('binf-schmal');
