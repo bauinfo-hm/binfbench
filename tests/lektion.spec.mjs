@@ -185,6 +185,25 @@ await Promise.all([
     await knopf.waitFor({ state: 'detached' });
   }, { dozent: true }),
 
+  pruefe('Vorgeführter Tab ist markiert, der Weg zurück ist ein Klick', async (seite, kontext) => {
+    await oeffnen(seite, LEKTION);
+    await vorfuehren(seite, kontext, seite.getByRole('button', { name: 'Vorführen', exact: true }));
+    const tab = seite.locator('.lm-TabBar-tab.binf-vorgefuehrt');
+    wahr(await tab.count() === 1 && (await tab.innerText()).includes('_vorfuehrung'), 'Der vorgeführte Tab ist nicht markiert');
+    await bild(seite, 'tab-vorn');
+    const zurueck = seite.getByRole('button', { name: 'Zurück zur Vorführung' });
+    wahr(!(await zurueck.count()), 'Hinweis steht da, obwohl die Vorführung vorn liegt');
+    await oeffnen(seite, NOTEBOOK);
+    await zurueck.waitFor();
+    await lesbar(seite, 'Tab der Vorführung');
+    await bild(seite, 'tab-dahinter');
+    await zurueck.click();
+    await zurueck.waitFor({ state: 'detached' });
+    wahr(await seite.evaluate(() => window.jupyterapp.shell.currentWidget.context.path.includes('_vorfuehrung')), 'Die Vorführung liegt nicht vorn');
+    await seite.locator('#binf-regie').getByRole('button', { name: 'Beenden' }).click();
+    await tab.waitFor({ state: 'detached' });
+  }, { dozent: true }),
+
   pruefe('Übungen: Werte eintragen, Zeilen ordnen, Fehler finden', async seite => {
     await oeffnen(seite, SELBST);
     await fuss(seite).waitFor({ timeout: 30_000 });
