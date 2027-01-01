@@ -10,6 +10,10 @@
         "Setze „hm-“ vor deinen Benutzernamen aus Moodle: Aus abcd12ef wird hm-abcd12ef. Die E-Mail-Adresse geht hier nicht.",
         "Nimm dasselbe Passwort wie in Moodle."
       ],
+      "abgelehnt": {
+        "text": "Prüfe den Reiter und das „hm-“. Stimmt beides, liegt es an deinem Konto. Dann hilft dir die IT der Hochschule.",
+        "link": { "text": "Login-Probleme bei der HM-IT melden", "url": "https://link.hm.edu/login-probleme" }
+      },
       "nichtErreichbar": "Schalte das VPN der Hochschule ein: eduVPN öffnen, „hm.edu“ suchen, „Hochschule München“ wählen. Danach versuchst du es noch einmal.",
       "aktuell": {
         "bis": "2027-01-10",
