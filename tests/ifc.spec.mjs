@@ -229,6 +229,7 @@ const check = () => pruefe('Modell-Check findet eingebaute Fehler', async mit =>
   await s.locator('.kachel').getByText('2 Fehler, 3 Hinweise').waitFor();
   await kachel(s, 'Modell-Check');
   await k(s, 'Als Anmerkungen').click();
+  await s.getByText('5 Anmerkungen angelegt.').waitFor();
   await bereich(s, 'Anmerkungen');
   gleich(await s.locator('.anmerkung').count(), 5, 'Anmerkungen');
 });
