@@ -61,12 +61,12 @@ function setzen(zeilen: string[], luecken: ILuecke[]): ILuecke[] {
   }).filter(l => l.von >= 1 && l.bis >= l.von && l.von <= zeilen.length).sort((a, b) => a.von - b.von);
 }
 
-export function leeren(code: string, luecken: ILuecke[]): { leer: string; offen: IOffen[] } {
+export function leeren(code: string, luecken: ILuecke[], ganzSql = false): { leer: string; offen: IOffen[] } {
   const zeilen = code.split('\n');
   const neu: string[] = [];
   const plaetze: number[] = [];
   const offen: IOffen[] = [];
-  const sql = sqlZeilen(code);
+  const sql = ganzSql ? zeilen.map(() => true) : sqlZeilen(code);
   let naechste = ZELLMAGIE.test(code) ? zeilen.findIndex(z => z.trim()) + 2 : 1;
   neu.push(...zeilen.slice(0, naechste - 1));
   for (const l of setzen(zeilen, luecken)) {

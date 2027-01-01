@@ -8,8 +8,9 @@ import { Widget } from '@lumino/widgets';
 import { SYMBOLE } from './ablauf.ts';
 import { el, herunterladen, knopf, satz, symbol, bildknopf } from './bau.ts';
 import { beiWechsel, istDozent, schalten } from './dozent.ts';
-import { ARTEN, type Art, type ILektion, type ISchritt, type ITabelle, type IVerweis, fertigerCode, finden, leeresSkript, lesen, notebookAus, ohneNotizen, quelltext, schreiben, verloren, verweis, zusammenbauen } from './format.ts';
+import { ARTEN, type Art, type ILektion, type ISchritt, type ITabelle, type IVerweis, fertigerCode, finden, leeresSkript, lesen, ohneNotizen, quelltext, schreiben, verloren, verweis, zusammenbauen } from './format.ts';
 import { teilen, umschalten } from './luecken.ts';
+import { DATENBANK, istSql, quelleZu, sqlAus } from './sql.ts';
 import { LEER } from './uebungen.ts';
 
 const tabelleText = (t?: ITabelle): string => (t ? [t.namen.join(' | '), ...t.zeilen.map(z => `${z.zeile}: ${z.werte.join(' | ')}`)].join('\n') : '');
@@ -28,6 +29,8 @@ function tabelleLesen(text: string): ITabelle | undefined {
 export class LektionSeite extends Widget {
   private lektion: ILektion | null = null;
   private notebook: INotebookContent | null = null;
+  /** Warum die Grundlage der Lektion fehlt */
+  private grund = '';
   private offen = -1;
   private bearbeiten = false;
   private eigen = false;
@@ -45,8 +48,8 @@ export class LektionSeite extends Widget {
     });
   }
 
-  private get notebookPfad(): string {
-    return PathExt.join(PathExt.dirname(this.context.path), this.lektion!.notebook);
+  private get sql(): boolean {
+    return istSql(this.lektion!.notebook);
   }
 
   bearbeitenZeigen(): void {
@@ -59,7 +62,11 @@ export class LektionSeite extends Widget {
   private async laden(): Promise<void> {
     try {
       this.lektion = lesen(this.context.model.toString());
-      this.notebook = await this.contents.get(this.notebookPfad, { content: true, type: 'notebook' }).then(notebookAus).catch(() => null);
+      this.grund = '';
+      this.notebook = await quelleZu(this.contents, PathExt.dirname(this.context.path), this.lektion).catch(fehler => {
+        this.grund = (fehler as Error).message;
+        return null;
+      });
       if (!this.isDisposed) {
         this.malen();
       }
@@ -73,6 +80,16 @@ export class LektionSeite extends Widget {
   /** Studierende bekommen nur ein Notebook. Es bringt Schritte und Zellen schon mit, die Lektion bleibt bei den Lehrenden. */
   private weitergeben(loesungen: boolean): void {
     const fertig = zusammenbauen(ohneNotizen(this.lektion!), this.notebook!, () => crypto.randomUUID().slice(0, 13));
+    if (this.sql && !loesungen) {
+      // Ein Skript in SQL ist eine gewöhnliche SQL-Datei. Beginnt die Lektion mit einer Datenbank, gehört sie dazu.
+      const skript = leeresSkript(fertig);
+      const { datenbank, vorlage } = skript.metadata[DATENBANK] as any as { datenbank: string; vorlage?: string };
+      herunterladen(PathExt.basename(this.context.path).replace(/\.lektion$/, '_skript.sql'), sqlAus(skript));
+      if (vorlage) {
+        herunterladen(datenbank, Uint8Array.from(atob(vorlage), z => z.charCodeAt(0)));
+      }
+      return;
+    }
     herunterladen(PathExt.basename(this.context.path).replace(/\.lektion$/, loesungen ? '_selbststudium.ipynb' : '_skript.ipynb'), JSON.stringify(loesungen ? fertig : leeresSkript(fertig), null, 1));
   }
 
@@ -93,7 +110,7 @@ export class LektionSeite extends Widget {
     const { bearbeiten } = this;
     const teile: HTMLElement[] = [el('h1', '', l.titel || 'Lektion')];
     if (!this.notebook) {
-      teile.push(el('p', 'binf-lektion-meldung', `Das Notebook „${l.notebook}“ fehlt oder lässt sich nicht lesen. Es gehört in denselben Ordner wie die Lektion.`));
+      teile.push(el('p', 'binf-lektion-meldung', this.sql && this.grund.startsWith('Die Datenbank') ? this.grund : `${this.sql ? 'Die SQL-Datei' : 'Das Notebook'} „${l.notebook}“ fehlt oder lässt sich nicht lesen. ${this.sql ? 'Sie' : 'Es'} gehört in denselben Ordner wie die Lektion.`));
     }
     if (l.ziele?.length && !bearbeiten) {
       teile.push(el('p', '', 'Das kannst du danach:'), el('ul', '', ...l.ziele.map(z => el('li', '', ...satz(z).childNodes))));
@@ -105,17 +122,17 @@ export class LektionSeite extends Widget {
     const zwei = knopf('Vorführen', () => los('zwei'), 'binf-lektion-haupt', 'Referentenansicht hier, Publikumsfenster auf dem Beamer');
     const eins = knopf('Vorführen auf einem Bildschirm', () => los('eins'), '', 'Große Schrift, ohne Notizen, wenn der Beamer deinen Bildschirm spiegelt');
     const probe = knopf('Ausprobieren', () => los(false), '', 'Die Schritte selbst durchgehen, so wie Studierende es tun');
-    const skript = knopf('Leeres Skript', () => this.weitergeben(false), '', 'Für die Vorlesung: ein Notebook mit allen Schritten und Lücken, ohne Lösungen und Notizen');
-    const selbst = knopf('Fürs Selbststudium', () => this.weitergeben(true), '', 'Zum Üben danach: ein Notebook mit allen Schritten, Lösungen zum Aufdecken, ohne deine Notizen');
+    const skript = knopf('Leeres Skript', () => this.weitergeben(false), '', this.sql ? 'Für die Vorlesung: eine SQL-Datei mit allen Schritten und Lücken, ohne Lösungen und Notizen' : 'Für die Vorlesung: ein Notebook mit allen Schritten und Lücken, ohne Lösungen und Notizen');
+    const selbst = knopf('Fürs Selbststudium', () => this.weitergeben(true), '', (this.sql ? 'Zum Üben danach, mit der Datenbank daneben: mit' : 'Zum Üben danach: ein Notebook mit') + ' allen Schritten, Lösungen zum Aufdecken, ohne deine Notizen');
     [zwei, eins, probe, skript, selbst].forEach(k => (k.disabled = !this.notebook || !l.schritte.length));
     teile.push(el('div', 'binf-lektion-leiste', zwei, eins, probe, knopf(bearbeiten ? 'Fertig' : 'Bearbeiten', () => {
       this.bearbeiten = !bearbeiten;
       this.malen();
-    })), el('div', 'binf-lektion-leiste', el('span', '', 'Notebook für Studierende herunterladen:'), skript, selbst));
+    })), el('div', 'binf-lektion-leiste', el('span', '', this.sql ? 'Für Studierende herunterladen:' : 'Notebook für Studierende herunterladen:'), skript, selbst));
     if (bearbeiten) {
       teile.push(...this.formular());
     } else {
-      teile.push(el('p', '', `${l.schritte.length} Schritte. Das Original-Notebook bleibt, wie es ist.`));
+      teile.push(el('p', '', `${l.schritte.length} Schritte. ${this.sql ? `„${l.notebook}“ und die Datenbank bleiben, wie sie sind.` : 'Das Original-Notebook bleibt, wie es ist.'}`));
       teile.push(el('ol', 'binf-lektion-schritte', ...l.schritte.map(s => el('li', '', this.art(s), ` ${s.titel}`))));
     }
     this.node.replaceChildren(...teile);
@@ -151,9 +168,20 @@ export class LektionSeite extends Widget {
     if (this.notebook) {
       const weg = verloren(l, this.notebook);
       if (weg.length) {
-        teile.push(el('div', 'binf-lektion-meldung', 'Diese Zellen gibt es im Notebook nicht mehr. Wähle sie im Schritt neu aus:',
+        teile.push(el('div', 'binf-lektion-meldung', (this.sql ? 'Diese Teile gibt es in der SQL-Datei nicht mehr. Wähle' : 'Diese Zellen gibt es im Notebook nicht mehr. Wähle') + ' sie im Schritt neu aus:',
           el('ul', '', ...weg.map(w => el('li', '', `Schritt ${w.schritt}: Zelle ${w.verweis.zelle}, „${w.verweis.beginnt}“`)))));
       }
+    }
+    if (this.sql) {
+      const wahl = el('select');
+      wahl.append(new Option('Automatisch: leer, wenn die SQL-Datei ihre Tabellen selbst anlegt', ''), new Option('Leer', 'leer'), new Option('Mit dem Inhalt der Datenbank neben der SQL-Datei', 'datenbank'));
+      wahl.value = l.beginnt ?? '';
+      wahl.addEventListener('change', () => {
+        l.beginnt = (wahl.value || undefined) as ILektion['beginnt'];
+        this.speichern();
+        void this.laden();
+      });
+      teile.push(el('label', '', 'Wie beginnt die Datenbank?', wahl));
     }
     teile.push(el('h2', '', 'Schritte'));
     l.schritte.forEach((s, i) => teile.push(this.schritt(s, i, zeilen)));
@@ -197,6 +225,10 @@ export class LektionSeite extends Widget {
 
     const art = el('select');
     for (const [id, { name, zweck }] of Object.entries(ARTEN)) {
+      // Beides dreht sich um Variablen, die gibt es in SQL nicht.
+      if (this.sql && ['nachvollziehen', 'werte'].includes(id) && s.art !== id) {
+        continue;
+      }
       art.append(new Option(`${name}: ${zweck}`, id));
     }
     art.value = s.art;
@@ -220,12 +252,12 @@ export class LektionSeite extends Widget {
       );
     }
     if (['veraendern', 'loesen', 'fehler', 'werte'].includes(s.art)) {
-      teile.push(this.feld(s.art === 'loesen' ? 'Code zum Anfangen' : 'Eigener Code', s.start ?? '', t => (s.start = t), 3, s.art === 'loesen' ? '' : 'Nur wenn er nicht schon im Notebook steht.'));
+      teile.push(this.feld(s.art === 'loesen' ? 'Code zum Anfangen' : 'Eigener Code', s.start ?? '', t => (s.start = t), 3, s.art === 'loesen' ? '' : `Nur wenn er nicht schon ${this.sql ? 'in der SQL-Datei' : 'im Notebook'} steht.`));
     }
     if (s.art === 'ordnen' || s.art === 'gemeinsam') {
       const wahl = this.lueckenWahl(s);
       teile.push(
-        this.zellenWahl('Fertiger Code aus dem Notebook', s.loesung ?? [], v => {
+        this.zellenWahl(this.sql ? 'Fertiger Code aus der SQL-Datei' : 'Fertiger Code aus dem Notebook', s.loesung ?? [], v => {
           s.loesung = v;
           wahl.malen();
         }, true),
@@ -249,13 +281,13 @@ export class LektionSeite extends Widget {
       teile.push(this.feld('Zeile mit dem Fehler', s.fehlerzeile ? String(s.fehlerzeile) : '', t => (s.fehlerzeile = parseInt(t, 10) || undefined)));
     }
     if (aufgabe) {
-      teile.push(this.feld('Auftrag', s.auftrag ?? '', t => (s.auftrag = t), 3, 'Nur wenn er nicht schon im Notebook steht.'));
+      teile.push(this.feld('Auftrag', s.auftrag ?? '', t => (s.auftrag = t), 3, `Nur wenn er nicht schon ${this.sql ? 'in der SQL-Datei' : 'im Notebook'} steht.`));
       teile.push(
         this.zellenWahl('Lösung, bis zum Aufdecken verborgen', s.loesung ?? [], v => (s.loesung = v), true),
         this.feld('Teilschritte oder Tipps', (s.tipps ?? []).join('\n'), t => (s.tipps = zeilen(t)), 3, 'Eine Zeile je Tipp. Sie erscheinen einzeln.'),
         this.feld('Prüfungen', (s.pruefungen ?? []).map(p => [p.ausdruck, p.erwartet, p.hinweis].filter(Boolean).join(' => ')).join('\n'),
           t => (s.pruefungen = zeilen(t).map(z => z.split('=>').map(x => x.trim())).filter(z => z[0] && z[1]).map(([ausdruck, erwartet, hinweis]) => ({ ausdruck, erwartet, ...(hinweis ? { hinweis } : {}) }))),
-          3, 'Eine Zeile je Prüfung: beton(2) => (0.6, 1.0, 0.4). Dahinter geht mit => noch ein eigener Hinweis.')
+          3, this.sql ? 'Meist reicht es, oben die Lösung zu wählen: Dann vergleicht „Prüfen“ von selbst. Eigene Prüfung, eine je Zeile: SELECT COUNT(*) FROM material => 4. Dahinter geht mit => noch ein eigener Hinweis.' : 'Eine Zeile je Prüfung: beton(2) => (0.6, 1.0, 0.4). Dahinter geht mit => noch ein eigener Hinweis.')
       );
     }
     if (!['veraendern', 'loesen', 'ordnen', 'gemeinsam'].includes(s.art)) {

@@ -5,6 +5,7 @@ import type { Ablauf } from './ablauf.ts';
 import { bildknopf, el, herunterladen, knopf, satz, symbol, tooltips } from './bau.ts';
 import { SYMBOLE } from './ablauf.ts';
 import { ARTEN, mitschrift } from './format.ts';
+import { sqlAus } from './sql.ts';
 import { Live } from './live.ts';
 import type { Publikum } from './publikum.ts';
 import { LEER } from './uebungen.ts';
@@ -121,7 +122,7 @@ export class Regie extends Widget {
   // ---- Knöpfe -----------------------------------------------------------------------------
 
   private leisteZeigen(): void {
-    const { publikum } = this;
+    const { publikum, ablauf } = this;
     const schalter = (k: HTMLButtonElement, an: boolean) => {
       k.setAttribute('aria-pressed', String(an));
       return k;
@@ -142,7 +143,8 @@ export class Regie extends Widget {
         Live.moeglich && (this.live.laeuft
           ? schalter(bildknopf('abstimmung', 'Live-Ansicht', () => { this.live.ansicht = !this.live.ansicht; this.zeigen(); }, this.live.ansicht ? 'Zurück zu Notizen, Lösung und Ablauf' : 'Live-Ansicht: alle Ergebnisse und Rückmeldungen dieser Runde'), this.live.ansicht)
           : this.live.knopfStarten()),
-        this.tun.variablen && bildknopf('variablen', 'Variablen', this.tun.variablen, 'Variablen zeigen, auch auf dem Beamer'),
+        ...this.datenbankKnoepfe(),
+        !ablauf.datenbank && this.tun.variablen && bildknopf('variablen', 'Variablen', this.tun.variablen, 'Variablen zeigen, auch auf dem Beamer'),
         this.tun.bildschirme && bildknopf('bildschirme', 'Bildschirme', this.tun.bildschirme, 'Bildschirme: wer sieht was?'),
         publikum.offen && !publikum.voll && bildknopf('vollbild', 'Vollbild', () => publikum.vollbild(true), 'Vollbild für die Studierenden')),
       gruppe(
@@ -151,8 +153,24 @@ export class Regie extends Widget {
     );
   }
 
+  /** In SQL statt der Variablen: was das Publikum von der Datenbank sieht. Ein zweiter Klick blendet sie aus. */
+  private datenbankKnoepfe(): HTMLButtonElement[] {
+    const bild = this.ablauf.datenbank;
+    return bild ? ([['tabelle', 'Tabellen', 'tabellen'], ['varianten', 'Beziehungen', 'beziehungen']] as const).map(([zeichen, name, sicht]) => {
+      const an = bild.sicht === sicht;
+      const k = bildknopf(zeichen, name, () => bild.zeigen(an ? 'aus' : sicht), an ? `${name} ausblenden, auch auf dem Beamer` : `${name} der Datenbank zeigen, auch auf dem Beamer`);
+      k.setAttribute('aria-pressed', String(an));
+      return k;
+    }) : [];
+  }
+
   private mitschrift(): void {
     const { panel } = this.ablauf;
+    if (this.ablauf.datenbank) {
+      const fertig = mitschrift(panel.context.model.toJSON() as any);
+      herunterladen(panel.context.path.split('/').pop()!.replace(/(_vorfuehrung)?\.ipynb$/, '_mitschrift.sql'), sqlAus(fertig));
+      return;
+    }
     herunterladen(
       panel.context.path.split('/').pop()!.replace(/(_vorfuehrung)?\.ipynb$/, '_mitschrift.ipynb'),
       JSON.stringify(mitschrift(panel.context.model.toJSON() as any), null, 1));

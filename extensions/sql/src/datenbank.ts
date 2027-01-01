@@ -47,6 +47,25 @@ export class Datenbank {
     return db;
   }
 
+  /** Zum Nachrechnen, ohne dass eine Datei entsteht */
+  static imSpeicher(): Datenbank {
+    let da = false;
+    const contents = {
+      fileChanged: new Signal<object, Contents.IChangedArgs>({}),
+      get: async () => {
+        if (!da) {
+          throw new Error('Gibt es nicht');
+        }
+        return { last_modified: '1' };
+      },
+      save: async () => ((da = true), { last_modified: '1' }),
+      delete: async () => void (da = false)
+    };
+    const db = new Datenbank(contents as unknown as Contents.IManager, '');
+    db.nutzer = 1;
+    return db;
+  }
+
   readonly nurLesen: boolean;
   schema: ITabelle[] = [];
   transaktion = false;
@@ -133,6 +152,23 @@ export class Datenbank {
       const bytes = davor.bytes ?? new Uint8Array();
       await this.laden(bytes);
       this.stand = await schreiben(this.contents, this.pfad, bytes);
+      this._geaendert.emit();
+    });
+  }
+
+  /** Bringt die Datei auf einen bestimmten Stand, ohne Inhalt fehlt sie danach wieder. */
+  setzen(bytes: Bytes | null): Promise<void> {
+    return this.nacheinander(async () => {
+      await this.laden(bytes ?? new Uint8Array());
+      if (bytes) {
+        this.stand = await schreiben(this.contents, this.pfad, bytes);
+      } else {
+        await this.contents.delete(this.pfad).catch(() => undefined);
+        this.stand = null;
+      }
+      this.problem = null;
+      this.neu = !bytes;
+      this.verlauf = [];
       this._geaendert.emit();
     });
   }

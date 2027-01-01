@@ -148,5 +148,8 @@ export function unterschied(eigen: string, vorn: string): IZeile[] {
 const KOPF = '# Mein Code als Kopie, läuft nicht mit';
 const KOPF_ALT = '# Mein Code, als Kopie auskommentiert';
 /** Eigener Code als Kopie, die nicht mitläuft */
-export const auskommentieren = (code: string): string => [KOPF, ...code.split('\n').map(z => (z ? `# ${z}` : '#'))].join('\n');
-export const einkommentieren = (code: string): string => code.split('\n').filter((z, i) => i || (z !== KOPF && z !== KOPF_ALT)).map(z => z.replace(/^# ?/, '')).join('\n');
+export const auskommentieren = (code: string, sql = false): string => {
+  const c = sql ? '--' : '#';
+  return [KOPF.replace('#', c), ...code.split('\n').map(z => (z ? `${c} ${z}` : c))].join('\n');
+};
+export const einkommentieren = (code: string): string => code.split('\n').filter((z, i) => i || ![KOPF, KOPF_ALT].includes(z.replace(/^--/, '#'))).map(z => z.replace(/^(#|--) ?/, '')).join('\n');

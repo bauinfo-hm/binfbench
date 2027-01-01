@@ -50,11 +50,17 @@ export const ausfuehren: JupyterFrontEndPlugin<INotebookCellExecutor> = {
   description: 'Führt Zellen erst aus, wenn Python bereit ist',
   autoStart: true,
   provides: INotebookCellExecutor,
-  activate: () => ({
+  activate: app => ({
     runCell: async optionen => {
       const { cell, sessionContext } = optionen;
       if (cell.model.type !== 'code' || !sessionContext) {
         return runCell(optionen);
+      }
+      if (optionen.notebook.getMetadata('binf_sql')) {
+        // Lektionen in SQL laufen ohne Python in der Datenbank.
+        const success = await app.commands.execute('binfbench-sql:zelle', { zelle: cell, geplant: () => optionen.onCellExecutionScheduled({ cell }) } as any);
+        optionen.onCellExecuted({ cell, success });
+        return success;
       }
       const anzeige = new Laufanzeige(cell, sessionContext);
       try {

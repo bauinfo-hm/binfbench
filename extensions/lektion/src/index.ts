@@ -13,6 +13,7 @@ import { LektionSeite } from './bearbeiten.ts';
 import { entwurf, type IArbeit, lesen, MERKMAL, notebookAus, schreiben, textAus, verloren, zusammenbauen } from './format.ts';
 import { beiWechsel, istDozent, schalten } from './dozent.ts';
 import { kannLive, Teilnahme } from './teilnehmen.ts';
+import { istSql, notebookAusSql, quelleZu } from './sql.ts';
 import { Vorfuehrung } from './vorfuehren.ts';
 
 const ID = 'binfbench-lektion';
@@ -22,6 +23,8 @@ const symbol = new LabIcon({
 });
 
 type Dokument = DocumentWidget<LektionSeite>;
+/** Notebook oder SQL-Datei, zu der es eine Lektion geben kann */
+type Quelle = DocumentWidget<Widget>;
 
 class Fabrik extends ABCWidgetFactory<Dokument> {
   constructor(optionen: DocumentRegistry.IWidgetFactoryOptions<Dokument>, private bauen: (context: DocumentRegistry.Context) => LektionSeite) {
@@ -67,10 +70,10 @@ const plugin: JupyterFrontEndPlugin<void> = {
     /** Öffnet das Arbeits-Notebook zur Lektion und legt es beim ersten Mal an. */
     const starten = async (pfad: string, beamer: false | 'eins' | 'zwei'): Promise<void> => {
       const lektion = lesen(textAus(await contents.get(pfad, { content: true, type: 'file', format: 'text' })));
-      const quelle = notebookAus(await contents.get(PathExt.join(PathExt.dirname(pfad), lektion.notebook), { content: true, type: 'notebook' }));
+      const quelle = await quelleZu(contents, PathExt.dirname(pfad), lektion);
       const weg = verloren(lektion, quelle);
       if (weg.length && istDozent()) {
-        Notification.warning(`${weg.length === 1 ? 'Eine Zelle' : `${weg.length} Zellen`} der Lektion gibt es im Notebook nicht mehr (Schritt ${[...new Set(weg.map(w => w.schritt))].join(', ')}). Unter „Bearbeiten“ wählst du sie neu.`, { autoClose: 12000 });
+        Notification.warning(`${weg.length === 1 ? 'Eine Zelle' : `${weg.length} Zellen`} der Lektion gibt es in „${lektion.notebook}“ nicht mehr (Schritt ${[...new Set(weg.map(w => w.schritt))].join(', ')}). Unter „Bearbeiten“ wählst du sie neu.`, { autoClose: 12000 });
       }
       const neu = zusammenbauen(lektion, quelle, () => crypto.randomUUID().slice(0, 13));
       // Eigene Datei für die Vorführung, damit sie den eigenen Lernstand nicht überschreibt.
@@ -131,15 +134,15 @@ const plugin: JupyterFrontEndPlugin<void> = {
 
     // ---- Notebooks -----------------------------------------------------------------------
     /** Gibt es zu einem Notebook eine Lektion, sehen Lehrende das darüber. */
-    const hinweis = async (panel: NotebookPanel) => {
-      const pfad = panel.context.path.replace(/\.ipynb$/, '.lektion');
-      if (!istDozent() || !(await gibtEs(pfad).catch(() => false)) || !istDozent() || panel.isDisposed || Ablauf.von(panel) || [...panel.contentHeader.children()].some(w => w.hasClass('binf-lektion-hinweis'))) {
+    const hinweis = async (panel: Quelle) => {
+      const pfad = panel.context.path.replace(/\.(ipynb|sql)$/i, '.lektion');
+      if (!istDozent() || !(await gibtEs(pfad).catch(() => false)) || !istDozent() || panel.isDisposed || Ablauf.von(panel as NotebookPanel) || [...panel.contentHeader.children()].some(w => w.hasClass('binf-lektion-hinweis'))) {
         return;
       }
       const zeile = new Widget();
       zeile.addClass('binf-lektion-kopf');
       zeile.addClass('binf-lektion-hinweis');
-      zeile.node.append(el('span', '', 'Zu diesem Notebook gibt es eine Lektion.'),
+      zeile.node.append(el('span', '', istSql(panel.context.path) ? 'Zu dieser SQL-Datei gibt es eine Lektion.' : 'Zu diesem Notebook gibt es eine Lektion.'),
         el('div', 'binf-lektion-rechts', knopf('Lektion öffnen', () => commands.execute('docmanager:open', { path: pfad }))));
       panel.contentHeader.insertWidget(0, zeile);
     };
@@ -158,13 +161,17 @@ const plugin: JupyterFrontEndPlugin<void> = {
     notebooks.forEach(beobachten);
     notebooks.widgetAdded.connect((_, panel) => beobachten(panel));
 
-    const vorne = () => {
+    const vorne = (): Quelle | null => {
       const panel = notebooks.currentWidget;
-      return panel && panel === shell.currentWidget && !Ablauf.von(panel) ? panel : null;
+      if (panel && panel === shell.currentWidget) {
+        return Ablauf.von(panel) ? null : panel;
+      }
+      const w = shell.currentWidget;
+      return w instanceof DocumentWidget && istSql(w.context.path) ? (w as Quelle) : null;
     };
     commands.addCommand(`${ID}:erstellen`, {
-      label: 'Lektion zu diesem Notebook …',
-      caption: 'Legt fest, in welchen Schritten man durch das Notebook geht, zum Üben und zum Vorführen',
+      label: () => (vorne() && istSql(vorne()!.context.path) ? 'Lektion zu dieser SQL-Datei …' : 'Lektion zu diesem Notebook …'),
+      caption: 'Legt fest, in welchen Schritten man durch die Datei geht, zum Üben und zum Vorführen',
       icon: symbol,
       describedBy: { args: { type: 'object', properties: {} } },
       isVisible: () => istDozent() && !!vorne(),
@@ -175,9 +182,10 @@ const plugin: JupyterFrontEndPlugin<void> = {
           if (panel.context.model.dirty) {
             await panel.context.save();
           }
-          const pfad = panel.context.path.replace(/\.ipynb$/, '.lektion');
+          const sql = istSql(panel.context.path);
+          const pfad = panel.context.path.replace(/\.(ipynb|sql)$/i, '.lektion');
           if (!(await gibtEs(pfad))) {
-            const vorschlag = entwurf(panel.context.model.toJSON() as any, panel.context.path);
+            const vorschlag = entwurf(sql ? notebookAusSql(panel.context.model.toString(), PathExt.basename(panel.context.path)) : (panel.context.model.toJSON() as any), panel.context.path);
             await contents.save(pfad, { type: 'file', format: 'text', name: PathExt.basename(pfad), path: pfad, content: schreiben(vorschlag) });
           }
           const widget = (await commands.execute('docmanager:open', { path: pfad })) as Dokument;
@@ -197,7 +205,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
         schalten(!istDozent());
         Notification.dismiss(meldung); // sonst stehen „an“ und „aus“ übereinander
         meldung = Notification.info(istDozent()
-          ? 'Dozentenmodus ist an. Öffne ein Notebook und wähle „Mehr“, „Lektion zu diesem Notebook …“, oder öffne eine Lektion.'
+          ? 'Dozentenmodus ist an. Öffne ein Notebook oder eine SQL-Datei und wähle „Mehr“, „Lektion zu …“, oder öffne eine Lektion.'
           : 'Dozentenmodus ist aus. Du siehst jetzt, was Studierende sehen. Unter „Mehr“ schaltest du ihn wieder ein.', { autoClose: 8000 });
       }
     });
@@ -206,7 +214,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
       if (!istDozent()) {
         Vorfuehrung.beenden();
       }
-      notebooks.forEach(panel => {
+      [...shell.widgets('main')].filter((w): w is Quelle => w instanceof DocumentWidget && /\.(ipynb|sql)$/i.test(w.context.path)).forEach(panel => {
         [...panel.contentHeader.children()].filter(w => w.hasClass('binf-lektion-hinweis')).forEach(w => w.dispose());
         void hinweis(panel);
       });
@@ -230,7 +238,13 @@ const plugin: JupyterFrontEndPlugin<void> = {
     }
     palette?.addItem({ command: `${ID}:dozent`, category: 'BINF Bench' });
     palette?.addItem({ command: `${ID}:erstellen`, category: 'BINF Bench' });
-    shell.currentChanged?.connect(() => commands.notifyCommandChanged(`${ID}:erstellen`));
+    shell.currentChanged?.connect(() => {
+      commands.notifyCommandChanged(`${ID}:erstellen`);
+      const w = vorne();
+      if (w && istSql(w.context.path)) {
+        void hinweis(w);
+      }
+    });
   }
 };
 
