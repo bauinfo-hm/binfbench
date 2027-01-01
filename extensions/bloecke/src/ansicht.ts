@@ -62,13 +62,13 @@ const zeilenFeld = StateField.define({
   provide: f => EditorView.decorations.from(f)
 });
 
-/** Die Zeile, vor der der Debugger gerade hält */
-function debuggerZeile(view: EditorView): number {
+/** Die markierte Zeile: wo der Debugger hält (binf-zeile…) oder wo in der Live-Runde vorn gearbeitet wird (binf-vorn-zeile) */
+function markierteZeile(view: EditorView, klasse: RegExp): number {
   let zeile = 0;
   for (const quelle of view.state.facet(EditorView.decorations)) {
     if (typeof quelle !== 'function') {
       quelle.between(0, view.state.doc.length, (von, _bis, d) => {
-        if (/^binf-zeile/.test(d.spec.class ?? '')) {
+        if (klasse.test(d.spec.class ?? '')) {
           zeile = view.state.doc.lineAt(von).number;
         }
       });
@@ -360,6 +360,9 @@ export class BlockAnsicht extends Widget {
     if (!this.gesperrt) {
       this.lage();
     }
+    if (this.editor) {
+      this.zeileZeigen(this.editor); // die Blöcke sind neu, die Markierung fehlt ihnen noch
+    }
   }
 
   // ---- Blöcke zu Python ------------------------------------------------------------------------
@@ -493,10 +496,11 @@ export class BlockAnsicht extends Widget {
     editor.dispatch({ effects: zeigeZeilen.of(bereich) });
   }
 
-  /** Markiert den Block zur Zeile, in der der Cursor steht oder der Debugger hält. */
+  /** Markiert den Block zur Zeile, in der der Debugger hält, der Cursor steht oder vorn gerade gearbeitet wird. */
   private zeileZeigen(view: EditorView): void {
-    const halt = debuggerZeile(view);
-    const zeile = halt || (view.hasFocus ? view.state.doc.lineAt(view.state.selection.main.head).number : 0);
+    const cursor = view.hasFocus && !markierteZeile(view, /^binf-zeile/) ? view.state.doc.lineAt(view.state.selection.main.head).number : 0;
+    const halt = cursor ? 0 : markierteZeile(view, /^binf-zeile/) || markierteZeile(view, /^binf-vorn-zeile/);
+    const zeile = cursor || halt;
     const id = zeile && this.quelle === this.stand ? this.zeilen.find(z => z.von <= zeile && zeile <= z.bis)?.id : null;
     this.arbeit?.highlightBlock(id ?? null);
     const block = halt && id ? this.arbeit.getBlockById(id) : null;

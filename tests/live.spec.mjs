@@ -223,6 +223,19 @@ try {
     await lehre.evaluate(i => { const p = [...window.jupyterapp.shell.widgets('main')].find(w => w.content?.widgets), n = p.content.widgets.findIndex(z => z.model.type === 'code' && z.model.getMetadata('binf_lektion')?.schritt === i); p.content.activeCellIndex = n; p.content.widgets[n].editor.setCursorPosition({ line: 2, column: 0 }); }, GEMEINSAM);
     await studi.locator('.binf-vorn-zeile', { hasText: 'locker =' }).waitFor();
     await bild(studi, 'folgen'); await lesbar(studi, 'Folgen');
+    // Wer lieber Blöcke sieht, schaltet das nur bei sich um. Code und Stelle von vorn kommen auch dort an.
+    const zelle = studi.locator('.jp-NotebookPanel:visible .jp-CodeCell:visible').first();
+    await zelle.locator('.cm-content').click();
+    await studi.locator('.binf-notebookleiste').getByRole('button', { name: 'Blöcke' }).click();
+    await zelle.getByRole('button', { name: 'Nur Blöcke', exact: true }).click();
+    await tippen(lehre, 4, 'print("im Block", lkw_fahrten(grube))');
+    await zelle.locator('.blocklySvg').getByText('im Block').waitFor({ timeout: 10_000 });
+    const cursorVorn = zeile => lehre.evaluate(zeile => [...window.jupyterapp.shell.widgets('main')].find(w => w.content?.widgets).content.activeCell.editor.setCursorPosition({ line: zeile, column: 0 }), zeile);
+    await cursorVorn(8);
+    await zelle.locator('.setze.blocklyHighlighted').waitFor({ timeout: 5_000 }); // grube = …, Zeile 9
+    await bild(studi, 'folgen-bloecke'); await lesbar(studi, 'Folgen in Blöcken');
+    wahr(!(await lehre.locator('.binf-bl').count()), 'Blöcke gehen auch vorn auf');
+    await zelle.getByRole('button', { name: 'Nur Python', exact: true }).click();
     await regie.getByRole('button', { name: /^14\. / }).click();
     await leiste.getByText('Du folgst. Vorn ist Schritt 14.').waitFor();
     wahr(await studi.evaluate(() => window.jupyterapp.shell.currentWidget.context.model.getMetadata('binf_lektion').schritt) === 13, 'Springt nicht mit');
