@@ -821,9 +821,19 @@ await Promise.all([
     await s.getByRole('button', { name: 'Schritt kopieren' }).click();
     await s.getByRole('button', { name: '„Kurze Frage“ einfügen' }).click();
     wahr(await s.locator('.binf-lektion-titel', { hasText: 'Kurze Frage' }).count() === 2, 'Kopierter Schritt fehlt');
+    await s.locator('.binf-lektion-titel', { hasText: 'Kurze Frage' }).last().click();
+    // Fragen aus einer früheren Lektion, hier aus SQL
+    await sqlAblegen(seite);
+    await s.getByRole('button', { name: 'Mit Wiederholung beginnen' }).click();
+    await s.locator('.binf-lektion-wiederholung input').first().waitFor();
+    await bild(seite, 'wiederholung-waehlen'); await lesbar(seite, 'Wiederholung');
+    const fragen = await s.locator('.binf-lektion-wiederholung input:checked').count();
+    await s.getByRole('button', { name: 'An den Anfang setzen' }).click();
+    wahr(fragen > 1 && await s.locator('.binf-lektion-titel', { hasText: 'Weißt du noch?' }).count() === fragen, `${fragen} Fragen`);
     await s.getByRole('button', { name: 'Fertig' }).click();
     await s.getByRole('button', { name: 'Ausprobieren' }).click();
     await fuss(seite).waitFor({ timeout: 30_000 });
+    await bild(seite, 'wiederholung');
     await seite.getByLabel('Zu einem Schritt springen').selectOption({ label: await seite.getByLabel('Zu einem Schritt springen').locator('option', { hasText: 'Kurze Frage' }).first().innerText() });
     await fuss(seite).getByText('Frage', { exact: true }).waitFor();
     await fuss(seite).getByRole('button', { name: 'Es gibt zurück' }).click();
@@ -831,8 +841,8 @@ await Promise.all([
     await fuss(seite).getByText('Richtig.').waitFor();
     await bild(seite, 'frage-geloest');
     const datei = JSON.parse(await seite.evaluate(async p => (await window.jupyterapp.serviceManager.contents.get(p, { content: true, type: 'file', format: 'text' })).content, LEKTION));
-    wahr(datei.schritte[1].merke === 'Mein Satz' && datei.schritte[1].richtig === 2, JSON.stringify(datei.schritte[1]));
-    wahr(JSON.stringify(datei.schritte[3].luecken.map(l => [l.von, l.bis, l.text ?? ''])) === '[[2,2,""],[3,3,"Ergebnis zurückgeben"]]', JSON.stringify(datei.schritte[3]));
+    wahr(datei.schritte[fragen + 1].merke === 'Mein Satz' && datei.schritte[fragen + 1].richtig === 2, JSON.stringify(datei.schritte[fragen + 1]));
+    wahr(JSON.stringify(datei.schritte[fragen + 3].luecken.map(l => [l.von, l.bis, l.text ?? ''])) === '[[2,2,""],[3,3,"Ergebnis zurückgeben"]]', JSON.stringify(datei.schritte[fragen + 3]));
     // Noch einmal starten: fortsetzen oder neu, der alte Stand bleibt.
     await oeffnen(seite, LEKTION);
     await s.getByRole('button', { name: 'Ausprobieren' }).click();

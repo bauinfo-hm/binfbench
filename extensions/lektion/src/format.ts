@@ -249,6 +249,17 @@ export function einsetzen({ schritt, text, code, loesung, quelle }: IKopie, note
   return s;
 }
 
+/** Eine Frage aus einer früheren Lektion zum Wiederholen. Ihr Code steht dabei als Text, denn allein liefe er oft nicht. */
+export function wiederholen(s: ISchritt, notebook: INotebookContent | null, quelle: string): ISchritt {
+  const { text, code } = mitnehmen(s, notebook, quelle);
+  const gezeigt = [code, s.start].filter(Boolean).join('\n\n');
+  return {
+    art: 'erklaeren', titel: `Weißt du noch? ${s.titel}`, zellen: [],
+    auftrag: [`## Weißt du noch?`, text.replace(/^#{1,6} +(.+)$/gm, '**$1**'), s.auftrag, gezeigt && `\`\`\`${/\.sql$/i.test(quelle) ? 'sql' : 'python'}\n${gezeigt}\n\`\`\``].filter(Boolean).join('\n\n'),
+    frage: s.frage || 'Was kommt heraus?', antworten: s.antworten, richtig: s.richtig, ...(s.merke ? { merke: s.merke } : {}), minuten: 1
+  };
+}
+
 /** Baut aus Lektion und Notebook das Arbeits-Notebook. Das Original bleibt, wie es ist. */
 export function zusammenbauen(lektion: ILektion, notebook: INotebookContent, kennung: () => string): INotebookContent {
   const sql = !!notebook.metadata.binf_sql;

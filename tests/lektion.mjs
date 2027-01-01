@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { ersetzen, fuellen, istLeer, leeren, teilen, umschalten } from '../extensions/lektion/src/luecken.ts';
 import { abweichung, aendert, beginntLeer, kennung, notebookAusSql, sortiert, sqlAus, tabellenAbweichung, zellenAus } from '../extensions/lektion/src/sql.ts';
 import { codezeilen, gleich, mischen, richtigeZeilen } from '../extensions/lektion/src/uebungen.ts';
-import { ARTEN, einsetzen, entwurf, finden, leeresSkript, lesen, MERKMAL, mitnehmen, schreiben, stufen, verloren, verweis, zusammenbauen } from '../extensions/lektion/src/format.ts';
+import { ARTEN, einsetzen, entwurf, finden, leeresSkript, lesen, MERKMAL, mitnehmen, schreiben, stufen, verloren, verweis, wiederholen, zusammenbauen } from '../extensions/lektion/src/format.ts';
 
 const zelle = (cell_type, source) => ({ cell_type, source, metadata: {} });
 const nb = {
@@ -71,6 +71,8 @@ assert.deepEqual(einsetzen(mitnehmen(l.schritte[2], nb, 'a.ipynb'), nb), l.schri
 const fremd = einsetzen(mitnehmen(l.schritte[2], nb, 'a.ipynb'), { ...nb, cells: [] });
 assert.ok(fremd.code === 'def g(x):\n    return 2 * x' && fremd.auftrag.startsWith('## Übung') && !fremd.zellen.length);
 assert.equal(einsetzen(mitnehmen(l.schritte[0], nb, 'a.ipynb'), null).start, nb.cells[1].source);
+const noch = wiederholen({ ...quiz, richtig: 2, zellen: l.schritte[1].zellen }, nb, 'a.ipynb');
+assert.ok(!noch.zellen.length && noch.auftrag.includes('```python\nprint(f(2))\n```') && noch.richtig === 2, noch.auftrag);
 assert.ok(!JSON.stringify(leeresSkript(zusammenbauen({ ...l, schritte: [fremd] }, { ...nb, cells: [] }, () => 'z'))).includes('2 * x'), 'Eigene Lösung steht im leeren Skript');
 
 // ---- Tipps und Lösung kommen nur beim Vorführen mit „Weiter“ --------------------------------------

@@ -8,7 +8,7 @@ import { Widget } from '@lumino/widgets';
 import { SYMBOLE } from './ablauf.ts';
 import { el, herunterladen, knopf, satz, symbol, bildknopf } from './bau.ts';
 import { beiWechsel, istDozent, schalten } from './dozent.ts';
-import { ARTEN, type Art, artName, type ILektion, type ISchritt, type ITabelle, type IVerweis, einsetzen, fertigerCode, finden, type IKopie, leeresSkript, lesen, mitnehmen, MIT_LOESUNG, ohneNotizen, quelltext, schreiben, verloren, verweis, zusammenbauen } from './format.ts';
+import { ARTEN, type Art, artName, type ILektion, type ISchritt, type ITabelle, type IVerweis, einsetzen, fertigerCode, finden, type IKopie, leeresSkript, lesen, textAus, wiederholen, mitnehmen, MIT_LOESUNG, ohneNotizen, quelltext, schreiben, verloren, verweis, zusammenbauen } from './format.ts';
 import { teilen, umschalten } from './luecken.ts';
 import { DATENBANK, istSql, quelleZu, sqlAus } from './sql.ts';
 import { LEER } from './uebungen.ts';
@@ -24,6 +24,18 @@ function tabelleLesen(text: string): ITabelle | undefined {
     return { zeile: Number(m[1]), werte: namen.map((_, i) => (!werte[i] || werte[i] === '-' ? LEER : werte[i])) };
   });
   return namen.length && zeilen.length ? { namen, zeilen } : undefined;
+}
+
+/** Alle Lektionen in der Ablage. Sehr große Ablagen werden nicht ganz durchsucht. */
+async function lektionenFinden(contents: Contents.IManager): Promise<string[]> {
+  const gefunden: string[] = [], offen = [''];
+  for (let n = 0; offen.length && n < 200; n++) {
+    const ordner = await contents.get(offen.shift()!, { content: true }).catch(() => null);
+    for (const d of (ordner?.content ?? []) as Contents.IModel[]) {
+      d.type === 'directory' ? offen.push(d.path) : d.path.endsWith('.lektion') && gefunden.push(d.path);
+    }
+  }
+  return gefunden.sort((a, b) => a.localeCompare(b, 'de', { numeric: true }));
 }
 
 const KOPIE = 'binf-lektion-schritt';
@@ -195,7 +207,7 @@ export class LektionSeite extends Widget {
       });
       teile.push(el('label', '', 'Wie beginnt die Datenbank?', wahl));
     }
-    teile.push(el('h2', '', 'Schritte'));
+    teile.push(el('h2', '', 'Schritte'), this.wiederholung());
     l.schritte.forEach((s, i) => teile.push(this.schritt(s, i, zeilen)));
     const dazu = (s: ISchritt, wohin: number) => {
       l.schritte.splice(wohin, 0, s);
@@ -214,6 +226,61 @@ export class LektionSeite extends Widget {
     }
     teile.push(leiste);
     return teile;
+  }
+
+  /** Fragen aus einer früheren Lektion an den Anfang holen */
+  private wiederholung(): HTMLElement {
+    const platz = el('div', 'binf-lektion-wiederholung');
+    const zu = () => platz.replaceChildren(el('div', 'binf-lektion-leiste', knopf('Mit Wiederholung beginnen …', () => void auf(), '', 'Fragen aus einer früheren Lektion an den Anfang setzen')));
+    const auf = async () => {
+      platz.replaceChildren(el('p', '', 'Suche deine Lektionen …'));
+      const dateien = (await lektionenFinden(this.contents)).filter(p => p !== this.context.path);
+      const abbrechen = knopf('Abbrechen', zu);
+      if (!dateien.length) {
+        platz.replaceChildren(el('p', '', 'Hier liegt noch keine andere Lektion. Lade die frühere mit ihrem Notebook hoch, dann kannst du ihre Fragen wiederholen.'), el('div', 'binf-lektion-leiste', abbrechen));
+        return;
+      }
+      const wahl = el('select');
+      wahl.append(...dateien.map(d => new Option(d, d)));
+      const liste = el('div', 'binf-lektion-zellen'), los = knopf('An den Anfang setzen', () => {
+        this.lektion!.schritte.unshift(...fragen.filter((_, i) => liste.querySelectorAll('input')[i].checked));
+        this.offen = -1;
+        this.speichern();
+        this.malen();
+      }, 'binf-lektion-haupt');
+      let fragen: ISchritt[] = [];
+      const zeigen = async () => {
+        const pfad = wahl.value;
+        try {
+          const l = lesen(textAus(await this.contents.get(pfad, { content: true, type: 'file', format: 'text' })));
+          const quelle = await quelleZu(this.contents, PathExt.dirname(pfad), l).catch(() => null);
+          if (wahl.value !== pfad) {
+            return;
+          }
+          fragen = l.schritte.filter(s => s.antworten?.length && s.richtig && !s.titel.startsWith('Weißt du noch?')).map(s => wiederholen(s, quelle, l.notebook));
+          liste.replaceChildren(...fragen.map((f, i) => {
+            const kasten = el('input');
+            kasten.type = 'checkbox';
+            kasten.checked = i < 5;
+            return el('label', '', kasten, el('span', '', `${f.titel.replace('Weißt du noch? ', '')}: ${f.frage}`, el('small', '', `Richtig: ${f.antworten![f.richtig! - 1] ?? ''}`)));
+          }));
+          if (!fragen.length) {
+            liste.replaceChildren(el('p', '', 'In dieser Lektion gibt es keine Frage mit einer richtigen Antwort.'));
+          }
+        } catch (fehler) {
+          fragen = [];
+          liste.replaceChildren(el('p', '', (fehler as Error).message));
+        }
+        los.disabled = !fragen.length;
+      };
+      wahl.addEventListener('change', () => void zeigen());
+      platz.replaceChildren(el('fieldset', '', el('legend', '', 'Wiederholung zum Start'), el('label', '', 'Fragen aus', wahl), liste,
+        el('small', '', 'Die Fragen werden kopiert, du kannst sie danach wie jeden Schritt ändern.'), el('div', 'binf-lektion-leiste', los, abbrechen)));
+      await zeigen();
+      wahl.focus();
+    };
+    zu();
+    return platz;
   }
 
   private schritt(s: ISchritt, i: number, zeilen: (text: string) => string[]): HTMLElement {
