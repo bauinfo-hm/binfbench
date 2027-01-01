@@ -837,6 +837,13 @@ await Promise.all([
     await vorn.getByText('lieferant_id').waitFor();
     await seite.locator('#binf-regie').getByRole('button', { name: 'Beziehungen', exact: true }).click();
     await vorn.locator('path.linie').first().waitFor();
+    const schief = await beamer.evaluate(() => [...document.querySelectorAll('.cm-editor')].flatMap(e => {
+      const zeilen = [...e.querySelectorAll('.cm-line')], nummern = [...e.querySelectorAll('.cm-lineNumbers .cm-gutterElement')].filter(n => n.style.visibility !== 'hidden');
+      if (!nummern.length) return []; // Text hat keine Nummern.
+      if (nummern.length !== zeilen.length) return [`${zeilen.length} Zeilen, ${nummern.length} Nummern`];
+      return zeilen.map((z, i) => Math.abs(z.getBoundingClientRect().top - nummern[i].getBoundingClientRect().top)).filter(a => a > 3);
+    }));
+    wahr(!schief.length, `Zeilennummern stehen auf dem Beamer neben der falschen Zeile: ${schief}`);
     await bild(beamer, 'sql-beziehungen');
     await seite.locator('#binf-regie').getByRole('button', { name: 'Tabellen', exact: true }).click();
     await gehe(12);

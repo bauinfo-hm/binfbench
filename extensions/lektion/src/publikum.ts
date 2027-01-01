@@ -40,6 +40,22 @@ function abbild(quelle: Element, d: Document): HTMLElement {
   return kopie;
 }
 
+/** Auf dem Beamer brechen lange Zeilen anders um als hier. Jede Nummer steht trotzdem neben ihrer Zeile. */
+function nummernAngleichen(halter: HTMLElement): void {
+  for (const editor of halter.querySelectorAll('.cm-editor')) {
+    const zeilen = [...editor.querySelectorAll<HTMLElement>('.cm-content > .cm-line')];
+    const hoehen = zeilen.map((z, i) => (zeilen[i + 1] ? zeilen[i + 1].offsetTop - z.offsetTop : z.offsetHeight));
+    editor.querySelector<HTMLElement>('.cm-gutters')?.style.removeProperty('min-height');
+    for (const spalte of editor.querySelectorAll('.cm-gutter')) {
+      // Das unsichtbare erste Element hält nur die Breite.
+      const marken = ([...spalte.children] as HTMLElement[]).filter(m => m.style.visibility !== 'hidden');
+      if (marken.length === zeilen.length) {
+        marken.forEach((m, i) => (m.style.height = `${hoehen[i]}px`));
+      }
+    }
+  }
+}
+
 export class Publikum {
   private fenster: Window | null = null;
   private teile = new Map<Element, HTMLElement>();
@@ -359,6 +375,7 @@ export class Publikum {
     seite.replaceChildren(...(bank && !seite.hidden ? [abbild(bank, d)] : []));
     this.datenbankAngleichen();
 
+    nummernAngleichen(halter);
     this.einpassen(d, halter);
     this.angleichen();
   }
