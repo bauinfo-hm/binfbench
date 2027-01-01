@@ -31,3 +31,10 @@ export function zeileZeigen(zelle: Cell, zeile: number | null): void {
     sicht.dispatch({ effects: setzen.of(zeile) });
   }
 }
+
+/** Die Zeile unter dem Mauszeiger, von 1 an */
+export function zeileAn(zelle: Cell, x: number, y: number): number | null {
+  const sicht = (zelle.editor as CodeMirrorEditor | null)?.editor;
+  const stelle = sicht?.posAtCoords({ x, y });
+  return stelle == null ? null : sicht!.state.doc.lineAt(stelle).number;
+}

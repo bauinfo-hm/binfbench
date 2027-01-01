@@ -37,7 +37,7 @@
 .binf-lektion-fuss { overflow-y: auto; border-top: 3px solid var(--jp-brand-color1); }
 .binf-lektion-fuss.lm-mod-hidden { display: none; }
 .binf-lektion-innen { display: grid; gap: 10px; padding: 12px 16px; }
-.binf-lektion-inhalt { display: grid; gap: 8px; max-width: 900px; }
+.binf-lektion-inhalt { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; max-width: 900px; }
 .binf-lektion-inhalt :is(p, ul, ol) { margin: 0; }
 .binf-lektion-inhalt :is(ul, ol) { padding-left: 22px; }
 .binf-lektion-inhalt input[type=text] { width: 100%; max-width: 480px; }
@@ -91,7 +91,7 @@ body.binf-vorfuehren {
 .binf-lektion-zeile1 { display: flex; }
 .binf-lektion-seite .binf-lektion-zeile1 button { border: 0; }
 .binf-lektion-zeile1 .binf-lektion-titel { flex: 1; padding: 10px 12px; text-align: left; }
-.binf-lektion-titel .binf-lektion-art { display: inline-block; min-width: 120px; }
+.binf-lektion-titel .binf-lektion-art { display: inline-block; min-width: 150px; }
 .binf-lektion-felder { display: grid; gap: 14px; padding: 12px; border-top: 1px solid var(--jp-border-color2); }
 .binf-lektion-felder fieldset { margin: 0; padding: 8px 10px; border: 1px solid var(--jp-border-color1); }
 .binf-lektion-felder legend { font-weight: 600; }
@@ -104,6 +104,8 @@ body.binf-vorfuehren {
   .binf-lektion-kopf > strong, .binf-lektion-balken { display: none; }
   .binf-lektion-innen { padding: 8px 10px; }
   .binf-lektion-seite { padding: 16px; }
+  /* „Weiter“ bleibt erreichbar, auch wenn die Übung länger ist als der Platz. */
+  .binf-lektion-innen > .binf-lektion-leiste { position: sticky; bottom: 0; margin: 0 -10px -8px; padding: 8px 10px; background: var(--jp-layout-color1); }
 }
 
 /* Referentenansicht */
@@ -112,29 +114,135 @@ body.binf-vorfuehren {
 .binf-lektion-variante { display: grid; justify-items: start; gap: 8px; margin: 8px 0; padding-bottom: 12px; border-bottom: 1px solid var(--jp-border-color2); }
 .binf-lektion-variante label { width: 100%; }
 .binf-lektion-variante textarea { font-family: var(--jp-code-font-family) !important; }
-.binf-regie .binf-regie-einwurf { display: block; width: 100%; margin-bottom: 4px; text-align: left; }
-.binf-regie { display: flex; flex-direction: column; gap: 12px; padding: 12px 16px; }
+.binf-lektion-seite.binf-regie { display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; }
 .binf-regie.lm-mod-hidden { display: none; }
-.binf-lektion-seite.binf-regie > *, .binf-regie-inhalt > * { max-width: none; margin: 0; }
-.binf-regie-inhalt { display: grid; gap: 14px; }
-.binf-regie h2 { margin: 0 0 4px; font-size: 14px; color: var(--jp-ui-font-color2); }
-.binf-regie p { margin: 0; }
-.binf-regie-zeit { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; font-variant-numeric: tabular-nums; }
-.binf-regie-zeit strong { font-size: 34px; line-height: 1.1; }
-.binf-regie-notiz { padding: 10px 12px; background: var(--binf-gelb); font-size: 18px; }
-.binf-regie-notiz h2 { color: inherit; }
+.binf-lektion-seite.binf-regie > *, .binf-regie-inhalt > * { flex: none; max-width: none; margin: 0; }
+.binf-regie :is(p, h2) { margin: 0; }
+.binf-regie-zeit { display: flex; align-items: center; gap: 18px; padding: 12px 16px; font-variant-numeric: tabular-nums; }
+.binf-regie-zeit > strong { font-size: 40px; line-height: 1; letter-spacing: -0.5px; }
+.binf-regie-lauf { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.binf-regie-stand { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+.binf-regie-stand em { padding: 1px 9px; background: var(--jp-layout-color2); font-size: 13px; font-style: normal; font-weight: 600; }
+.binf-regie-stand em:empty { display: none; }
+.binf-regie-stand em[data-lage=gut] { box-shadow: inset 3px 0 0 var(--binf-gruen); }
+.binf-regie-stand em[data-lage=spaet] { background: var(--binf-rosa); box-shadow: inset 3px 0 0 var(--binf-rot-kraeftig); }
+.binf-regie-stand em[data-lage=pause] { background: var(--binf-gelb); }
+.binf-regie-stand button:nth-of-type(1) { margin-left: auto; }
+.binf-regie-plan { position: relative; height: 8px; background: var(--jp-layout-color2); }
+.binf-regie-plan[hidden] { display: none; }
+.binf-regie-plan i { position: absolute; inset: 0 auto 0 0; background: var(--jp-brand-color1); }
+.binf-regie-plan b { position: absolute; top: -3px; bottom: -3px; box-sizing: border-box; min-width: 4px; border: 2px solid var(--jp-ui-font-color1); }
+
+.binf-lektion-seite button.binf-bildknopf { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0; border-color: transparent; background: none; }
+.binf-lektion-seite button.binf-bildknopf:hover:not(:disabled) { background: var(--jp-layout-color2); border-color: transparent; }
+.binf-lektion-seite button.binf-bildknopf.binf-lektion-haupt { background: var(--binf-flaeche); }
+.binf-lektion-seite button.binf-bildknopf.binf-lektion-haupt:hover:not(:disabled) { background: var(--binf-flaeche-dunkler); }
+.binf-bildknopf .binf-symbol { width: 22px; height: 22px; }
+.binf-regie-stand button.binf-bildknopf { width: 28px; height: 28px; }
+.binf-regie-stand .binf-bildknopf .binf-symbol { width: 16px; height: 16px; }
+.binf-lektion-seite.binf-regie button[aria-pressed=true] { background: var(--binf-flaeche); color: #fff; border-color: transparent; }
+.binf-regie-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; padding: 4px 10px; border-block: 1px solid var(--jp-border-color2); }
+.binf-regie-leiste > div { display: flex; gap: 2px; padding: 0 8px; border-left: 1px solid var(--jp-border-color2); }
+.binf-regie-leiste > div:first-child { padding-left: 0; border: 0; }
+.binf-regie-leiste > div:last-child { margin-left: auto; border: 0; padding-right: 0; }
+.binf-regie-leiste > .binf-lektion-haupt { margin-right: 8px; }
+
+.binf-regie .binf-regie-inhalt { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+.binf-regie-inhalt > section { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; padding: 10px 16px; }
+.binf-regie-inhalt > section > div { align-self: center; display: grid; gap: 6px; }
+.binf-regie-marke { display: grid; place-items: center; width: 40px; height: 36px; color: var(--jp-ui-font-color2); }
+.binf-regie-marke .binf-symbol { width: 22px; height: 22px; }
+.binf-regie-inhalt > .binf-regie-notiz { background: var(--binf-gelb); font-size: 18px; }
+.binf-regie-notiz .binf-regie-marke { color: inherit; }
+.binf-regie-inhalt > .binf-regie-gleich { margin-bottom: 4px; padding-block: 14px; border-bottom: 1px solid var(--jp-border-color2); font-size: 16px; }
+.binf-regie-gleich .binf-symbol { margin-right: 8px; }
+.binf-regie-gleich .binf-bildknopf .binf-symbol { margin: 0; }
+.binf-regie .binf-regie-einwurf { display: block; width: 100%; text-align: left; }
 .binf-regie pre { margin: 0; padding: 8px; overflow: auto; background: var(--jp-layout-color2); font: 13px/1.5 var(--jp-code-font-family); }
-.binf-regie button[aria-pressed=true] { background: var(--jp-brand-color4); border-color: var(--jp-brand-color1); }
+.binf-regie-rest { min-width: 88px; font-size: 30px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.binf-regie-rest[data-um] { font-size: 18px; color: var(--binf-rot-kraeftig); }
+.binf-regie-laeuft { background: var(--jp-brand-color4); }
+.binf-regie-laeuft .binf-regie-marke { color: inherit; }
 .binf-regie-ablauf { margin: 0; padding: 0; list-style: none; }
-.binf-lektion-seite .binf-regie-ablauf button { display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 5px 8px; border: 0; text-align: left; }
+.binf-lektion-seite .binf-regie-ablauf button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; border: 0; text-align: left; }
+.binf-regie-ablauf button .binf-symbol { color: var(--jp-ui-font-color2); }
+.binf-regie-ablauf button span { flex: 1; margin: 0; }
+.binf-lektion-seite .binf-regie-ablauf button:hover { background: var(--jp-layout-color2); }
 .binf-lektion-seite .binf-regie-ablauf button[aria-current] { background: var(--jp-brand-color4); font-weight: 600; }
+.binf-regie-ablauf button[aria-current] .binf-symbol { color: var(--jp-brand-color1); }
+.binf-regie-ablauf .binf-fertig button { color: var(--jp-ui-font-color2); }
+.binf-regie-ablauf .binf-fertig .binf-symbol { color: var(--binf-gruen); }
+.binf-tipp { position: fixed; z-index: 10000; box-sizing: border-box; max-width: 280px; padding: 6px 10px; background: var(--jp-ui-font-color0); color: var(--jp-layout-color1); font: 13px/1.4 var(--jp-ui-font-family); pointer-events: none; }
+
+/* Eigenarbeit: groß genug, dass man es vom Platz aus sieht */
+.binf-lektion-uhr { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 4px 12px; padding: 6px 14px 10px; background: var(--jp-brand-color4); }
+.binf-lektion-uhr .binf-symbol { width: 1.6em; height: 1.6em; }
+.binf-lektion-uhr strong { font-size: 2em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.binf-lektion-uhr span { margin: 0; }
+.binf-lektion-uhr i { grid-column: 1 / -1; height: 6px; background: linear-gradient(var(--jp-brand-color1), var(--jp-brand-color1)) left / calc(100% * var(--binf-rest, 1)) 100% no-repeat, var(--jp-layout-color3); }
+.binf-lektion-uhr[data-um] { background: var(--binf-gelb); }
+.binf-lektion-uhr[data-um] span { display: none; }
+.binf-lektion-dauer { margin-left: 12px; color: var(--jp-ui-font-color2); font-weight: 400; }
+
+.binf-luecken button[aria-current] { border-color: var(--jp-brand-color1); background: var(--jp-brand-color4); font-weight: 600; }
+.binf-regie-luecke { display: grid; grid-template-columns: minmax(0, 1fr) 40px; gap: 4px 8px; align-items: start; padding: 6px 0 6px 10px; border-left: 4px solid var(--jp-border-color2); }
+.binf-regie-luecke p { grid-column: 1 / -1; }
+.binf-regie .binf-regie-erklaerung { padding: 4px 8px; background: var(--binf-gelb); }
+.binf-regie-luecke[aria-current] .binf-regie-erklaerung { font-size: 17px; }
+.binf-regie-luecke[aria-current] { border-color: var(--jp-brand-color1); background: var(--jp-brand-color4); }
+.binf-regie-luecke[aria-current] pre { background: var(--jp-layout-color1); font-size: 16px; }
+.binf-lektion-zeilenwahl { display: grid; margin: 8px 0; }
+.binf-luecken-namen { display: grid; gap: 10px; }
+.binf-lektion-seite .binf-lektion-zeilenwahl > div { display: flex; align-items: stretch; }
+.binf-lektion-seite .binf-lektion-zeilenwahl button:first-child { flex: 1; min-width: 0; padding: 3px 10px; overflow: hidden; border-color: transparent; text-align: left; font: 14px/1.5 var(--jp-code-font-family); white-space: pre; }
+.binf-lektion-seite .binf-lektion-zeilenwahl button:first-child:hover { border-color: var(--jp-brand-color1); }
+.binf-lektion-seite .binf-lektion-zeilenwahl button[aria-pressed=true] { background: var(--jp-brand-color4); box-shadow: inset 4px 0 0 var(--jp-brand-color1); }
+.binf-lektion-zeilenwahl .binf-anfang { margin-top: 4px; }
+.binf-lektion-zeilenwahl button small { float: right; font-family: var(--jp-ui-font-family); }
+.binf-lektion-seite .binf-lektion-zeilenwahl .binf-bildknopf { width: 30px; height: 28px; }
+
+/* Übungen */
+.binf-uebung { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.binf-uebung-meldung:empty { display: none; }
+.binf-lektion-inhalt .binf-uebung-zeilen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; max-width: 640px; padding: 0; list-style: none; }
+.binf-uebung-zeilen li { display: flex; align-items: center; gap: 4px; padding-right: 4px; border: 1px solid var(--binf-rand, var(--jp-border-color1)); background: var(--jp-layout-color1); cursor: grab; user-select: none; -webkit-user-select: none; }
+.binf-uebung-zeilen li.binf-gezogen { position: relative; z-index: 1; cursor: grabbing; background: var(--jp-brand-color4); border-color: var(--jp-brand-color1); box-shadow: 0 3px 10px rgb(0 0 0 / 25%); }
+.binf-uebung-zeilen li[data-gut=true] { border-color: var(--binf-gruen); box-shadow: inset 4px 0 0 var(--binf-gruen); }
+.binf-uebung-zeilen li[data-gut=false] { border-color: var(--binf-rot-kraeftig); box-shadow: inset 4px 0 0 var(--binf-rot-kraeftig); }
+.binf-uebung-griff { display: grid; place-items: center; align-self: stretch; width: 34px; color: var(--jp-ui-font-color2); touch-action: none; }
+.binf-uebung-zeilen code { flex: 1; min-width: 0; overflow: auto hidden; white-space: pre; }
+.binf-lektion-fuss .binf-uebung-zeilen button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border-color: transparent; background: none; }
+.binf-lektion-fuss .binf-uebung-zeilen button[aria-disabled=true] { opacity: 0.3; cursor: default; }
+.binf-uebung-rollen { overflow-x: auto; }
+.binf-uebung-werte { border-collapse: collapse; }
+.binf-uebung-werte :is(th, td) { min-width: 84px; height: 36px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--jp-border-color1); text-align: left; font-weight: 400; white-space: nowrap; }
+.binf-uebung-werte thead th { background: var(--jp-layout-color2); }
+.binf-uebung-werte td:has(input) { padding: 0; }
+.binf-uebung-werte .binf-leer { color: var(--jp-ui-font-color2); text-align: center; }
+.binf-uebung-werte .binf-jetzt > * { background: var(--binf-gelb); }
+.binf-lektion-fuss .binf-uebung-werte input[type=text] { width: 100%; min-width: 82px; max-width: 120px; height: 34px; border: 0; font-family: var(--jp-code-font-family); }
+.binf-uebung-werte :is(td, input)[data-gut=true] { box-shadow: inset 4px 0 0 var(--binf-gruen); }
+.binf-uebung-werte :is(td, input)[data-gut=false] { background: var(--binf-rosa) !important; box-shadow: inset 4px 0 0 var(--binf-rot-kraeftig); }
+.binf-publikum .binf-uebung-zeilen :is(button, .binf-uebung-griff) { display: none !important; }
+.binf-publikum .binf-uebung-zeilen li { padding: 4px 12px; }
+
+@media (max-width: 700px) {
+  .binf-uebung-werte :is(th, td) { min-width: 48px; padding: 0 6px; }
+  .binf-lektion-fuss .binf-uebung-werte input[type=text] { min-width: 46px; padding: 0 6px; }
+  .binf-uebung-griff { width: 30px; }
+}
+
+/* Am Beamer stehen Code und Übung nebeneinander, damit beides ganz zu sehen ist. */
+.binf-publikum:has(.binf-uebung-werte, .binf-uebung-zeilen) { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
+.binf-publikum:has(.binf-uebung-werte, .binf-uebung-zeilen) > .binf-publikum-kopf { grid-column: 1 / -1; }
+.binf-publikum:has(.binf-uebung-werte, .binf-uebung-zeilen) > .binf-lektion-fuss { max-height: none; border-top: 0; border-left: 3px solid var(--jp-brand-color1); }
+.binf-publikum .binf-uebung-werte :is(th, td) { min-width: 64px; padding: 0 8px; }
+.binf-publikum .binf-uebung-werte input[type=text] { min-width: 62px !important; }
 
 /* Publikumsfenster. Zoom statt größerer Schrift, damit Zeilennummern und Cursor des Editors passen. */
 body.binf-publikum { position: fixed; inset: 0; display: flex; flex-direction: column; margin: 0; overflow: hidden; background: var(--jp-layout-color1); color: var(--jp-ui-font-color1); font: 15px/1.5 var(--jp-ui-font-family); }
 .binf-publikum-kopf { display: flex; justify-content: space-between; gap: 24px; padding: 8px 24px; border-bottom: 1px solid var(--jp-border-color2); font-size: calc(13px * var(--binf-zoom)); }
 .binf-publikum-kopf strong { flex: none; }
-.binf-publikum-uhr { padding: 0 14px; background: var(--binf-gelb); font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; }
-.binf-publikum-uhr[hidden] { display: none; }
 .binf-publikum-buehne { display: flex; flex: 1; min-height: 0; }
 .binf-publikum .binf-publikum-zellen { position: relative; flex: 1; min-width: 0; height: auto; box-sizing: border-box; padding: 8px 12px; overflow: hidden auto; contain: none; zoom: var(--binf-zoom); }
 .binf-publikum .binf-publikum-zellen > .jp-Cell { position: relative; padding: 5px; content-visibility: visible; }
@@ -161,8 +269,6 @@ body.binf-publikum { position: fixed; inset: 0; display: flex; flex-direction: c
 .binf-publikum-schwarz { position: fixed; inset: 0; z-index: 9; background: #000; display: none; }
 .binf-dunkel .binf-publikum-schwarz { display: block; }
 .binf-lektion-darunter { display: block; margin-top: 6px; }
-.binf-regie-stand { display: contents; }
-.binf-regie-zeit button { padding: 2px 8px; font-size: 13px; }
 
 /* Wer sieht was? */
 .binf-bildschirme-dialog .jp-Dialog-content { width: min(680px, 94vw); max-width: none; max-height: 90vh; }

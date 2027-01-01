@@ -1,7 +1,10 @@
 // Prüft Format und Selbstcheck der Lektionen ohne Browser: node tests/lektion.mjs
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { entwurf, finden, lesen, MERKMAL, schreiben, stufen, verloren, verweis, zusammenbauen } from '../extensions/lektion/src/format.ts';
+import { readFileSync } from 'node:fs';
+import { ersetzen, fuellen, istLeer, leeren, teilen, umschalten } from '../extensions/lektion/src/luecken.ts';
+import { codezeilen, gleich, mischen, richtigeZeilen } from '../extensions/lektion/src/uebungen.ts';
+import { entwurf, finden, leeresSkript, lesen, MERKMAL, schreiben, stufen, verloren, verweis, zusammenbauen } from '../extensions/lektion/src/format.ts';
 
 const zelle = (cell_type, source) => ({ cell_type, source, metadata: {} });
 const nb = {
@@ -44,6 +47,81 @@ for (const [text, was] of [['{', /Komma/], ['{}', /keine Lektion/], [JSON.string
 const s = { art: 'loesen', titel: '', tipps: ['a', 'b'], loesungCode: 'x', merke: 'm' };
 assert.deepEqual(stufen(s, false).map(x => x.art), ['anfang', 'merke']);
 assert.deepEqual(stufen(s, true).map(x => x.art), ['anfang', 'tipp', 'tipp', 'loesung', 'ergebnis', 'merke']);
+
+// ---- Übungen ----------------------------------------------------------------------------------------
+assert.deepEqual(stufen({ art: 'loesen', titel: '', arbeitszeit: 5, merke: 'm' }, true).map(x => x.art), ['anfang', 'arbeit', 'merke']);
+assert.deepEqual(stufen({ art: 'loesen', titel: '', arbeitszeit: 5 }, false).map(x => x.art), ['anfang']);
+const tabelle = { namen: ['a'], zeilen: [{ zeile: 1, werte: ['1'] }, { zeile: 2, werte: ['–'] }] };
+assert.deepEqual(stufen({ art: 'werte', titel: '', tabelle, laeuft: true }, true).map(x => x.art), ['anfang', 'zeile', 'zeile', 'ergebnis']);
+assert.deepEqual(stufen({ art: 'werte', titel: '', tabelle }, false).map(x => x.art), ['anfang', 'aufloesung']);
+const uebung = s => JSON.stringify({ ...l, schritte: [{ titel: 'x', ...s }] });
+assert.deepEqual(lesen(schreiben(lesen(uebung({ art: 'werte', zellen: [], tabelle })))).schritte[0].tabelle, tabelle);
+assert.throws(() => lesen(uebung({ art: 'werte', tabelle: { namen: ['a', 'b'], zeilen: [{ zeile: 1, werte: ['1'] }] } })), /jede Zeile/);
+assert.throws(() => lesen(uebung({ art: 'fehler', fehlerzeile: 'zwei' })), /fehlerzeile/);
+const ordnung = zusammenbauen(lesen(uebung({ art: 'ordnen', code: 'a = 1\nprint(a)' })), nb, () => 'z');
+assert.ok(!ordnung.cells.some(c => String(c.source).includes('print(a)')), 'Die Reihenfolge ist verraten');
+for (const code of ['a', 'a\nb', 'x = 1\nx = 1', 'a\nb\nc\nd', 'def f():\n    a\n\n    b\nf()']) {
+  const z = codezeilen(code);
+  const folge = mischen(z);
+  assert.deepEqual([...folge].sort(), z.map((_, i) => i));
+  assert.ok(new Set(z).size === 1 || richtigeZeilen(z, folge) < z.length, `${code} ist schon geordnet`);
+}
+assert.equal(richtigeZeilen(['a', 'a', 'b'], [1, 0, 2]), 3);
+for (const [a, b, gut] of [['8', '8.0', true], ["'Wand'", 'Wand', true], ['(1,2)', '(1, 2)', true], ['', '0', false], ['3,4', '3.4', false], ['True', 'False', false]]) {
+  assert.equal(gleich(a, b), gut, `${a} und ${b}`);
+}
+
+// ---- Lücken ------------------------------------------------------------------------------------------
+const fertig = 'def f(x):\n    y = 2 * x\n    return y\n\nprint(f(3))';
+const { leer, offen } = leeren(fertig, [{ von: 2, bis: 2, text: 'Verdoppeln' }, { von: 3, bis: 3 }, { von: 5, bis: 5 }]);
+assert.equal(leer, 'def f(x):\n    # Lücke 1: Verdoppeln\n    ...\n    # Lücke 2\n    ...\n\n# Lücke 3\n...');
+let voll = leer;
+offen.forEach((o, i) => {
+  assert.ok(istLeer(voll, i + 1, o));
+  voll = fuellen(voll, i + 1, o);
+  assert.ok(!istLeer(voll, i + 1, o));
+});
+assert.equal(voll.split('\n').filter(z => !z.includes('# Lücke')).join('\n'), fertig);
+const eigenes = leer.replace('...', '...\n    y = x + x');
+assert.equal(fuellen(eigenes, 1, offen[0]), eigenes, 'Selbst Geschriebenes wurde überschrieben');
+assert.equal(leeren(`# neu\n${fertig}`, [{ von: 2, bis: 2, beginnt: 'y = 2 * x' }]).offen[0].code, '    y = 2 * x', 'Die Lücke ist nicht mitgerückt');
+const falsch = leer.replace('...', 'y = x * x\n    y = y + 1');
+assert.equal(ersetzen(falsch, 1, offen[0]), fuellen(leer, 1, offen[0]), 'Musterlösung ersetzt den eigenen Versuch nicht sauber');
+assert.equal(ersetzen(leer.replace(/\.\.\.$/, 'print(1)\nprint(2)'), 3, offen[2]), fuellen(leer, 3, offen[2]));
+const nur = l => l.map(({ von, bis }) => [von, bis]);
+assert.deepEqual(nur(umschalten(umschalten([], 2), 3)), [[2, 3]]);
+assert.deepEqual(nur(umschalten([{ von: 3, bis: 3 }], 2)), [[2, 3]]);
+assert.deepEqual(nur(teilen([{ von: 2, bis: 4 }], 3)), [[2, 2], [3, 4]]);
+assert.deepEqual(nur(umschalten([{ von: 2, bis: 4 }], 3)), [[2, 2], [4, 4]]);
+assert.deepEqual(umschalten([{ von: 2, bis: 2 }], 2), []);
+const gemeinsam = zusammenbauen(lesen(uebung({ art: 'gemeinsam', code: fertig, luecken: [{ von: 2, bis: 2, notiz: 'geheim' }], notiz: 'geheim' })), nb, () => 'z');
+assert.ok(JSON.stringify(gemeinsam).includes('2 * x') && !JSON.stringify(gemeinsam.cells).includes('2 * x'));
+assert.ok(!/2 \* x|geheim/.test(JSON.stringify(leeresSkript(gemeinsam))), 'Die Lösung steht im leeren Skript');
+
+// Die Lösungen der Probe-Lektion stimmen mit dem überein, was Python wirklich tut.
+const probe = lesen(readFileSync(new URL('material/lektion/04_python_funktionen.lektion', import.meta.url), 'utf8'));
+for (const s of probe.schritte.filter(s => s.tabelle)) {
+  const spur = JSON.parse(execFileSync('python3', ['-c', `
+import contextlib, io, json, sys
+d = json.load(sys.stdin); spur = []; offen = {}; g = {}
+def merke(rahmen, zeile):
+    spur.append([zeile, {n: repr({**g, **rahmen.f_locals}[n]) for n in d["namen"] if n in {**g, **rahmen.f_locals}}])
+def verfolge(rahmen, art, _):
+    if rahmen.f_code.co_filename != "uebung": return
+    if art == "call" and rahmen.f_code.co_name != "<module>": merke(rahmen, rahmen.f_lineno)
+    elif art in ("line", "return"):
+        if rahmen in offen: merke(rahmen, offen[rahmen])
+        offen[rahmen] = rahmen.f_lineno
+    return verfolge
+code = compile(d["code"], "uebung", "exec")
+with contextlib.redirect_stdout(io.StringIO()):
+    sys.settrace(verfolge); exec(code, g); sys.settrace(None)
+print(json.dumps(spur))`], { input: JSON.stringify({ code: s.start, namen: s.tabelle.namen }) }).toString());
+  for (const z of s.tabelle.zeilen) {
+    const soll = Object.fromEntries(s.tabelle.namen.map((n, i) => [n, z.werte[i]]).filter(([, w]) => w !== '–'));
+    assert.ok(spur.some(([zeile, w]) => zeile === z.zeile && JSON.stringify(w) === JSON.stringify(soll)), `Tabelle, Zeile ${z.zeile}: ${JSON.stringify(soll)} passt nicht zu ${JSON.stringify(spur)}`);
+  }
+}
 
 // ---- Selbstcheck in Python ---------------------------------------------------------------------------
 const FAELLE = [
