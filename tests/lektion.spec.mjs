@@ -301,6 +301,42 @@ await Promise.all([
     await andere.close();
   }, { dozent: true }),
 
+  pruefe('Studierende sehen nichts für Lehrende, auch nach dem Ausschalten', async (seite, kontext) => {
+    const nichts = async wo => {
+      const text = await seite.locator('body').innerText();
+      wahr(!/Dozent|Vorführ|Referent|Bearbeiten|Leeres Skript|gibt es eine Lektion|Lektion zu diesem/.test(text.replace(/Dozentenmodus ist aus[^]*Link kopieren/, '')), `${wo}: ${text.match(/.*(Dozent|Vorführ|Referent|Bearbeiten|Skript|Lektion).*/)?.[0]}`);
+    };
+    const durchsehen = async () => {
+      await oeffnen(seite, NOTEBOOK);
+      await seite.locator('.jp-NotebookPanel:visible .jp-Cell').first().waitFor();
+      await seite.waitForTimeout(600);
+      await nichts('Notebook');
+      await seite.locator('#binf-mehr').click();
+      await seite.locator('.lm-Menu-item').first().waitFor();
+      await nichts('Mehr');
+      await seite.keyboard.press('Escape');
+      await oeffnen(seite, LEKTION);
+      await seite.getByRole('button', { name: 'Lektion starten' }).waitFor();
+      await nichts('Lektion');
+    };
+    await durchsehen();
+    // Der Link in einem zweiten Tab schaltet auch das offene Fenster um.
+    const tab = await kontext.newPage();
+    await tab.goto(`${basis}/lab/index.html?modus=dozent`);
+    await seite.getByRole('button', { name: 'Vorführen', exact: true }).waitFor();
+    await tab.close();
+    await oeffnen(seite, NOTEBOOK);
+    await seite.getByText('Zu diesem Notebook gibt es eine Lektion').waitFor();
+    await seite.locator('#binf-mehr').click();
+    await seite.locator('.lm-Menu-item', { hasText: 'Dozentenmodus ausschalten' }).click();
+    await seite.getByText('Wieder einschalten').waitFor();
+    await durchsehen();
+    // Die Lektion selbst läuft weiter.
+    await seite.getByRole('button', { name: 'Lektion starten' }).click();
+    await fuss(seite).getByText('Das kannst du danach').waitFor({ timeout: 30_000 });
+    await nichts('Laufende Lektion');
+  }),
+
   pruefe('Hochgeladen: Lektion starten, wieder öffnen und vorführen', async (seite, kontext) => {
     // Hochgeladene Dateien liegen anders im Speicher als gespeicherte.
     const [wahl] = await Promise.all([seite.waitForEvent('filechooser'), seite.locator('.jp-FileBrowser jp-button:has(svg[data-icon="ui-components:file-upload"])').first().click()]);

@@ -46,7 +46,7 @@ const MEHR: [string, string][] = [
   ['binfbench:terminal', 'Terminal öffnen'],
   ['binfbench:gitlab-abmelden', 'Vom LRZ-GitLab abmelden'],
   ['binfbench:ansicht', 'Zur Expertenansicht wechseln'], // nur auf dem Handy, sonst steht der Knopf daneben
-  ['binfbench-lektion:dozent', ''], // nennt sich je nach Stand selbst
+  ['binfbench-lektion:dozent', ''], // nur zu sehen, wenn er an ist
   ['binfbench:impressum', 'Impressum und Datenschutz']
 ];
 
