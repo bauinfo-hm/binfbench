@@ -11,7 +11,10 @@ export const ARTEN = {
   erklaeren: { name: 'Erklären', zweck: 'Text und Code zeigen und Zeile für Zeile erklären' },
   vorhersagen: { name: 'Vorhersagen', zweck: 'Erst überlegen, was herauskommt, dann ausführen und vergleichen' },
   nachvollziehen: { name: 'Nachvollziehen', zweck: 'Zusehen, wie sich die Variablen Schritt für Schritt ändern' },
-  veraendern: { name: 'Verändern', zweck: 'Vorhandenen Code anpassen oder einen Fehler darin finden' },
+  werte: { name: 'Werte eintragen', zweck: 'In einer Tabelle festhalten, was nach jeder Zeile in den Variablen steht' },
+  ordnen: { name: 'Zeilen ordnen', zweck: 'Durcheinandergewürfelte Zeilen in die richtige Reihenfolge bringen' },
+  fehler: { name: 'Fehler finden', zweck: 'Die fehlerhafte Zeile suchen, dann verbessern und prüfen' },
+  veraendern: { name: 'Verändern', zweck: 'Vorhandenen Code an eine neue Aufgabe anpassen' },
   loesen: { name: 'Selbst lösen', zweck: 'Aufgabe zerlegen, selbst programmieren, prüfen. Die Lösung bleibt verdeckt' }
 } as const;
 export type Art = keyof typeof ARTEN;
@@ -37,6 +40,12 @@ export interface IVariante {
   name: string;
   code: string;
 }
+export interface ITabelle {
+  /** Namen der Variablen, je eine Spalte */
+  namen: string[];
+  /** In der Reihenfolge, in der Python die Zeilen ausführt. „–“ heißt: Die Variable gibt es hier nicht. */
+  zeilen: { zeile: number; werte: string[] }[];
+}
 export interface ISchritt {
   art: Art;
   titel: string;
@@ -53,6 +62,14 @@ export interface ISchritt {
   tipps?: string[];
   /** Code, mit dem man beginnt */
   start?: string;
+  /** Zeilen ordnen: der Code in der richtigen Reihenfolge */
+  code?: string;
+  /** Werte eintragen */
+  tabelle?: ITabelle;
+  /** Fehler finden: die Zeile, in der er steckt */
+  fehlerzeile?: number;
+  /** Eigenarbeit in Minuten. Beim Vorführen läuft sie auf dem Beamer ab, im Selbststudium ist sie ein Richtwert. */
+  arbeitszeit?: number;
   /** Bis zum Aufdecken unsichtbar */
   loesung?: IVerweis[];
   pruefungen?: IPruefung[];
@@ -97,6 +114,8 @@ export interface IArbeit {
   schritt: number;
   vorhersagen: Record<string, string>;
   geschafft: number[];
+  /** Was in den Übungen eingetragen ist: Reihenfolge der Zeilen, Werte der Tabelle oder gewählte Zeile */
+  eingaben?: Record<string, string[]>;
   aus?: boolean;
 }
 
@@ -145,6 +164,13 @@ export function lesen(text: string): ILektion {
     if (!(s.varianten ?? []).every?.((v: any) => typeof v?.name === 'string' && typeof v.code === 'string')) falsch('Zu jeder Variante gehören „name“ und „code“.');
     if (!texte(s.hinweise ?? [])) falsch('„hinweise“ ist eine Liste von Texten.');
     if (!(s.pruefungen ?? []).every?.((p: any) => typeof p?.ausdruck === 'string' && typeof p.erwartet === 'string')) falsch('Zu jeder Prüfung gehören „ausdruck“ und „erwartet“ als Text.');
+    if (typeof (s.code ?? '') !== 'string') falsch('„code“ ist ein Text.');
+    if (!Number.isInteger(s.fehlerzeile ?? 1)) falsch('„fehlerzeile“ ist die Nummer einer Zeile.');
+    if (typeof (s.arbeitszeit ?? 1) !== 'number') falsch('„arbeitszeit“ ist eine Zahl in Minuten.');
+    const t = s.tabelle;
+    if (t && !(texte(t.namen) && Array.isArray(t.zeilen) && t.zeilen.every((z: any) => Number.isInteger(z?.zeile) && texte(z.werte) && z.werte.length === t.namen.length))) {
+      falsch('In der Tabelle braucht jede Zeile „zeile“ und für jede Variable einen Wert.');
+    }
   });
   return { ...roh, titel: String(roh.titel ?? ''), ziele: texte(roh.ziele) ? roh.ziele : [] };
 }
@@ -197,8 +223,8 @@ export function zusammenbauen(lektion: ILektion, notebook: INotebookContent, ken
     if (!zellen.some(z => (z.metadata as any)[MERKMAL].schritt === i)) {
       neu(i, 'markdown', `## ${s.titel}`, 'zelle'); // Ein Schritt ohne Zelle wäre eine leere Seite.
     }
-    const loesungCode = (loesung ?? []).map(holen).filter(z => z?.cell_type === 'code').map(z => quelltext(z!)).join('\n\n');
-    const laeuft = ['erklaeren', 'nachvollziehen'].includes(s.art) && zellen.some(z => z.cell_type === 'code' && (z.metadata as any)[MERKMAL].schritt === i);
+    const loesungCode = (loesung ?? []).map(holen).filter(z => z?.cell_type === 'code').map(z => quelltext(z!)).join('\n\n') || (s.art === 'ordnen' ? s.code : '');
+    const laeuft = ['erklaeren', 'nachvollziehen', 'werte'].includes(s.art) && zellen.some(z => z.cell_type === 'code' && (z.metadata as any)[MERKMAL].schritt === i);
     return { ...rest, ...(loesungCode ? { loesungCode } : {}), ...(laeuft ? { laeuft } : {}) };
   });
   const arbeit: IArbeit = {
@@ -259,13 +285,23 @@ export function entwurf(notebook: INotebookContent, pfad: string): ILektion {
   return { format: FORMAT, version: 1, titel: erste || datei.replace(/\.ipynb$/, ''), notebook: datei, ziele: [], schritte };
 }
 
-export type Stufe = { art: 'anfang' | 'ergebnis' | 'loesung' | 'merke' } | { art: 'erklaerung' | 'tipp'; nr: number };
+export type Stufe = { art: 'anfang' | 'arbeit' | 'aufloesung' | 'ergebnis' | 'loesung' | 'merke' } | { art: 'zeile' | 'erklaerung' | 'tipp'; nr: number };
 
 /** Was „Weiter“ innerhalb eines Schritts nacheinander zeigt */
 export function stufen(s: IArbeitsschritt, vorfuehren: boolean): Stufe[] {
   const liste: Stufe[] = [{ art: 'anfang' }];
+  if (vorfuehren && s.arbeitszeit) {
+    liste.push({ art: 'arbeit' });
+  }
   if (s.art === 'vorhersagen') {
     liste.push({ art: 'ergebnis' });
+  }
+  if (s.art === 'werte' && s.tabelle) {
+    // Am Beamer geht es Zeile für Zeile durch das Programm.
+    liste.push(...(vorfuehren ? s.tabelle.zeilen.map((_, nr): Stufe => ({ art: 'zeile', nr })) : [{ art: 'aufloesung' } as const]));
+  }
+  if (s.art === 'fehler' && s.fehlerzeile) {
+    liste.push({ art: 'aufloesung' });
   }
   s.erklaerungen?.forEach((_, nr) => liste.push({ art: 'erklaerung', nr }));
   if (s.laeuft) {

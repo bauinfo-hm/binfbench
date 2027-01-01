@@ -93,16 +93,30 @@ Der Knopf „Blöcke“ zeigt die gewählte Codezelle als Blöcke, wie bei Scrat
 
 Eine Lektion ist eine Datei neben dem Notebook, mit demselben Namen und der Endung `.lektion`. Sie legt fest, in welchen Schritten man durch das Notebook geht. Damit genügt eine Fassung des Notebooks: Die Lösung bleibt verborgen, bis man sie aufdeckt. Das Original ändert sich nie, die Arbeit liegt in `…_meine_lektion.ipynb`.
 
-Jeder Schritt hat eine Art: Erklären, Vorhersagen, Nachvollziehen, Verändern oder Selbst lösen. Dazu kommen je nach Bedarf Antworten zur Auswahl, Erklärungen zu einzelnen Zeilen, Tipps, Prüfungen, Varianten des Codes und ein Merksatz.
+Jeder Schritt hat eine Art:
+
+| Art | Was Studierende tun |
+|---|---|
+| Erklären | Code lesen, Zeile für Zeile erklärt |
+| Vorhersagen | überlegen, was herauskommt, dann ausführen |
+| Nachvollziehen | im Debugger zusehen, wie sich Variablen ändern |
+| Werte eintragen | selbst festhalten, was nach jeder Zeile in den Variablen steht |
+| Zeilen ordnen | gemischte Zeilen in die richtige Reihenfolge bringen |
+| Fehler finden | die falsche Zeile suchen, verbessern und prüfen |
+| Verändern | vorhandenen Code anpassen |
+| Selbst lösen | Aufgabe zerlegen und selbst programmieren |
+
+Dazu kommen je nach Bedarf Antworten zur Auswahl, Erklärungen zu einzelnen Zeilen, Tipps, Prüfungen, Varianten des Codes und ein Merksatz.
 
 ### Für Lehrende
 
 Alles zum Erstellen und Vorführen erscheint erst im Dozentenmodus: „Mehr“, „Dozentenmodus einschalten“, oder die Adresse mit `?modus=dozent` öffnen. Er gilt für diesen Browser und ist kein Schutz, sondern hält die Ansicht der Studierenden einfach.
 
 1. Notebook öffnen, „Mehr“, „Lektion zu diesem Notebook …“. Ein Vorschlag für die Schritte steht schon da.
-2. Schritte im Formular anpassen, dazu Notizen, geplante Minuten, Varianten und Hinweise zum Einblenden.
+2. Schritte im Formular anpassen, dazu Notizen, geplante Minuten, Varianten und Hinweise zum Einblenden. Mit „Eigenarbeit in Minuten“ startet beim Vorführen eine Uhr auf dem Beamer, sobald man „Weiter“ drückt. Das nächste „Weiter“ beendet sie. Im Selbststudium steht die Zeit als Richtwert da.
 3. Den Bildschirm auf „Erweitern“ stellen, nicht auf „Duplizieren“, dann „Vorführen“. Eine Skizze zeigt die Bildschirme, dort wählt man, wo die Studierenden zusehen und wo die Referentenansicht steht. Der erste Klick auf „Weiter“ macht das Bild für die Studierenden zum Vollbild. Unter „Bildschirme“ lässt es sich jederzeit ändern. Das geht in Chrome und Edge. Firefox und Safari verraten die Bildschirme nicht, dort zieht man das Fenster auf den Beamer und klickt darin. „Vorführen auf einem Bildschirm“ zeigt stattdessen alles groß und ohne Notizen.
-4. Am Ende „Mitschrift herunterladen“: ein gewöhnliches Notebook mit allem, was zu sehen war, auch dem live geschriebenen Code.
+4. Die Knöpfe der Referentenansicht sind Piktogramme, beim Zeigen mit der Maus erscheint, was sie tun.
+5. Am Ende „Mitschrift herunterladen“: ein gewöhnliches Notebook mit allem, was zu sehen war, auch dem live geschriebenen Code.
 
 Weiter und zurück geht es mit Bild ab und Bild auf, also auch mit einem Presenter. B schaltet den Beamer schwarz.
 
@@ -110,7 +124,7 @@ Lösungen und Notizen stehen lesbar in den Dateien. „Für Studierende herunter
 
 ### Aufbau
 
-`extensions/lektion/src/format.ts` beschreibt das Format und baut daraus das Arbeits-Notebook, `ablauf.ts` geht die Schritte durch, `publikum.ts` spiegelt sie in das Fenster für den Beamer, `regie.ts` ist die Referentenansicht, `bildschirme.ts` die Auswahl der Bildschirme. Der Selbstcheck liegt in `pakete/binf/src/binf/lektion.py`. Eine Zelle wird über ihre Nummer und ihren Anfang gefunden, kleine Änderungen am Notebook stören also nicht. Ein Beispiel liegt in `tests/material/lektion`.
+`extensions/lektion/src/format.ts` beschreibt das Format und baut daraus das Arbeits-Notebook, `ablauf.ts` geht die Schritte durch, `uebungen.ts` enthält die Übungen zum Anfassen, `publikum.ts` spiegelt sie in das Fenster für den Beamer, `regie.ts` ist die Referentenansicht, `bildschirme.ts` die Auswahl der Bildschirme. Der Selbstcheck liegt in `pakete/binf/src/binf/lektion.py`. Eine Zelle wird über ihre Nummer und ihren Anfang gefunden, kleine Änderungen am Notebook stören also nicht. Ein Beispiel liegt in `tests/material/lektion`.
 
 ## SQL und Datenbanken
 

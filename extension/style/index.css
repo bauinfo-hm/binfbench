@@ -90,6 +90,7 @@ body[data-jp-theme-light='false'] {
   --jp-ui-font-color2: #b7b7bf;
   --jp-toolbar-background: var(--jp-layout-color1);
   --jp-mirror-editor-comment-color: #86bcbc;
+  --jp-mirror-editor-def-color: #64b5f6;
   --jp-content-font-color0: #fff;
   --jp-content-font-color1: #ececf0;
   --jp-content-font-color2: #b7b7bf;

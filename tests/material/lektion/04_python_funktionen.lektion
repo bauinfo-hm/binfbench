@@ -156,7 +156,72 @@
       ],
       "merke": "Parameter machen aus einer Rechnung ein Werkzeug für viele Fälle.",
       "notiz": "„Schrittweise ausführen“ starten und mit „Hineingehen“ in die Funktion springen. Rechts zeigen, wann `number` auftaucht und wieder verschwindet.",
-      "minuten": 6
+      "minuten": 5
+    },
+    {
+      "art": "werte",
+      "titel": "Werte im Blick behalten",
+      "zellen": [],
+      "start": "def verdoppeln(zahl):\n    ergebnis = 2 * zahl\n    return ergebnis\n\na = 3\nb = verdoppeln(a)\na = b + 1\nprint(a, b)",
+      "arbeitszeit": 3,
+      "tabelle": {
+        "namen": [
+          "a",
+          "zahl",
+          "ergebnis",
+          "b"
+        ],
+        "zeilen": [
+          {
+            "zeile": 5,
+            "werte": [
+              "3",
+              "–",
+              "–",
+              "–"
+            ]
+          },
+          {
+            "zeile": 1,
+            "werte": [
+              "3",
+              "3",
+              "–",
+              "–"
+            ]
+          },
+          {
+            "zeile": 2,
+            "werte": [
+              "3",
+              "3",
+              "6",
+              "–"
+            ]
+          },
+          {
+            "zeile": 6,
+            "werte": [
+              "3",
+              "–",
+              "–",
+              "6"
+            ]
+          },
+          {
+            "zeile": 7,
+            "werte": [
+              "7",
+              "–",
+              "–",
+              "6"
+            ]
+          }
+        ]
+      },
+      "merke": "Python geht Zeile für Zeile vor. `zahl` und `ergebnis` gibt es nur, solange die Funktion läuft.",
+      "notiz": "Die Tabelle auf Papier abzeichnen lassen. Beim Auflösen fragen: Warum steht in Zeile 6 wieder ein Strich bei `zahl`?",
+      "minuten": 5
     },
     {
       "art": "vorhersagen",
@@ -183,7 +248,7 @@
       ],
       "richtig": 1,
       "merke": "Die Werte landen in der Reihenfolge bei den Parametern, in der du sie hinschreibst.",
-      "minuten": 3
+      "minuten": 2
     },
     {
       "art": "vorhersagen",
@@ -251,6 +316,7 @@
           "erwartet": "4000"
         }
       ],
+      "arbeitszeit": 2,
       "minuten": 4
     },
     {
@@ -291,7 +357,7 @@
           "text": "Zwei Werte kommen zurück und werden auf zwei Variablen verteilt."
         }
       ],
-      "minuten": 4
+      "minuten": 3
     },
     {
       "art": "vorhersagen",
@@ -313,7 +379,22 @@
       ],
       "richtig": 2,
       "merke": "Variablen in einer Funktion sind außerhalb unbekannt. Was du brauchst, gibst du mit `return` zurück und fängst es in einer Variablen auf.",
-      "minuten": 4
+      "minuten": 3
+    },
+    {
+      "art": "ordnen",
+      "titel": "Den Beton für eine Wand berechnen",
+      "zellen": [],
+      "auftrag": "**Aufgabe:** Das Programm berechnet, wie viel Beton eine Wand braucht, die 10 m lang, 2,5 m hoch und 0,25 m dick ist. Die Zeilen sind durcheinandergeraten.",
+      "code": "def wand_volumen(laenge, hoehe, dicke):\n    flaeche = laenge * hoehe\n    volumen = flaeche * dicke\n    return volumen\n\nbeton = wand_volumen(10, 2.5, 0.25)\nprint(beton)\n",
+      "arbeitszeit": 3,
+      "tipps": [
+        "Womit fängt jede Funktion an?",
+        "Eine Variable kannst du erst benutzen, wenn sie einen Wert hat."
+      ],
+      "merke": "Python liest von oben nach unten: erst definieren, dann rechnen, dann zurückgeben, dann aufrufen.",
+      "notiz": "Zu zweit arbeiten lassen. Die Reihenfolge aus dem Raum zurufen lassen und hier verschieben, der Beamer zeigt es mit.",
+      "minuten": 5
     },
     {
       "art": "loesen",
@@ -352,7 +433,8 @@
         }
       ],
       "merke": "Erst zerlegen, dann von Hand rechnen, dann programmieren. So weißt du, was herauskommen muss.",
-      "notiz": "Fünf Minuten Zeit geben. Danach die Teilschritte einzeln aufdecken und gemeinsam programmieren.",
+      "arbeitszeit": 5,
+      "notiz": "Nach der Eigenarbeit die Teilschritte einzeln aufdecken und gemeinsam programmieren.",
       "varianten": [
         {
           "name": "Ergebnis für 0 m³",
@@ -366,14 +448,16 @@
       "hinweise": [
         "Die drei Anteile ergeben zusammen 1. Die Mengen müssen also zusammen wieder das Volumen ergeben."
       ],
-      "minuten": 10
+      "minuten": 9
     },
     {
-      "art": "veraendern",
-      "titel": "Den Fehler finden",
+      "art": "fehler",
+      "titel": "Warum stimmt die Zementmenge nicht?",
       "zellen": [],
-      "start": "def zement(volumen):\n    menge = 0,3 * volumen\n    return menge\n\nzement(2)\n",
-      "auftrag": "**Aufgabe:** Für 2 m³ Beton brauchst du 0,6 m³ Zement. Führe den Code aus. Was kommt stattdessen heraus, und warum? Verbessere ihn.",
+      "fehlerzeile": 2,
+      "arbeitszeit": 2,
+      "start": "def zement(volumen):\n    menge = 0,3 * volumen\n    return menge\n\nzement(2)",
+      "auftrag": "**Aufgabe:** Für 2 m³ Beton brauchst du 0,6 m³ Zement. Führe den Code aus. Was kommt stattdessen heraus? Finde die Zeile, verbessere sie und drück „Prüfen“.",
       "tipps": [
         "Die Ausgabe hat Klammern und zwei Werte. Wie heißt so etwas in Python?",
         "Wie schreibt Python Kommazahlen?"
@@ -413,6 +497,7 @@
         }
       ],
       "merke": "Eine gute Funktion lässt sich erweitern, ohne dass alte Aufrufe kaputtgehen.",
+      "arbeitszeit": 4,
       "minuten": 6
     }
   ]

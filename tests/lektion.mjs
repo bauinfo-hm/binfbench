@@ -1,6 +1,8 @@
 // Prüft Format und Selbstcheck der Lektionen ohne Browser: node tests/lektion.mjs
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { codezeilen, gleich, mischen, richtigeZeilen } from '../extensions/lektion/src/uebungen.ts';
 import { entwurf, finden, lesen, MERKMAL, schreiben, stufen, verloren, verweis, zusammenbauen } from '../extensions/lektion/src/format.ts';
 
 const zelle = (cell_type, source) => ({ cell_type, source, metadata: {} });
@@ -44,6 +46,54 @@ for (const [text, was] of [['{', /Komma/], ['{}', /keine Lektion/], [JSON.string
 const s = { art: 'loesen', titel: '', tipps: ['a', 'b'], loesungCode: 'x', merke: 'm' };
 assert.deepEqual(stufen(s, false).map(x => x.art), ['anfang', 'merke']);
 assert.deepEqual(stufen(s, true).map(x => x.art), ['anfang', 'tipp', 'tipp', 'loesung', 'ergebnis', 'merke']);
+
+// ---- Übungen ----------------------------------------------------------------------------------------
+assert.deepEqual(stufen({ art: 'loesen', titel: '', arbeitszeit: 5, merke: 'm' }, true).map(x => x.art), ['anfang', 'arbeit', 'merke']);
+assert.deepEqual(stufen({ art: 'loesen', titel: '', arbeitszeit: 5 }, false).map(x => x.art), ['anfang']);
+const tabelle = { namen: ['a'], zeilen: [{ zeile: 1, werte: ['1'] }, { zeile: 2, werte: ['–'] }] };
+assert.deepEqual(stufen({ art: 'werte', titel: '', tabelle, laeuft: true }, true).map(x => x.art), ['anfang', 'zeile', 'zeile', 'ergebnis']);
+assert.deepEqual(stufen({ art: 'werte', titel: '', tabelle }, false).map(x => x.art), ['anfang', 'aufloesung']);
+const uebung = s => JSON.stringify({ ...l, schritte: [{ titel: 'x', ...s }] });
+assert.deepEqual(lesen(schreiben(lesen(uebung({ art: 'werte', zellen: [], tabelle })))).schritte[0].tabelle, tabelle);
+assert.throws(() => lesen(uebung({ art: 'werte', tabelle: { namen: ['a', 'b'], zeilen: [{ zeile: 1, werte: ['1'] }] } })), /jede Zeile/);
+assert.throws(() => lesen(uebung({ art: 'fehler', fehlerzeile: 'zwei' })), /fehlerzeile/);
+const ordnung = zusammenbauen(lesen(uebung({ art: 'ordnen', code: 'a = 1\nprint(a)' })), nb, () => 'z');
+assert.ok(!ordnung.cells.some(c => String(c.source).includes('print(a)')), 'Die Reihenfolge ist verraten');
+for (const code of ['a', 'a\nb', 'x = 1\nx = 1', 'a\nb\nc\nd', 'def f():\n    a\n\n    b\nf()']) {
+  const z = codezeilen(code);
+  const folge = mischen(z);
+  assert.deepEqual([...folge].sort(), z.map((_, i) => i));
+  assert.ok(new Set(z).size === 1 || richtigeZeilen(z, folge) < z.length, `${code} ist schon geordnet`);
+}
+assert.equal(richtigeZeilen(['a', 'a', 'b'], [1, 0, 2]), 3);
+for (const [a, b, gut] of [['8', '8.0', true], ["'Wand'", 'Wand', true], ['(1,2)', '(1, 2)', true], ['', '0', false], ['3,4', '3.4', false], ['True', 'False', false]]) {
+  assert.equal(gleich(a, b), gut, `${a} und ${b}`);
+}
+
+// Die Lösungen der Probe-Lektion stimmen mit dem überein, was Python wirklich tut.
+const probe = lesen(readFileSync(new URL('material/lektion/04_python_funktionen.lektion', import.meta.url), 'utf8'));
+for (const s of probe.schritte.filter(s => s.tabelle)) {
+  const spur = JSON.parse(execFileSync('python3', ['-c', `
+import contextlib, io, json, sys
+d = json.load(sys.stdin); spur = []; offen = {}; g = {}
+def merke(rahmen, zeile):
+    spur.append([zeile, {n: repr({**g, **rahmen.f_locals}[n]) for n in d["namen"] if n in {**g, **rahmen.f_locals}}])
+def verfolge(rahmen, art, _):
+    if rahmen.f_code.co_filename != "uebung": return
+    if art == "call" and rahmen.f_code.co_name != "<module>": merke(rahmen, rahmen.f_lineno)
+    elif art in ("line", "return"):
+        if rahmen in offen: merke(rahmen, offen[rahmen])
+        offen[rahmen] = rahmen.f_lineno
+    return verfolge
+code = compile(d["code"], "uebung", "exec")
+with contextlib.redirect_stdout(io.StringIO()):
+    sys.settrace(verfolge); exec(code, g); sys.settrace(None)
+print(json.dumps(spur))`], { input: JSON.stringify({ code: s.start, namen: s.tabelle.namen }) }).toString());
+  for (const z of s.tabelle.zeilen) {
+    const soll = Object.fromEntries(s.tabelle.namen.map((n, i) => [n, z.werte[i]]).filter(([, w]) => w !== '–'));
+    assert.ok(spur.some(([zeile, w]) => zeile === z.zeile && JSON.stringify(w) === JSON.stringify(soll)), `Tabelle, Zeile ${z.zeile}: ${JSON.stringify(soll)} passt nicht zu ${JSON.stringify(spur)}`);
+  }
+}
 
 // ---- Selbstcheck in Python ---------------------------------------------------------------------------
 const FAELLE = [

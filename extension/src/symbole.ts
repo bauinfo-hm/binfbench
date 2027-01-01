@@ -23,7 +23,35 @@ const FORMEN = {
   einlesen: '<path d="M12 4v10M8 10l4 4 4-4M4 14v6h16v-6"/>',
   anhalten: '<path fill="currentColor" stroke="none" d="M6 6h12v12H6z"/>',
   sonne: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
-  mond: '<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/>'
+  mond: '<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/>',
+  // Lektionen: Arten von Schritten
+  erklaeren: '<path d="M4 4h16v12h-8l-5 4v-4H4zM8 8.500h8M8 12h5"/>',
+  vorhersagen: '<path d="M2 12q4.500-7 10-7t10 7q-4.500 7-10 7T2 12z"/><circle cx="12" cy="12" r="3"/>',
+  ordnen: '<path d="M10 6h11M10 12h11M10 18h11M5 20V5M2 8l3-3 3 3"/>',
+  fehler: '<path d="M8 9h8v6a4 4 0 0 1-8 0zM9 9a3 3 0 0 1 6 0M8 12H3M21 12h-5M8 16l-4 3M16 16l4 3M8 9L5 6M16 9l3-3"/>',
+  veraendern: '<path d="M4 20l1-5L16 4l4 4L9 19zM13.500 6.500l4 4"/>',
+  loesen: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+  // Lektionen: Vorführen
+  zeiger: '<path d="M5 3l6 16 2.500-6.500L20 10zM14 13l6 7"/>',
+  schwarz: '<path fill="currentColor" d="M3 5h18v11H3z"/><path d="M12 16v4M8 20h8"/>',
+  kleiner: '<path d="M3 19L9 5l6 14M5 14.500h8M16 8h6"/>',
+  groesser: '<path d="M3 19L9 5l6 14M5 14.500h8M16 8h6M19 5v6"/>',
+  bildschirme: '<path d="M2 4h13v9H2zM8.500 13v4M5 17h5M18 8h4v9h-9M17.500 17v3M14 20h6"/>',
+  vollbild: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+  beenden: '<path d="M6 6l12 12M18 6L6 18"/>',
+  pause: '<path stroke-width="3.500" d="M8 5v14M16 5v14"/>',
+  notiz: '<path d="M4 4h16v10l-6 6H4zM14 20v-6h6M8 8.500h8M8 12h4"/>',
+  weiter: '<path d="M4 12h15M13 6l6 6-6 6"/>',
+  varianten: '<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',
+  einblenden: '<path d="M9 17a6 6 0 1 1 6 0v1H9zM9.500 21h5"/>',
+  richtig: '<path d="M4 13l5 5L20 7"/>',
+  loesung: '<circle cx="8" cy="16" r="4"/><path d="M11 13l9-9M16 8l3 3"/>',
+  uhr: '<circle cx="12" cy="13" r="8"/><path d="M12 8.500V13l3 2M9 2h6"/>',
+  ablauf: '<path d="M9 6h12M9 12h12M9 18h12M4 6h1M4 12h1M4 18h1"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  hoch: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  runter: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+  griff: '<path stroke-width="2.500" stroke-linecap="round" d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/>'
 };
 export type Symbol = keyof typeof FORMEN;
 

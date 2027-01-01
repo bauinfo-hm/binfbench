@@ -47,8 +47,6 @@ export class Publikum {
   /** Liegt schon auf dem richtigen Bildschirm und wird beim nächsten Klick zum Vollbild. */
   private wartet = false;
   schwarz = false;
-  /** Bis wann die Studierenden arbeiten, 0 heißt aus */
-  uhr = 0;
   zeiger = false;
 
   constructor(private ablauf: Ablauf, private taste: (e: KeyboardEvent) => void, private geaendert: () => void) {}
@@ -79,7 +77,12 @@ export class Publikum {
     this.punkt = el('div', 'binf-publikum-punkt');
     const unten = el('footer', 'binf-lektion-fuss');
     buehne.inert = unten.inert = true;
-    d.body.replaceChildren(el('header', 'binf-publikum-kopf', el('span'), el('em', 'binf-publikum-uhr'), el('strong')), buehne, unten, vollbild, this.punkt, el('div', 'binf-publikum-schwarz'));
+    d.body.replaceChildren(el('header', 'binf-publikum-kopf', el('span'), el('strong')), buehne, unten, vollbild, this.punkt, el('div', 'binf-publikum-schwarz'));
+    // Piktogramme verweisen auf Formen, die nur im Hauptfenster stehen.
+    const formen = document.getElementById('binf-symbol-uhr')?.closest('div');
+    if (formen) {
+      d.body.append(d.importNode(formen, true));
+    }
     d.addEventListener('keydown', this.taste, true);
     this.fenster.addEventListener('resize', () => this.planen());
     this.fenster.addEventListener('message', e => {
@@ -176,17 +179,6 @@ export class Publikum {
     localStorage.setItem(ZOOM, String(Math.max(1, Math.min(4, Math.round((this.zoom + um) * 10) / 10))));
     this.planen();
   }
-  uhrzeit(): string {
-    const s = Math.ceil((this.uhr - Date.now()) / 1000);
-    return s > 0 ? `Noch ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : 'Die Zeit ist um';
-  }
-  ticken(): void {
-    const feld = this.offen && this.fenster!.document.querySelector<HTMLElement>('.binf-publikum-uhr');
-    if (feld) {
-      feld.hidden = !this.uhr;
-      feld.textContent = this.uhr ? this.uhrzeit() : '';
-    }
-  }
   verdunkeln(): void {
     this.schwarz = !this.schwarz;
     this.planen();
@@ -252,7 +244,6 @@ export class Publikum {
     d.querySelector('.binf-publikum-kopf span')!.textContent = s ? s.titel : lektion.titel;
     d.querySelector('.binf-publikum-kopf strong')!.textContent = s ? `Schritt ${lektion.schritt + 1} von ${lektion.schritte.length}` : 'Rückblick';
     d.body.classList.toggle('binf-rueckblick', !s);
-    this.ticken();
 
     // ---- Zellen: Nur Geändertes entsteht neu
     const halter = d.querySelector<HTMLElement>('.binf-publikum-zellen')!;

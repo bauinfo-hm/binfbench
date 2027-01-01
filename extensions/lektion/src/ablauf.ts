@@ -6,12 +6,23 @@ import { NotebookActions, type NotebookPanel } from '@jupyterlab/notebook';
 import type { KernelMessage } from '@jupyterlab/services';
 import { BoxLayout, Widget } from '@lumino/widgets';
 
-import { el, knopf, satz } from './bau.ts';
+import { el, knopf, satz, symbol } from './bau.ts';
 import { beiWechsel, istDozent } from './dozent.ts';
-import { ARTEN, type IArbeit, type IArbeitsschritt, MERKMAL, type Stufe, stufen } from './format.ts';
-import { zeileZeigen } from './marke.ts';
+import { type Art, ARTEN, type IArbeit, type IArbeitsschritt, MERKMAL, type Stufe, stufen } from './format.ts';
+import { zeileAn, zeileZeigen } from './marke.ts';
+import { fehlerzeile, type IUebung, ordnen, werte } from './uebungen.ts';
 
 const MARKE = '\u2063binf-pruefung:';
+/** Piktogramm zu jeder Art von Schritt */
+export const SYMBOLE: Record<Art, string> = {
+  erklaeren: 'erklaeren', vorhersagen: 'vorhersagen', nachvollziehen: 'schritt', werte: 'tabelle', ordnen: 'ordnen', fehler: 'fehler', veraendern: 'veraendern', loesen: 'loesen'
+};
+const FRAGEN: Partial<Record<Art, string>> = {
+  vorhersagen: 'Was gibt dieser Code aus?',
+  werte: 'Was steht nach jeder Zeile in den Variablen?',
+  ordnen: 'Bring die Zeilen in die richtige Reihenfolge. Die Einrückung stimmt schon.',
+  fehler: 'In welcher Zeile steckt der Fehler?'
+};
 const BUCHSTABEN = 'ABCDEFGHIJ';
 
 interface IErgebnis {
@@ -38,6 +49,11 @@ export class Ablauf {
   private tipps = 0;
   private ergebnisse: IErgebnis[] | null = null;
   private meldung = '';
+  private uebung: IUebung | null = null;
+  /** Bis wann die Studierenden arbeiten, 0 heißt aus */
+  private bis = 0;
+  private dauer = 0;
+  private takt = 0;
   /** Eingeblendeter Hinweis der Lehrperson */
   einwurf = -1;
   private beschaeftigt = false;
@@ -85,6 +101,20 @@ export class Ablauf {
       }
     };
     content.activeCellChanged.connect(aktiv, this);
+    // „Fehler finden“: Man kann auch gleich in die Zeile klicken.
+    content.node.addEventListener('click', e => {
+      if (this.aus || this.schritt?.art !== 'fehler' || this.stufen[this.stufe]?.art !== 'anfang' || !(e.target as Element).closest('.cm-content')) {
+        return;
+      }
+      let davor = 0;
+      for (const zelle of this.code()) {
+        const zeile = zelle.node.contains(e.target as Node) && zeileAn(zelle, e.clientX, e.clientY);
+        if (zeile && zelle.model.sharedModel.getSource().split('\n')[zeile - 1]?.trim()) {
+          this.zeileWaehlen(davor + zeile);
+        }
+        davor += zelle.model.sharedModel.getSource().split('\n').length;
+      }
+    });
     const gelaufen = (_: unknown, { notebook, cell, success }: { notebook: unknown; cell: Cell; success: boolean }) => {
       if (notebook === content && !panel.isDisposed) {
         if (success) {
@@ -104,6 +134,7 @@ export class Ablauf {
     content.model?.cells.changed.connect(() => setTimeout(() => panel.isDisposed || this.verdecken()), this);
     panel.disposed.connect(() => {
       messen.disconnect();
+      clearInterval(this.takt);
       NotebookActions.executed.disconnect(gelaufen, this);
     });
     const beiDozent = beiWechsel(() => this.zeigen());
@@ -147,6 +178,45 @@ export class Ablauf {
     }
     this.merken();
   }
+  // ---- Eigenarbeit ----
+
+  get arbeitetBis(): number {
+    return this.bis;
+  }
+  /** Stellt die Zeit für die Eigenarbeit, 0 beendet sie. */
+  arbeiten(bis: number): void {
+    this.dauer = this.bis && bis ? this.dauer + bis - this.bis : bis - Date.now();
+    this.bis = bis;
+    clearInterval(this.takt);
+    this.takt = bis ? window.setInterval(() => this.ticken(), 1000) : 0;
+    this.zeigen();
+  }
+  restzeit(): string {
+    const s = Math.ceil((this.bis - Date.now()) / 1000);
+    return s > 0 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : 'Die Zeit ist um';
+  }
+  private ticken(): void {
+    const feld = this.innen.querySelector<HTMLElement>('.binf-lektion-uhr');
+    if (feld) {
+      feld.querySelector('strong')!.textContent = this.restzeit();
+      feld.style.setProperty('--binf-rest', String(Math.max(0, Math.min(1, (this.bis - Date.now()) / this.dauer))));
+      feld.toggleAttribute('data-um', this.bis <= Date.now());
+    }
+  }
+  private arbeitsuhr(): HTMLElement {
+    const uhr = el('div', 'binf-lektion-uhr', symbol('uhr'), el('strong'), el('span', '', 'Eigenarbeit'), el('i'));
+    uhr.setAttribute('role', 'timer');
+    uhr.setAttribute('aria-live', 'off');
+    return uhr;
+  }
+  /** Nach der Eigenarbeit geht es weiter, ihre Uhr verschwindet dann von selbst. */
+  private arbeitBeenden(): void {
+    if (this.bis && (this.stufen[this.stufe]?.art === 'arbeit' || this.bis < Date.now())) {
+      this.bis = 0;
+      clearInterval(this.takt);
+    }
+  }
+
   /** Code eines Schritts für die Vorschau */
   codeVon(schritt: number): string {
     return this.panel.content.widgets.filter((z, i) => z.model.type === 'code' && this.schrittVon(i) === schritt).map(z => z.model.sharedModel.getSource().trim()).filter(Boolean).join('\n\n');
@@ -192,6 +262,7 @@ export class Ablauf {
   // ---- Gehen --------------------------------------------------------------------------
 
   gehe(schritt: number, stufe = 0): void {
+    this.arbeitBeenden();
     this.arbeit.schritt = Math.max(0, Math.min(schritt, this.arbeit.schritte.length));
     this.stufe = Math.max(0, stufe < 0 ? this.stufen.length + stufe : stufe);
     this.tipps = 0;
@@ -218,11 +289,15 @@ export class Ablauf {
       }
       return;
     }
+    this.arbeitBeenden();
     this.stufe++;
     if (naechste.art === 'loesung') {
       this.loesungZeigen();
     }
-    this.zeigen();
+    if (naechste.art === 'arbeit') {
+      this.bis = 0;
+    }
+    naechste.art === 'arbeit' ? this.arbeiten(Date.now() + this.schritt!.arbeitszeit! * 60_000) : this.zeigen();
     if (naechste.art === 'ergebnis') {
       const loesung = this.zellen().filter((z): z is CodeCell => z instanceof CodeCell && (z.model.getMetadata(MERKMAL) as any)?.rolle === 'loesung');
       await this.ausfuehren(this.vorfuehren && loesung.length ? loesung : this.code());
@@ -231,6 +306,7 @@ export class Ablauf {
 
   zurueck(): void {
     if (this.stufe > 0) {
+      this.arbeitBeenden();
       this.stufe--;
       this.zeigen();
     } else if (this.arbeit.schritt > 0) {
@@ -360,9 +436,8 @@ export class Ablauf {
         return;
       }
       this.ergebnisse = JSON.parse(text.slice(text.indexOf(MARKE) + MARKE.length));
-      if (this.ergebnisse!.every(e => e.gut) && !this.arbeit.geschafft.includes(nummer)) {
-        this.arbeit.geschafft.push(nummer);
-        this.merken();
+      if (this.ergebnisse!.every(e => e.gut)) {
+        this.schaffen(nummer);
       }
     } catch (fehler) {
       console.error(fehler);
@@ -375,16 +450,48 @@ export class Ablauf {
     }
   }
 
+  private schaffen(nummer: number): void {
+    if (!this.arbeit.geschafft.includes(nummer)) {
+      this.arbeit.geschafft.push(nummer);
+      this.merken();
+      this.kopfZeigen();
+    }
+  }
+  private eintragen(stand: string[]): void {
+    (this.arbeit.eingaben ??= {})[this.arbeit.schritt] = stand;
+    this.merken();
+  }
+  private zeileWaehlen(zeile: number): void {
+    this.eintragen([String(zeile)]);
+    if (zeile === this.schritt?.fehlerzeile && !this.schritt.pruefungen?.length) {
+      this.schaffen(this.arbeit.schritt);
+    }
+    this.zeigen();
+  }
+  /** Die geordneten Zeilen werden zur Zelle und laufen gleich. */
+  private async geordnet(): Promise<void> {
+    this.schaffen(this.arbeit.schritt);
+    this.loesungZeigen();
+    await this.ausfuehren();
+  }
+  /** Wer die Übung schon geschafft hat, braucht keine Auflösung. */
+  private get gefunden(): boolean {
+    const nr = this.arbeit.schritt;
+    return this.arbeit.geschafft.includes(nr) || (this.schritt?.art === 'fehler' && Number(this.arbeit.eingaben?.[nr]?.[0]) === this.schritt.fehlerzeile);
+  }
+  private get loesungDa(): boolean {
+    return this.zellen().some(z => (z.model.getMetadata(MERKMAL) as any)?.rolle === 'loesung');
+  }
+
   private loesungZeigen(): void {
     const code = this.schritt?.loesungCode;
-    const da = this.zellen().some(z => (z.model.getMetadata(MERKMAL) as any)?.rolle === 'loesung');
-    if (!code || da) {
+    if (!code || this.loesungDa) {
       return;
     }
     const { content } = this.panel;
     const index = content.widgets.indexOf(this.zellen().at(-1)!) + 1;
     content.model!.sharedModel.insertCell(index, {
-      cell_type: 'code', source: `# Eine mögliche Lösung\n${code}`,
+      cell_type: 'code', source: (this.schritt!.art === 'ordnen' ? '' : '# Eine mögliche Lösung\n') + code,
       metadata: { [MERKMAL]: { schritt: this.arbeit.schritt, rolle: 'loesung' } }
     } as any);
     this.verdecken();
@@ -517,6 +624,7 @@ export class Ablauf {
     inhalt.setAttribute('aria-live', 'polite');
     const leiste = el('div', 'binf-lektion-leiste');
     this.innen.replaceChildren(inhalt, leiste);
+    this.uebung = null;
     const jetzt = this.stufen[this.stufe] ?? this.stufen[0];
 
     for (const zelle of this.panel.content.widgets) {
@@ -527,11 +635,16 @@ export class Ablauf {
     } else {
       inhalt.append(...this.inhalt(s, jetzt, alt));
     }
+    if (this.bis) {
+      inhalt.prepend(this.arbeitsuhr());
+      this.ticken();
+    }
 
     const zurueck = knopf('Zurück', () => this.zurueck());
     zurueck.disabled = this.beschaeftigt || (!this.arbeit.schritt && !this.stufe);
     const naechste = this.stufen[this.stufe + 1];
     const text = naechste?.art === 'ergebnis' ? (s?.art === 'vorhersagen' ? 'Ausführen und vergleichen' : 'Code ausführen') : naechste?.art === 'loesung' ? 'Lösung zeigen'
+      : naechste?.art === 'zeile' ? 'Nächste Zeile' : naechste?.art === 'arbeit' ? 'Eigenarbeit starten' : naechste?.art === 'aufloesung' && !this.gefunden ? 'Auflösen'
       : naechste ? 'Weiter' : this.arbeit.schritt === this.arbeit.schritte.length - 1 ? 'Zum Rückblick' : 'Nächster Schritt';
     leiste.append(zurueck);
     if (s) {
@@ -558,19 +671,23 @@ export class Ablauf {
   private inhalt(s: IArbeitsschritt, jetzt: Stufe, alt: string): HTMLElement[] {
     const nr = this.arbeit.schritt;
     const teile: HTMLElement[] = [];
-    const kopf = el('p', 'binf-lektion-art', ARTEN[s.art].name);
+    const kopf = el('p', 'binf-lektion-art', symbol(SYMBOLE[s.art]), el('span', '', ARTEN[s.art].name));
     teile.push(kopf);
     if (nr === 0 && this.stufe === 0 && this.arbeit.ziele.length) {
       teile.push(el('p', '', 'Das kannst du danach:'), el('ul', '', ...this.arbeit.ziele.map(z => el('li', '', ...satz(z).childNodes))));
     }
-    const frage = s.frage || (s.art === 'vorhersagen' ? 'Was gibt dieser Code aus?' : '');
-    if (jetzt.art === 'anfang' || jetzt.art === 'ergebnis') {
-      if (frage) {
+    if (!this.vorfuehren && jetzt.art === 'anfang' && s.arbeitszeit) {
+      kopf.append(el('span', 'binf-lektion-dauer', `etwa ${s.arbeitszeit} ${s.arbeitszeit === 1 ? 'Minute' : 'Minuten'}`));
+    }
+    const frage = s.frage || FRAGEN[s.art] || '';
+    const offenNoch = jetzt.art === 'anfang' || jetzt.art === 'arbeit';
+    if (offenNoch || ['ergebnis', 'zeile', 'aufloesung'].includes(jetzt.art) || (s.art === 'ordnen' && jetzt.art === 'tipp')) {
+      if (frage && !(s.art !== 'vorhersagen' && jetzt.art === 'ergebnis') && !(s.art === 'ordnen' && this.loesungDa)) {
         teile.push(satz(frage, 'binf-lektion-frage'));
       }
       if (s.antworten?.length) {
         teile.push(this.auswahl(s, jetzt.art === 'ergebnis'));
-      } else if (s.art === 'vorhersagen' && !this.vorfuehren && jetzt.art === 'anfang') {
+      } else if (s.art === 'vorhersagen' && !this.vorfuehren && offenNoch) {
         const feld = el('input');
         feld.type = 'text';
         feld.placeholder = 'Deine Vorhersage';
@@ -579,7 +696,13 @@ export class Ablauf {
         feld.addEventListener('keydown', e => e.key === 'Enter' && this.innen.querySelector<HTMLElement>('[data-tun=weiter]')?.click());
         teile.push(feld);
       }
-      if (jetzt.art === 'anfang' && !frage && ['veraendern', 'loesen'].includes(s.art) && !s.tipps?.length) {
+      this.uebung = this.uebungBauen(s, jetzt);
+      if (this.uebung) {
+        teile.push(this.uebung.knoten);
+      } else if (s.art === 'ordnen' && this.loesungDa && jetzt.art !== 'ergebnis' && !this.beschaeftigt) {
+        teile.push(satz(this.arbeit.geschafft.includes(nr) ? '**Geschafft.** So läuft das Programm, die Ausgabe steht oben.' : 'So passen die Zeilen zusammen.'));
+      }
+      if (offenNoch && !frage && ['veraendern', 'loesen'].includes(s.art) && !s.tipps?.length) {
         teile.push(satz('Ändere den Code oben und führe ihn aus.'));
       }
     }
@@ -641,6 +764,36 @@ export class Ablauf {
     return teile;
   }
 
+  private uebungBauen(s: IArbeitsschritt, jetzt: Stufe): IUebung | null {
+    const nr = this.arbeit.schritt;
+    const stand = this.arbeit.eingaben?.[nr];
+    const merken = (neu: string[]) => this.eintragen(neu);
+    if (s.art === 'ordnen' && s.loesungCode && !this.loesungDa) {
+      return ordnen(s.loesungCode, stand, merken, () => void this.geordnet());
+    }
+    if (s.art === 'werte' && s.tabelle && jetzt.art !== 'ergebnis') {
+      const offen = jetzt.art === 'zeile' ? jetzt.nr + 1 : jetzt.art === 'aufloesung' ? s.tabelle.zeilen.length : 0;
+      if (jetzt.art === 'zeile') {
+        this.zeileZeigen(s.tabelle.zeilen[jetzt.nr].zeile);
+      }
+      return werte(s.tabelle, offen, stand, merken, () => {
+        this.schaffen(nr);
+        this.innen.querySelector('[data-tun=weiter]')!.textContent = this.vorfuehren ? 'Nächste Zeile' : 'Weiter';
+      });
+    }
+    if (s.art === 'fehler' && s.fehlerzeile && jetzt.art !== 'ergebnis') {
+      const gewaehlt = Number(stand?.[0]) || 0;
+      const aufgeloest = jetzt.art === 'aufloesung';
+      const zeigen = aufgeloest ? s.fehlerzeile : gewaehlt;
+      if (zeigen) {
+        this.zeileZeigen(zeigen);
+      }
+      const zeilen = this.code().flatMap(z => z.model.sharedModel.getSource().split('\n'));
+      return fehlerzeile(zeilen, s.fehlerzeile, gewaehlt, aufgeloest, zeile => this.zeileWaehlen(zeile));
+    }
+    return null;
+  }
+
   /** Zeilen zählen über alle Codezellen des Schritts, wenn es mehrere sind. */
   private zeileZeigen(zeile: number): Cell | null {
     for (const zelle of this.code()) {
@@ -679,24 +832,28 @@ export class Ablauf {
 
   private werkzeuge(s: IArbeitsschritt, jetzt: Stufe): HTMLElement[] {
     const teile: HTMLElement[] = [];
-    const eigene = s.art === 'veraendern' || s.art === 'loesen';
-    if (this.code().length && this.stufen[this.stufe + 1]?.art !== 'ergebnis') {
+    const eigene = ['veraendern', 'loesen', 'fehler'].includes(s.art);
+    const raten = s.art === 'werte' && ['anfang', 'arbeit', 'zeile'].includes(jetzt.art); // Die Ausgabe würde Werte verraten.
+    if (this.uebung?.pruefen) {
+      const { pruefen } = this.uebung;
+      teile.push(knopf('Prüfen', pruefen, '', 'Vergleicht deine Lösung'));
+    }
+    if (!raten && this.code().length && this.stufen[this.stufe + 1]?.art !== 'ergebnis') {
       teile.push(knopf('Ausführen', () => this.ausfuehren(), '', 'Führt den Code dieses Schritts aus'));
     }
     if (s.pruefungen?.length) {
       teile.push(knopf('Prüfen', () => this.pruefen(), '', 'Führt deinen Code aus und vergleicht ihn mit bekannten Ergebnissen'));
     }
-    if (this.code().length && this.app.commands.hasCommand('binfbench-editor:debuggen') && (s.art === 'nachvollziehen' || (eigene && !this.vorfuehren))) {
+    if (this.code().length && this.app.commands.hasCommand('binfbench-editor:debuggen') && (s.art === 'nachvollziehen' || (s.art === 'werte' && !raten) || (eigene && !this.vorfuehren))) {
       teile.push(knopf('Schrittweise ausführen', () => this.schrittweise(), '', 'Zeigt nach jeder Zeile, was in den Variablen steht'));
     }
-    if (!this.vorfuehren && s.tipps?.length && this.tipps < s.tipps.length && jetzt.art !== 'merke') {
+    if (!this.vorfuehren && s.tipps?.length && this.tipps < s.tipps.length && !this.loesungDa && jetzt.art !== 'merke') {
       teile.push(knopf(this.tipps ? 'Noch ein Tipp' : 'Tipp zeigen', () => {
         this.tipps++;
         this.zeigen();
       }));
     }
-    const loesungDa = this.zellen().some(z => (z.model.getMetadata(MERKMAL) as any)?.rolle === 'loesung');
-    if (!this.vorfuehren && s.loesungCode && !loesungDa) {
+    if (!this.vorfuehren && s.loesungCode && !this.loesungDa) {
       teile.push(knopf('Lösung zeigen', () => this.loesungFragen(), 'binf-lektion-leise'));
     }
     teile.forEach(k => ((k as HTMLButtonElement).disabled = this.beschaeftigt));
@@ -706,7 +863,7 @@ export class Ablauf {
   private rueckblick(): HTMLElement[] {
     const { schritte, geschafft } = this.arbeit;
     const merke = schritte.filter(s => s.merke);
-    const aufgaben = schritte.map((s, i) => ({ s, i })).filter(({ s }) => s.pruefungen?.length);
+    const aufgaben = schritte.map((s, i) => ({ s, i })).filter(({ s }) => s.pruefungen?.length || ['werte', 'ordnen', 'fehler'].includes(s.art));
     const teile: HTMLElement[] = [el('p', 'binf-lektion-art', 'Rückblick')];
     if (merke.length) {
       teile.push(satz('Das nimmst du mit:', 'binf-lektion-frage'), el('ul', '', ...merke.map(s => el('li', '', ...satz(s.merke!).childNodes))));
