@@ -8,7 +8,11 @@ const GRENZE = 20e6;
 export async function starten({ einsetzen, melde, aktuell }) {
   const fenster = $('#satzfenster');
   const angaben = new URLSearchParams(location.search);
-  const merken = (w) => { try { return w === undefined ? localStorage.getItem(MERKER) : w ? localStorage.setItem(MERKER, w) : localStorage.removeItem(MERKER); } catch { return null; } };
+  let dozent = ''; // gilt auch dort, wo der Browser nichts speichern darf
+  const merken = w => {
+    if (w !== undefined) dozent = w;
+    try { if (w !== undefined) { w ? localStorage.setItem(MERKER, w) : localStorage.removeItem(MERKER); } return localStorage.getItem(MERKER); } catch { return dozent; }
+  };
   if (angaben.get('modus') === 'dozent') merken('an');
 
   const beispiel = async () => {
