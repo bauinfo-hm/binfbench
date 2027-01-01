@@ -107,7 +107,7 @@ export class Ki {
       ['pruefen', 'Eine Prüfregel schreiben', 'Schreib mir eine Prüfregel: Jede Tür soll einen Feuerwiderstand haben. Färbe ein, wo er fehlt.'],
       ...(code ? [['fehler', 'Fehler im Programm beheben', 'Such den Fehler in meinem Programm, behebe ihn und erklär mir, woran es lag.'] as [string, string, string]] : [])
     ];
-    return el('div', 'kianfang', ...(verbunden ? [] : [el('p', '', 'Mit deinem eigenen Schlüssel antwortet die KI direkt hier. Über die GWDG ist er für viele Hochschulen kostenlos.'), el('div', 'leiste', taste('schluessel', 'KI verbinden', () => this.umschalten(), '', 'haupt'))]),
+    return el('div', 'kianfang', ...(verbunden ? [] : [el('p', '', 'Mit deinem eigenen Schlüssel antwortet die KI direkt hier. Voreingestellt ist die GWDG, ein Dienst für Hochschulen.'), el('div', 'leiste', taste('schluessel', 'KI verbinden', () => this.umschalten(), '', 'haupt'))]),
       ...vorschlaege.map(([zeichen, kurz, lang]) => taste(zeichen, kurz, () => this.senden(lang, kurz), '', 'vorschlag')));
   }
 

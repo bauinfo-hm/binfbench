@@ -113,6 +113,7 @@ export class Szene {
     this.zeichner.localClippingEnabled = true;
     const flaeche = this.flaeche;
     flaeche.tabIndex = 0;
+    flaeche.className = 'modellbild'; // daran finden Lektionen das Bild, um es auf dem Beamer zu spiegeln
     flaeche.setAttribute('role', 'application');
     flaeche.setAttribute('aria-label', '3D-Ansicht. Pfeiltasten drehen, Plus und Minus zoomen, Pos1 zeigt das ganze Modell.');
     this.schild.className = 'masszahl';

@@ -36,6 +36,7 @@ Sie gehören an `ifc/`, zum Beispiel `ifc/?modell=https://raw.githubusercontent.
 | Zusatz | Wirkung |
 |---|---|
 | `beispiel` | öffnet das Beispielhaus |
+| `eingebettet` | nur das Modell, als Fenster in einer anderen Seite von uns, siehe [Entwickeln](entwickeln.md#das-modell-in-eine-andere-seite-einbetten) |
 | `modell=ADRESSE` | öffnet nach einer Rückfrage dieses Modell, mehrfach möglich. Der Server muss Zugriffe von anderen Seiten erlauben, GitHub tut das. |
 | `uebung=ADRESSE` | öffnet nach derselben Rückfrage dieses Notebook unter „Programmieren“, ohne es auszuführen. Ohne `modell` kommt das Beispielhaus dazu. |
 | `live=ID` | nimmt an einer Live-Runde teil |
