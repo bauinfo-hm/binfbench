@@ -34,7 +34,7 @@
       "von": "von Prof. Preidel",
       "fach": "Bauinformatik 1 und Bauinformatik 2",
       "beschreibung": "Von den ersten Variablen bis zu IFC-Modellen, Datenbanken und KI.",
-      "zugang": "Nur für Studierende der Hochschule München. Beim Laden meldest du dich mit deinem Hochschulkonto an.",
+      "zugang": "Nur für Studierende der Hochschule München.",
       "repo": "https://gitlab.lrz.de/cpreidel/python_crashkurs",
       "start": "01_basics/01_python_einfuehrung.ipynb"
     }

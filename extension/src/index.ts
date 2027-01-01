@@ -25,6 +25,7 @@ import { onedrive } from './onedrive';
 import { abmelden, angemeldet, AnmeldungNoetig, mitAnmeldung } from './gitlab';
 import { geladen, type IKurs, kurse } from './kurse';
 import { bauen, hinweis, letzteAntwort, NichtErreichbar } from './netz';
+import { adresseMitSchluessel, ausAdresse, LinkNoetig } from './paket';
 import { Abgleich, Entscheidung, gemerkterOrdner, IOrdner, kannOrdner, ordnerVergessen, ordnerWaehlen } from './ordner';
 import { versionshinweis } from './version';
 import { vertrauen } from './vertrauen';
@@ -48,6 +49,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
         sprung.textContent = 'Zum Inhalt springen'; // im Kern fest auf Englisch
       }
     });
+    ausAdresse();
     const { commands, shell } = app;
     const contents = app.serviceManager.contents;
     const eingebettet = window.self !== window.top;
@@ -298,7 +300,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
 
     const ordnerBefehl = async () => {
       if (eingebettet) {
-        window.open(location.href, '_blank');
+        window.open(adresseMitSchluessel(), '_blank');
         return;
       }
       if (!kannOrdner()) {
@@ -519,7 +521,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
                 throw fehler;
               }
               // Wer sich gerade nicht anmelden will, arbeitet mit dem geladenen Stand weiter.
-              wichtig.add('Nicht aktualisiert, weil du nicht angemeldet bist.');
+              wichtig.add(fehler instanceof LinkNoetig ? 'Nicht aktualisiert, dafür fehlt der Link aus Moodle.' : 'Nicht aktualisiert, weil du nicht angemeldet bist.');
               return holen(true);
             }));
         await nachgeladen(geschrieben);
@@ -556,7 +558,9 @@ const plugin: JupyterFrontEndPlugin<void> = {
           console.error(fehler);
           clearInterval(wache);
           Notification.dismiss(id);
-          void nichtGeladen(fehler as Error, repo, name, datei);
+          if (!(fehler instanceof LinkNoetig)) {
+            void nichtGeladen(fehler as Error, repo, name, datei); // nach dem Link hat schon ein Fenster gefragt
+          }
         }
       } finally {
         clearInterval(wache);

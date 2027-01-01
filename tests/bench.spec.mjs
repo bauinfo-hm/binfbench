@@ -450,6 +450,69 @@ await pruefe('Kurs lädt nicht: Meldung statt endlosem Warten, weiter mit ZIP', 
   await frisch.close();
 });
 
+await pruefe('Kurs mit Link aus Moodle: verschlüsseln, öffnen, aktualisieren', async () => {
+  const start = 'teil/eins.ipynb';
+  const repo = 'https://gitlab.lrz.de/hm/probe';
+  const zip = stand => Buffer.from(zipSync({
+    [`probe-main/${start}`]: strToU8(notebook(`print("${stand}")`)), 'probe-main/daten.csv': strToU8('a;b')
+  }));
+  let paket = null;
+  const kontext = async () => {
+    const k = await browser.newContext({ viewport: { width: 1360, height: 850 }, locale: 'de-DE' });
+    await k.route('**/kurse.json', r => r.fulfill({
+      json: { hinweise: echteKurse.hinweise, kurse: [{ id: 'probe', name: 'Probekurs', beschreibung: 'Zum Testen', repo, start, paket: true }] }
+    }));
+    await k.route('**/kurse/probe.binf', r => r.fulfill({ body: paket }));
+    await k.route('https://gitlab.lrz.de/**', () => { throw new Error('GitLab wird hier nicht gebraucht'); });
+    return k;
+  };
+  const lehrend = await kontext();
+  const werkzeug = await lehrend.newPage();
+  await werkzeug.goto(`${basis}${PFAD}kurspaket.html`);
+  const verschluesseln = async stand => {
+    await werkzeug.locator('#zip').setInputFiles({ name: 'probe-main.zip', mimeType: 'application/zip', buffer: zip(stand) });
+    const [datei] = await Promise.all([werkzeug.waitForEvent('download'), werkzeug.click('#los')]);
+    gleich(datei.suggestedFilename(), 'probe.binf', 'Dateiname');
+    paket = readFileSync(await datei.path());
+    gleich(paket.includes('daten.csv'), false, 'lesbarer Inhalt');
+    await werkzeug.locator('#fertig').waitFor();
+    return werkzeug.inputValue('#url');
+  };
+  const link = await verschluesseln('alt');
+
+  const studi = await kontext();
+  const seite = await studi.newPage();
+  const code = text => seite.locator('.jp-Notebook:visible .cm-content', { hasText: text });
+  // Ohne Link fragt die Startseite danach, ein abgeschnittener Link fällt auf
+  await seite.goto(`${basis}${PFAD}lab/index.html`);
+  await seite.locator('.binf-start button', { hasText: 'Kurs laden' }).click({ timeout: 40_000 });
+  const dialog = seite.locator('.jp-Dialog');
+  await dialog.locator('input').fill(link.slice(0, -5));
+  await dialog.locator('button', { hasText: 'Öffnen' }).click();
+  await dialog.locator('text=nicht der ganze Link').waitFor();
+  await dialog.locator('button', { hasText: 'Schließen' }).click();
+  await dialog.waitFor({ state: 'detached' });
+  // Ein Klick in Moodle genügt, der Schlüssel verschwindet aus der Adresszeile
+  await seite.goto('about:blank');
+  await seite.goto(link);
+  await code('print("alt")').waitFor({ timeout: 40_000 });
+  gleich(seite.url().includes('schluessel'), false, 'Schlüssel in der Adresse');
+  await seite.waitForTimeout(3000);
+  // Neue Fassung mit demselben Link
+  gleich(await verschluesseln('neu'), link, 'Link');
+  await seite.addInitScript(() => { const jetzt = Date.now; Date.now = () => jetzt() + 11 * 60_000; });
+  await seite.reload();
+  await code('print("neu")').waitFor({ timeout: 40_000 });
+  // Neuer Link: Der alte öffnet nichts mehr
+  await werkzeug.fill('#link', '');
+  gleich((await verschluesseln('geheim')) === link, false, 'neuer Link');
+  const fremd = await kontext();
+  const andere = await fremd.newPage();
+  await andere.goto(link);
+  await andere.locator('.jp-Dialog', { hasText: 'gilt nicht mehr' }).waitFor({ timeout: 40_000 });
+  await Promise.all([lehrend, studi, fremd].map(k => k.close()));
+});
+
 await pruefe('Kurs wählen, bearbeiten und aktualisieren', async () => {
   const frisch = await browser.newContext({ viewport: { width: 1360, height: 850 }, locale: 'de-DE' });
   const seite = await frisch.newPage();

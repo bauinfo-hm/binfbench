@@ -120,6 +120,7 @@ body[data-ansicht='einfach'] #binf-leiste { margin-left: 0; }
 
 .jp-Dialog-footerButtons { display: flex; flex-wrap: wrap; justify-content: flex-end; row-gap: 12px; }
 .binf-hinweis { max-width: 460px; line-height: 1.5; }
+.binf-hinweis input { width: 100%; margin-bottom: 12px; }
 .binf-hinweis p { margin: 0 0 12px; }
 .binf-hinweis ol, .binf-hinweis ul { margin: 0 0 12px; padding-left: 22px; }
 .binf-hinweis li { margin-bottom: 4px; }

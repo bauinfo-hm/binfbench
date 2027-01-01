@@ -3,6 +3,7 @@ import type { Contents } from '@jupyterlab/services';
 import { abrufen, anmeldbar, angemeldet, AnmeldungNoetig } from './gitlab';
 import { auflisten, Bytes, lesen, mitZusatz, schreiben, zeitstempel } from './dateien';
 import { inhalt, NichtErreichbar } from './netz';
+import { LinkNoetig, paketHolen, paketZu } from './paket';
 
 /** Merkt sich je Ordner, woher die Dateien kommen und wie sie beim Laden aussahen. */
 export const MERKDATEI = '.binf-git.json';
@@ -22,7 +23,7 @@ interface IQuelle {
   liste(melden: Melden): Promise<{ pfad: string; kennung: string; groesse: number }[]>;
   adresse(pfad: string): string;
   /** Material, das schon da ist, zum Beispiel aus einem ZIP */
-  daten?(pfad: string): Bytes;
+  daten?(pfad: string): Bytes | Promise<Bytes>;
 }
 type Melden = (text: string) => void;
 
@@ -59,7 +60,22 @@ export function quelle(eingabe: string): IQuelle {
   teile[teile.length - 1] = teile[teile.length - 1].replace(/\.git$/, '');
   const name = teile[teile.length - 1];
   const pfadname = teile.join('/');
-  if (/(^|\.)github\.com$/.test(url.hostname)) {
+  const github = /(^|\.)github\.com$/.test(url.hostname);
+  const adresse = `${github ? 'https://github.com' : url.origin}/${pfadname}`;
+  const paket = paketZu(adresse);
+  if (paket) {
+    return {
+      url: adresse,
+      name,
+      adresse: () => adresse,
+      liste: async () => {
+        const { kennung, liste } = await paketHolen(paket.id, paket.name, true);
+        return liste.map(e => ({ ...e, kennung }));
+      },
+      daten: async pfad => (await paketHolen(paket.id, paket.name)).daten(pfad)
+    };
+  }
+  if (github) {
     return {
       url: `https://github.com/${pfadname}`,
       name,
@@ -158,7 +174,11 @@ class ZuGross extends Error {}
 
 async function holen(q: IQuelle, pfad: string, grenze = Infinity): Promise<Bytes> {
   if (q.daten) {
-    return q.daten(pfad);
+    const daten = await q.daten(pfad);
+    if (daten.length > grenze) {
+      throw new ZuGross();
+    }
+    return daten;
   }
   for (let versuch = 0; ; versuch++) {
     try {
@@ -482,7 +502,7 @@ export async function nachholen(contents: Contents.IManager, ordner: string, pfa
   const ziel = zusammen(ordner, pfad);
   if (merk && !(await contents.get(ziel, { content: false }).catch(() => null))) {
     const daten = await holen(quelle(merk.url), pfad).catch(fehler => {
-      throw fehler instanceof NichtErreichbar ? fehler : new Error(`Die Datei „${pfad}“ gibt es in ${merk.url} nicht. Stimmt der Link?`);
+      throw fehler instanceof NichtErreichbar || fehler instanceof AnmeldungNoetig ? fehler : new Error(`Die Datei „${pfad}“ gibt es in ${merk.url} nicht. Stimmt der Link?`);
     });
     await schreiben(contents, ziel, daten);
     merk.dateien[pfad] = ['', await pruefsumme(daten, pfad), await pruefsumme(daten, pfad)];
@@ -499,7 +519,8 @@ export const bereitstellen = (
     const [ordner, ...kopien] = await finden(contents, url);
     if (!ordner) {
       if (nurVorhandenes) {
-        throw new AnmeldungNoetig(new URL(q.url).host);
+        const paket = paketZu(q.url);
+        throw paket ? new LinkNoetig(paket.id, paket.name) : new AnmeldungNoetig(new URL(q.url).host);
       }
       // Liegt unter dem Namen schon ein anderes Repo, kommt der Besitzer in den Ordnernamen.
       const name = (await merkLesen(contents, q.name)) ? `${q.name}_${q.url.split('/').slice(-2)[0]}` : q.name;

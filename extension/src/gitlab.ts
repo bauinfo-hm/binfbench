@@ -22,8 +22,12 @@ export function appsSetzen(neu: Record<string, string>): void {
 }
 
 export class AnmeldungNoetig extends Error {
-  constructor(readonly host: string) {
-    super(`Dafür musst du dich am ${servername(host)} anmelden.`);
+  constructor(readonly host: string, meldung = `Dafür musst du dich am ${servername(host)} anmelden.`) {
+    super(meldung);
+  }
+  /** Fragt nach, was fehlt. Gibt false zurück, wenn jemand abbricht. */
+  loesen(): Promise<boolean> {
+    return anmelden(this.host);
   }
 }
 
@@ -178,7 +182,7 @@ export async function mitAnmeldung<T>(tun: () => Promise<T>): Promise<T> {
   try {
     return await tun();
   } catch (fehler) {
-    if (fehler instanceof AnmeldungNoetig && (await anmelden(fehler.host))) {
+    if (fehler instanceof AnmeldungNoetig && (await fehler.loesen())) {
       return tun();
     }
     throw fehler;

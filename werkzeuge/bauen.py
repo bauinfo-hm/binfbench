@@ -96,7 +96,7 @@ def seite_anpassen() -> None:
         seite.write_text(text, "utf-8")
         shutil.copy(WURZEL / "seite" / "favicon.ico", DIST / app)
 
-    for datei in ["index.html", "moodle.html", "installieren.html", "installieren.js", "impressum.html", "datenschutz.html", "anmelden.html", "anmelden-gitlab.html", "stil.css", "design.js", "startpruefung.js", "logo.svg",
+    for datei in ["index.html", "moodle.html", "kurspaket.html", "installieren.html", "installieren.js", "impressum.html", "datenschutz.html", "anmelden.html", "anmelden-gitlab.html", "stil.css", "design.js", "startpruefung.js", "logo.svg",
                   "logo-180.png", "logo-192.png", "logo-512.png", "logo-rund-512.png", "favicon.ico", "manifest.webmanifest"]:
         shutil.copy(WURZEL / "seite" / datei, DIST)
     for datei in DIST.glob("icon-*.png"):
@@ -109,7 +109,20 @@ def seite_anpassen() -> None:
     shutil.copy(msal, DIST / "anmelden.js")
     uebersetzen()
     kurse_pruefen()
-    shutil.copy(WURZEL / "kurse.json", DIST)
+    # Liegt das Material eines Kurses verschlüsselt im Ordner kurse, kommt es von dort statt aus dem Repo.
+    inhalt = json.loads((WURZEL / "kurse.json").read_text("utf-8"))
+    (DIST / "kurse").mkdir(exist_ok=True)
+    for kurs in inhalt["kurse"]:
+        paket = WURZEL / "kurse" / f"{kurs['id']}.binf"
+        kurs["paket"] = paket.exists()
+        if paket.exists():
+            if not paket.read_bytes().startswith(b"BINF1"):
+                sys.exit(f"{paket.name} ist nicht verschlüsselt. Erstelle die Datei mit kurspaket.html.")
+            shutil.copy(paket, DIST / "kurse")
+    fremd = {p.name for p in (WURZEL / "kurse").glob("*")} - {f"{k['id']}.binf" for k in inhalt["kurse"]} - {"README.md"}
+    if fremd:
+        sys.exit(f"Im Ordner kurse liegt, was zu keinem Kurs gehört: {', '.join(sorted(fremd))}")
+    (DIST / "kurse.json").write_text(json.dumps(inhalt, ensure_ascii=False, indent=2), "utf-8")
     (DIST / ".nojekyll").touch()
 
 

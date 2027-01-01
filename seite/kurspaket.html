@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Kursmaterial verschlüsseln – BINF Bench</title>
+  <link rel="icon" href="logo.svg">
+  <link rel="apple-touch-icon" href="logo-180.png">
+  <script src="design.js"></script>
+  <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+  <header><a href="index.html"><img src="logo.svg" alt="">BINF Bench</a></header>
+  <main class="werkzeug">
+    <h1>Kursmaterial verschlüsseln</h1>
+    <p class="einleitung">Für Kurse, die nicht jeder lesen soll. Studierende öffnen sie mit einem Klick in Moodle, ohne Anmeldung und ohne VPN.</p>
+    <label for="kurs">Kurs</label>
+    <select id="kurs"></select>
+    <label for="zip">Kursmaterial als ZIP (in GitLab: „Code“, dann „zip“)</label>
+    <input id="zip" type="file" accept=".zip">
+    <label for="link">Bisheriger Link aus Moodle, damit er gültig bleibt (beim ersten Mal leer lassen)</label>
+    <input id="link" type="url" autocomplete="off">
+    <button class="knopf" id="los">Verschlüsseln</button>
+    <p id="meldung" role="status"></p>
+    <section id="fertig" hidden>
+      <h2>So geht es weiter</h2>
+      <ol>
+        <li>Die Datei <strong id="name"></strong> liegt jetzt in deinen Downloads. Lade sie in den <a id="hoch" target="_blank" rel="noopener">Ordner „kurse“ auf GitHub</a> und klick auf „Commit changes“. Nach etwa drei Minuten ist das Material da.</li>
+        <li id="neu">Trag diesen Link in Moodle als Aktivität „Link/URL“ ein, bei „Darstellung“ mit „Neues Fenster“:</li>
+      </ol>
+      <label for="url">Link für Moodle</label>
+      <textarea id="url" rows="3" readonly></textarea>
+      <button class="knopf" id="kopieren">Link kopieren</button>
+      <p>Nur wer diesen Link hat, kann das Material lesen. Teile ihn deshalb nur in Moodle. Wer ihn weitergibt, gibt auch den Zugang weiter. Mit einem neuen Link (Feld oben leer lassen) kommt niemand mehr über den alten an neue Fassungen, das bisher Geladene bleibt lesbar.</p>
+    </section>
+    <p>Verschlüsselt wird in deinem Browser. Das ZIP selbst verlässt dein Gerät nicht.</p>
+  </main>
+  <footer><a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a> · <a href="lizenzen.html">Lizenzen</a></footer>
+  <script type="module">
+    // Gegenstück: extension/src/paket.ts
+    const $ = id => document.getElementById(id);
+    const base64url = b => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const SPEICHER = 'binfbench-schluessel';
+    const gemerkt = () => { try { return JSON.parse(localStorage.getItem(SPEICHER) ?? '{}'); } catch { return {}; } };
+    const { kurse } = await fetch('kurse.json', { cache: 'no-cache' }).then(a => a.json());
+    for (const { id, name } of kurse) $('kurs').append(new Option(name, id));
+    const linkZu = (id, schluessel) => {
+      const link = new URL('lab/index.html', location.href);
+      link.searchParams.set('kurs', id);
+      link.hash = `schluessel=${schluessel}`;
+      return link.href;
+    };
+    // Kennt dieser Browser den Link schon, bleibt er gültig, ohne dass ihn jemand heraussuchen muss.
+    const vorbelegen = () => {
+      const schluessel = gemerkt()[$('kurs').value];
+      $('link').value = schluessel ? linkZu($('kurs').value, schluessel) : '';
+      $('fertig').hidden = true;
+      $('meldung').textContent = '';
+    };
+    $('kurs').onchange = vorbelegen;
+    $('zip').onchange = $('link').oninput = () => ($('fertig').hidden = true);
+    vorbelegen();
+
+    const verschluesseln = async () => {
+      const kurs = kurse.find(k => k.id === $('kurs').value);
+      const datei = $('zip').files[0];
+      if (!datei) throw 'Wähle zuerst das ZIP mit dem Kursmaterial aus.';
+      const zip = new Uint8Array(await datei.arrayBuffer());
+      if (zip[0] !== 0x50 || zip[1] !== 0x4b) throw `„${datei.name}“ ist kein ZIP.`;
+      // Die Dateinamen stehen unverschlüsselt im ZIP. So fällt das ZIP eines anderen Kurses gleich auf.
+      if (kurs.start && !new TextDecoder().decode(zip).includes(kurs.start)) throw `In diesem ZIP fehlt „${kurs.start}“. Ist es das richtige?`;
+      const alt = $('link').value.trim();
+      const bisher = alt.match(/[#&]schluessel=([\w-]{43})(?![\w-])/)?.[1];
+      if (alt && !bisher) throw 'Der bisherige Link ist nicht vollständig. Kopiere ihn noch einmal aus Moodle.';
+      if (alt && new URL(alt).searchParams.get('kurs') !== kurs.id) throw 'Der bisherige Link gehört zu einem anderen Kurs.';
+      const schluessel = bisher ?? base64url(crypto.getRandomValues(new Uint8Array(32)));
+      const roh = Uint8Array.from(atob(schluessel.replace(/-/g, '+').replace(/_/g, '/')), z => z.charCodeAt(0));
+      const key = await crypto.subtle.importKey('raw', roh, 'AES-GCM', false, ['encrypt']);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const geheim = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, zip);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['BINF1', iv, geheim]));
+      a.download = `${kurs.id}.binf`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+      localStorage.setItem(SPEICHER, JSON.stringify({ ...gemerkt(), [kurs.id]: schluessel }));
+      $('name').textContent = a.download;
+      $('hoch').href = 'https://github.com/bauinfo-hm/binfbench/upload/main/kurse';
+      $('neu').textContent = bisher
+        ? 'Der Link in Moodle bleibt, wie er ist. Studierende bekommen die neue Fassung beim nächsten Öffnen.'
+        : 'Trag diesen Link in Moodle als Aktivität „Link/URL“ ein, bei „Darstellung“ mit „Neues Fenster“:';
+      $('url').value = $('link').value = linkZu(kurs.id, schluessel);
+      $('fertig').hidden = false;
+      return zip.length > 24e6 ? 'Fertig. GitHub nimmt im Browser nur Dateien bis 25 MB an. Lass große Dateien besser weg.' : 'Fertig.';
+    };
+    $('los').onclick = async () => {
+      $('meldung').textContent = 'Einen Moment …';
+      $('meldung').textContent = await verschluesseln().catch(f => (typeof f === 'string' ? f : `Das hat nicht geklappt: ${f.message}`));
+    };
+    $('kopieren').onclick = async () => {
+      await navigator.clipboard.writeText($('url').value);
+      $('kopieren').textContent = 'Kopiert';
+      setTimeout(() => ($('kopieren').textContent = 'Link kopieren'), 1500);
+    };
+  </script>
+</body>
+</html>

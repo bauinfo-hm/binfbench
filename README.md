@@ -48,6 +48,18 @@ Die Kurse auf der Startseite stehen in [kurse.json](kurse.json). Du kannst die D
 - Neues Material lädst du wie gewohnt in dieses Repo. Studierende bekommen es beim nächsten Öffnen von selbst. Was sie bearbeitet haben, bleibt, und die neue Fassung liegt mit `_neu` im Namen daneben.
 - Dateien über 5 MB laden im Hintergrund nach, Dateien über 50 MB gar nicht.
 
+### Kurse mit Link aus Moodle
+
+Der einfachste Weg für Kurse, die nicht jeder lesen soll: Studierende klicken in Moodle auf einen Link, ohne Anmeldung und ohne VPN. Das Material liegt verschlüsselt im Ordner `kurse`, der Schlüssel steht nur im Link hinter dem `#`. Diesen Teil schickt der Browser an keinen Server.
+
+1. Kurs in `kurse.json` eintragen wie oben.
+2. Das Material als ZIP herunterladen (in GitLab „Code“, dann „zip“) und auf [Kursmaterial verschlüsseln](https://bauinfo-hm.github.io/binfbench/kurspaket.html) auswählen. Das geschieht in deinem Browser.
+3. Die Datei `<id>.binf` in den Ordner `kurse` dieses Repos hochladen und den Link in Moodle eintragen.
+
+Für neues Material wiederholst du Schritt 2 und 3 mit dem bisherigen Link. In Moodle änderst du nichts, Studierende bekommen die neue Fassung beim nächsten Öffnen. Solange die Datei im Ordner `kurse` liegt, kommt der Kurs von dort und nicht aus dem Git-Repo.
+
+Wer den Link weitergibt, gibt auch den Zugang weiter. Mit einem neuen Link sperrst du neue Fassungen für alle, die nur den alten haben. Ältere Fassungen bleiben mit dem alten Link lesbar, weil sie im Verlauf dieses Repos stehen. Passwörter und Prüfungsaufgaben gehören deshalb nicht ins Material. Ein Link gehört zu einem Browser: Auf einem anderen Gerät klickt man noch einmal in Moodle.
+
 ### Kurse mit Anmeldung
 
 Kurse auf einem GitLab-Server müssen nicht öffentlich sein. Die BINF Bench fragt dann beim Laden nach der Anmeldung, und nur dann. Studierende melden sich beim GitLab selbst an, die BINF Bench sieht kein Passwort. Dafür braucht es einmal je Server eine Anwendung in GitLab:

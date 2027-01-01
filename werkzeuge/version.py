@@ -15,12 +15,12 @@ from pathlib import Path
 WURZEL = Path(__file__).resolve().parent.parent
 DIST = WURZEL / "dist"
 # Kurse liest die Startseite ohnehin frisch, der Rest ändert an der Umgebung nichts.
-OHNE = ["kurse.json", "README.md", "tests", ".github", ".gitignore"]
+OHNE = ["kurse.json", "kurse", "README.md", "tests", ".github", ".gitignore"]
 MIT_PRUEFSUMME = re.compile(r"(\.|/|-)[0-9a-f]{7,}[./]")
 
 # Was die App von Anfang an auch ohne Internet kann. Alles Übrige kommt nach oder beim ersten Benutzen dazu.
 GRUNDAUSSTATTUNG = ["binf", "ipython", "ipykernel", "comm", "jedi", "micropip", "packaging", "sqlite3", "ssl", "numpy", "pandas", "matplotlib", "matplotlib-inline", "openpyxl"]
-NICHT_IN_DIE_APP = re.compile(r"(.*/)?(package\.json|third-party-licenses\.json|\.nojekyll|.*\.map)$|(version|app-dateien|dateien)\.json$|service-worker\.js$")
+NICHT_IN_DIE_APP = re.compile(r"kurse/|(.*/)?(package\.json|third-party-licenses\.json|\.nojekyll|.*\.map)$|(version|app-dateien|dateien)\.json$|service-worker\.js$")
 SPAETER = re.compile(r"(sprache(?!/typen/verzeichnis\.json)|consoles|edit|tree|notebooks)/|lizenzen\.html$|build/.*\.(svg|eot|ttf)$|extensions/jupyterlab-plotly/static/(?!remoteEntry)")
 
 
