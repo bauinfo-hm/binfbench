@@ -2,14 +2,19 @@
 // Der Dienst liegt in corneliuspreidel/iabi_server. Dort vorher „npm ci“.
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { createReadStream, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { createReadStream, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
 import { extname, join, normalize, resolve } from 'node:path';
 import * as playwright from 'playwright';
 
 const [ordner, name = 'chromium', dist = 'dist'] = process.argv.slice(2);
 if (!ordner) throw new Error('Pfad zum Dienst fehlt, siehe erste Zeile dieser Datei.');
 const wurzel = resolve(dist), KEY = 'TESTTESTTESTTESTTESTTEST', PORT = Number(process.env.PORT) || 18090, DIENST = `http://localhost:${PORT}`;
+// Dozentenschlüssel, wie sie der Dienst liest: Hash, Datum, Name
+const SCHLUESSEL = join(mkdtempSync(join(tmpdir(), 'bench-live-')), 'liste');
+const schluessel = (...liste) => writeFileSync(SCHLUESSEL, liste.map((k, i) => `${createHash('sha256').update(k).digest('hex')}\t2027-01-01\tTest ${i + 1}\n`).join(''));
+schluessel(KEY);
 const arten = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml' };
 let adresse = `${DIENST}/live`;
 const server = createServer((a, o) => {
@@ -27,7 +32,7 @@ await new Promise(r => server.once('listening', r));
 const basis = `http://localhost:${server.address().port}`;
 let dienst;
 const starten = async () => {
-  dienst = spawn(process.execPath, ['dienst.js'], { cwd: ordner, env: { ...process.env, PORT, SEITE: DIENST, ERLAUBT: basis, DOZENT_HASH: createHash('sha256').update(KEY).digest('hex') }, stdio: ['ignore', 'pipe', 'inherit'] });
+  dienst = spawn(process.execPath, ['dienst.js'], { cwd: ordner, env: { ...process.env, PORT, SEITE: DIENST, ERLAUBT: basis, SCHLUESSEL, INNEN: PORT + 100 }, stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise(r => dienst.stdout.once('data', r));
 };
 await starten();
@@ -432,6 +437,13 @@ try {
     await r.getByRole('button', { name: 'Abstimmen lassen' }).click();
     await r.getByText('nicht beim Live-Dienst angekommen').waitFor();
     await bild(s, 'warnung'); await lesbar(s, 'Warnung');
+    // Der Schlüssel wird gesperrt: Die Runde endet, beim nächsten Start fragt die Bench nach einem gültigen.
+    schluessel('ANDERER');
+    await s.getByText('Die Live-Runde ist beendet.').first().waitFor();
+    await r.getByRole('button', { name: 'Live-Runde starten' }).click();
+    await s.locator('.jp-Dialog').getByText('stimmt nicht oder ist gesperrt').waitFor();
+    schluessel(KEY);
+    await s.locator('.jp-Dialog').getByRole('button', { name: 'Abbrechen' }).click();
     const t = await bench('?live=ABC234', {}, s => s.routeWebSocket(/live\/r\//, w => w.onMessage(() => w.send(JSON.stringify({ art: 'da', lage: { art: 'neu', frage: 'x', offen: true }, wahl: null, signale: [] })))));
     await t.getByText('Lade die Seite neu, du bleibst dabei').waitFor();
   });

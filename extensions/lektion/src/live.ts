@@ -140,7 +140,7 @@ export class Live {
     let titel = 'Live-Runde starten';
     for (;;) {
       if (!schluessel) {
-        schluessel = (await InputDialog.getPassword({ title: titel, label: 'Dozentenschlüssel. Er bleibt in diesem Browser gespeichert.', okLabel: 'Starten', cancelLabel: 'Abbrechen' })).value;
+        schluessel = (await InputDialog.getPassword({ title: titel, label: 'Dein Dozentenschlüssel. Er bleibt in diesem Browser gespeichert.', okLabel: 'Starten', cancelLabel: 'Abbrechen' })).value;
         if (!schluessel || this.vorbei) {
           return;
         }
@@ -162,7 +162,7 @@ export class Live {
         }
         localStorage.removeItem(SCHLUESSEL);
         schluessel = null;
-        titel = 'Dieser Schlüssel stimmt nicht';
+        titel = 'Dieser Schlüssel stimmt nicht oder ist gesperrt';
       }
     }
   }

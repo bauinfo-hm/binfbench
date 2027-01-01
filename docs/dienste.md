@@ -12,7 +12,7 @@ Wer eine eigene BINF Bench betreibt, kann mit den folgenden Beschreibungen eigen
 - Der Dienst nimmt nur Anfragen mit der eigenen Seite im Kopf `Origin` an, zum Beispiel `https://konto.github.io`, und schickt sie in `Access-Control-Allow-Origin` zurück. Das hält fremde Webseiten ab, ersetzt aber keine Anmeldung.
 - Nicht je IP-Adresse begrenzen. Im Hochschulnetz teilen sich viele Geräte eine.
 - Keine Inhalte und IP-Adressen protokollieren. Was der Dienst verarbeitet, gehört in `seite/datenschutz.html`, bevor die Adresse eingetragen wird.
-- Schlüssel stehen nur auf dem Server.
+- Schlüssel stehen nur auf dem Server. Für Live-Runden hat jede Lehrperson einen eigenen, der sich einzeln sperren lässt. Mehrere können gleichzeitig Runden haben.
 
 ## Feedback
 
@@ -63,8 +63,8 @@ Der Inhalt ist JSON, aber ohne passenden `Content-Type`. So entfällt die Vorabf
 | Antwort | Bedeutung |
 |---|---|
 | 200 mit `{"id", "zutritt", "qr": {"n", "d"}}` | `id`: 6 Zeichen aus `23456789ABCDEFGHJKMNPQRSTUVWXYZ`. `zutritt`: 32 Hex-Zeichen, nur für die Lehrperson. `qr`: Kantenlänge in Modulen und SVG-Pfad. |
-| 401 | Dozentenschlüssel falsch |
-| 503 | zu viele Runden |
+| 401 | Dozentenschlüssel falsch oder gesperrt |
+| 503 | zu viele Runden, insgesamt oder mit diesem Schlüssel |
 
 Der QR-Code führt zu `/#ID`. Dort liefert der Dienst die Seite fürs Handy selbst aus, sie ist nicht Teil dieses Repos.
 
