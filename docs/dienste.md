@@ -120,6 +120,14 @@ Bei 4004, Runde unbekannt, gibt ein neues Gerät sofort auf. Wer schon dabei war
 
 `POST /material/ID` mit `Authorization: D` und Zutritt verteilt Notebook und Dateien als JSON (`IPaket` in `material.ts`), höchstens 5 MB. Jedes Gerät bekommt danach `{"nr","karte","groesse"}` und lädt mit `GET /material/ID/KARTE`, höchstens zehnmal. Bei 503 versucht es die Umgebung gleich noch einmal. Die Umgebung behandelt das Material wie jede fremde Datei: Namen werden gesäubert, nichts wird von selbst ausgeführt.
 
+### Runden mit IFC-Modellen
+
+Die [IFC-Modell-Umgebung](entwickeln.md#die-ifc-modell-umgebung) benutzt dieselbe Fassung des Dienstes und denselben Dozentenschlüssel, der Dienst selbst weiß nichts von Modellen:
+
+- `vorn` enthält die Ansicht als JSON mit `"ifc": 1` (`ifc/src/stand.ts`): Namen, Größen und Prüfsummen der Modelle, Kamera, Auswahl, Verborgenes, Schnitt, Farben. Daran erkennt die Seite, dass es keine Notebook-Runde ist.
+- Verteilte Modelle gehen als ZIP über den Weg für Material (`ifc/src/paket.ts`). Modelle mit öffentlicher Adresse holen die Geräte dort selbst.
+- Fragen gibt es als `wahl` und `fertig`.
+
 ### Datenschutz
 
 Der Dienst soll von Geräten nur die festen Zeichen oben und Kommentare annehmen. Passt eine Antwort nicht zur laufenden Frage, zählt sie nicht, alles andere trennt die Verbindung. Kommentare prüft er auf Beleidigungen, Links und Nummern, reicht sie an die Lehrperson durch und behält sie nicht. Alles Übrige bleibt im Arbeitsspeicher und verschwindet mit der Runde. Für Prüfungen oder Noten taugt das Ergebnis nicht, denn mit mehreren Fenstern kann man mehrfach abstimmen.
