@@ -248,7 +248,7 @@ flaeche.addEventListener('pointerup', e => {
 });
 addEventListener('keydown', e => {
   if (e.key === 'Escape' && !document.querySelector('dialog') && !(e.target as Element).matches('input, textarea, select')) {
-    werkzeuge.misst ? werkzeuge.karte(null) : anmerkungen.setzt ? anmerkungen.abbrechen() : u.waehlen([]);
+    werkzeuge.misst ? werkzeuge.karte(null) : anmerkungen.setzt ? anmerkungen.abbrechen() : u.auswahl.length || u.objekt ? u.waehlen([]) : werkzeuge.letztesAus();
   }
 });
 

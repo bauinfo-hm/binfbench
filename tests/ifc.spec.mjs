@@ -29,6 +29,28 @@ const zugleich = async aufgaben => { if (name !== 'firefox') return Promise.all(
 const gleich = (ist, soll, was) => { if (JSON.stringify(ist) !== JSON.stringify(soll)) throw new Error(`${was}: ${JSON.stringify(ist)} statt ${JSON.stringify(soll)}`); };
 const k = (s, n, exact = true) => s.getByRole('button', { name: n, exact });
 const bereich = (s, n) => s.locator('.schiene').getByRole('button', { name: n }).click();
+/** Was an ist, steht oben links und geht dort, mit demselben Knopf und mit Escape wieder aus. */
+const ausschalten = () => pruefe('Schnitt, Messen und Farben gehen wieder aus', async mit => {
+  const s = mit(await haus()), karten = () => s.locator('.karte h2').allTextContents(), an = n => s.locator('.werkzeugleiste').getByRole('button', { name: n });
+  for (const aus of [() => an('Schnitt').click(), () => k(s, 'Schnitt ausschalten').click(), () => s.keyboard.press('Escape')]) {
+    await an('Schnitt').click();
+    await s.locator('.schnittgriff').waitFor();
+    await aus();
+    gleich([await karten(), await s.locator('.schnittgriff').count(), await an('Schnitt').getAttribute('aria-pressed')], [[], 0, 'false'], 'nach dem Ausschalten');
+  }
+  await an('Schnitt').click();
+  await an('Einfärben').click();
+  await s.getByLabel('Einfärben nach').selectOption({ index: 1 });
+  await s.locator('.kartenkopf', { hasText: 'Einfärben' }).click();
+  gleich(await karten(), ['Schnitt', 'Einfärben'], 'zugeklappt');
+  await bild(s, 'karten-zu');
+  await s.locator('.schnittgriff').click();
+  await s.locator('.stufen').waitFor();
+  await an('Messen').click();
+  await an('Messen').click();
+  await k(s, 'Farben ausschalten').click();
+  gleich(await karten(), ['Schnitt'], 'nur noch Schnitt');
+});
 const kachel = (s, n) => s.locator('.kachel', { hasText: n }).click();
 const offen = s => s.waitForFunction(() => !document.body.classList.contains('leer') && document.querySelector('.fortschritt')?.hidden);
 const bild = (s, n) => process.env.BILDER && s.waitForTimeout(700).then(() => s.screenshot({ path: `${process.env.BILDER}/ifc-${n}.png` }));
@@ -294,7 +316,7 @@ const tasten = () => pruefe('Mit der Tastatur drehen, Auswahl aufheben', async m
   await s.keyboard.press('Escape');
   await s.locator('.details .verteilung').waitFor();
 });
-await zugleich([ansehen, pruefen, liste, vergleich, anmerken]);
+await zugleich([ansehen, pruefen, liste, vergleich, anmerken, ausschalten]);
 await zugleich([check, schreiben, kosten, weiter, tasten]);
 await zugleich([lesen]);
 
@@ -340,7 +362,7 @@ if (dienstordner) {
     await k(v, 'Mengen und Kosten').click();
     await k(v, 'Gruppen einfärben').click();
     await a.locator('.werkzeugleiste [aria-pressed=true]', { hasText: 'Einfärben' }).waitFor();
-    await k(a, 'Einfärben').click();
+    await a.locator('.kartenkopf', { hasText: 'Einfärben' }).click();
     await a.locator('.legende').getByText('331 Tragende Außenwände').waitFor();
     const f = await a.locator('canvas').boundingBox();
     await a.mouse.move(f.x + 200, f.y + 200);
