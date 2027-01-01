@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { extname, join, normalize, resolve } from 'node:path';
 import * as playwright from 'playwright';
 
+import { lesen, ohneNotizen, zusammenbauen } from '../extensions/lektion/src/format.ts';
+
 const [name = 'chromium', dist = 'dist', nur = ''] = process.argv.slice(2);
 const wurzel = resolve(dist);
 const arten = {
@@ -33,6 +35,9 @@ mkdirSync('test-results', { recursive: true });
 const material = datei => readFileSync(new URL(`material/lektion/${datei}`, import.meta.url), 'utf8');
 const NOTEBOOK = '04_python_funktionen.ipynb';
 const LEKTION = '04_python_funktionen.lektion';
+// Was Studierende bekommen: nur ein Notebook
+const SELBST = '04_python_funktionen_selbststudium.ipynb';
+const selbst = JSON.stringify(zusammenbauen(ohneNotizen(lesen(material(LEKTION))), JSON.parse(material(NOTEBOOK)), () => crypto.randomUUID().slice(0, 13)));
 // Nur „Bildschirme“ läuft mit nachgestellten Bildschirmen, dafür braucht der Browser andere Startwerte.
 const mehrere = nur === 'Bildschirme' && name === 'chromium';
 const browser = await playwright[name].launch(mehrere ? { args: ['--screen-info={0,0 1440x900 label=Laptop}{1440,0 1920x1080 label=Beamer}{-1280,0 1280x1024 label=Zusatz}'] } : {});
@@ -55,7 +60,7 @@ const pruefe = async (titel, tun, { leer = false, ohneLektion = false, dozent = 
       for (const [path, content] of dateien) {
         await c.save(path, path.endsWith('.ipynb') ? { type: 'notebook', format: 'json', content: JSON.parse(content), path, name: path } : { type: 'file', format: 'text', content, path, name: path });
       }
-    }, leer ? [] : [[NOTEBOOK, material(NOTEBOOK)], ...(ohneLektion ? [] : [[LEKTION, material(LEKTION)]])]);
+    }, leer ? [] : dozent ? [[NOTEBOOK, material(NOTEBOOK)], ...(ohneLektion ? [] : [[LEKTION, material(LEKTION)]])] : [[SELBST, selbst]]);
     // JupyterLab selbst meldet beim Start Fehler ohne Text, WebKit dort manchmal auch ein fehlendes Element.
     await seite.waitForFunction(() => window.jupyterapp.restored.then(() => true));
     // Schließt man ein Notebook, das JupyterLab gerade noch aufbaut, meldet JupyterLab selbst „insertWidget“.
@@ -105,11 +110,9 @@ const schreibe = async (seite, code) => {
 
 await Promise.all([
   pruefe('Selbststudium: vorhersagen, springen, prüfen, Lösung, Rückblick', async seite => {
-    await oeffnen(seite, LEKTION);
-    await seite.getByRole('button', { name: 'Lektion starten' }).waitFor();
-    wahr(!(await seite.getByRole('button', { name: /Vorführen|Bearbeiten/ }).count()), 'Studierende sehen den Dozentenmodus');
-    await seite.getByRole('button', { name: 'Lektion starten' }).click();
+    await oeffnen(seite, SELBST);
     await fuss(seite).getByText('Das kannst du danach').waitFor({ timeout: 30_000 });
+    wahr(!(await seite.getByRole('button', { name: /Vorführen|Bearbeiten/ }).count()), 'Studierende sehen den Dozentenmodus');
     wahr(!(await sichtbar(seite)).includes('printHello'), 'Späterer Code ist schon zu sehen');
     await weiter(seite); // Merke
     await fuss(seite).getByText('Merke:').waitFor();
@@ -150,13 +153,10 @@ await Promise.all([
     await seite.evaluate(() => window.jupyterapp.commands.execute('docmanager:save'));
     await seite.reload();
     await fuss(seite).getByText('Das nimmst du mit').waitFor({ timeout: 60_000 });
-    const original = await seite.evaluate(async p => JSON.stringify((await window.jupyterapp.serviceManager.contents.get(p, { content: true })).content), NOTEBOOK);
-    wahr(!original.includes('binf_lektion'), 'Das Original wurde verändert');
   }),
 
   pruefe('Übungen: Werte eintragen, Zeilen ordnen, Fehler finden', async seite => {
-    await oeffnen(seite, LEKTION);
-    await seite.getByRole('button', { name: 'Lektion starten' }).click();
+    await oeffnen(seite, SELBST);
     await fuss(seite).waitFor({ timeout: 30_000 });
     const pruefen = fuss(seite).getByRole('button', { name: 'Prüfen', exact: true });
     await springe(seite, 6);
@@ -301,41 +301,63 @@ await Promise.all([
     await andere.close();
   }, { dozent: true }),
 
-  pruefe('Studierende sehen nichts für Lehrende, auch nach dem Ausschalten', async (seite, kontext) => {
+  pruefe('Studierende sehen nur den Schalter, sonst nichts für Lehrende', async (seite, kontext) => {
     const nichts = async wo => {
-      const text = await seite.locator('body').innerText();
-      wahr(!/Dozent|Vorführ|Referent|Bearbeiten|Leeres Skript|gibt es eine Lektion|Lektion zu diesem/.test(text.replace(/Dozentenmodus ist aus[^]*Link kopieren/, '')), `${wo}: ${text.match(/.*(Dozent|Vorführ|Referent|Bearbeiten|Skript|Lektion).*/)?.[0]}`);
+      const text = (await seite.locator('body').innerText()).replace(/Dozentenmodus einschalten|Dozentenmodus ist aus[^]*wieder ein\./g, '');
+      wahr(!/Dozent|Vorführ|Referent|Bearbeiten|Leeres Skript|gibt es eine Lektion|Lektion zu diesem/.test(text), `${wo}: ${text.match(/.*(Dozent|Vorführ|Referent|Bearbeiten|Skript|Lektion).*/)?.[0]}`);
     };
+    const mehr = async () => {
+      await seite.locator('#binf-mehr').click();
+      await seite.locator('.lm-Menu-item').first().waitFor();
+    };
+    const schalter = seite.locator('.lm-Menu-item', { hasText: 'Dozentenmodus' });
     const durchsehen = async () => {
       await oeffnen(seite, NOTEBOOK);
       await seite.locator('.jp-NotebookPanel:visible .jp-Cell').first().waitFor();
       await seite.waitForTimeout(600);
       await nichts('Notebook');
-      await seite.locator('#binf-mehr').click();
-      await seite.locator('.lm-Menu-item').first().waitFor();
+      await mehr();
       await nichts('Mehr');
       await seite.keyboard.press('Escape');
       await oeffnen(seite, LEKTION);
-      await seite.getByRole('button', { name: 'Lektion starten' }).waitFor();
+      await seite.getByText('Diese Datei ist für Lehrende').waitFor();
       await nichts('Lektion');
     };
+    // Einschalten unter „Mehr“ und wieder aus
+    await oeffnen(seite, NOTEBOOK);
+    await seite.getByText('Zu diesem Notebook gibt es eine Lektion').waitFor();
+    await mehr();
+    await schalter.click();
+    await seite.getByText('Dozentenmodus ist aus').waitFor();
     await durchsehen();
-    // Der Link in einem zweiten Tab schaltet auch das offene Fenster um.
+    await bild(seite, 'lektion-ohne-modus');
+    await mehr();
+    await bild(seite, 'mehr');
+    await schalter.click();
+    await seite.getByText('Dozentenmodus ist an').waitFor();
+    await seite.getByRole('button', { name: 'Vorführen', exact: true }).waitFor();
+    await bild(seite, 'lektion-mit-modus');
+    await mehr();
+    await schalter.click();
+    await seite.getByRole('button', { name: 'Vorführen', exact: true }).waitFor({ state: 'detached' });
+    // Auch von der Lektion aus, und der Link in einem zweiten Tab schaltet das offene Fenster um.
+    await seite.getByRole('button', { name: 'Dozentenmodus einschalten' }).click();
+    await seite.getByRole('button', { name: 'Vorführen', exact: true }).waitFor();
+    await mehr();
+    await schalter.click();
+    await seite.getByText('Diese Datei ist für Lehrende').waitFor();
     const tab = await kontext.newPage();
     await tab.goto(`${basis}/lab/index.html?modus=dozent`);
     await seite.getByRole('button', { name: 'Vorführen', exact: true }).waitFor();
     await tab.close();
-    await oeffnen(seite, NOTEBOOK);
-    await seite.getByText('Zu diesem Notebook gibt es eine Lektion').waitFor();
-    await seite.locator('#binf-mehr').click();
-    await seite.locator('.lm-Menu-item', { hasText: 'Dozentenmodus ausschalten' }).click();
-    await seite.getByText('Wieder einschalten').waitFor();
-    await durchsehen();
-    // Die Lektion selbst läuft weiter.
-    await seite.getByRole('button', { name: 'Lektion starten' }).click();
+    await mehr();
+    await schalter.click();
+    // Das Notebook mit den Schritten läuft ohne den Modus.
+    await seite.evaluate(([p, t]) => window.jupyterapp.serviceManager.contents.save(p, { type: 'notebook', format: 'json', content: JSON.parse(t), path: p, name: p }), [SELBST, selbst]);
+    await oeffnen(seite, SELBST);
     await fuss(seite).getByText('Das kannst du danach').waitFor({ timeout: 30_000 });
     await nichts('Laufende Lektion');
-  }),
+  }, { dozent: true }),
 
   pruefe('Hochgeladen: Lektion starten, wieder öffnen und vorführen', async (seite, kontext) => {
     // Hochgeladene Dateien liegen anders im Speicher als gespeicherte.
@@ -346,7 +368,7 @@ await Promise.all([
     await seite.locator('.jp-DirListing-item', { hasText: NOTEBOOK }).waitFor();
     await seite.waitForTimeout(500);
     await seite.locator('.jp-DirListing-item', { hasText: LEKTION }).dblclick();
-    await seite.getByRole('button', { name: 'Lektion starten' }).click();
+    await seite.getByRole('button', { name: 'Ausprobieren' }).click();
     await fuss(seite).getByText('Das kannst du danach').waitFor({ timeout: 30_000 });
     await seite.locator('.lm-TabBar-tab', { hasText: LEKTION }).click();
     await seite.locator('.binf-lektion-seite').getByRole('button', { name: 'Bearbeiten' }).click();
@@ -358,8 +380,7 @@ await Promise.all([
   }, { dozent: true, leer: true }),
 
   pruefe('Nach dem Sprung kennt Python die früheren Schritte', async seite => {
-    await oeffnen(seite, LEKTION);
-    await seite.getByRole('button', { name: 'Lektion starten' }).click();
+    await oeffnen(seite, SELBST);
     await fuss(seite).waitFor({ timeout: 30_000 });
     await springe(seite, 16);
     await schreibe(seite, 'print(plusThree(1), beton_mischung(2))');
@@ -600,8 +621,7 @@ await Promise.all([
   }, { dozent: true }),
 
   pruefe('Nachvollziehen: Debugger zeigt die Zeile in der Lektion', async seite => {
-    await oeffnen(seite, LEKTION);
-    await seite.getByRole('button', { name: 'Lektion starten' }).click();
+    await oeffnen(seite, SELBST);
     await fuss(seite).waitFor({ timeout: 30_000 });
     await springe(seite, 5);
     await fuss(seite).getByRole('button', { name: 'Schrittweise ausführen' }).click();
@@ -627,6 +647,7 @@ await Promise.all([
     await bild(seite, 'bearbeiten');
     const [weg] = await Promise.all([seite.waitForEvent('download'), s.getByRole('button', { name: 'Fürs Selbststudium' }).click()]);
     const ohne = readFileSync(await weg.path(), 'utf8');
+    wahr(weg.suggestedFilename() === SELBST && !!JSON.parse(ohne).cells, weg.suggestedFilename());
     wahr(ohne.includes('Mein Satz') && !ohne.includes('Nur für mich'), 'Notiz in der Fassung für Studierende');
     // Lücken: Zeilen anklicken, benachbarte trennen, beschreiben
     await s.locator('.binf-lektion-titel').nth(3).click();
@@ -638,14 +659,14 @@ await Promise.all([
     await s.getByLabel(/^Lücke 2: Was kommt/).fill('Ergebnis zurückgeben');
     await bild(seite, 'luecken-bearbeiten');
     await s.getByRole('button', { name: 'Fertig' }).click();
-    await s.getByRole('button', { name: 'Lektion starten' }).click();
+    await s.getByRole('button', { name: 'Ausprobieren' }).click();
     await fuss(seite).waitFor({ timeout: 30_000 });
     const datei = JSON.parse(await seite.evaluate(async p => (await window.jupyterapp.serviceManager.contents.get(p, { content: true, type: 'file', format: 'text' })).content, LEKTION));
     wahr(datei.schritte[1].merke === 'Mein Satz' && datei.schritte[1].richtig === 2, JSON.stringify(datei.schritte[1]));
     wahr(JSON.stringify(datei.schritte[3].luecken.map(l => [l.von, l.bis, l.text ?? ''])) === '[[2,2,""],[3,3,"Ergebnis zurückgeben"]]', JSON.stringify(datei.schritte[3]));
     // Noch einmal starten: fortsetzen oder neu, der alte Stand bleibt.
     await oeffnen(seite, LEKTION);
-    await s.getByRole('button', { name: 'Lektion starten' }).click();
+    await s.getByRole('button', { name: 'Ausprobieren' }).click();
     await seite.getByRole('button', { name: 'Neu beginnen' }).click();
     await fuss(seite).last().waitFor({ timeout: 30_000 });
     const namen = await seite.evaluate(async () => (await window.jupyterapp.serviceManager.contents.get('', { content: true })).content.map(d => d.name));
@@ -653,8 +674,7 @@ await Promise.all([
   }, { ohneLektion: true, dozent: true }),
 
   pruefe('Handy und dunkles Design', async seite => {
-    await oeffnen(seite, LEKTION);
-    await seite.getByRole('button', { name: 'Lektion starten' }).click();
+    await oeffnen(seite, SELBST);
     await fuss(seite).getByText('Das kannst du danach').waitFor({ timeout: 30_000 });
     await springe(seite, 2);
     await fuss(seite).getByText('Was siehst du').waitFor();

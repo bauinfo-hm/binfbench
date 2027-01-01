@@ -65,7 +65,7 @@ Kurse auf einem GitLab-Server müssen nicht öffentlich sein. Die BINF Bench fra
 2. Name: `BINF Bench`. Redirect URI: `https://bauinfo-hm.github.io/binfbench/anmelden-gitlab.html`.
 3. Den Haken bei „Confidential“ entfernen, bei den Scopes nur `read_api` setzen, speichern.
 4. Die „Application ID“ in `kurse.json` unter `anmeldung` beim Server eintragen. Sie ist nicht geheim. Das „Secret“ wird nicht gebraucht und gehört nicht ins Repo.
-5. Das Kurs-Repo in GitLab unter Settings, General, Visibility auf „Internal“ stellen. Dann sehen es alle, die dort ein Konto haben und nicht als extern geführt werden. Bei „Private“ musst du die Studierenden als Mitglieder eintragen.
+5. Das Kurs-Repo in GitLab unter Settings, General, Visibility auf „Internal“ stellen. Dann können es alle lesen, die sich dort anmelden dürfen und nicht als extern geführt werden. Das sind laut LRZ über 100.000 Personen an mehreren Münchner Hochschulen, nicht nur die HM. Bei „Private“ sehen es nur Mitglieder, du musst die Studierenden also selbst eintragen, am besten in einer Gruppe.
 
 ### Wenn ein Server nicht antwortet
 
@@ -100,7 +100,9 @@ Der Knopf „Blöcke“ zeigt die gewählte Codezelle als Blöcke, wie bei Scrat
 
 ## Lektionen: Notebooks Schritt für Schritt
 
-Eine Lektion ist eine Datei neben dem Notebook, mit demselben Namen und der Endung `.lektion`. Sie legt fest, in welchen Schritten man durch das Notebook geht. Damit genügt eine Fassung des Notebooks: Die Lösung bleibt verborgen, bis man sie aufdeckt. Das Original ändert sich nie, die Arbeit liegt in `…_meine_lektion.ipynb`.
+Eine Lektion ist eine Datei neben dem Notebook, mit demselben Namen und der Endung `.lektion`. Sie legt fest, in welchen Schritten man durch das Notebook geht. Damit genügt eine Fassung des Notebooks. Das Original ändert sich nie.
+
+Die `.lektion` ist nur für Lehrende. Studierende bekommen ein Notebook, das die Schritte schon enthält, siehe „Weitergeben“. Ins Kurs-Repo gehört also dieses Notebook, nicht die Lektion und nicht das Original mit den Lösungen. Ohne Dozentenmodus lässt sich eine `.lektion` nicht starten.
 
 Jeder Schritt hat eine Art:
 
@@ -120,7 +122,7 @@ Dazu kommen je nach Bedarf Antworten zur Auswahl, Erklärungen zu einzelnen Zeil
 
 ### Für Lehrende
 
-Alles für Lehrende erscheint erst im Dozentenmodus, auch der Hinweis, dass es zu einem Notebook eine Lektion gibt. Man schaltet ihn ein, indem man einmal https://bauinfo-hm.github.io/binfbench/lab/index.html?modus=dozent öffnet. Er gilt dann für diesen Browser und, bei Chrome und Edge, auch für die daraus installierte App, bis man ihn unter „Mehr“ ausschaltet. Ohne ihn steht nirgends etwas davon. Er ist kein Schutz, sondern hält die Ansicht der Studierenden einfach.
+Alles für Lehrende erscheint erst im Dozentenmodus, auch der Hinweis, dass es zu einem Notebook eine Lektion gibt. Man schaltet ihn unter „Mehr“ ein und aus oder öffnet einmal https://bauinfo-hm.github.io/binfbench/lab/index.html?modus=dozent. Er gilt dann für diesen Browser und, bei Chrome und Edge, auch für die daraus installierte App. Ohne ihn sieht man nur den Schalter. Er ist kein Schutz, sondern hält die Ansicht der Studierenden einfach.
 
 1. Notebook öffnen, „Mehr“, „Lektion zu diesem Notebook …“. Ein Vorschlag für die Schritte steht schon da.
 2. Schritte im Formular anpassen, dazu Notizen, geplante Minuten, Varianten und Hinweise zum Einblenden. Mit „Eigenarbeit in Minuten“ startet beim Vorführen eine Uhr auf dem Beamer, sobald man „Weiter“ drückt. Das nächste „Weiter“ beendet sie. Im Selbststudium steht die Zeit als Richtwert da.
@@ -132,22 +134,24 @@ Weiter und zurück geht es mit Bild ab und Bild auf, also auch mit einem Present
 
 **Gemeinsam programmieren:** Im Formular klickt man die Zeilen an, die erst in der Vorlesung entstehen, und beschreibt, was dort hineinkommt. Auf dem Beamer und im Skript der Studierenden steht an der Stelle „# Lücke 2: …“, den Code sieht nur die Referentenansicht. „Weiter“ springt zur nächsten Lücke und markiert sie. Dort stehen die Musterlösung und die eigene Erklärung dazu. Ob man selbst tippt oder die Lösung einsetzt, entscheidet man in dem Moment: Das nächste „Weiter“ füllt eine leere Lücke, der Knopf daneben ersetzt auch einen angefangenen Versuch, „Alle füllen“ erledigt den Rest auf einmal.
 
-Lösungen und Notizen stehen lesbar in der Lektion und im Original-Notebook. Zum Weitergeben gibt es zwei Fassungen:
+**Weitergeben:** Lösungen und Notizen stehen lesbar in der Lektion und im Original-Notebook. Für Studierende lädt man auf der Seite der Lektion eines von zwei Notebooks herunter:
 
-- „Leeres Skript“ für die Vorlesung: ein einziges Notebook mit denselben Schritten und Lücken wie auf dem Beamer. Lösungen, Inhalte der Lücken und Notizen fehlen auch im Text der Datei. Nur „Zeilen ordnen“ und „Werte eintragen“ enthalten, womit sie prüfen.
-- „Fürs Selbststudium“: die Lektion ohne Notizen, Hinweise und Zeitplan. Lösungen lassen sich darin aufdecken. Sie gehört zusammen mit dem Notebook in einen Kurs.
+- „Leeres Skript“ für die Vorlesung: mit denselben Schritten und Lücken wie auf dem Beamer. Lösungen, Inhalte der Lücken und Notizen fehlen auch im Text der Datei. Nur „Zeilen ordnen“ und „Werte eintragen“ enthalten, womit sie prüfen.
+- „Fürs Selbststudium“: mit allen Schritten, ohne Notizen, Hinweise und Zeitplan. Lösungen lassen sich darin aufdecken, stehen also auch in der Datei.
 
 ### Live-Runde
 
-In der Vorlesung abstimmen lassen, freiwillig und ohne Namen. Das Piktogramm „Live-Runde starten“ in der Referentenansicht fragt einmal nach dem Dozentenschlüssel und zeigt dann QR-Code und ID groß auf dem Beamer, später klein in der Ecke.
+In der Vorlesung alle mitmachen lassen, freiwillig und ohne Namen. Das Piktogramm „Live-Runde starten“ in der Referentenansicht fragt einmal nach dem Dozentenschlüssel und zeigt dann QR-Code und ID groß auf dem Beamer, später klein in der Ecke.
 
-- Studierende nehmen am Handy teil (QR-Code) oder in der Bench: „Mehr“, „An einer Live-Runde teilnehmen …“, oder über einen Link mit `?live=ID`. Dort erscheint unten eine schmale Leiste, das eigene Notebook bleibt offen.
-- Jeder Schritt „Vorhersagen“ mit Antworten lässt sich mit „Abstimmen lassen“ zur Frage machen. Das Ergebnis steht erst nach dem Schließen auf dem Beamer, die richtige Antwort erst mit der Auflösung.
+- Studierende nehmen am Handy teil (QR-Code) oder in der Bench: „Mehr“, „An einer Live-Runde teilnehmen …“, oder über einen Link mit `?live=ID`. Dort öffnet sich rechts die Seitenleiste „Live“, auf dem Handy unten eine schmale Leiste. Das eigene Notebook bleibt offen.
+- Jeder Schritt mit Antworten lässt sich mit „Abstimmen lassen“ zur Frage machen, auch eine Umfrage ohne richtige Antwort. Zeilen ordnen, Werte eintragen und Fehler finden lösen alle in der Seitenleiste, bei den anderen Aufgaben melden sie „Ich bin fertig“. Zeilen ordnen und Werte eintragen gehen nur in der Bench, nicht auf der Handyseite. Das Ergebnis steht erst nach dem Schließen auf dem Beamer, die richtige Antwort erst mit der Auflösung.
 - Vier feste Rückmeldungen, zum Beispiel „Ich komme nicht mit“, sieht nur die Referentenansicht, als Anzahl und höchstens zwei Minuten lang.
-- Übertragen werden von Studierenden nur A bis F, diese Rückmeldungen und eine Zufallsnummer des Fensters. Von der Lehrperson die Frage und die Antworten. Kein Code, keine Dateien, kein Name.
+- Die „Live-Ansicht“ in der Referentenansicht zeigt alle Fragen der Runde mit Ergebnis und bei welchem Schritt welche Rückmeldungen kamen.
+- Der Punkt am Piktogramm zeigt, ob der Dienst läuft und das Netz ihn durchlässt: grün bereit, rot mit Ausrufezeichen nicht. Der Tooltip nennt den Grund. Geprüft wird jede Minute, ohne eine Runde anzulegen.
+- Übertragen werden von Studierenden nur kurze feste Zeichen (`umfrage.ts`): Buchstaben, Zeilennummern, je Tabellenfeld stimmt oder nicht, „fertig“, diese Rückmeldungen und eine Zufallsnummer des Fensters. Von der Lehrperson die Aufgabe. Kein Code der Studierenden, nichts Eingetipptes, keine Dateien, kein Name.
 - Ohne Verbindung läuft die Vorführung normal weiter. Mit ihrem Ende ist die Runde gelöscht.
 
-Der Dienst dazu läuft auf einem Server des iabi e.V. Seine Adresse steht in der `jupyter-lite.json` unter `binfLive`. Ist sie leer, ist von alldem nichts zu sehen. Code: `live.ts` (Lehrperson), `teilnehmen.ts` (Studierende), `leitung.ts` (Verbindung). Test: `tests/live.spec.mjs`.
+Der Dienst dazu läuft auf einem Server des iabi e.V. Seine Adresse steht in der `jupyter-lite.json` unter `binfLive`. Ist sie leer, ist von alldem nichts zu sehen. Code: `live.ts` (Lehrperson), `teilnehmen.ts` (Studierende), `umfrage.ts` (Fragen und Auswertung), `leitung.ts` (Verbindung). Tests: `tests/umfrage.mjs`, `tests/live.spec.mjs`.
 
 ### Aufbau
 

@@ -126,7 +126,9 @@ export class Regie extends Widget {
           bildknopf('groesser', 'Schrift größer', () => publikum.groesse(0.2), 'Schrift auf dem Beamer größer'))]
         : [oeffnen]),
       gruppe(
-        Live.moeglich && !this.live.laeuft && bildknopf('live', 'Live-Runde starten', () => this.live.starten(), 'Live-Runde: Die Studierenden stimmen am Handy oder in der BINF Bench mit ab. Freiwillig und ohne Namen.'),
+        Live.moeglich && (this.live.laeuft
+          ? schalter(bildknopf('abstimmung', 'Live-Ansicht', () => { this.live.ansicht = !this.live.ansicht; this.zeigen(); }, this.live.ansicht ? 'Zurück zu Notizen, Lösung und Ablauf' : 'Live-Ansicht: alle Ergebnisse und Rückmeldungen dieser Runde'), this.live.ansicht)
+          : this.live.knopfStarten()),
         this.tun.variablen && bildknopf('variablen', 'Variablen', this.tun.variablen, 'Variablen zeigen, auch auf dem Beamer'),
         this.tun.bildschirme && bildknopf('bildschirme', 'Bildschirme', this.tun.bildschirme, 'Bildschirme: wer sieht was?'),
         publikum.offen && !publikum.voll && bildknopf('vollbild', 'Vollbild', () => publikum.vollbild(true), 'Vollbild für die Studierenden')),
@@ -262,7 +264,8 @@ export class Regie extends Widget {
       !!s && this.teil('uhr', 'Eigenarbeit', 'Eigenarbeit: Die Uhr läuft auf dem Beamer mit', knoepfe(...uhr), bis ? 'binf-regie-laeuft' : ''),
       this.teil('ablauf', 'Ablauf', 'Ablauf: Ein Klick springt zum Schritt', [liste])
     ];
-    this.inhalt.replaceChildren(...teile.filter(t => !!t));
+    const live = this.live.ansicht && teile[2] ? [teile[2], gleich, ...this.live.auswertung().map(([zeichen, name, hilfe, kinder]) => this.teil(zeichen, name, hilfe, kinder))] : null;
+    this.inhalt.replaceChildren(...(live ?? teile).filter(t => !!t));
     // Ein neuer Schritt beginnt oben bei der Notiz, sonst bleibt die Ansicht, wo sie ist.
     this.inhalt.scrollTop = this.zuletzt === lektion.schritt ? scrollTop : 0;
     this.zuletzt = lektion.schritt;

@@ -106,7 +106,7 @@ export async function anmelden(host: string): Promise<boolean> {
     code_challenge_method: 'S256'
   }).toString();
   const name = servername(host);
-  const { anmelden: schritte, nichtErreichbar, links } = hinweis(host);
+  const { anmelden: schritte, abgelehnt, nichtErreichbar, links = [] } = hinweis(host);
 
   const frage = await showDialog({
     title: `Am ${name} anmelden`,
@@ -131,10 +131,11 @@ export async function anmelden(host: string): Promise<boolean> {
       node: bauen(
         [
           `Melde dich im neuen Fenster am ${name} an. Danach geht es hier von selbst weiter.`,
+          ...(abgelehnt ? [`Anmeldung abgelehnt? ${abgelehnt.text}`] : []),
           `Bleibt das Fenster leer? ${nichtErreichbar ?? 'Dann brich hier ab und versuch es später noch einmal.'}`
         ],
         schritte,
-        links
+        abgelehnt ? [abgelehnt.link, ...links] : links
       )
     }),
     buttons: [Dialog.cancelButton({ label: 'Abbrechen' })]

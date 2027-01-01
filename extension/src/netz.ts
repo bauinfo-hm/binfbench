@@ -7,6 +7,8 @@ export interface IHinweis {
   name?: string;
   /** Schritte auf der Anmeldeseite */
   anmelden?: string[];
+  /** Was zu tun ist, wenn die Anmeldung abgelehnt wird, und wer hilft */
+  abgelehnt?: { text: string; link: { text: string; url: string } };
   /** Was zu tun ist, wenn der Server nicht antwortet */
   nichtErreichbar?: string;
   /** Vorübergehende Einschränkung, verschwindet nach dem Tag „bis“ (JJJJ-MM-TT) von selbst */
