@@ -57,6 +57,16 @@ for (const d of ['04_python_funktionen', 'baustelle']) {
   const datei = JSON.parse(lies(`tests/material/lektion/${d}.lektion`));
   assert.deepEqual(JSON.parse(schreiben(lesen(JSON.stringify(datei)))), JSON.parse(schreiben(datei)), `${d} ändert sich beim Speichern`);
 }
+// ---- IFC-Modell im Schritt ---------------------------------------------------------------------------------
+const suche = { art: 'loesen', titel: 'Wand', auftrag: 'Welche?', modell: 'haus.ifc', gesucht: ['a', 'b'] };
+const mitModell = lesen(JSON.stringify({ ...l, schritte: [suche] }));
+const suchheft = zusammenbauen(mitModell, nb, () => 'z');
+assert.ok(!suchheft.cells.some(c => c.cell_type === 'code'), 'Wer im Modell sucht, braucht keine leere Zelle');
+assert.ok(!JSON.stringify(leeresSkript(suchheft)).includes('gesucht'), 'Lösung steht im Leeren Skript');
+assert.deepEqual(stufen(suchheft.metadata[MERKMAL].schritte[0], true).at(-1).art, 'aufloesung');
+assert.ok(zusammenbauen(lesen(JSON.stringify({ ...l, schritte: [{ ...suche, start: 'x = 1' }] })), nb, () => 'z').cells.some(c => c.cell_type === 'code'));
+for (const falsch of ['../haus.ifc', 'haus.txt', 3, ['a.ifc', null]]) assert.throws(() => lesen(JSON.stringify({ ...l, schritte: [{ ...suche, modell: falsch }] })), /modell/);
+
 const spaeter = { ...l, neu: { a: 1 }, schritte: [{ ...l.schritte[0], neu: ['b'] }] };
 assert.deepEqual(JSON.parse(schreiben(lesen(JSON.stringify(spaeter)))), JSON.parse(schreiben(spaeter)), 'Unbekannte Felder gehen verloren');
 

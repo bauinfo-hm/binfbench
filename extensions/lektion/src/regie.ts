@@ -189,7 +189,7 @@ export class Regie extends Widget {
         case 'luecke': return [satz(`**Lücke ${n.nr + 1}:** ${s.luecken![n.nr].text ?? ''}`)];
         case 'gefuellt': return [el('p', '', `Musterlösung in Lücke ${n.nr + 1}, wenn ihr nicht selbst tippt`)];
         case 'arbeit': return [el('p', '', `${minuten(s.arbeitszeit!)} Eigenarbeit, die Uhr läuft auf dem Beamer`)];
-        case 'aufloesung': return [s.fehlerzeile ? el('p', '', `Auflösung: Zeile ${s.fehlerzeile}`) : satz(`Auflösung: ${s.antworten?.[(s.richtig ?? 0) - 1] ?? ''}`)];
+        case 'aufloesung': return [s.fehlerzeile ? el('p', '', `Auflösung: Zeile ${s.fehlerzeile}`) : satz(s.richtig && s.antworten ? `Auflösung: ${s.antworten[s.richtig - 1] ?? ''}` : 'Auflösung: die gesuchten Bauteile im Modell')];
         case 'zeile': {
           const z = s.tabelle!.zeilen[n.nr];
           return [satz(`Zeile ${z.zeile}: ${s.tabelle!.namen.map((name, i) => `\`${name} = ${z.werte[i]}\``).filter((_, i) => z.werte[i] !== LEER).join(', ')}`)];

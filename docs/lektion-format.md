@@ -70,6 +70,21 @@ Pflicht sind nur `art` und `titel`. Alles andere ist freiwillig und lässt sich 
 | `start` | eigener Code, mit dem man beginnt |
 | `merke` | ein Satz, der hängen bleiben soll, auch im Rückblick |
 
+### IFC-Modell
+
+Das Modell steht neben dem Notebook und beim Vorführen auf dem Beamer.
+
+| Feld | Bedeutung |
+|---|---|
+| `modell` | Name einer `.ifc`-Datei aus demselben Ordner, oder eine Liste davon |
+| `ansicht` | womit der Schritt beginnt: Blick, Schnitt, Farben, Ausgeblendetes. Entsteht im Formular mit „Ansicht einstellen …“. Aufbau: [entwickeln.md](entwickeln.md). Ohne sie ist das ganze Modell zu sehen |
+| `werkzeuge` | was man am Modell tun darf: `waehlen`, `eigenschaften`, `uebersicht`, `schnitt`, `messen`, `farben`, `ausblenden`. Ohne Angabe die ersten drei |
+| `gesucht` | Liste von GlobalIds. Man wählt Bauteile im Modell und lässt die Auswahl prüfen |
+
+Beispiel: `{ "art": "loesen", "titel": "Tragende Wand", "auftrag": "Welche Wand trägt?", "modell": "haus.ifc", "gesucht": ["0vusBcb2z8FgdHq2ZzEmb8"] }`
+
+Im Leeren Skript, im Selbststudium und in der Live-Runde steckt das Modell im Notebook. Zusammen dürfen die Modelle gepackt 8 MB haben, in der Live-Runde 5 MB.
+
 ### Fragen und Übungen
 
 | Feld | Bedeutung |

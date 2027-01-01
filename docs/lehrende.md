@@ -34,6 +34,12 @@ Dein Notebook ist der Inhalt. Die Lektion ist das Drehbuch dazu: Sie legt fest, 
 
 Im Schritt steht nur, was dazugehört oder schon ausgefüllt ist. Alles Weitere, etwa Tipps, Eigenarbeit oder eine Frage mit Antworten, holst du unten über „Dazunehmen“. Mit „Schritt kopieren“ übernimmst du einen Schritt in eine andere Lektion, samt Text und Code. „Mit Wiederholung beginnen …“ holt Fragen aus einer früheren Lektion an den Anfang. Wer Lektionen lieber als Text schreibt, findet das [Format hier](lektion-format.md).
 
+### IFC-Modell in einem Schritt
+
+Leg die `.ifc`-Datei in denselben Ordner wie die Lektion und hol im Schritt „IFC-Modell“ dazu. Mit „Ansicht einstellen …“ drehst, schneidest und färbst du das Modell so, wie der Schritt beginnen soll. Mit „Bauteile suchen lassen …“ wird daraus eine Übung: Du klickst die richtigen Bauteile an, Studierende suchen sie und lassen ihre Auswahl prüfen.
+
+Beim Vorführen steht das Modell neben dem Notebook. Was du drehst, schneidest oder misst, ist sofort auch auf dem Beamer zu sehen, samt Legende. Die Eigenschaften eines Bauteils siehst nur du. Studierende bekommen weiter nur ein Notebook, das Modell steckt darin (zusammen gepackt höchstens 8 MB, in der Live-Runde 5 MB). Große Modelle machen das Notebook spürbar langsamer beim Speichern.
+
 **Für den Anfang reichen drei Arten von Schritten:**
 
 | Art | Wofür | Was du einträgst |

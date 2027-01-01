@@ -10,6 +10,7 @@ import { Widget } from '@lumino/widgets';
 
 import { el } from './bau.ts';
 import { type IArbeit, leeresSkript, lesen, MERKMAL, notebookAus, quelltext, textAus, zusammenbauen } from './format.ts';
+import { MODELLE, modelleBeilegen } from './modell.ts';
 import { DATENBANK, quelleZu } from './sql.ts';
 
 /** Mehr nimmt der Dienst je Runde nicht an */
@@ -39,16 +40,16 @@ export async function skriptZu(contents: Contents.IManager, pfad: string): Promi
   const lektion = lesen(textAus(await contents.get(`${stamm}.lektion`, { content: true, type: 'file', format: 'text' })));
   const quelle = await quelleZu(contents, PathExt.dirname(pfad), lektion);
   let n = 0;
-  const skript = leeresSkript(zusammenbauen(lektion, quelle, () => `zelle-${++n}`));
+  const skript = await modelleBeilegen(leeresSkript(zusammenbauen(lektion, quelle, () => `zelle-${++n}`)), lektion, contents, PathExt.dirname(pfad));
   return { name: `${PathExt.basename(stamm)}.ipynb`, skript };
 }
 
 /** Dateien neben der Lektion, die man mitgeben kann. Vorgeschlagen ist, was der Code beim Namen nennt. */
 export async function daneben(contents: Contents.IManager, pfad: string, skript: INotebookContent): Promise<{ name: string; gross: number; gebraucht: boolean }[]> {
   const ordner = await contents.get(PathExt.dirname(pfad), { content: true });
-  const meta = skript.metadata as any as { [MERKMAL]: IArbeit; [DATENBANK]?: { datenbank: string } };
-  // Die Datenbank einer SQL-Lektion steckt schon im Notebook.
-  const original = new Set([`${PathExt.basename(stammVon(pfad))}.ipynb`, meta[MERKMAL].quelle, meta[DATENBANK]?.datenbank]);
+  const meta = skript.metadata as any as { [MERKMAL]: IArbeit; [DATENBANK]?: { datenbank: string }; [MODELLE]?: object };
+  // Datenbank und Modelle einer Lektion stecken schon im Notebook.
+  const original = new Set([`${PathExt.basename(stammVon(pfad))}.ipynb`, meta[MERKMAL].quelle, meta[DATENBANK]?.datenbank, ...Object.keys(meta[MODELLE] ?? {})]);
   const code = skript.cells.map(z => quelltext(z as any)).join('\n');
   return (ordner.content as Contents.IModel[]).filter(d => d.type !== 'directory' && !NIE.test(d.name) && !original.has(d.name))
     .map(d => ({ name: d.name, gross: d.size ?? 0, gebraucht: !d.name.endsWith('.ipynb') && code.includes(d.name) }));

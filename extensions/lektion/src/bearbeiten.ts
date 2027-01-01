@@ -2,14 +2,16 @@
 import type { INotebookContent } from '@jupyterlab/nbformat';
 import type { DocumentRegistry } from '@jupyterlab/docregistry';
 import type { Contents } from '@jupyterlab/services';
+import { showErrorMessage } from '@jupyterlab/apputils';
 import { PathExt } from '@jupyterlab/coreutils';
 import { Widget } from '@lumino/widgets';
 
 import { SYMBOLE } from './ablauf.ts';
 import { el, herunterladen, knopf, satz, symbol, bildknopf } from './bau.ts';
 import { beiWechsel, istDozent, schalten } from './dozent.ts';
-import { ARTEN, type Art, artName, type ILektion, type ISchritt, type ITabelle, type IVerweis, einsetzen, fertigerCode, finden, type IKopie, leeresSkript, lesen, textAus, wiederholen, mitnehmen, MIT_LOESUNG, ohneNotizen, quelltext, schreiben, verloren, verweis, zusammenbauen } from './format.ts';
+import { ARTEN, type Art, artName, type ILektion, type ISchritt, type ITabelle, type IVerweis, einsetzen, fertigerCode, finden, type IKopie, leeresSkript, lesen, textAus, wiederholen, mitnehmen, MIT_LOESUNG, modelleVon, ohneNotizen, quelltext, schreiben, verloren, verweis, zusammenbauen } from './format.ts';
 import { teilen, umschalten } from './luecken.ts';
+import { einstellen, MODELLE, modellHolen, modelleBeilegen, modelleIn, VORGABE, WERKZEUGE } from './modell.ts';
 import { DATENBANK, istSql, quelleZu, sqlAus } from './sql.ts';
 import { LEER } from './uebungen.ts';
 
@@ -53,6 +55,8 @@ export class LektionSeite extends Widget {
   private notebook: INotebookContent | null = null;
   /** Warum die Grundlage der Lektion fehlt */
   private grund = '';
+  /** IFC-Dateien im selben Ordner */
+  private ifc: string[] = [];
   private offen = -1;
   private bearbeiten = false;
   /** Angaben, die im offenen Schritt dazugenommen, aber noch leer sind */
@@ -91,6 +95,7 @@ export class LektionSeite extends Widget {
         this.grund = (fehler as Error).message;
         return null;
       });
+      this.ifc = await modelleIn(this.contents, PathExt.dirname(this.context.path)).catch(() => []);
       if (!this.isDisposed) {
         this.malen();
       }
@@ -102,9 +107,14 @@ export class LektionSeite extends Widget {
   }
 
   /** Studierende bekommen nur ein Notebook. Es bringt Schritte und Zellen schon mit, die Lektion bleibt bei den Lehrenden. */
-  private weitergeben(loesungen: boolean): void {
-    const fertig = zusammenbauen(ohneNotizen(this.lektion!), this.notebook!, () => crypto.randomUUID().slice(0, 13));
-    if (this.sql && !loesungen) {
+  private async weitergeben(loesungen: boolean): Promise<void> {
+    const nackt = zusammenbauen(ohneNotizen(this.lektion!), this.notebook!, () => crypto.randomUUID().slice(0, 13));
+    const fertig = await modelleBeilegen(nackt, this.lektion!, this.contents, PathExt.dirname(this.context.path)).catch(fehler => void showErrorMessage('Weitergeben', fehler as Error));
+    if (!fertig) {
+      return;
+    }
+    // Ein Modell lässt sich in einer SQL-Datei nicht mitgeben, dann ist auch das Skript ein Notebook.
+    if (this.sql && !loesungen && !fertig.metadata[MODELLE]) {
       // Ein Skript in SQL ist eine gewöhnliche SQL-Datei. Beginnt die Lektion mit einer Datenbank, gehört sie dazu.
       const skript = leeresSkript(fertig);
       const { datenbank, vorlage } = skript.metadata[DATENBANK] as any as { datenbank: string; vorlage?: string };
@@ -405,6 +415,9 @@ export class LektionSeite extends Widget {
             return m ? { zeile: Number(m[1]), text: m[2] } : { text: z };
           })), 4, 'Eine Zeile je Erklärung, sie erscheinen einzeln. Mit „3: Text“ wird dabei Zeile 3 des Codes hervorgehoben.')]);
     }
+    if (this.ifc.length || s.modell) {
+      angabe('IFC-Modell', s.modell, () => [this.modell(s, neuMalen)]);
+    }
     angabe('Varianten', s.varianten?.length, () => [this.varianten(s)]);
     angabe('Hinweise zum Einblenden', s.hinweise?.length, () => [
       this.feld('Hinweise zum Einblenden', (s.hinweise ?? []).join('\n'), t => (s.hinweise = zeilen(t)), 2, 'Eine Zeile je Hinweis. Beim Vorführen blendest du sie nur ein, wenn du sie brauchst.')]);
@@ -464,6 +477,57 @@ export class LektionSeite extends Widget {
       malen,
       knoten: el('fieldset', '', el('legend', '', 'Lücken'), el('small', '', 'Klick auf die Zeilen, die ihr erst in der Vorlesung schreibt. Nur du siehst dann, was hineinkommt.'), liste, namen)
     };
+  }
+
+  private modell(s: ISchritt, neuMalen: () => void): HTMLElement {
+    const gewaehlt = modelleVon(s);
+    const haken = (text: string, an: boolean, setzen: (an: boolean) => void, hilfe = '') => {
+      const k = el('input');
+      k.type = 'checkbox';
+      k.checked = an;
+      k.addEventListener('change', () => setzen(k.checked));
+      return el('label', '', k, el('span', '', text, ...(hilfe ? [el('small', '', hilfe)] : [])));
+    };
+    const namen = [...new Set([...this.ifc, ...gewaehlt])];
+    const teile: HTMLElement[] = [el('div', 'binf-lektion-zellen', ...namen.map(n => haken(n, gewaehlt.includes(n), an => {
+      const neu = namen.filter(x => (x === n ? an : gewaehlt.includes(x)));
+      s.modell = neu.length > 1 ? neu : neu[0];
+      // Blick und Bauteile gehören zum bisherigen Modell.
+      if (!neu.length || !neu.some(x => gewaehlt.includes(x))) {
+        delete s.ansicht;
+        delete s.gesucht;
+      }
+      this.dazu.add('IFC-Modell');
+      neuMalen();
+    }, this.ifc.includes(n) ? '' : 'Diese Datei fehlt im Ordner der Lektion.')))];
+    if (gewaehlt.length) {
+      const oeffnen = async (suchen: boolean) => {
+        const ergebnis = await einstellen(modellHolen(this.contents, PathExt.dirname(this.context.path), null),
+          { modelle: gewaehlt, ansicht: suchen ? { ...(s.ansicht ?? { ifcAnsicht: 1 }), auswahl: s.gesucht } : s.ansicht, werkzeuge: [] }, suchen);
+        if (ergebnis) {
+          suchen ? (s.gesucht = ergebnis.auswahl) : (s.ansicht = ergebnis.ansicht);
+          neuMalen();
+        }
+      };
+      const an = s.werkzeuge ?? VORGABE;
+      teile.push(
+        el('div', 'binf-lektion-leiste', knopf(s.ansicht ? 'Ansicht ändern …' : 'Ansicht einstellen …', () => oeffnen(false)), el('span', '', s.ansicht ? 'Gespeichert: So beginnt der Schritt.' : 'Noch keine: Zu sehen ist das ganze Modell.'),
+          ...(s.ansicht ? [knopf('Entfernen', () => {
+            delete s.ansicht;
+            neuMalen();
+          }, '', 'Zeigt wieder das ganze Modell')] : [])),
+        el('div', 'binf-lektion-leiste', knopf(s.gesucht?.length ? 'Gesuchte Bauteile ändern …' : 'Bauteile suchen lassen …', () => oeffnen(true)), el('span', '', s.gesucht?.length ? `${s.gesucht.length} ${s.gesucht.length === 1 ? 'Bauteil ist' : 'Bauteile sind'} zu finden.` : 'Studierende wählen Bauteile im Modell, du legst fest, welche richtig sind.'),
+          ...(s.gesucht?.length ? [knopf('Entfernen', () => {
+            delete s.gesucht;
+            neuMalen();
+          }, '', 'Lässt nichts mehr suchen')] : [])),
+        el('fieldset', 'binf-lektion-dazu', el('legend', '', 'Das dürfen Studierende am Modell'), ...Object.entries(WERKZEUGE).map(([id, text]) => haken(text, an.includes(id), ja => {
+          const neu = Object.keys(WERKZEUGE).filter(x => (x === id ? ja : (s.werkzeuge ?? VORGABE).includes(x)));
+          s.werkzeuge = neu.length ? neu : ['uebersicht'];
+          this.speichern();
+        }))));
+    }
+    return el('fieldset', 'binf-lektion-modellwahl', el('legend', '', 'IFC-Modell'), ...teile);
   }
 
   private varianten(s: ISchritt): HTMLElement {
