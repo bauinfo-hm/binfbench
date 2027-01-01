@@ -498,6 +498,9 @@ const einbetten = () => pruefe('Eingebettet in eine Lektion: Modelle, Ansicht, A
   gleich([neuer.fehlen >= 1 && neuer.fehlen < 6, (await lesen()).auswahl], [true, [wand]], 'Ansicht in der neuen Fassung');
   gleich(await Promise.all([{ ifcAnsicht: 2 }, { ifcAnsicht: 1, auswahl: 'x' }, { ifcAnsicht: 1, kamera: { ort: [1], ziel: [] } }].map(async a => !!(await tun('ansicht', { ansicht: a })).fehler)), [true, true, true], 'falsche Ansichten');
 
+  await tun('ansicht', { ansicht: { ifcAnsicht: 1, farben: 'LoadBearing' } });
+  gleich(await i.locator('.legende p').textContent(), 'tragend oder nicht', 'Überschrift der Legende');
+
   // Prüfen
   await laden('beispielhaus.ifc');
   const r = await tun('pruefen', { ids: readFileSync(new URL('../ifc/public/beispielpruefung.ids', import.meta.url), 'utf8') });

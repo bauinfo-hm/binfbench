@@ -215,7 +215,7 @@ Beide Seiten sprechen über `postMessage`, nur unter derselben Adresse (`locatio
 - Statt `verborgen` geht `nur`, dann ist alles andere ausgeblendet. Räume und Öffnungen sind immer aus, außer sie stehen in `eingeblendet` oder `nur`.
 - Ändert sich das Format, zählt `ifcAnsicht` hoch, und die alte Fassung muss lesbar bleiben.
 
-**Spiegeln auf den Beamer:** Das Bild ist `canvas.modellbild`, `captureStream()` liefert es ohne ein zweites Modell. Gezeichnet wird nur, wenn sich etwas ändert. Nach dem Verbinden deshalb einmal `neuZeichnen` schicken. Legende, Maßzahl und Schnittgriff liegen als HTML darüber und sind im gespiegelten Bild nicht dabei.
+**Spiegeln auf den Beamer:** Das Bild ist `canvas.modellbild`, `captureStream()` liefert es ohne ein zweites Modell. Gezeichnet wird nur, wenn sich etwas ändert. Nach dem Verbinden deshalb einmal `neuZeichnen` schicken. Legende, Maßzahl und Schnittgriff liegen als HTML darüber und sind im gespiegelten Bild nicht dabei. Die Lektionen lesen sie über `.legende` (`p`, `button`, `i`, `span.name`) und `.masszahl`. Wer diese Namen ändert, passt `extensions/lektion` mit an.
 
 ## Regeln
 
