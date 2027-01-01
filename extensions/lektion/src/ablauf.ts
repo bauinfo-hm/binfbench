@@ -540,7 +540,7 @@ export class Ablauf {
     const { content } = this.panel;
     const index = content.widgets.indexOf(this.zellen().at(-1)!) + 1;
     content.model!.sharedModel.insertCell(index, {
-      cell_type: 'code', source: (this.schritt!.art === 'ordnen' ? '' : '# Eine mögliche Lösung\n') + code,
+      cell_type: 'code', source: (this.schritt!.art === 'ordnen' || code.startsWith('%%') ? '' : '# Eine mögliche Lösung\n') + code,
       metadata: { [MERKMAL]: { schritt: this.arbeit.schritt, rolle: 'loesung' } }
     } as any);
     this.verdecken();
