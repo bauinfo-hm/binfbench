@@ -17,6 +17,6 @@ export const rechtliches: JupyterFrontEndPlugin<void> = {
     });
     menue?.helpMenu.addGroup([{ command }], 100);
     // Aus extensions/hilfe. Der Schalter muss auch ohne „Mehr“ zu finden sein.
-    menue?.helpMenu.addGroup([{ command: 'binfbench:fehlersuche' }, { command: 'binfbench:fehlersuche-schalter' }], 1);
+    menue?.helpMenu.addGroup([{ command: 'binfbench:fehlersuche' }, { command: 'binfbench:fehlersuche-schalter' }, { command: 'binfbench:feedback' }], 1);
   }
 };

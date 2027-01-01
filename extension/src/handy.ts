@@ -1,5 +1,6 @@
 import type { JupyterFrontEnd, JupyterFrontEndPlugin } from '@jupyterlab/application';
 import { ILabShell } from '@jupyterlab/application';
+import { PageConfig } from '@jupyterlab/coreutils';
 import { IDocumentManager } from '@jupyterlab/docmanager';
 import { IDefaultFileBrowser } from '@jupyterlab/filebrowser';
 import { BoxLayout, Widget } from '@lumino/widgets';
@@ -15,6 +16,8 @@ const SCHMAL = { einfach: 1135, experte: 1365 };
 const VERSION = 420;
 /** So viel mehr braucht in der Expertenansicht der Knopf für das OneDrive. */
 const ONEDRIVE = 375;
+/** So viel mehr braucht der Knopf „Feedback“. */
+const FEEDBACK = 105;
 /** Was der große Knopf unten startet, je nachdem, was vorn liegt */
 const AUSFUEHREN = ['notebook:run-cell-and-select-next', 'binfbench-sql:ausfuehren'];
 
@@ -95,7 +98,7 @@ export const handy: JupyterFrontEndPlugin<void> = {
     const kennzeichnen = () => {
       document.body.classList.toggle('binf-klein', klein.matches);
       const experte = document.body.dataset.ansicht === 'experte';
-      const grenze = SCHMAL[experte ? 'experte' : 'einfach'] + (experte && kannAnmelden() ? ONEDRIVE : 0);
+      const grenze = SCHMAL[experte ? 'experte' : 'einfach'] + (experte && kannAnmelden() ? ONEDRIVE : 0) + (PageConfig.getOption('binfFeedback') ? FEEDBACK : 0);
       const version = document.body.classList.contains('binf-version-da') ? VERSION : 0;
       const schmal = innerWidth <= grenze + version;
       const neu = schmal !== document.body.classList.contains('binf-schmal');

@@ -20,6 +20,8 @@
   outline-offset: -2px;
 }
 #binf-einfach-rechts #binf-umschalter { height: 28px; border: 1px solid var(--jp-border-color1); font-size: 13px; }
+@media (max-width: 900px) { #binf-feedback-knopf { display: none; } } /* steht dort unter „Mehr“ und im Menü „Hilfe“ */
+.binf-klein #binf-feedback-knopf { display: none; }
 
 body[data-ansicht='experte'] #binf-einfach-links,
 body[data-ansicht='experte'] #binf-seiten,
