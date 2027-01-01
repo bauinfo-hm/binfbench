@@ -12,6 +12,7 @@ import { el, knopf } from './bau.ts';
 import { LektionSeite } from './bearbeiten.ts';
 import { entwurf, type IArbeit, lesen, MERKMAL, notebookAus, schreiben, textAus, verloren, zusammenbauen } from './format.ts';
 import { adresse, ausschalten, beiWechsel, istDozent } from './dozent.ts';
+import { kannLive, Teilnahme } from './teilnehmen.ts';
 import { Vorfuehrung } from './vorfuehren.ts';
 
 const ID = 'binfbench-lektion';
@@ -210,6 +211,17 @@ const plugin: JupyterFrontEndPlugin<void> = {
         void hinweis(panel);
       });
     });
+    if (kannLive()) {
+      const geaendert = () => commands.notifyCommandChanged(`${ID}:live`);
+      commands.addCommand(`${ID}:live`, {
+        label: () => (Teilnahme.laeuft ? 'Live-Runde verlassen' : 'An einer Live-Runde teilnehmen …'),
+        caption: 'In der Vorlesung abstimmen und Rückmeldung geben, mit der ID vom Beamer',
+        describedBy: { args: { type: 'object', properties: {} } },
+        execute: () => (Teilnahme.laeuft ? Teilnahme.verlassen() : Teilnahme.beitreten(app, null, geaendert))
+      });
+      palette?.addItem({ command: `${ID}:live`, category: 'BINF Bench' });
+      void app.restored.then(() => Teilnahme.fortsetzen(app, geaendert));
+    }
     palette?.addItem({ command: `${ID}:dozent`, category: 'BINF Bench' });
     palette?.addItem({ command: `${ID}:erstellen`, category: 'BINF Bench' });
     shell.currentChanged?.connect(() => commands.notifyCommandChanged(`${ID}:erstellen`));

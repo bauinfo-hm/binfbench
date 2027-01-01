@@ -5,6 +5,7 @@ import type { Ablauf } from './ablauf.ts';
 import { bildknopf, el, herunterladen, knopf, satz, symbol, tooltips } from './bau.ts';
 import { SYMBOLE } from './ablauf.ts';
 import { ARTEN, mitschrift } from './format.ts';
+import { Live } from './live.ts';
 import type { Publikum } from './publikum.ts';
 import { LEER } from './uebungen.ts';
 
@@ -22,10 +23,13 @@ export class Regie extends Widget {
   private leiste = el('div', 'binf-regie-leiste');
   private inhalt = el('div', 'binf-regie-inhalt');
   private tipp = tooltips(this.node);
+  private live: Live;
 
   constructor(private ablauf: Ablauf, private publikum: Publikum, private tun: { publikum(): void; bildschirme: (() => void) | null; variablen: (() => void) | null; beenden(): void }) {
     super();
     ablauf.beginnen();
+    this.live = new Live(ablauf, () => this.zeigen(), () => this.zahlen());
+    publikum.zusatz = d => this.live.aufBeamer(d);
     this.id = 'binf-regie';
     this.addClass('binf-lektion-seite');
     this.addClass('binf-regie');
@@ -42,6 +46,7 @@ export class Regie extends Widget {
 
   dispose(): void {
     clearInterval(this.takt);
+    this.live.schluss();
     this.tipp.weg();
     super.dispose();
   }
@@ -121,6 +126,7 @@ export class Regie extends Widget {
           bildknopf('groesser', 'Schrift größer', () => publikum.groesse(0.2), 'Schrift auf dem Beamer größer'))]
         : [oeffnen]),
       gruppe(
+        Live.moeglich && !this.live.laeuft && bildknopf('live', 'Live-Runde starten', () => this.live.starten(), 'Live-Runde: Die Studierenden stimmen am Handy oder in der BINF Bench mit ab. Freiwillig und ohne Namen.'),
         this.tun.variablen && bildknopf('variablen', 'Variablen', this.tun.variablen, 'Variablen zeigen, auch auf dem Beamer'),
         this.tun.bildschirme && bildknopf('bildschirme', 'Bildschirme', this.tun.bildschirme, 'Bildschirme: wer sieht was?'),
         publikum.offen && !publikum.voll && bildknopf('vollbild', 'Vollbild', () => publikum.vollbild(true), 'Vollbild für die Studierenden')),
@@ -185,8 +191,14 @@ export class Regie extends Widget {
     return teil;
   }
 
+  private zahlen(): void {
+    this.live.eintragen(this.inhalt);
+    this.publikum.planen();
+  }
+
   zeigen(): void {
     const { ablauf } = this;
+    this.live.abgleichen();
     const { lektion, schritt: s } = ablauf;
     const { scrollTop } = this.inhalt;
     this.tipp.weg();
@@ -226,6 +238,7 @@ export class Regie extends Widget {
     const teile: (HTMLElement | false)[] = [
       !!s?.notiz && this.teil('notiz', 'Deine Notiz', 'Deine Notiz, nur hier zu sehen', [satz(s.notiz)], 'binf-regie-notiz'),
       gleich,
+      this.live.laeuft && this.teil('live', 'Live-Runde', 'Live-Runde: Nur du siehst diese Zahlen', this.live.bedienung(), 'binf-live-regie'),
       !!antwort && this.teil('richtig', 'Richtig ist', 'Die richtige Antwort, nur für dich', [satz(antwort)]),
       !!s?.luecken && this.teil('loesung', 'Das kommt in die Lücken', 'Das kommt in die Lücken, nur für dich', [...s.luecken.map((l, i) => {
         const k = bildknopf('einsetzen', `Lücke ${i + 1} füllen`, () => ablauf.lueckeFuellen(i, true), 'Musterlösung einsetzen. Sie ersetzt, was in der Lücke steht.');
@@ -253,6 +266,7 @@ export class Regie extends Widget {
     // Ein neuer Schritt beginnt oben bei der Notiz, sonst bleibt die Ansicht, wo sie ist.
     this.inhalt.scrollTop = this.zuletzt === lektion.schritt ? scrollTop : 0;
     this.zuletzt = lektion.schritt;
+    this.zahlen();
     this.ticken();
   }
 }

@@ -46,6 +46,8 @@ export class Publikum {
   private punkt: HTMLElement | null = null;
   /** Liegt schon auf dem richtigen Bildschirm und wird beim nächsten Klick zum Vollbild. */
   private wartet = false;
+  /** Ergänzt das Fenster nach jedem Abgleich, siehe live.ts */
+  zusatz: ((d: Document) => void) | null = null;
   schwarz = false;
   zeiger = false;
 
@@ -295,6 +297,7 @@ export class Publikum {
     if (inhalt) {
       d.querySelector('footer')!.replaceChildren(abbild(inhalt, d));
     }
+    this.zusatz?.(d);
     const bank = document.getElementById('binf-werkbank');
     const seite = d.querySelector<HTMLElement>('.binf-publikum-seite')!;
     seite.hidden = !bank?.offsetParent;
