@@ -110,7 +110,7 @@ assert.ok(JSON.stringify(gemeinsam).includes('2 * x') && !JSON.stringify(gemeins
 assert.ok(!/2 \* x|geheim/.test(JSON.stringify(leeresSkript(gemeinsam))), 'Die Lösung steht im leeren Skript');
 
 // Die Lösungen der Probe-Lektion stimmen mit dem überein, was Python wirklich tut.
-const probe = lesen(readFileSync(new URL('material/lektion/04_python_funktionen.lektion', import.meta.url), 'utf8'));
+const probe = lesen(readFileSync(new URL('./material/lektion/04_python_funktionen.lektion', import.meta.url), 'utf8'));
 for (const s of probe.schritte.filter(s => s.tabelle)) {
   const spur = JSON.parse(execFileSync('python3', ['-c', `
 import contextlib, io, json, sys

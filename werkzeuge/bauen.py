@@ -13,9 +13,9 @@ WURZEL = Path(__file__).resolve().parent.parent
 DIST = WURZEL / "dist"
 
 
-def lauf(*befehl: str, ordner: Path = WURZEL) -> None:
+def lauf(*befehl: str) -> None:
     print("›", *befehl, flush=True)
-    subprocess.run(befehl, cwd=ordner, check=True)
+    subprocess.run(befehl, cwd=WURZEL, check=True)
 
 
 def ersetzen(text: str, muster: str, neu: str, wo: Path) -> str:
@@ -105,7 +105,7 @@ def seite_anpassen() -> None:
     dienst = DIST / "service-worker.js"
     dienst.write_text((WURZEL / "seite" / "offline.js").read_text("utf-8") + dienst.read_text("utf-8"), "utf-8")
     # Nimmt auf anmelden.html die Antwort von Microsoft entgegen. Muss zur Fassung in der Erweiterung passen.
-    msal = WURZEL / "extension/node_modules/@azure/msal-browser/lib/redirect-bridge/msal-redirect-bridge.min.js"
+    msal = WURZEL / "extension/labextension/beigaben/@azure/msal-browser/lib/redirect-bridge/msal-redirect-bridge.min.js"
     shutil.copy(msal, DIST / "anmelden.js")
     uebersetzen()
     kurse_pruefen()
@@ -115,10 +115,7 @@ def seite_anpassen() -> None:
 
 def main() -> None:
     lauf(sys.executable, "werkzeuge/pyodide_holen.py", *sys.argv[1:])
-    for ordner in [WURZEL / "extension", *sorted((WURZEL / "extensions").iterdir())]:
-        if not (ordner / "node_modules").exists():
-            lauf("npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund", ordner=ordner)
-        lauf("npm", "run", "build", ordner=ordner)
+    lauf(sys.executable, "werkzeuge/teile.py")
 
     shutil.rmtree(DIST, ignore_errors=True)
     (WURZEL / ".jupyterlite.doit.db").unlink(missing_ok=True)

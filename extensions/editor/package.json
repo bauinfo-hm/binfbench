@@ -37,6 +37,15 @@
     "browser-basedpyright": "1.40.3",
     "typescript": "~5.9.3"
   },
+  "binf": {
+    "beigaben": [
+      "browser-basedpyright/dist/pyright.worker.js",
+      "browser-basedpyright/LICENSE.txt",
+      "@astral-sh/ruff-wasm-web/ruff_wasm.js",
+      "@astral-sh/ruff-wasm-web/ruff_wasm_bg.wasm",
+      "@astral-sh/ruff-wasm-web/LICENSE"
+    ]
+  },
   "jupyterlab": {
     "extension": true,
     "outputDir": "labextension/binfbench-editor",
