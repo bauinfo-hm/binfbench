@@ -40,7 +40,7 @@
 
   <section id="s2" hidden>
     <h1 tabindex="-1">Schreiben heißt: immer wieder raten</h1>
-    <p class="gross">Lass sie würfeln oder such selbst aus. Jedes Wort bestimmt, was danach wahrscheinlich ist.</p>
+    <p class="gross">Lass sie würfeln oder such selbst aus.</p>
     <div class="schreiben">
       <div>
         <div id="anfaenge" class="reihe" aria-label="Anfang wählen"></div>
@@ -99,6 +99,7 @@
   <section id="s5" hidden>
     <h1 tabindex="-1">Folge dem Satz durch die KI</h1>
     <form id="innenform" class="reihe"><input type="text" id="innentext" maxlength="200" aria-label="Satzanfang" autocomplete="off" spellcheck="false"><button class="knopf">Durchlaufen lassen</button><button type="button" class="knopf zweit" id="innenneu">Nächster Satz</button></form>
+    <div id="turmsatz" class="satz" aria-live="polite"></div>
     <div class="innenwelt">
       <div>
         <h2>Zwölf Schichten, eine nach der anderen</h2>
@@ -114,7 +115,6 @@
         <div id="lageliste"></div>
       </div>
     </div>
-    <div id="turmsatz" class="satz" aria-live="polite"></div>
     <details><summary>Was liegt nah beieinander?</summary>
       <p>Jedes Wort beginnt als Reihe aus 768 Zahlen. Wörter, die ähnlich vorkommen, bekommen ähnliche Zahlen.</p>
       <form id="nahform" class="reihe"><input type="text" id="nahwort" maxlength="40" aria-label="Wort" autocomplete="off" spellcheck="false"><button class="knopf zweit">Nachbarn zeigen</button></form>

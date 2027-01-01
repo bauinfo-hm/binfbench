@@ -269,7 +269,7 @@ async function durchlaufen(t, zeigen = true) {
 function turmZeigen(bis) {
   $('#turm').innerHTML = innen.schichten.map((s, l) => {
     const [x] = s.liste, aus = l > 0 && !anSchicht[l - 1];
-    return `<li class="${l === lage && l <= bis ? 'an' : ''} ${l > bis ? 'leer' : ''} ${aus ? 'aus' : ''}">${l ? `<input type="checkbox" data-l="${l}" ${aus ? '' : 'checked'} aria-label="Schicht ${l} eingeschaltet" title="Schicht ${l} aus- und einschalten">` : '<span></span>'}<button type="button" data-l="${l}"><span>${l ? `Schicht ${l}` : 'Anfang'}</span>${l > bis ? '<b></b><i></i>' : aus ? '<b>übersprungen</b><i></i>' : `<b>${esc(sicht(x.text.trim() || x.text))}</b><i style="--p:${x.p * 100}%"></i>`}<em>${l > bis || aus ? '' : prozent(x.p)}</em></button></li>`;
+    return `<li class="${l === lage && l <= bis ? 'an' : ''} ${l > bis ? 'leer' : ''} ${aus ? 'aus' : ''}">${l ? `<input type="checkbox" data-l="${l}" ${aus ? '' : 'checked'} aria-label="Schicht ${l} eingeschaltet" title="Schicht ${l} aus- und einschalten">` : '<span></span>'}<button type="button" data-l="${l}"><span>${l ? `Schicht ${l}` : 'Anfang'}</span>${l > bis ? '<b></b><i></i>' : aus ? '<b>fehlt</b><i></i>' : `<b>${esc(sicht(x.text.trim() || x.text))}</b><i style="--p:${x.p * 100}%"></i>`}<em>${l > bis || aus ? '' : prozent(x.p)}</em></button></li>`;
   }).join('');
 }
 const LAGE = l => (l === 0 ? ['Anfang: nur das letzte Stück', 'Der Satz ist in Stücke zerlegt, jedes ist eine Nummer und eine Reihe aus 768 Zahlen. Die KI kennt hier nur das letzte Stück selbst, also „rät“ sie es einfach noch einmal.']
