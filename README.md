@@ -146,7 +146,7 @@ Weiter und zurück geht es mit Bild ab und Bild auf, also auch mit einem Present
 
 In der Vorlesung alle mitmachen lassen, freiwillig und ohne Namen. Das Piktogramm „Live-Runde starten“ in der Referentenansicht fragt einmal nach dem Dozentenschlüssel und zeigt dann QR-Code und ID groß auf dem Beamer, später klein in der Ecke.
 
-- Studierende nehmen am Handy teil (QR-Code) oder in der Bench: „Mehr“, „An einer Live-Runde teilnehmen …“, oder über einen Link mit `?live=ID`. Dort öffnet sich rechts die Seitenleiste „Live“, auf dem Handy unten eine schmale Leiste. Das eigene Notebook bleibt offen.
+- Studierende nehmen am Handy teil (QR-Code) oder in der Bench über den Knopf „Live“ oben (auf dem Handy unten, in der Expertenansicht über die Befehlspalette) oder einen Link mit `?live=ID`. Rechts öffnet sich dann die Seitenleiste, auf dem Handy unten eine schmale Leiste. Das eigene Notebook bleibt offen.
 - Jeder Schritt mit Antworten lässt sich mit „Abstimmen lassen“ zur Frage machen, auch eine Umfrage ohne richtige Antwort. Zeilen ordnen, Werte eintragen und Fehler finden lösen alle in der Seitenleiste, bei den anderen Aufgaben melden sie „Ich bin fertig“. Zeilen ordnen und Werte eintragen gehen nur in der Bench, nicht auf der Handyseite. Das Ergebnis steht erst nach dem Schließen auf dem Beamer, die richtige Antwort erst mit der Auflösung.
 - Vier feste Rückmeldungen, zum Beispiel „Ich komme nicht mit“, sieht nur die Referentenansicht, als Anzahl und höchstens zwei Minuten lang.
 - Die „Live-Ansicht“ in der Referentenansicht zeigt alle Fragen der Runde mit Ergebnis und bei welchem Schritt welche Rückmeldungen kamen.

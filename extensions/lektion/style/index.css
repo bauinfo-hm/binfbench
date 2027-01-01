@@ -303,6 +303,10 @@ body.binf-publikum { position: fixed; inset: 0; display: flex; flex-direction: c
 .binf-live-seitlich header { display: flex; align-items: center; gap: 8px; }
 .binf-live-seitlich header .binf-symbol:first-child { color: var(--jp-brand-color1); }
 .binf-live-seitlich header strong { flex: 1; font-size: 17px; }
+.binf-live-seitlich .binf-live-innen > p { margin: 0; }
+.binf-live-seitlich :is(form, label) { display: grid; gap: 8px; }
+.binf-live-seitlich label { font-weight: 600; }
+.binf-live-seitlich label input { box-sizing: border-box; width: 100%; height: 44px; font-size: 20px; letter-spacing: 2px; text-transform: uppercase; }
 .binf-live-seitlich h3 { margin: 6px 0 -4px; padding-top: 12px; border-top: 1px solid var(--jp-border-color2); font-size: 15px; }
 .binf-live-seitlich .binf-live-frage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .binf-live-seitlich .binf-live-frage > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
@@ -341,6 +345,7 @@ body.binf-publikum { position: fixed; inset: 0; display: flex; flex-direction: c
 .binf-lektion-seite .binf-live-tun { display: inline-flex; align-items: center; gap: 8px; }
 .binf-live-zeichen { display: flex; flex-wrap: wrap; gap: 6px; }
 .binf-live-zeichen > span { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; background: var(--binf-rot); color: var(--binf-schwarz); font-size: 14px; }
+.binf-live-warnung { margin: 0; padding: 6px 10px; background: var(--binf-rosa); box-shadow: inset 4px 0 0 var(--binf-rot-kraeftig); }
 .binf-live-balken small { min-width: 3.2em; text-align: right; }
 .binf-live-schritt { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin-bottom: 14px; }
 .binf-live-schritt p { margin: 0; }

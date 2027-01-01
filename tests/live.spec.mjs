@@ -44,10 +44,11 @@ const vorfuehren = async (s, lektion) => {
   return fenster;
 };
 const NB = '04_python_funktionen.ipynb', LE = '04_python_funktionen.lektion', gesendet = [], kaputt = [];
-const bench = async (anhang = '', optionen = {}) => {
+const bench = async (anhang = '', optionen = {}, vorher = () => {}) => {
   const k = await browser.newContext({ locale: 'de-DE', viewport: { width: 1360, height: 850 }, serviceWorkers: 'block', colorScheme: process.env.DUNKEL ? 'dark' : 'light', ...optionen }), s = await k.newPage();
   s.on('websocket', w => w.on('framesent', f => gesendet.push(String(f.payload))));
   s.on('pageerror', e => !/^\[?undefined\]?$/.test(e?.message) && kaputt.push(String(e?.message)));
+  await vorher(s);
   await s.goto(`${basis}/lab/index.html${anhang}`);
   await s.waitForFunction(() => window.jupyterapp?.shell.widgets('main').next().value, null, { timeout: 60_000 });
   await s.waitForFunction(() => window.jupyterapp.restored.then(() => true));
@@ -87,14 +88,15 @@ try {
     wahr(/^[2-9A-Z]{6}$/.test(id), id);
     await bild(beamer, 'beamer-gross');
   });
-  await schritt('Studierende: Bench über „Mehr“, Handy über den Link', async () => {
+  await schritt('Studierende: Bench über den Knopf „Live“, Handy über den Link', async () => {
     studi = await bench();
-    await studi.locator('#binf-mehr').click();
-    await studi.getByRole('menuitem', { name: 'An einer Live-Runde teilnehmen' }).click();
-    await studi.locator('.jp-Dialog input').fill('O0');
+    await studi.getByRole('button', { name: 'Live', exact: true }).click();
+    const feld = studi.getByLabel('ID vom Beamer');
+    await feld.fill('O0');
     await studi.keyboard.press('Enter');
     await studi.getByText('sechs Zeichen').waitFor();
-    await studi.locator('.jp-Dialog input').fill(`${id.slice(0, 3)} ${id.slice(3).toLowerCase()}`);
+    await bild(studi, 'beitritt'); await lesbar(studi, 'Beitritt');
+    await feld.fill(`${id.slice(0, 3)} ${id.slice(3).toLowerCase()}`);
     await studi.keyboard.press('Enter');
     await studi.getByText('Du bist dabei').waitFor();
     const k = await browser.newContext({ viewport: { width: 390, height: 760 } });
@@ -156,6 +158,16 @@ try {
     await bild(lehre, 'live-ansicht'); await lesbar(lehre, 'Live-Ansicht');
     await regie.getByRole('button', { name: 'Live-Ansicht' }).click();
   });
+  await schritt('Kopfzeile passt in jeder Breite', async () => {
+    const vorher = studi.viewportSize();
+    for (const width of [1340, 1330, 1310, 1200, 1100, 1000, 900, 820, 760, 710]) {
+      await studi.setViewportSize({ width, height: 850 }); await studi.waitForTimeout(250);
+      const zuViel = await studi.evaluate(() => [...document.querySelectorAll('#jp-top-panel button')].filter(k => k.offsetParent).map(k => [k, k.getBoundingClientRect()]).filter(([k, r], i, alle) => r.right > innerWidth + 1 || r.left < 0 || alle.some(([, q], j) => j > i && r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1)).map(([k]) => k.textContent));
+      wahr(!zuViel.length, `Bei ${width} px überlappt: ${zuViel}`);
+      if (width === 1100) await bild(studi, 'kopfzeile');
+    }
+    await studi.setViewportSize(vorher); await studi.waitForTimeout(250);
+  });
   await schritt('Seitenleiste zu- und wieder aufklappen', async () => {
     const k = studi.getByRole('button', { name: 'Live', exact: true });
     await k.click(); await studi.locator('#binf-live-leiste').waitFor({ state: 'hidden' });
@@ -184,12 +196,16 @@ try {
     wahr(await klein.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Leiste läuft auf dem Handy über');
     await klein.getByRole('button', { name: 'Live-Runde verlassen' }).click();
     await klein.locator('#binf-live-leiste').waitFor({ state: 'detached' });
+    await klein.locator('#binf-handy-leiste').getByRole('button', { name: 'Live' }).click();
+    await klein.locator('.jp-Dialog input').fill(id);
+    await klein.keyboard.press('Enter');
+    await klein.locator('#binf-live-leiste').getByText('3 und 2', { exact: false }).first().waitFor();
     await klein.context().close();
   });
   await schritt('Ende der Vorführung beendet die Runde', async () => {
     await regie.getByRole('button', { name: 'Beenden', exact: true }).click();
     await studi.getByText('Die Live-Runde ist beendet').waitFor();
-    await studi.locator('#binf-live-leiste').waitFor({ state: 'detached' });
+    await studi.getByLabel('ID vom Beamer').waitFor(); // gleich wieder bereit für die nächste Runde
     await handy.getByText('Die Runde ist beendet').waitFor();
   });
   // LEKTION=ordner/name (ohne Endung): geht eine andere Lektion ganz durch und macht bei jeder Übung mit
@@ -225,12 +241,38 @@ try {
   });
   const fremd = gesendet.filter(t => !/^([A-Z]{1,26}|[01]{1,120}|[1-9]\d?|-|G[0-9a-f]{16}|D[0-9a-f]{32}|(panik|schnell|beispiel|begriff)(-aus)?)$/.test(t)).map(t => JSON.parse(t)).filter(m => !['lage', 'tuer', 'ende'].includes(m.art));
   wahr(!fremd.length, `Unerwartet gesendet: ${JSON.stringify(fremd)}`);
+  await schritt('Mit einem veralteten Dienst startet keine Runde, und das steht da', async () => {
+    const s = await bench('?modus=dozent');
+    await s.route('**/live/gesund', r => r.fulfill({ body: 'ok', headers: { 'Access-Control-Allow-Origin': '*' } }));
+    await ablegen(s, [[NB, material(NB)], [LE, material(LE)]]);
+    await vorfuehren(s, LE);
+    await s.getByRole('button', { name: 'Live-Runde starten, Dienst veraltet' }).click();
+    await s.getByText('ist aber älter als diese BINF Bench').first().waitFor();
+    wahr(!(await s.locator('.jp-Dialog, .binf-live-id').count()), 'Runde startet trotzdem');
+    await s.context().close();
+  });
+  await schritt('Beide Seiten zeigen, wenn eine Frage nicht ankommt', async () => {
+    const s = await bench('?modus=dozent', {}, s => s.routeWebSocket(/live\/r\/(?!222222)/, w => { const d = w.connectToServer(); d.onMessage(m => { const x = JSON.parse(m); w.send(JSON.stringify(x.art === 'stand' ? { ...x, frage: false } : x)); }); }));
+    await ablegen(s, [[NB, material(NB)], [LE, material(LE)]]);
+    await vorfuehren(s, LE);
+    await s.evaluate(k => localStorage.setItem('binfbench-live-schluessel', k), KEY);
+    const r = s.locator('#binf-regie');
+    await r.getByRole('button', { name: 'Live-Runde starten' }).click();
+    await r.getByText('Die nächste Frage kommt in Schritt 2.').waitFor();
+    await r.getByRole('button', { name: /^4\. / }).click();
+    await r.getByRole('button', { name: 'Abstimmen lassen' }).click();
+    await r.getByText('nicht beim Live-Dienst angekommen').waitFor();
+    await bild(s, 'warnung'); await lesbar(s, 'Warnung');
+    const t = await bench('?live=ABC234', {}, s => s.routeWebSocket(/live\/r\//, w => w.onMessage(() => w.send(JSON.stringify({ art: 'da', lage: { art: 'neu', frage: 'x', offen: true }, wahl: null, signale: [] })))));
+    await t.getByText('Lade die Seite neu, du bleibst dabei').waitFor();
+  });
   await schritt('Ohne Adresse ist nichts davon zu sehen', async () => {
     adresse = '';
     const s = await bench('?modus=dozent');
     await s.locator('#binf-mehr').click();
     await s.locator('.lm-Menu.binf-mehr').waitFor();
     wahr(!(await s.getByText('Live-Runde').count()), 'Live-Runde steht im Menü');
+    wahr(!(await s.getByRole('button', { name: 'Live', exact: true }).count()), 'Knopf ohne Dienst');
   });
   wahr(!kaputt.length, `Fehler auf der Seite: ${kaputt.join(' | ')}`);
 } catch (e) {

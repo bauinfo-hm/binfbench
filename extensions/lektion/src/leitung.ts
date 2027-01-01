@@ -15,9 +15,9 @@ export const SIGNALE: [id: string, text: string, zeichen: string][] = [
 export const ENDE = { runde: 4000, zutritt: 4001, gesperrt: 4003, keineRunde: 4004, ersetzt: 4005, voll: 4029, unerlaubt: 1003, flut: 1008 };
 const ENDGUELTIG = new Set(Object.values(ENDE).filter(c => c !== ENDE.keineRunde));
 
-export type Zustand = 'prueft' | 'bereit' | 'netz' | 'alt' | 'weg';
+export type Zustand = 'prueft' | 'bereit' | 'netz' | 'alt' | 'seite' | 'weg';
 /** Diese Fassung des Dienstes braucht die Bench */
-const FASSUNG = 'bench-live 2';
+const FASSUNG = 2;
 
 /** Antwortet der Dienst, und lässt das Netz die Live-Verbindung durch? Eine Runde entsteht dabei nicht. */
 export async function pruefen(): Promise<Zustand> {
@@ -26,8 +26,9 @@ export async function pruefen(): Promise<Zustand> {
     if (!antwort.ok) {
       return 'weg';
     }
-    if ((await antwort.text()) !== FASSUNG) {
-      return 'alt';
+    const dort = Number((await antwort.text()).match(/^bench-live (\d+)/)?.[1] ?? 1);
+    if (dort !== FASSUNG) {
+      return dort < FASSUNG ? 'alt' : 'seite';
     }
   } catch {
     return 'weg';

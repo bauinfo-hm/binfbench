@@ -150,4 +150,6 @@ body[data-ansicht='experte'] #jp-top-panel .binf-symbol:not(#binf-design *) + sp
 /* Hochkant auf dem Tablet zählt jeder Punkt, sonst ragt der letzte Knopf hinaus. */
 @media (max-width: 820px) {
   .binf-schmal[data-ansicht='einfach'] #jp-top-panel button { padding: 0 5px !important; }
+  /* Hier bleibt vom Namen nur das Logo. Der Text ist für Screenreader weiter da. */
+  .binf-schmal[data-ansicht='einfach']:not(.binf-klein) #binf-marke { font-size: 0; gap: 0; }
 }
