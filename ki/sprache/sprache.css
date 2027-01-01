@@ -1,0 +1,36 @@
+/* Nur was „Sprache“ zusätzlich zu ../stil.css braucht */
+svg { stroke-linecap:round; }
+.balkenliste em { font-style:normal; font-weight:400; opacity:.75; }
+input[type=text], textarea { min-height:44px; padding:8px 12px; border:1px solid var(--rand); background:var(--papier); color:inherit; font:inherit; }
+textarea { width:100%; resize:vertical; } #lerntext { height:clamp(160px,100vh - 400px,420px); line-height:1.45; }
+textarea:focus-visible { outline:3px solid var(--blau); outline-offset:2px; }
+.laden { max-width:720px; margin:0 0 24px; padding:20px 24px; background:var(--grau); }
+.laden p:last-child { margin:8px 0 0; } #ladetext:empty { display:none; }
+#fortschritt { height:14px; background:var(--linie); } #fortschritt i { display:block; width:0; height:100%; background:var(--blau); }
+
+.luecke { display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; margin:20px 0; font-size:clamp(21px,2.4vw,28px); }
+.luecke input { width:9em; font-size:inherit; border-width:0 0 3px; border-color:var(--blau); background:var(--grau); }
+.luecke .knopf { font-size:17px; }
+.schreiben { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:40px; margin-top:8px; } .gleich { grid-template-columns:1fr 1fr; }
+.text { min-height:132px; max-height:clamp(132px,100vh - 480px,330px); overflow:auto; padding:14px 18px; background:var(--grau); font-size:20px; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
+.text button { display:inline; padding:0; border:0; border-bottom:3px solid var(--blau); background:none; font:inherit; white-space:pre-wrap; text-align:left; } .text button:hover { background:var(--jafl); }
+.text button.selten { border-color:var(--ja); border-bottom-style:dashed; } .text button:focus-visible { outline-offset:0; }
+.balkenliste { margin:0; padding:0; list-style:none; max-width:620px; }
+.balkenliste li, .balkenliste button { display:grid; grid-template-columns:minmax(84px,9em) 1fr 4.2em; gap:12px; align-items:center; width:100%; min-height:36px; text-align:left; }
+.balkenliste li:has(button) { display:block; } .balkenliste button { padding:0 8px; border:0; background:none; min-height:40px; } .balkenliste button:hover { background:var(--grau); }
+.balkenliste b { overflow:hidden; text-overflow:ellipsis; white-space:pre; font-weight:600; } .balkenliste i { height:16px; background:var(--blau); min-width:2px; } .balkenliste span { text-align:right; font-variant-numeric:tabular-nums; font-size:15px; }
+.balkenliste .du b { color:var(--ja); } .balkenliste .du i { background:var(--ja); }
+.mut { display:block; max-width:420px; margin:8px 0; } .mut input { width:100%; height:32px; }
+#tiefe { margin:0 0 12px; } #tiefe .reihe { margin:0; gap:4px 20px; }
+.woerter { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.woerter button { min-height:44px; padding:6px 12px; border:1px solid var(--rand); background:color-mix(in srgb,var(--jafl) var(--w,0%),var(--papier)); font-size:19px; } .woerter button:hover { border-color:var(--text); }
+.woerter button[aria-pressed=false] { border-style:dashed; text-decoration:line-through; opacity:.7; } .woerter small { display:block; font-size:13px; }
+.woerter .stark { border:2px solid var(--ja); }
+.nah { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; padding:0; list-style:none; } .nah button { min-height:44px; padding:6px 14px; border:1px solid var(--rand); background:none; font-size:calc(15px + 11px*var(--n)); } .nah button:hover { background:var(--grau); }
+.zahlenreihe { font-size:14px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.fuenf { margin:0; padding:0 0 0 24px; } .fuenf li { margin:0 0 6px; padding:8px 12px; background:var(--grau); } .fuenf li:empty::after { content:'…'; }
+.fragen-knopf { text-align:left; } #frage,#rateeigen { flex:1 1 220px; } #nahwort { flex:1 1 160px; max-width:280px; }
+#vergleich h3 { margin:12px 0 4px; font-size:17px; } .quelle { margin-top:28px; }
+#erstellen textarea { min-height:92px; } .feld small { font-size:14px; }
+@media (max-width:1000px) { .schreiben,.gleich { grid-template-columns:1fr; gap:24px; } .text { max-height:none; } #lerntext { height:180px; } }
+@media (max-width:600px) { .lang { display:none; } }
