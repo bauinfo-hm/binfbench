@@ -348,7 +348,7 @@ body.zieht::after { content: 'Hier loslassen'; position: fixed; z-index: 40; ins
   main { grid-template: minmax(0, 1fr) auto auto auto / minmax(0, 1fr); }
   .mitte { grid-area: 1 / 1; }
   .schiene { grid-area: 4 / 1; flex-direction: row; border: 0; border-top: 1px solid var(--linie); }
-  .schiene .taste, .mit-worten .schiene .taste { flex: 1; width: auto; min-width: 0; min-height: 54px; border: 0; border-top: 3px solid transparent; }
+  .schiene .taste, .mit-worten .schiene .taste { flex: 1 1 auto; width: auto; min-width: 0; padding-inline: 3px; min-height: 54px; border: 0; border-top: 3px solid transparent; }
   .schiene .taste > span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font-size: 11px; }
   .schiene .taste[aria-pressed=true] { border-top-color: var(--rot); }
   .schiene :is(.worte, .dehnen) { display: none; }
@@ -450,6 +450,37 @@ body.zieht::after { content: 'Hier loslassen'; position: fixed; z-index: 40; ins
 .markdown details > :not(summary) { margin: 6px 0 6px 20px; }
 .zelle textarea { width: 100%; font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace; }
 .schild { translate: -50% -50%; padding: 1px 6px; background: #161616; color: #fff; font-size: 12px; white-space: nowrap; }
+
+/* KI-Fenster, rechts anstelle der Eigenschaften */
+.kihalter, [data-fuer=ki] { grid-row: 1; }
+[data-fuer=ki] { grid-column: 5; }
+body:not(.mit-ki) :is(.kihalter, [data-fuer=ki]), .mit-ki :is(.details, [data-fuer=details]), body.leer .kihalter { display: none !important; }
+.kihalter { grid-column: 6; width: var(--ki); min-height: 0; }
+.ki { display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 10px; height: 100%; padding: 10px 12px 12px; }
+.kiverlauf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; min-height: 0; margin: 0 -4px; padding: 2px 4px; overflow: auto; overflow-wrap: anywhere; }
+.kianfang { display: grid; gap: 8px; }
+.kianfang .leiste { margin-bottom: 6px; }
+.vorschlag { border-color: var(--linie); }
+.kisagt { justify-self: end; max-width: 88%; padding: 8px 12px; background: var(--grau); white-space: pre-wrap; }
+.kiantwort { padding-left: 12px; border-left: 3px solid var(--linie); }
+.kiverlauf .schritt { font-size: 13px; opacity: .8; }
+.kihinweis { font-size: 14px; }
+.denkt::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 8px; border: 2px solid var(--knopf); border-right-color: transparent; border-radius: 50%; vertical-align: -1px; animation: dreht 1s linear infinite; }
+.kifehler { padding: 8px 10px; border-left: 3px solid var(--fehler); background: color-mix(in srgb, var(--fehler) 8%, transparent); }
+.erlaubnis, .absaetze { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.erlaubnis { padding: 10px 12px; border: 1px solid var(--rand); border-left: 3px solid var(--knopf); }
+.erlaubnis pre { max-height: 260px; margin: 0; padding: 8px; overflow: auto; background: var(--grau); font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
+.kiantwort .verweis { display: inline; min-height: 0; padding: 0 2px; border: 0; background: none; color: var(--blau); font: inherit; text-decoration: underline; }
+.kiantwort .codeblock { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.kifrage { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+.kifrage textarea { width: 100%; max-height: 180px; resize: vertical; }
+.fenster .haken { display: flex; align-items: flex-start; gap: 8px; }
+.fenster textarea { width: 100%; }
+@media (max-width: 700px) {
+  .kihalter { grid-area: 3 / 1; width: 100%; height: min(max(var(--unten), 340px), 75dvh); background: var(--papier); }
+  body:not(.leer).mit-ki .griff.quer { display: block; }
+}
+@media (prefers-reduced-motion: reduce) { .denkt::before, .pystand::before { animation: none; } }
 
 /* Live-Runde */
 .live, .live > :is(.holen, .frage, .rueck), .live form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }

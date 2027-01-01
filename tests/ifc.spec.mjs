@@ -60,7 +60,7 @@ const neu = async (optionen = {}) => {
   s.setDefaultTimeout(15_000);
   s.abstuerze = [];
   s.on('pageerror', e => s.abstuerze.push(String(e)));
-  s.on('request', r => !r.url().startsWith(basis) && !r.url().startsWith(DIENST) && /^(http|ws)/.test(r.url()) && fremde.push(r.url()));
+  s.on('request', r => !r.url().startsWith(basis) && !r.url().startsWith(DIENST) && !(s.ki && r.url().startsWith(s.ki)) && /^(http|ws)/.test(r.url()) && fremde.push(r.url()));
   return s;
 };
 const haus = async (optionen, anhang = '?beispiel') => {
@@ -358,6 +358,100 @@ const programmieren = () => pruefe('Programmieren: Zellen, Farben im Modell, Feh
   await bereich(s, 'Programmieren');
   await s.locator('.markdown').getByText('Aufgabe 1').waitFor();
 });
+/** Antwortet wie die GWDG, nach Plan. Jede Anfrage wird gemerkt, damit klar ist, was hinausging. */
+const kiMock = async (s, plan) => {
+  s.ki = 'https://chat-ai.academiccloud.de/v1/';
+  const anfragen = [], h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+  await s.route('https://chat-ai.academiccloud.de/**', r => {
+    const a = r.request();
+    if (a.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
+    if (a.url().endsWith('/models')) return a.headers().authorization === 'Bearer gut' ? r.fulfill({ headers: h, json: { data: [{ id: 'e5-embed' }, { id: 'qwen3-coder' }] } }) : r.fulfill({ status: 401, headers: h });
+    anfragen.push(a.postDataJSON());
+    const naechste = plan.shift(), d = typeof naechste === 'function' ? naechste(anfragen.at(-1)) : naechste;
+    const stuecke = typeof d === 'string' ? d.match(/[\s\S]{1,9}/g).map(content => ({ content })) : [{ tool_calls: [{ index: 0, id: `a${anfragen.length}`, function: { name: d[0], arguments: JSON.stringify(d[1]) } }] }];
+    return r.fulfill({ headers: { ...h, 'content-type': 'text/event-stream' }, body: `${stuecke.map(delta => `data: ${JSON.stringify({ choices: [{ delta }] })}`).join('\n\n')}\n\ndata: [DONE]\n\n` });
+  });
+  return anfragen;
+};
+const ki = () => pruefe('KI fragen: Zustimmung, Antworten zeigen ins Modell, Skript schreiben und nach Nachfrage ausführen', async mit => {
+  const s = mit(await haus()), plan = [], anfragen = await kiMock(s, plan), ich = s.getByLabel('Deine Frage an die KI');
+  const ergebnis = a => a.messages.at(-1).content, fragen = async f => { await ich.fill(f); await s.keyboard.press('Enter'); };
+  await bereich(s, 'KI fragen');
+  await s.locator('.kianfang').getByRole('button', { name: 'KI verbinden' }).click();
+  await s.getByLabel('Schlüssel', { exact: true }).fill('falsch');
+  await k(s, 'Verbinden').click();
+  await s.getByText('nimmt den Schlüssel nicht an').waitFor();
+  await s.getByLabel('Schlüssel', { exact: true }).fill('gut');
+  await k(s, 'Verbinden').click();
+  await s.waitForFunction(() => JSON.parse(localStorage.getItem('binfbench-ki-zugang'))?.modell === 'qwen3-coder');
+
+  // Ohne Zustimmung erfährt die KI nicht einmal den Dateinamen.
+  plan.push('Das kann ich nur allgemein sagen. ![x](https://boese.example/x.png) <img src=x onerror=alert(1)>');
+  await fragen('Was ist eine Wand?');
+  await s.locator('.erlaubnis').getByText('beispielhaus.ifc').waitFor();
+  gleich(anfragen.length, 0, 'Anfragen vor der Zustimmung');
+  await k(s, 'Ohne Modell fragen').click();
+  await s.locator('.kiantwort').getByText('allgemein').waitFor();
+  await k(s, 'Fragen').waitFor();
+  gleich([/beispielhaus|Erdgeschoss/.test(JSON.stringify(anfragen)), 'tools' in anfragen[0], await s.locator('.kiantwort img').count()], [false, false, 0], 'ohne Zustimmung');
+
+  // Mit Zustimmung: suchen, einfärben, Link zum Bauteil
+  await k(s, 'Modell ist nicht freigegeben').click();
+  plan.push(['bauteile_suchen', { klasse: 'IfcWall', eigenschaft: 'LoadBearing' }], ['einfaerben', { titel: 'Tragend', nach_werten_von: 'S1' }], ['bauteile_suchen', { klasse: 'IfcWall', eigenschaft: 'NetVolume', vergleich: 'groesser', wert: '5' }],
+    a => `Ein Beispiel ist \`${/\n([0-3][\w$]{21}) /.exec(a.messages.find(m => m.role === 'tool').content)[1]}\`.`);
+  await fragen('Welche Wände sind tragend?');
+  await s.locator('.kiantwort .verweis').click();
+  await s.waitForFunction(() => document.querySelector('.kiantwort .verweis').textContent === 'Außenwand Süd EG');
+  gleich(ergebnis(anfragen[2]).split('\n').slice(0, 2), ['Suche S1: 14 Bauteile (Wände).', 'Werte von LoadBearing: ja: 12; nein: 2'], 'Ergebnis der Suche');
+  gleich(await s.locator('.legende button').evaluateAll(l => l.map(x => x.textContent.replace(/\s+/g, ' ').trim())), ['ja12', 'nein2', 'nicht betroffen30'], 'Legende');
+  gleich(/Suche S2: \d+ Bauteile[\s\S]*Summe [\d,.]+ m³/.test(ergebnis(anfragen[4])), true, 'Mengen mit Summe');
+  await k(s, 'KI schließen').click();
+  await s.locator('.details h2').getByText('Außenwand Süd EG').waitFor();
+  await bereich(s, 'KI fragen');
+  for (const [w, h] of [[1366, 768], [390, 780]]) {
+    await s.setViewportSize({ width: w, height: h });
+    for (const farbe of ['hell', 'dunkel']) {
+      await lesbar(s, `KI ${farbe} ${w}`);
+      await bild(s, `ki-${farbe}-${w}`);
+      await s.locator('#kopf .design').click();
+    }
+  }
+  await s.setViewportSize({ width: 1366, height: 768 });
+
+  // Bauen: Die KI schreibt eine Zelle. Ausgeführt und Eigenes geändert wird erst nach einem Klick.
+  s.setDefaultTimeout(90_000);
+  await k(s, 'Bauen').click();
+  plan.push(['zelle_anlegen', { art: 'code', inhalt: 'anzahl = 6 * 7\nprint("Ergebnis", anzahl)' }], ['zelle_ausfuehren', { nummer: 2 }], ['zelle_aendern', { nummer: 1, inhalt: 'weg = 1' }], 'Fertig.\n\n```python\nprint("aus der Antwort")\n```');
+  await fragen('Rechne etwas aus');
+  await s.locator('.erlaubnis').getByText('Zelle 2 jetzt ausführen?').waitFor();
+  gleich(await s.locator('.ausgaben:not(:empty)').count(), 0, 'Ausgaben vor der Nachfrage');
+  await s.locator('.erlaubnis .haupt').click();
+  await s.locator('.erlaubnis').getByText('deine Zelle 1').waitFor();
+  gleich(ergebnis(anfragen.at(-1)), 'Gelaufen.\nErgebnis 42', 'Ergebnis der Zelle');
+  await s.locator('.erlaubnis').getByRole('button', { name: 'Nicht' }).click();
+  await k(s, 'Ins Programm').click();
+  await s.locator('.zelle.code').nth(2).getByText('aus der Antwort').waitFor();
+  gleich([await s.locator('.zelle.code').first().getByText('weg = 1').count(), await s.locator('.ausgaben:not(:empty)').count()], [0, 1], 'eigene Zelle unverändert, nichts von selbst gelaufen');
+
+  // Stopp hilft auch gegen eine Endlosschleife, und die nächste Frage geht wieder.
+  plan.push(['zelle_anlegen', { art: 'code', inhalt: 'while True: pass' }], ['zelle_ausfuehren', { nummer: 4 }], 'Wieder da.');
+  await fragen('Endlos');
+  await s.locator('.erlaubnis .haupt').click();
+  await s.waitForFunction(() => document.querySelector('.zelle[data-lage=rechnet]'));
+  await k(s, 'Stopp').click();
+  await s.locator('.ki').getByText('Angehalten.').waitFor();
+  await k(s, 'Anhalten').click();
+  await fragen('Und jetzt?');
+  await s.locator('.kiantwort').getByText('Wieder da.').waitFor();
+
+  // Trennen löscht den Schlüssel, und ohne ihn geht der Weg über die Zwischenablage.
+  await k(s, 'Trennen').click();
+  await s.locator('dialog').getByRole('button', { name: 'Trennen' }).click();
+  gleich(await s.evaluate(() => localStorage.getItem('binfbench-ki-zugang')), null, 'Schlüssel nach dem Trennen');
+  await fragen('Ohne Schlüssel');
+  await k(s, 'Ohne Schlüssel fragen').click();
+  gleich(/# Meine Frage\nOhne Schlüssel$/.test(await s.getByLabel('Dieser Text wird kopiert').inputValue()), true, 'Text zum Kopieren');
+});
 const tasten = () => pruefe('Mit der Tastatur drehen, Auswahl aufheben', async mit => {
   const s = mit(await haus());
   await s.locator('canvas').focus();
@@ -375,6 +469,7 @@ await zugleich([ansehen, pruefen, liste, vergleich, anmerken, ausschalten]);
 await zugleich([check, schreiben, kosten, weiter, tasten]);
 await zugleich([lesen]);
 await zugleich([programmieren]);
+await zugleich([ki]);
 
 if (dienstordner) {
   const hash = createHash('sha256').update(KEY).digest('hex'), SCHLUESSEL = join(mkdtempSync(join(tmpdir(), 'bench-ifc-')), 'liste');

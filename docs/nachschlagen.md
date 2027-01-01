@@ -25,7 +25,6 @@ Sie gehören an `lab/index.html`, zum Beispiel `lab/index.html?kurs=crashkurs&an
 | `path=PFAD` | öffnet eine Datei, die schon in der Umgebung liegt |
 | `ansicht=einfach` oder `experte` | legt die Ansicht fest |
 | `modus=dozent` | schaltet in diesem Browser den Dozentenmodus ein |
-| `uebung=ADRESSE` | öffnet nach derselben Rückfrage dieses Notebook unter „Programmieren“, ohne es auszuführen. Ohne `modell` kommt das Beispielhaus dazu. |
 | `live=ID` | nimmt an einer Live-Runde teil |
 
 An `workshop/index.html` gehen dieselben Zusätze, dazu `workshop=ID` mit einer `id` aus `workshops.json`.

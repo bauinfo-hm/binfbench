@@ -3,6 +3,7 @@ import { gemerkt, type IArbeit, merken } from './ablage.ts';
 import { Anmerkungen } from './anmerkungen.ts';
 import { Aufbau } from './aufbau.ts';
 import { Details } from './details.ts';
+import type { Ki } from './ki/ki.ts';
 import type { LiveBereich } from './live.ts';
 import type { Programm } from './programm.ts';
 import { Liste } from './liste.ts';
@@ -103,7 +104,42 @@ let live: Promise<LiveBereich> | null = null;
 const liveLaden = () => (live ??= import('./live.ts').then(m => new m.LiveBereich(u, { anmerkungen, oeffnen, ausNetz, zeigen: () => zeigeBereich('live'), geaendert: liveGeaendert })));
 /** Editor und Python laden erst, wenn jemand programmieren will. */
 let programm: Promise<Programm> | null = null;
-const programmLaden = () => (programm ??= import('./programm.ts').then(m => new m.Programm(u, { oeffnen, dateien, beispiel: () => beispiel('beispielhaus.ifc') })));
+const programmLaden = () => (programm ??= import('./programm.ts').then(m => new m.Programm(u, { oeffnen, dateien, beispiel: () => beispiel('beispielhaus.ifc') })).then(p => (programmDa = p)));
+/** Das KI-Fenster steht rechts anstelle der Eigenschaften, damit Modell und Programm daneben sichtbar bleiben. */
+let ki: Promise<Ki> | null = null;
+const kiHalter = el('div', 'kihalter');
+let programmDa: Programm | null = null;
+const kiLaden = () => (ki ??= import('./ki/ki.ts').then(m => new m.Ki(u, {
+  da: () => programmDa, schliessen: () => zeigeKi(false), legende: () => handy() || werkzeuge.misst || werkzeuge.karte('farbe'),
+  programm: async () => {
+    // Am Handy ist nur Platz für eines, dort bleibt das Gespräch vorn.
+    handy() || bereich === 'programm' || zeigeBereich('programm');
+    return programmLaden();
+  }
+})));
+function zeigeKi(an: boolean): void {
+  document.body.classList.toggle('mit-ki', an);
+  gedrueckt(kitaste, an);
+  if (!an) {
+    return kitaste.focus();
+  }
+  if (handy()) {
+    zeigeUnten(false);
+    zeigeBereich(null);
+    document.body.classList.add('mit-ki');
+    gedrueckt(kitaste, true);
+  }
+  kiHalter.childElementCount || kiHalter.append(satz('Wird geladen …'));
+  void kiLaden().then(k => {
+    kiHalter.replaceChildren(k.node);
+    k.fokus();
+  }, e => {
+    console.error(e);
+    ki = null;
+    zeigeKi(false);
+    hinweis('Das KI-Fenster ließ sich nicht laden. Bist du online?');
+  });
+}
 function liveGeaendert(punkt: boolean): void {
   tasten.live.classList.toggle('laeuft', punkt);
   document.body.classList.toggle('live-da', punkt);
@@ -112,6 +148,7 @@ function liveGeaendert(punkt: boolean): void {
 const handy = () => innerWidth <= 700;
 const tasten = Object.fromEntries(BEREICHE.map(([id, wort, zeichen, hilfe]) => [id, bildtaste(zeichen, wort, () => zeigeBereich(bereich === id && !verdeckt() ? null : id), hilfe)])) as Record<Bereich, HTMLButtonElement>;
 const listentaste = bildtaste('tabelle', 'Liste', () => zeigeUnten(unten.hidden), 'Bauteile, Mengen und Kosten als Tabelle unter dem Modell');
+const kitaste = gedrueckt(bildtaste('fragen', 'KI fragen', () => zeigeKi(!document.body.classList.contains('mit-ki')), 'Fragen zum Modell stellen oder Skripte schreiben lassen, mit eigenem Schlüssel'), false);
 /** Wer die Symbole noch nicht kennt, blendet die Wörter dazu ein. Auf dem Beamer hilft das auch. */
 const WORTE = 'binf-ifc-worte', worte = bildtaste('worte', 'Beschriftungen', () => {
   const an = document.body.classList.toggle('mit-worten');
@@ -120,7 +157,7 @@ const WORTE = 'binf-ifc-worte', worte = bildtaste('worte', 'Beschriftungen', () 
 }, 'Zu jedem Symbol das Wort zeigen', 'worte');
 document.body.classList.toggle('mit-worten', localStorage.getItem(WORTE) === 'an');
 gedrueckt(worte, document.body.classList.contains('mit-worten'));
-schiene.append(tasten.aufbau, tasten.pruefen, tasten.anmerkungen, listentaste, tasten.programm, tasten.live, el('span', 'dehnen'), worte);
+schiene.append(tasten.aufbau, tasten.pruefen, tasten.anmerkungen, listentaste, tasten.programm, kitaste, tasten.live, el('span', 'dehnen'), worte);
 
 /** Am Handy ist unten nur Platz für eines: den Bereich oder die Eigenschaften. */
 const verdeckt = () => handy() && document.body.matches('.mit-details.details-vorn');
@@ -132,6 +169,8 @@ function zeigeBereich(b: Bereich | null): void {
   document.body.dataset.bereich = b ?? '';
   if (b && handy()) {
     zeigeUnten(false);
+    document.body.classList.remove('mit-ki');
+    gedrueckt(kitaste, false);
   }
   BEREICHE.forEach(([id]) => gedrueckt(tasten[id], id === b));
   if (b === 'live') {
@@ -163,7 +202,11 @@ function zeigeUnten(an: boolean): void {
   document.body.classList.toggle('mit-unten', an);
   gedrueckt(listentaste, an);
   if (an) {
-    handy() && zeigeBereich(null);
+    if (handy()) {
+      zeigeBereich(null);
+      document.body.classList.remove('mit-ki');
+      gedrueckt(kitaste, false);
+    }
     liste.zeigen();
   }
 }
@@ -200,7 +243,7 @@ async function fortsetzen(a: IArbeit): Promise<void> {
 
 const halb = (teil: number) => (): [number, number] => [200, Math.max(220, innerWidth * teil)];
 document.body.append(el('main', '', schiene, tafel, griff('seite', 'Breite der linken Seite', false, 304, halb(0.5), 1), griff('programm', 'Breite des Programmierfensters', false, 480, halb(0.6), 1), el('div', 'mitte', buehne, werkzeuge.wuerfel, werkzeuge.karten, fortschritt, werkzeuge.leiste),
-  griff('details', 'Breite der Eigenschaften', false, 304, halb(0.45), -1), details.node, griff('unten', 'Höhe der Liste', true, Math.round(innerHeight * 0.36), () => [120, Math.max(160, innerHeight * 0.75)], -1), unten, start));
+  griff('details', 'Breite der Eigenschaften', false, 304, halb(0.45), -1), details.node, griff('ki', 'Breite des KI-Fensters', false, 380, halb(0.5), -1), kiHalter, griff('unten', 'Höhe der Liste', true, Math.round(innerHeight * 0.36), () => [120, Math.max(160, innerHeight * 0.75)], -1), unten, start));
 const leer = () => {
   const ohne = !u.modelle.length;
   document.body.classList.toggle('leer', ohne);
@@ -210,6 +253,8 @@ const leer = () => {
   }
   if (ohne) {
     zeigeUnten(false);
+    document.body.classList.remove('mit-ki');
+    gedrueckt(kitaste, false);
     bereich && bereich !== 'live' && zeigeBereich(null);
   }
 };

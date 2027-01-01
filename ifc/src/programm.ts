@@ -10,8 +10,8 @@ import { gesaeubert, markdown } from './text.ts';
 import type { Umgebung } from './umgebung.ts';
 
 const MERKER = 'binf-ifc-programm';
-type Art = 'code' | 'text';
-interface IZelle {
+export type Art = 'code' | 'text';
+export interface IZelle {
   art: Art;
   quelle: string;
   aus: Ausgabe[];
@@ -116,8 +116,26 @@ export class Programm {
   // ---- Was im Programm steht
 
   /** Was im Programm steht, als Liste für die KI und zum Merken */
-  get inhalt(): { art: Art; quelle: string; aus: Ausgabe[] }[] {
-    return this.zellen.map(({ art, quelle: q, aus }) => ({ art, quelle: q, aus }));
+  get inhalt(): { art: Art; quelle: string; aus: Ausgabe[]; dran: boolean }[] {
+    return this.zellen.map(z => ({ art: z.art, quelle: z.quelle, aus: z.aus, dran: z === this.zuletzt }));
+  }
+  /** Zellen zählen für die KI ab 1, so wie in „inhalt“. */
+  zelle(nr: number): IZelle | undefined {
+    return this.zellen[nr - 1];
+  }
+  /** Legt eine Zelle an, ohne sie auszuführen und ohne jemandem den Cursor wegzunehmen. Gibt ihre Nummer zurück. */
+  vonKi(art: Art, text: string, nach: number): number {
+    const letzte = this.zellen.at(-1), leer = art === 'code' && !nach && letzte?.art === 'code' && !letzte.quelle.trim();
+    const z = leer ? letzte! : this.anlegen(art, text, this.zellen[nach - 1]);
+    leer && this.aendern(z, text);
+    this.merken();
+    z.knoten.scrollIntoView({ block: 'nearest' });
+    return this.zellen.indexOf(z) + 1;
+  }
+  aendern(z: IZelle, text: string): void {
+    z.quelle = text;
+    z.editor ? (z.editor.text = text) : this.textzelle(z);
+    this.merken();
   }
   private get kern(): string {
     return JSON.stringify(this.zellen.map(z => [z.art, z.quelle]));
