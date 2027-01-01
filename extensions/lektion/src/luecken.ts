@@ -1,6 +1,6 @@
 /**
  * Lücken im Code, die man gemeinsam füllt. Auf dem Beamer und im Skript der Studierenden steht an derselben Stelle
- * derselbe Kommentar „# Lücke 2: …“. So findet jeder die Stelle, ohne dass die Geräte verbunden sind.
+ * derselbe Kommentar „# Lücke 2: …“, in SQL „-- Lücke 2: …“. So findet jeder die Stelle, ohne dass die Geräte verbunden sind.
  */
 export interface ILuecke {
   /** Erste und letzte Zeile, von 1 an */
@@ -23,7 +23,32 @@ export interface IOffen {
 }
 
 const PLATZ = '...';
-const marke = (nr: number, text?: string) => `# Lücke ${nr}${text ? `: ${text}` : ''}`;
+const marke = (nr: number, text?: string, sql = false) => `${sql ? '--' : '#'} Lücke ${nr}${text ? `: ${text}` : ''}`;
+
+/** Zellen wie „%%sql“ laufen nur, wenn das ganz oben steht. */
+const ZELLMAGIE = /^\s*%%/;
+const SQL = /^\s*(--|\/\*|(select|with|insert|update|delete|replace|create|drop|alter|pragma|explain|begin)\b)/i;
+
+/**
+ * Welche Zeilen sind SQL? Das ist die ganze Zelle nach „%%sql“ und in Python jeder Text in dreifachen Anführungszeichen,
+ * der wie eine Abfrage anfängt. Dort ist „#“ kein Kommentar, und die Abfrage bräche ab.
+ */
+export function sqlZeilen(code: string): boolean[] {
+  const zeilen = code.split('\n');
+  if (/^\s*%%sql\b/.test(code)) {
+    return zeilen.map(() => true);
+  }
+  const sql = zeilen.map(() => false);
+  // Dreifach zuerst, dann einfache Texte und Kommentare, damit Zeichen darin nicht zählen
+  for (const m of code.matchAll(/('''|""")([^]*?)(?:\1|$)|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|#.*/g)) {
+    if (m[2] && SQL.test(m[2])) {
+      const von = code.slice(0, m.index).split('\n').length;
+      // Die Zeile mit den öffnenden Zeichen ist noch Python.
+      sql.fill(true, von, von + m[0].split('\n').length - 1);
+    }
+  }
+  return sql;
+}
 
 /** Sitzt die Lücke nicht mehr, rückt sie zur nächsten Zeile mit demselben Anfang. */
 function setzen(zeilen: string[], luecken: ILuecke[]): ILuecke[] {
@@ -41,7 +66,9 @@ export function leeren(code: string, luecken: ILuecke[]): { leer: string; offen:
   const neu: string[] = [];
   const plaetze: number[] = [];
   const offen: IOffen[] = [];
-  let naechste = 1;
+  const sql = sqlZeilen(code);
+  let naechste = ZELLMAGIE.test(code) ? zeilen.findIndex(z => z.trim()) + 2 : 1;
+  neu.push(...zeilen.slice(0, naechste - 1));
   for (const l of setzen(zeilen, luecken)) {
     const von = Math.max(l.von, naechste);
     const teil = zeilen.slice(von - 1, l.bis);
@@ -49,7 +76,7 @@ export function leeren(code: string, luecken: ILuecke[]): { leer: string; offen:
       continue;
     }
     const einzug = teil.find(z => z.trim())?.match(/^\s*/)![0] ?? '';
-    neu.push(...zeilen.slice(naechste - 1, von - 1), `${einzug}${marke(offen.length + 1, l.text)}`, `${einzug}${PLATZ}`);
+    neu.push(...zeilen.slice(naechste - 1, von - 1), `${einzug}${marke(offen.length + 1, l.text, sql[von - 1])}`, `${einzug}${PLATZ}`);
     plaetze.push(neu.length);
     offen.push({ ...(l.text ? { text: l.text } : {}), ...(l.notiz ? { notiz: l.notiz } : {}), code: teil.join('\n') });
     naechste = l.bis + 1;
@@ -61,7 +88,7 @@ export function leeren(code: string, luecken: ILuecke[]): { leer: string; offen:
 
 /** Zeile mit dem Kommentar der Lücke, von 1 an. 0 heißt: Jemand hat ihn gelöscht. */
 export function lueckeFinden(code: string, nr: number): number {
-  return code.split('\n').findIndex(z => new RegExp(`^\\s*# Lücke ${nr}(:|\\s*$)`).test(z)) + 1;
+  return code.split('\n').findIndex(z => new RegExp(`^\\s*(#|--) Lücke ${nr}(:|\\s*$)`).test(z)) + 1;
 }
 
 export function istLeer(code: string, nr: number, luecke: IOffen): boolean {

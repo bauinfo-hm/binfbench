@@ -84,6 +84,17 @@ offen.forEach((o, i) => {
 assert.equal(voll.split('\n').filter(z => !z.includes('# Lücke')).join('\n'), fertig);
 const eigenes = leer.replace('...', '...\n    y = x + x');
 assert.equal(fuellen(eigenes, 1, offen[0]), eigenes, 'Selbst Geschriebenes wurde überschrieben');
+
+// In SQL ist „#“ kein Kommentar
+const magie = '%%sql\nSELECT name\nFROM wand\nWHERE dicke > 0.3';
+assert.equal(leeren(magie, [{ von: 4, bis: 4, text: 'Dicke' }]).leer, '%%sql\nSELECT name\nFROM wand\n-- Lücke 1: Dicke\n...');
+const alles = leeren(magie, [{ von: 1, bis: 4 }]);
+assert.equal(alles.leer, '%%sql\n-- Lücke 1\n...', '„%%sql“ muss oben bleiben');
+assert.equal(fuellen(alles.leer, 1, alles.offen[0]), '%%sql\n-- Lücke 1\nSELECT name\nFROM wand\nWHERE dicke > 0.3');
+const abfrage = `a = "'''"  # '''\ndf = pd.read_sql('''\n  SELECT name\n  FROM wand\n''', v)\ndf\nt = \"\"\"\nHallo\n\"\"\"`;
+assert.equal(leeren(abfrage, [{ von: 1, bis: 1 }, { von: 4, bis: 4 }, { von: 6, bis: 6 }, { von: 8, bis: 8 }]).leer,
+  `# Lücke 1\n...\ndf = pd.read_sql('''\n  SELECT name\n  -- Lücke 2\n  ...\n''', v)\n# Lücke 3\n...\nt = \"\"\"\n# Lücke 4\n...\n\"\"\"`);
+
 assert.equal(leeren(`# neu\n${fertig}`, [{ von: 2, bis: 2, beginnt: 'y = 2 * x' }]).offen[0].code, '    y = 2 * x', 'Die Lücke ist nicht mitgerückt');
 const falsch = leer.replace('...', 'y = x * x\n    y = y + 1');
 assert.equal(ersetzen(falsch, 1, offen[0]), fuellen(leer, 1, offen[0]), 'Musterlösung ersetzt den eigenen Versuch nicht sauber');
