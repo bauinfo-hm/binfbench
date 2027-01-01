@@ -35,6 +35,8 @@ export class Mitgehen {
   /** Erst nach einem Klick auf „Notebook laden“ kommt etwas auf das Gerät. */
   private gewollt: boolean;
   private folgt: boolean;
+  /** „Unterschiede zeigen“ ist an: auch Zellen, die nur hier jemand geändert hat, und gleich aufgeklappt */
+  private alle = false;
   private laedt = false;
   private meldung = '';
   private weg = false;
@@ -43,7 +45,7 @@ export class Mitgehen {
     const gemerkt = JSON.parse(sessionStorage.getItem(MERKER) ?? 'null');
     this.gewollt = gemerkt?.id === id;
     this.folgt = this.gewollt && gemerkt.folgt;
-    Ablauf.vorn = ablauf => (this.skript && this.stand?.fassung === ablauf.lektion.fassung ? { stand: this.stand, basis: this.basis } : null);
+    Ablauf.vorn = ablauf => (this.skript && this.stand?.fassung === ablauf.lektion.fassung ? { stand: this.stand, basis: this.basis, alle: this.alle } : null);
     Ablauf.beiJedem = () => this.zeigen();
     app.shell.currentChanged?.connect(this.zeigen, this);
     this.zeigen();
@@ -179,21 +181,25 @@ export class Mitgehen {
       return false;
     }
     const zellen = vollstaendig(stand, this.skript);
-    const eigene = ablauf.eigeneZellen(zellen);
-    if (eigene) {
-      const { button } = await showDialog({
-        title: 'Alles auf den Stand von vorn bringen?',
-        body: `Dein Notebook wird angeglichen (${ort(stand.schritt, ablauf)}). In ${eigene === 1 ? 'einer Zelle' : `${eigene} Zellen`} hast du selbst etwas geschrieben. Das bleibt als auskommentierte Kopie direkt darunter stehen.`,
-        buttons: [Dialog.cancelButton({ label: 'Abbrechen' }), Dialog.okButton({ label: 'Auf Stand bringen' })]
-      });
-      if (!button.accept || ablauf.panel.isDisposed) {
-        return false;
-      }
+    if (!(await this.fragen(ablauf.eigeneZellen(zellen), 'Alles auf den Stand von vorn bringen?', `Dein Notebook wird angeglichen (${ort(stand.schritt, ablauf)}).`, 'Auf Stand bringen')) || ablauf.panel.isDisposed) {
+      return false;
     }
     this.app.shell.activateById(ablauf.panel.id);
     this.meldung = `${AUF_STAND} (${ort(stand.schritt, ablauf)}).`;
     ablauf.aufStand(zellen, stand.schritt);
     return true;
+  }
+  private async unterschiedeHolen(ablauf: Ablauf, liste: ReturnType<Ablauf['unterschiede']>): Promise<void> {
+    if (await this.fragen(ablauf.eigeneZellen(liste.map(({ v }) => v)), 'Unterschiede von vorn übernehmen?', 'Nur die Zellen, die anders sind, werden ersetzt und ausgeführt.', 'Übernehmen und ausführen') && !ablauf.panel.isDisposed) {
+      await ablauf.uebernehmenUndAusfuehren(liste);
+    }
+  }
+  /** Warnt, bevor eigener Code aus seiner Zelle weicht. Ohne eigenen Code gibt es nichts zu fragen. */
+  private async fragen(eigene: number, title: string, text: string, ok: string): Promise<boolean> {
+    return !eigene || (await showDialog({
+      title, body: `${text} In ${eigene === 1 ? 'einer Zelle' : `${eigene} Zellen`} hast du selbst etwas geschrieben. Das bleibt als auskommentierte Kopie direkt darunter stehen.`,
+      buttons: [Dialog.cancelButton({ label: 'Abbrechen' }), Dialog.okButton({ label: ok })]
+    })).button.accept;
   }
   private async umschalten(folgt: boolean): Promise<void> {
     if (folgt && !this.folgt && this.stand && !(await this.aufStand(this.stand))) {
@@ -257,6 +263,30 @@ export class Mitgehen {
       wahl.setAttribute('role', 'group');
       wahl.setAttribute('aria-label', 'Wie möchtest du mitgehen?');
       teile.push(wahl, mit('hoch', 'Auf Stand bringen', 'Macht dein Notebook so, wie es vorn gerade aussieht, und springt an dieselbe Stelle. Die Schritte davor laufen dabei mit. Eigener Code bleibt als Kopie.', () => this.aufStand(stand)));
+      const anders = new Map<number, number>();
+      const liste = ablauf.unterschiede(true);
+      liste.forEach(({ v }) => anders.set(v[0], (anders.get(v[0]) ?? 0) + 1));
+      const zahl = [...anders.values()].reduce((a, b) => a + b, 0);
+      if (zahl || this.alle) {
+        const k = mit('varianten', `Unterschiede zeigen (${zahl})`, 'Zeigt an jeder Zelle nur die Zeilen, die vorn anders sind', () => {
+          this.alle = !this.alle;
+          ablauf.zeigen();
+        });
+        k.setAttribute('aria-pressed', String(this.alle));
+        teile.push(k);
+      }
+      if (this.alle && zahl) {
+        teile.push(mit('ausfuehren', 'Unterschiede übernehmen und ausführen', 'Holt nur die Zellen von vorn, die anders sind, und führt sie aus. Eigener Code bleibt als Kopie darunter.', () => this.unterschiedeHolen(ablauf, liste)));
+      }
+      if (this.alle) {
+        teile.push(zahl ? el('div', 'binf-live-anders', ...[...anders].map(([schritt, n]) => {
+          const k = knopf(`Schritt ${schritt + 1}: ${n === 1 ? 'eine Zelle' : `${n} Zellen`}`, () => ablauf.gehe(schritt, 0, false));
+          if (schritt === ablauf.lektion.schritt) {
+            k.setAttribute('aria-current', 'step');
+          }
+          return k;
+        })) : el('p', 'binf-live-stand', 'Dein Code ist wie vorn.'));
+      }
       if (ablauf.etwasOffen) {
         teile.push(mit('ausfuehren', 'Bis hierher ausführen', 'Führt den Code der früheren Schritte aus, damit alle Variablen und Funktionen da sind', async () => { this.meldung = 'Früherer Code läuft …'; this.zeigen(); await ablauf.bisHierAusfuehren(); this.meldung = ''; this.zeigen(); }));
       }

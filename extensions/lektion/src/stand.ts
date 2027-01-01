@@ -111,6 +111,31 @@ export function gefuellte(vorn: string, luecken: IOffen[]): [nr: number, code: s
   });
 }
 
+export type IZeile = ['gleich' | 'weg' | 'neu', string];
+/** Zeile für Zeile: was nur im eigenen Code steht (weg) und was nur vorn (neu). Leerzeichen am Ende zählen nicht. */
+export function unterschied(eigen: string, vorn: string): IZeile[] {
+  const [a, b] = [eigen, vorn].map(t => t.trimEnd().split('\n').map(z => z.trimEnd()));
+  // Länge der längsten gemeinsamen Folge ab Zeile i und j
+  const l = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1));
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      l[i][j] = a[i] === b[j] ? l[i + 1][j + 1] + 1 : Math.max(l[i + 1][j], l[i][j + 1]);
+    }
+  }
+  const zeilen: IZeile[] = [];
+  for (let i = 0, j = 0; i < a.length || j < b.length;) {
+    if (i < a.length && j < b.length && a[i] === b[j]) {
+      zeilen.push(['gleich', a[i++]]);
+      j++;
+    } else if (i < a.length && (j >= b.length || l[i + 1][j] >= l[i][j + 1])) {
+      zeilen.push(['weg', a[i++]]);
+    } else {
+      zeilen.push(['neu', b[j++]]);
+    }
+  }
+  return zeilen;
+}
+
 const KOPF = '# Mein Code, als Kopie auskommentiert';
 /** Eigener Code als Kopie, die nicht mitläuft */
 export const auskommentieren = (code: string): string => [KOPF, ...code.split('\n').map(z => (z ? `# ${z}` : '#'))].join('\n');

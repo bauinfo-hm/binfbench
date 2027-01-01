@@ -426,7 +426,17 @@ export const ansicht: JupyterFrontEndPlugin<void> = {
       dateienKnopf.setAttribute('aria-pressed', String(!shell.leftCollapsed));
       startZeigen();
     });
-    void app.restored.then(anwenden);
+    void app.restored.then(() => {
+      anwenden();
+      // JupyterLab blendet die Randleisten beim Start manchmal noch nachträglich ein.
+      shell.layoutModified.connect(() => {
+        for (const seite of ['left', 'right'] as const) {
+          if (jetzt === 'einfach' && !document.body.classList.contains('binf-klein') && shell.isSideTabBarVisible(seite)) {
+            shell.toggleSideTabBarVisibility(seite);
+          }
+        }
+      });
+    });
 
     // Nach dem Wiederherstellen hält JupyterLab manchmal ein verdecktes Notebook für aktiv,
     // zum Beispiel wenn ein Moodle-Link ein anderes nach vorn holt. Knöpfe wirken dann auf das falsche.
