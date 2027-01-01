@@ -343,10 +343,10 @@ export class Live {
       this.leitung?.senden({ art: 'kommentare', an: !an });
       this.zeigen();
     });
-    schalter.append(symbol(an ? 'offen' : 'gesperrt'), el('span', '', an ? 'Kommentare sind an' : 'Kommentare sind aus'));
-    schalter.setAttribute('aria-pressed', String(an));
+    schalter.append(symbol(an ? 'offen' : 'gesperrt'), el('span', '', an ? 'Ausschalten' : 'Einschalten'));
+    schalter.setAttribute('aria-label', an ? 'Kommentare ausschalten' : 'Kommentare einschalten');
     schalter.dataset.tipp = an ? 'Klick schaltet Kommentare für alle aus. Abstimmen und Rückmeldungen laufen weiter.' : 'Klick lässt Kommentare wieder zu.';
-    return [el('div', 'binf-lektion-leiste', schalter), ...(kommentare.length
+    return [el('div', 'binf-lektion-leiste binf-live-verteilt', el('span', '', an ? 'Kommentare sind erlaubt' : 'Kommentare sind aus'), schalter), ...(kommentare.length
       ? kommentare.map(k => el('div', 'binf-live-kommentar', el('small', '', k.zeit), el('span', '', k.text), bildknopf('richtig', 'Erledigt', () => { this.kommentare = this.kommentare.filter(x => x !== k); this.zeigen(); }, 'Erledigt, nicht mehr zeigen')))
       : [el('p', '', an ? 'Noch keine Kommentare.' : 'Niemand kann gerade schreiben.')])];
   }
@@ -361,6 +361,9 @@ export class Live {
       zeile.append(...(verteilt === 'fehler' ? [knopf('Noch einmal', () => this.verteilen())] : []), knopf('Ändern', () => this.aendern()));
     }
     const teile: HTMLElement[] = [zeile];
+    if (verteilt === 'ja') {
+      teile.push(el('small', '', 'Was du vorn programmierst, können alle mitnehmen.'));
+    }
     if (this.materialHinweis && verteilt !== 'laeuft') {
       teile.push(el('p', 'binf-live-warnung', this.materialHinweis));
     }

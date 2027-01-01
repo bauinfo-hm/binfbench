@@ -86,7 +86,7 @@ Studierende stimmen ab, lösen Übungen mit und melden „Ich komme nicht mit“
 2. Beim ersten Mal den Dozentenschlüssel eingeben. Der Browser merkt ihn sich. Arbeite an einem fremden Rechner deshalb von Anfang an in einem privaten Fenster: Dozentenmodus einschalten, dein Material mit „Sicherung laden …“ holen, vorführen. Mit dem Schließen ist alles wieder weg.
 3. QR-Code und ID erscheinen auf dem Beamer. Studierende scannen den Code mit dem Handy oder klicken in der BINF Bench oben auf „Live“ und geben die ID ein. Bis zu 50 Personen können dabei sein.
 4. Bei einem Schritt mit Antworten auf „Abstimmen lassen“. Das Ergebnis erscheint auf dem Beamer erst, wenn du die Frage schließt.
-5. Rückmeldungen und Kommentare siehst nur du, ohne Namen. Wird es zu viel, klick auf „Kommentare sind an“, dann kann niemand mehr schreiben, bis du sie wieder einschaltest. Die „Live-Ansicht“ zeigt alle Fragen und Ergebnisse der Runde.
+5. Rückmeldungen und Kommentare siehst nur du, ohne Namen. Wird es zu viel, klick neben „Kommentare sind erlaubt“ auf „Ausschalten“, dann kann niemand mehr schreiben, bis du sie wieder einschaltest. Die „Live-Ansicht“ zeigt alle Fragen und Ergebnisse der Runde.
 
 Fällt das Netz aus, geht deine Vorführung normal weiter. Mit ihrem Ende ist die Runde samt Ergebnissen gelöscht. Für Noten oder Anwesenheit taugt sie nicht.
 
@@ -98,8 +98,8 @@ Fällt das Netz aus, geht deine Vorführung normal weiter. Mit ihrem Ende ist di
 |---|---|
 | Folgen | Dein Code, dein Schritt und die Zeile, in der du gerade bist, erscheinen von selbst in ihrem Notebook |
 | Selbst programmieren | Nichts ändert sich von selbst. Unter jeder Zelle können sie deinen Code ansehen und übernehmen. |
-| Unterschiede zeigen | Sie sehen nur die Zeilen, die bei dir anders sind, und können genau diese Zellen übernehmen und ausführen |
-| Auf Stand bringen | Ihr Notebook wird deinem angeglichen. Eigener Code bleibt als auskommentierte Kopie darunter. |
+| Unterschiede ansehen | Sie sehen nur die Zeilen, die bei dir anders sind. Dabei ändert sich nichts. Danach können sie genau diese Zellen übernehmen und ausführen. |
+| Auf Stand bringen | Alles wird wie bei dir, und sie springen zu deinem Schritt. Eigener Code bleibt als Kopie darunter und läuft nicht mit. |
 
 Die Lösung einer Lücke geht erst hinaus, wenn du sie vorn gefüllt hast.
 

@@ -77,7 +77,7 @@ class Beitritt extends Widget {
       }
     });
     this.node.append(el('div', 'binf-live-innen', el('header', '', symbol('live'), el('strong', '', 'Live-Runde')),
-      el('p', '', 'Läuft in der Vorlesung gerade eine Live-Runde? Dann machst du hier mit: abstimmen, Übungen lösen, Rückmeldung geben. Gibt es ein Notebook dazu, bekommst du es gleich mit.'), form,
+      el('p', '', 'Mach in der Vorlesung mit: abstimmen, Übungen lösen, Fragen stellen und den Code von vorn mitnehmen.'), form,
       el('small', '', 'Freiwillig und ohne Namen. Dein Code wird nicht übertragen.')));
     app.shell.add(this, 'right', { rank: 50 });
   }
@@ -187,7 +187,7 @@ export class Teilnahme extends Widget {
       this.knoepfe.set(s, k);
       signale.append(k);
     }
-    this.mitgehen = new Mitgehen(app, id);
+    this.mitgehen = new Mitgehen(app, id, !this.seitlich);
     this.kommentarBauen();
     const verlassen = bildknopf('beenden', 'Live-Runde verlassen', () => this.dispose());
     if (this.seitlich) {

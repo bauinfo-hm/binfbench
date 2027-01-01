@@ -697,7 +697,7 @@ export class Ablauf {
       }
       return k;
     }));
-    const text = jetzt < 0 ? satz(this.vorfuehren ? 'Diese Lücken füllen wir gemeinsam.' : 'In den Lücken fehlt noch Code. Ein Klick springt zur Stelle.', 'binf-lektion-frage')
+    const text = jetzt < 0 ? satz(this.vorfuehren ? 'Diese Lücken füllen wir gemeinsam.' : s.luecken!.every((_, i) => !this.lueckeLeer(i)) ? 'Alle Lücken sind gefüllt. Führ den Code aus und schau, was herauskommt.' : 'In den Lücken fehlt noch Code. Ein Klick springt zur Stelle.', 'binf-lektion-frage')
       : satz(s.luecken![jetzt].text || 'Was kommt hier hinein?', 'binf-lektion-frage');
     if (jetzt >= 0) {
       text.prepend(el('span', 'binf-lektion-ort', `Schritt ${this.arbeit.schritt + 1}, Lücke ${jetzt + 1}`));
