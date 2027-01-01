@@ -56,7 +56,7 @@ Kurse auf einem GitLab-Server müssen nicht öffentlich sein. Die BINF Bench fra
 2. Name: `BINF Bench`. Redirect URI: `https://bauinfo-hm.github.io/binfbench/anmelden-gitlab.html`.
 3. Den Haken bei „Confidential“ entfernen, bei den Scopes nur `read_api` setzen, speichern.
 4. Die „Application ID“ in `kurse.json` unter `anmeldung` beim Server eintragen. Sie ist nicht geheim. Das „Secret“ wird nicht gebraucht und gehört nicht ins Repo.
-5. Das Kurs-Repo in GitLab unter Settings, General, Visibility auf „Internal“ stellen. Dann sehen es alle, die dort ein Konto haben und nicht als extern geführt werden. Bei „Private“ musst du die Studierenden als Mitglieder eintragen.
+5. Das Kurs-Repo in GitLab unter Settings, General, Visibility auf „Internal“ stellen. Dann können es alle lesen, die sich dort anmelden dürfen und nicht als extern geführt werden. Das sind laut LRZ über 100.000 Personen an mehreren Münchner Hochschulen, nicht nur die HM. Bei „Private“ sehen es nur Mitglieder, du musst die Studierenden also selbst eintragen, am besten in einer Gruppe.
 
 ### Wenn ein Server nicht antwortet
 
