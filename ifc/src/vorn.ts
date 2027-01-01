@@ -88,7 +88,7 @@ export class Vorn {
       if (!schluessel) {
         const feld = el('input');
         Object.assign(feld, { type: 'password', autocomplete: 'off', required: true });
-        schluessel = await fragen(titel, ['Dafür brauchst du den Dozentenschlüssel. Er bleibt in diesem Browser gespeichert.', el('label', '', 'Dozentenschlüssel', feld)], 'Starten', feld);
+        schluessel = await fragen(titel, ['Dafür brauchst du deinen Dozentenschlüssel. Er bleibt in diesem Browser gespeichert.', el('label', '', 'Dozentenschlüssel', feld)], 'Starten', feld);
         if (!schluessel) {
           return;
         }

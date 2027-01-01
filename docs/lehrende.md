@@ -127,7 +127,7 @@ In der [IFC-Modell-Umgebung](https://bauinfo-hm.github.io/binfbench/ifc/) zeigst
 
 1. „Live“ öffnen. Beim ersten Mal unter „Für Lehrende“ den Dozentenmodus einschalten, er gilt auch für die Programmierumgebung.
 2. „Beamerfenster öffnen“, das Fenster auf den Beamer ziehen und einmal hineinklicken. Der Bildschirm muss auf „Erweitern“ stehen.
-3. „Live-Runde starten“, beim ersten Mal mit dem Dozentenschlüssel. Auf dem Beamer stehen QR-Code und ID.
+3. „Live-Runde starten“, beim ersten Mal mit deinem Dozentenschlüssel. Auf dem Beamer stehen QR-Code und ID.
 4. „Modelle verteilen“. Verteile nur Modelle, die du weitergeben darfst. Mit dem Ende der Runde sind sie beim Dienst gelöscht, auf den Geräten der Studierenden bleiben sie.
 
 | Du möchtest … | So geht es |

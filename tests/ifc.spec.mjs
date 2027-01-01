@@ -168,8 +168,7 @@ await zugleich([weiter, lesen, tasten]);
 if (dienstordner) {
   const hash = createHash('sha256').update(KEY).digest('hex'), SCHLUESSEL = join(mkdtempSync(join(tmpdir(), 'bench-ifc-')), 'liste');
   writeFileSync(SCHLUESSEL, `${hash}\t2027-01-01\tTest\n`);
-  // DOZENT_HASH kennt nur der Dienst vor den Schlüsseln je Person.
-  const dienst = spawn(process.execPath, ['dienst.js'], { cwd: dienstordner, env: { ...process.env, PORT, SEITE: DIENST, ERLAUBT: basis, DOZENT_HASH: hash, SCHLUESSEL, INNEN: PORT + 100 }, stdio: ['ignore', 'pipe', 'inherit'] });
+  const dienst = spawn(process.execPath, ['dienst.js'], { cwd: dienstordner, env: { ...process.env, PORT, SEITE: DIENST, ERLAUBT: basis, SCHLUESSEL, INNEN: PORT + 100 }, stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise(r => dienst.stdout.once('data', r));
   await pruefe('Live-Runde: verteilen, folgen, selbst erkunden, abstimmen, neu laden', async mit => {
     const v = mit(await neu()), a = mit(await neu({ viewport: { width: 1100, height: 700 } })), h = mit(await neu({ viewport: { width: 390, height: 780 }, hasTouch: true }));

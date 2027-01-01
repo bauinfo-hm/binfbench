@@ -10,7 +10,7 @@ updates:
       actions:
         patterns: ["*"]
   - package-ecosystem: npm
-    directories: ["/extension", "/extensions/*"]
+    directories: ["/extension", "/extensions/*", "/ifc"]
     schedule:
       interval: monthly
     open-pull-requests-limit: 0
