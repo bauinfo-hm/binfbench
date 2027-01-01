@@ -7,6 +7,7 @@
 | `index.html` | Startseite mit den Eingängen |
 | `lab/index.html` | die Programmierumgebung |
 | `workshop/index.html` | die Workshops |
+| `ifc/` | die IFC-Modell-Umgebung |
 | `moodle.html` | Links für Moodle erzeugen |
 | `installieren.html` | Anleitung zum Installieren, je nach Gerät |
 | `impressum.html`, `datenschutz.html`, `lizenzen.html` | Rechtsseiten |
@@ -27,6 +28,16 @@ Sie gehören an `lab/index.html`, zum Beispiel `lab/index.html?kurs=crashkurs&an
 | `live=ID` | nimmt an einer Live-Runde teil |
 
 An `workshop/index.html` gehen dieselben Zusätze, dazu `workshop=ID` mit einer `id` aus `workshops.json`.
+
+### Zusätze im Link der IFC-Modell-Umgebung
+
+Sie gehören an `ifc/`, zum Beispiel `ifc/?modell=https://raw.githubusercontent.com/name/repo/main/haus.ifc`.
+
+| Zusatz | Wirkung |
+|---|---|
+| `beispiel` | öffnet das Beispielhaus |
+| `modell=ADRESSE` | öffnet nach einer Rückfrage dieses Modell, mehrfach möglich. Der Server muss Zugriffe von anderen Seiten erlauben, GitHub tut das. |
+| `live=ID` | nimmt an einer Live-Runde teil |
 
 ## jupyter-lite.json
 

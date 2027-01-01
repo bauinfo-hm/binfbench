@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ids xmlns="http://standards.buildingsmart.org/IDS" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://standards.buildingsmart.org/IDS http://standards.buildingsmart.org/IDS/1.0/ids.xsd">
+  <info>
+    <title>Beispielprüfung für das Beispielhaus</title>
+    <description>Sechs kurze Anforderungen. Drei davon erfüllt das Beispielhaus nicht. Finde heraus, warum.</description>
+    <purpose>Lehre</purpose>
+  </info>
+  <specifications>
+    <specification name="Wände: tragend oder nicht?" ifcVersion="IFC4" description="Für die Statik muss bei jeder Wand stehen, ob sie trägt.">
+      <applicability minOccurs="1" maxOccurs="unbounded"><entity><name><simpleValue>IFCWALL</simpleValue></name></entity></applicability>
+      <requirements><property dataType="IFCBOOLEAN" cardinality="required"><propertySet><simpleValue>Pset_WallCommon</simpleValue></propertySet><baseName><simpleValue>LoadBearing</simpleValue></baseName></property></requirements>
+    </specification>
+    <specification name="Außenwände: gut gedämmt" ifcVersion="IFC4" description="Der U-Wert sagt, wie viel Wärme durch die Wand verloren geht. Außenwände dürfen höchstens 0,24 W/(m²K) haben.">
+      <applicability minOccurs="0" maxOccurs="unbounded"><entity><name><simpleValue>IFCWALL</simpleValue></name></entity><property dataType="IFCBOOLEAN"><propertySet><simpleValue>Pset_WallCommon</simpleValue></propertySet><baseName><simpleValue>IsExternal</simpleValue></baseName><value><simpleValue>true</simpleValue></value></property></applicability>
+      <requirements><property dataType="IFCTHERMALTRANSMITTANCEMEASURE" cardinality="required"><propertySet><simpleValue>Pset_WallCommon</simpleValue></propertySet><baseName><simpleValue>ThermalTransmittance</simpleValue></baseName><value><xs:restriction base="xs:double"><xs:maxInclusive value="0.24"/></xs:restriction></value></property></requirements>
+    </specification>
+    <specification name="Tragende Wände: Feuerwiderstand F90" ifcVersion="IFC4" description="Tragende Wände sollen einem Feuer 90 Minuten lang standhalten.">
+      <applicability minOccurs="0" maxOccurs="unbounded"><entity><name><simpleValue>IFCWALL</simpleValue></name></entity><property dataType="IFCBOOLEAN"><propertySet><simpleValue>Pset_WallCommon</simpleValue></propertySet><baseName><simpleValue>LoadBearing</simpleValue></baseName><value><simpleValue>true</simpleValue></value></property></applicability>
+      <requirements><property dataType="IFCLABEL" cardinality="required"><propertySet><simpleValue>Pset_WallCommon</simpleValue></propertySet><baseName><simpleValue>FireRating</simpleValue></baseName><value><simpleValue>F90</simpleValue></value></property></requirements>
+    </specification>
+    <specification name="Türen und Fenster: Material angegeben" ifcVersion="IFC4" description="Ohne Material lassen sich Türen und Fenster nicht ausschreiben.">
+      <applicability minOccurs="0" maxOccurs="unbounded"><entity><name><xs:restriction base="xs:string"><xs:enumeration value="IFCDOOR"/><xs:enumeration value="IFCWINDOW"/></xs:restriction></name></entity></applicability>
+      <requirements><material cardinality="required"/></requirements>
+    </specification>
+    <specification name="Räume: ausführlicher Name" ifcVersion="IFC4" description="Im Feld LongName soll stehen, wofür der Raum da ist. In Name steht dann die Raumnummer.">
+      <applicability minOccurs="0" maxOccurs="unbounded"><entity><name><simpleValue>IFCSPACE</simpleValue></name></entity></applicability>
+      <requirements><attribute cardinality="required"><name><simpleValue>LongName</simpleValue></name></attribute></requirements>
+    </specification>
+    <specification name="Keine Bauteile ohne Klasse" ifcVersion="IFC4" description="IfcBuildingElementProxy ist ein Platzhalter. Er sagt niemandem, was das Bauteil ist.">
+      <applicability minOccurs="0" maxOccurs="0"><entity><name><simpleValue>IFCBUILDINGELEMENTPROXY</simpleValue></name></entity></applicability>
+    </specification>
+  </specifications>
+</ids>

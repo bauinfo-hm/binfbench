@@ -30,6 +30,7 @@ OHNE_TEXT = [
     (r"@(jupyter|lumino)", "Project Jupyter Contributors", "BSD-3-Clause"),
     (r"@microsoft/", "Microsoft Corporation", "MIT"),
     (r"vega-lite$", "University of Washington Interactive Data Lab", "BSD-3-Clause"),
+    (r"qrcode-generator$", "Kazuhiko Arase", "MIT"),
     (r"json-schema-merge-allof$", "Martin Hansen", "MIT"),
 ]
 OHNE_ANGABE = {"khroma": "MIT", "localforage-memoryStorageDriver": "Apache-2.0", "matplotlib-inline": "BSD-3-Clause"}

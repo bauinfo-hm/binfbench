@@ -194,6 +194,28 @@ Der Start-Knopf „SQL und Datenbanken“ legt eine SQL-Datei an (`.sql`). Links
 - „Rückgängig“ nimmt die letzten Änderungen an der Datenbank zurück, solange sie geöffnet ist.
 - Wie in Python prüft SQLite Fremdschlüssel erst nach `PRAGMA foreign_keys = ON;`. Datenbanken auf einem Server (MySQL, PostgreSQL) erreicht der Browser nicht.
 
+## IFC-Modell-Umgebung
+
+Unter https://bauinfo-hm.github.io/binfbench/ifc/ lassen sich IFC-Modelle ansehen, prüfen und gemeinsam durchgehen, ohne Programm und ohne Anmeldung. Sie ist eine eigene Seite neben der Programmierumgebung und lädt nur, wenn man sie öffnet. Gerechnet und gezeichnet wird auf dem eigenen Gerät (WebAssembly und WebGL), die Modelle bleiben dort.
+
+| Bereich | Was geht |
+|---|---|
+| Aufbau | ein oder mehrere Modelle öffnen (`.ifc`, `.ifczip`, IFC2x3 bis IFC4.3), nach Geschoss oder Bauteilart durchgehen, suchen, ein- und ausblenden |
+| Eigenschaften | alles, was die Datei über das gewählte Bauteil weiß, deutsch und mit dem Namen aus IFC |
+| Werkzeuge | Hinzoomen, Ausblenden, Nur das, Durchsicht, Schnitt, Messen, Einfärben nach Bauteilart, Geschoss, Material, Modell, Feuerwiderstand, tragend, außen |
+| Prüfen | Anforderungen aus einer IDS-Datei prüfen und das Ergebnis einfärben, Kollisionen zwischen Bauteilen oder Modellen suchen |
+| Anmerkungen | Blick, Bauteil und Text festhalten, als BCF speichern und laden. Fehler aus einer Prüfung werden auf Klick zu Anmerkungen. |
+| Liste | Bauteile und Mengen als Tabelle mit Summen, als CSV speichern |
+| Live | gemeinsam dasselbe Modell aus demselben Blickwinkel ansehen |
+
+- Zum Üben gibt es ein Beispielhaus, dazu eine Haustechnik mit fünf absichtlichen Kollisionen und eine IDS-Datei, von deren sechs Anforderungen das Haus drei nicht erfüllt.
+- Die letzte Arbeit merkt sich der Browser. „Weiterarbeiten“ auf der Anfangsseite holt sie zurück, „Vergessen“ löscht sie.
+- Ein Link kann ein Modell öffnen, zum Beispiel aus Moodle, siehe [Zusätze im Link](docs/nachschlagen.md#zusätze-im-link-der-ifc-modell-umgebung).
+- **Live-Runde:** Im Dozentenmodus startet man sie unter „Live“ mit demselben Dozentenschlüssel wie in der Programmierumgebung. Ein zweites Fenster für den Beamer zeigt nur das Modell, dazu ID und QR-Code. „Modelle verteilen“ gibt eigene Dateien an alle in der Runde, gepackt höchstens 5 MB. Modelle mit öffentlicher Adresse holt sich jeder selbst dort. Studierende sehen Blick, Auswahl, Schnitt, Farben und Anmerkung von vorn. Wer selbst dreht, schaut allein weiter und kommt mit einem Klick zurück. Abstimmen, Rückmeldungen und Kommentare gehen wie in der Programmierumgebung.
+- Grenzen: Es gibt kein Bearbeiten, keine Pläne und keinen Vergleich zweier Fassungen. Modelle ab etwa 400 MB nimmt die Seite nicht an. Der Browser braucht WebGL 2.
+
+Code und Hinweise zur Entwicklung: [docs/entwickeln.md](docs/entwickeln.md#die-ifc-modell-umgebung).
+
 ## Helles und dunkles Design
 
 Der Knopf „Dunkel“ oder „Hell“ oben rechts wechselt das Design, in beiden Ansichten und auf der Startseite. Wer nie umschaltet, bekommt das Design seines Geräts. Die Wahl bleibt in diesem Browser gespeichert.

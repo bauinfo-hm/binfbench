@@ -68,6 +68,7 @@ Die Warnung `MODULE_TYPELESS_PACKAGE_JSON` ist harmlos.
 | `node extensions/ki-fragen/test.spec.mjs` | KI fragen, mit nachgebildeter KI |
 | `node tests/open3d/ansicht.spec.mjs chromium dist` | Nachbau von Open3D |
 | `node tests/workshop.spec.mjs chromium dist` | Workshops, Robotik, getrennter Speicher |
+| `node tests/ifc.spec.mjs chromium dist` | IFC-Modell-Umgebung. Mit `PFAD/hosting/bench-live` am Ende auch deren Live-Runde, `NUR=Wort` wählt aus. |
 | `node tests/live.spec.mjs PFAD/hosting/bench-live` | Live-Runden, braucht den Dienst aus dem privaten Repo |
 
 Statt `chromium` geht auch `firefox` oder `webkit`. Ein Wort am Ende wählt Prüfungen nach ihrem Titel aus. Bei `editor.spec.mjs` und `bloecke.spec.mjs` steht es direkt hinter dem Browser, sie nehmen kein `dist`.
@@ -119,6 +120,27 @@ Erweiterungen rufen sich nur über Befehle auf, zum Beispiel `binfbench:fehlersu
 3. Ein eigenes Fenster kommt in `extensions/workshop`. Was dort steht, lädt die Programmierumgebung nicht.
 4. Lösungen und geheime Testfälle gehören nie ins Repo. Es ist öffentlich.
 
+## Die IFC-Modell-Umgebung
+
+Sie liegt in `ifc/`, gebaut mit Vite und TypeScript, und landet in `dist/ifc/`. Zum Entwickeln reicht `npm ci --ignore-scripts` und `npm run build` dort, danach `ifc/dist` nach `dist/ifc` kopieren.
+
+| Datei in `ifc/src/` | Inhalt |
+|---|---|
+| `umgebungsseite.ts` | setzt die Seite zusammen, öffnet Dateien und Links |
+| `umgebung.ts` | gemeinsamer Zustand: Modelle, Auswahl, Sichtbarkeit, Farben. Meldet Änderungen, alle Bereiche hören darauf. |
+| `lesen.ts` | liest IFC mit ifc-lite, Namen, Geschosse, Eigenschaften, Mengen |
+| `szene.ts` | zeichnet mit Three.js, trifft Bauteile, schneidet, misst |
+| `aufbau.ts`, `details.ts`, `liste.ts`, `werkzeuge.ts` | Bereiche der Oberfläche |
+| `pruefen.ts`, `kollisionen.ts`, `anmerkungen.ts` | IDS, Kollisionen, BCF |
+| `stand.ts` | die Ansicht als kleiner Text, für Folgen, Beamer und Weiterarbeiten. Prüft auch, was von außen kommt. |
+| `live.ts`, `vorn.ts`, `folgen.ts`, `beamer.ts`, `paket.ts` | Live-Runde: Einstieg, Lehrperson, Studierende, Beamerfenster, Modelle packen |
+| `ablage.ts` | letzte Arbeit im Browser (IndexedDB `binf-ifc`) |
+| `begriffe.ts` | deutsche Namen und Erklärungen zu IFC-Klassen und Eigenschaften |
+
+- Die Verbindung zum Live-Dienst und die Fragen kommen aus `extensions/lektion/src/leitung.ts` und `umfrage.ts`. Wer dort etwas ändert, prüft auch `tests/ifc.spec.mjs`.
+- Die Beispiele in `ifc/public/` erzeugen `beispielhaus.py` und `beispieltechnik.py` mit IfcOpenShell. Sie sind eingecheckt, der Bau braucht die Skripte nicht.
+- Die Versionen von ifc-lite sind fest. Das Projekt ändert seine Schnittstellen oft, nach dem Anheben alle Prüfungen laufen lassen.
+
 ## Regeln
 
 - **Nie von selbst Code aus geladenen Dateien ausführen.** Zugänge zu GitLab und KI liegen im Browser, fremder Code könnte sie lesen. Inhalte aus Repos und ZIP-Dateien gelten als fremd (`extension/src/vertrauen.ts`).
@@ -142,6 +164,10 @@ Erweiterungen rufen sich nur über Befehle auf, zum Beispiel `binfbench:fehlersu
 - **JupyterLite** meldet den Service Worker beim zweiten Start ab und neu an. Offline bliebe Safari dann hängen, deshalb setzt `extension/src/app.ts` den Versionsmerker selbst.
 - **Rückgängig** im Notebook geht nur über den Befehl `editmenu:undo`, nicht über nachgestellte Tasten.
 - **axe-core** meldet in JupyterLab keine Kontrastfehler. Verlässlich ist nur `tests/design.spec.mjs`.
+- **ifc-lite** mit `enableInstancing: false` starten. Sonst fehlt ab etwa 2 MB Dateigröße die Geometrie.
+- **Große Koordinaten** (Gauß-Krüger, UTM) zieht `lesen.ts` ab, sonst zittert das Bild. Jedes weitere Modell bekommt denselben Versatz wie das erste, sonst liegen sie nicht übereinander.
+- **Modelle im Browserspeicher** nicht als Blob ablegen, Safari nimmt ihn im privaten Fenster nicht an.
+- **Firefox** zeigt im Test ohne Fenster kein 3D. Ohne Bildschirm hilft `xvfb-run node tests/ifc.spec.mjs firefox dist`.
 - **IfcOpenShell** bleibt auf 0.8.5. Mit 0.9.0 stürzt Python beim Öffnen einer Datei ab.
 
 ## Versionen anheben

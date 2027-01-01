@@ -159,7 +159,7 @@ def seite_anpassen() -> None:
 
 def main() -> None:
     lauf(sys.executable, "werkzeuge/pyodide_holen.py", *sys.argv[1:])
-    for ordner in [WURZEL / "extension", *sorted((WURZEL / "extensions").iterdir())]:
+    for ordner in [WURZEL / "ifc", WURZEL / "extension", *sorted((WURZEL / "extensions").iterdir())]:
         if not (ordner / "node_modules").exists():
             lauf("npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund", ordner=ordner)
         lauf("npm", "run", "build", ordner=ordner)
@@ -169,6 +169,7 @@ def main() -> None:
     lauf(sys.executable, "-m", "jupyterlite_core", "build")
 
     seite_anpassen()
+    shutil.copytree(WURZEL / "ifc" / "dist", DIST / "ifc")
     workshops_bauen()
     startseite()
     lauf(sys.executable, "werkzeuge/sprache.py")

@@ -1,0 +1,240 @@
+// Prüft die IFC-Modell-Umgebung: node tests/ifc.spec.mjs [chromium|firefox|webkit] [dist] [PFAD/hosting/bench-live]
+// Mit dem Ordner des Dienstes (corneliuspreidel/iabi_server, dort vorher „npm ci“) läuft auch die Live-Runde.
+import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { createReadStream, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { extname, join, normalize, resolve } from 'node:path';
+import * as playwright from 'playwright';
+
+const [name = 'chromium', dist = 'dist', dienstordner] = process.argv.slice(2);
+const wurzel = resolve(dist), KEY = 'TESTTESTTESTTESTTESTTEST', PORT = Number(process.env.PORT) || 18091, DIENST = `http://localhost:${PORT}`;
+const arten = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml' };
+const server = createServer((a, o) => {
+  const pfad = decodeURIComponent(new URL(a.url, 'http://x').pathname), datei = normalize(join(wurzel, pfad.endsWith('/') ? `${pfad}index.html` : pfad));
+  if (!datei.startsWith(wurzel) || !statSync(datei, { throwIfNoEntry: false })?.isFile()) return o.writeHead(404).end();
+  o.setHeader('Content-Type', arten[extname(datei)] ?? 'application/octet-stream');
+  if (pfad === '/jupyter-lite.json') return o.end(JSON.stringify({ 'jupyter-config-data': { binfLive: `${DIENST}/live` } }));
+  createReadStream(datei).pipe(o);
+}).listen(0);
+await new Promise(r => server.once('listening', r));
+const basis = `http://localhost:${server.address().port}`;
+// Firefox kann im Test nur mit Fenster 3D, ohne Bildschirm also „xvfb-run node …“.
+const browser = await playwright[name].launch({ headless: name !== 'firefox', ...(name === 'firefox' ? { firefoxUserPrefs: { 'webgl.force-enabled': true } } : {}) });
+const kontrast = readFileSync(new URL('kontrast.js', import.meta.url), 'utf8');
+
+// Mit Fenster bekommt in Firefox nur das vorderste Bilder, dort läuft deshalb alles nacheinander.
+const zugleich = async aufgaben => { if (name !== 'firefox') return Promise.all(aufgaben.map(a => a())); for (const a of aufgaben) await a(); };
+const gleich = (ist, soll, was) => { if (JSON.stringify(ist) !== JSON.stringify(soll)) throw new Error(`${was}: ${JSON.stringify(ist)} statt ${JSON.stringify(soll)}`); };
+const k = (s, n, exact = true) => s.getByRole('button', { name: n, exact });
+const bereich = (s, n) => s.locator('.schiene').getByRole('button', { name: n }).click();
+const offen = s => s.waitForFunction(() => !document.body.classList.contains('leer') && document.querySelector('.fortschritt')?.hidden);
+const bild = (s, n) => process.env.BILDER && s.waitForTimeout(700).then(() => s.screenshot({ path: `${process.env.BILDER}/ifc-${n}.png` }));
+const fremde = [];
+const neu = async (optionen = {}) => {
+  const kontext = await browser.newContext({ locale: 'de-DE', viewport: { width: 1366, height: 768 }, serviceWorkers: 'block', ...optionen }), s = await kontext.newPage();
+  s.setDefaultTimeout(15_000);
+  s.abstuerze = [];
+  s.on('pageerror', e => s.abstuerze.push(String(e)));
+  s.on('request', r => !r.url().startsWith(basis) && !r.url().startsWith(DIENST) && /^(http|ws)/.test(r.url()) && fremde.push(r.url()));
+  return s;
+};
+const haus = async (optionen, anhang = '?beispiel') => {
+  const s = await neu(optionen);
+  await s.goto(`${basis}/ifc/${anhang}`);
+  await offen(s);
+  return s;
+};
+const lesbar = async (s, wo) => {
+  await s.waitForTimeout(250);
+  await s.evaluate(kontrast);
+  gleich(await s.evaluate(() => window.kontrast().aus), {}, `${wo}: zu blass`);
+  gleich(await s.evaluate(() => Math.max(0, document.scrollingElement.scrollWidth - innerWidth)), 0, `${wo}: breiter als der Bildschirm`);
+};
+let fehler = 0;
+/** NUR=Wort lässt nur Prüfungen mit diesem Wort im Titel laufen. */
+const pruefe = async (titel, tun) => {
+  if (process.env.NUR && !titel.includes(process.env.NUR)) return;
+  const t = Date.now(), seiten = [];
+  try {
+    await tun(s => (seiten.push(s), s));
+    gleich(seiten.flatMap(s => s.abstuerze), [], 'Fehler auf der Seite');
+    console.log(`ok      ${titel} (${((Date.now() - t) / 1000).toFixed(1)} s)`);
+  } catch (e) {
+    fehler++;
+    console.log(`FEHLER  ${titel}\n        ${String(e.message ?? e).split('\n').slice(0, 10).join('\n        ')}`);
+  }
+  await Promise.all(seiten.map(s => s.context().close()));
+};
+
+const ansehen = () => pruefe('Beispielhaus öffnen, Bauteil wählen, schneiden, messen', async mit => {
+  const s = mit(await neu());
+  await s.goto(`${basis}/ifc/`);
+  await bild(s, 'start');
+  await k(s, 'Beispielhaus ansehen').click();
+  await offen(s);
+  await s.getByPlaceholder('Bauteil suchen').fill('Innenwand längs EG');
+  await s.getByRole('button', { name: 'Innenwand längs EG', exact: true }).dblclick();
+  await s.locator('.details').getByText('Pset_WallCommon').first().waitFor();
+  gleich(await k(s, 'Durchsicht').getAttribute('aria-pressed'), 'true', 'verdecktes Bauteil scheint durch');
+  await bild(s, 'bauteil');
+  await k(s, 'Schnitt').click();
+  await s.locator('.karte output').waitFor();
+  await k(s, 'Messen').click();
+  const f = await s.locator('canvas').boundingBox();
+  for (const x of [0.45, 0.6]) await s.mouse.click(f.x + f.width * x, f.y + f.height * 0.55);
+  await s.locator('.masszahl').getByText(/\d m/).waitFor();
+});
+const pruefen = () => pruefe('IDS, Kollisionen, Anmerkungen speichern und wieder laden', async mit => {
+  const s = mit(await haus());
+  await bereich(s, 'Prüfen');
+  await k(s, 'Beispielprüfung', false).click();
+  await s.getByText('3 von 6 Anforderungen erfüllt.').waitFor();
+  gleich(await s.locator('.pruefung').evaluateAll(l => l.filter(x => x.dataset.lage === 'schlecht').length), 3, 'nicht erfüllt');
+  await k(s, 'Ergebnis einfärben').click();
+  await bild(s, 'ids');
+  await k(s, 'Kollisionen').click();
+  await k(s, 'Haustechnik dazuladen', false).click();
+  await s.waitForFunction(() => document.querySelectorAll('select')[0]?.options.length > 2 && document.querySelector('.fortschritt')?.hidden);
+  await k(s, 'Suchen').click();
+  await s.getByText('5 Stellen gefunden.').waitFor();
+  await s.locator('.fund').first().click();
+  await bild(s, 'kollision');
+  await k(s, 'Anmerken').first().click();
+  await bereich(s, 'Anmerkungen');
+  await s.locator('.anmerkung').first().waitFor();
+  const [datei] = await Promise.all([s.waitForEvent('download'), k(s, 'Als BCF speichern').click()]);
+  const z = mit(await haus({}));
+  await bereich(z, 'Anmerkungen');
+  const [wahl] = await Promise.all([z.waitForEvent('filechooser'), k(z, 'BCF-Datei laden').click()]);
+  await wahl.setFiles({ name: 'a.bcfzip', mimeType: 'application/zip', buffer: readFileSync(await datei.path()) });
+  await z.locator('.anmerkung').first().click();
+  await z.locator('.details').getByText('Innenwand', { exact: false }).first().waitFor();
+});
+const liste = () => pruefe('Liste mit Summe, als CSV', async mit => {
+  const s = mit(await haus());
+  await bereich(s, 'Liste');
+  await s.getByText('Summe über 14 Bauteile').waitFor();
+  const [datei] = await Promise.all([s.waitForEvent('download'), k(s, 'Als CSV speichern').click()]);
+  gleich(readFileSync(await datei.path(), 'utf8').trim().split('\n').length >= 15, true, 'Zeilen im CSV');
+});
+const weiter = () => pruefe('Weiterarbeiten nach dem Neuladen, Link mit Modell fragt vorher', async mit => {
+  const s = mit(await haus());
+  const gemerkt = () => s.evaluate(() => new Promise(f => {
+    indexedDB.open('binf-ifc').onsuccess = e => {
+      const db = e.target.result;
+      db.transaction('arbeit').objectStore('arbeit').count().onsuccess = a => (db.close(), f(a.target.result));
+    };
+  }));
+  for (let i = 0; i < 40 && !(await gemerkt()); i++) await s.waitForTimeout(250);
+  await s.goto(`${basis}/ifc/`);
+  await k(s, 'Weiter', false).first().click();
+  await offen(s);
+  const z = mit(await neu());
+  await z.goto(`${basis}/ifc/?modell=${encodeURIComponent('https://example.org/haus.ifc')}`);
+  await z.getByText('haus.ifc von example.org').waitFor();
+  await k(z, 'Abbrechen').click();
+  await k(z, 'Beispielhaus ansehen').waitFor();
+});
+const lesen = () => pruefe('Kontrast und Breite, hell und dunkel, Laptop und Handy', mit => zugleich(['light', 'dark'].flatMap(colorScheme => [[1366, 768], [1100, 700], [390, 780]].map(([width, height]) => async () => {
+  const wo = `${colorScheme}-${width}`, s = mit(await haus({ colorScheme, viewport: { width, height } }));
+  for (const b of ['Aufbau', 'Prüfen', 'Anmerkungen', 'Liste', 'Live']) {
+    if ((await s.locator('.schiene').getByRole('button', { name: b }).getAttribute('aria-pressed')) !== 'true') await bereich(s, b);
+    if (b === 'Prüfen') {
+      await k(s, 'Beispielprüfung', false).click();
+      await s.locator('.pruefung[data-lage=schlecht] summary').first().click();
+    }
+    await lesbar(s, `${wo} ${b}`);
+    await bild(s, `${wo}-${b}`);
+  }
+}))));
+const tasten = () => pruefe('Mit der Tastatur drehen, Auswahl aufheben', async mit => {
+  const s = mit(await haus());
+  await s.locator('canvas').focus();
+  const sehen = () => s.locator('canvas').screenshot().then(b => b.toString('base64'));
+  await s.waitForTimeout(700);
+  const vorher = await sehen();
+  await s.keyboard.press('ArrowLeft');
+  await s.waitForTimeout(300);
+  gleich((await sehen()) === vorher, false, 'Bild nach Pfeiltaste unverändert');
+  await s.locator('.baum .blatt, .baum summary').nth(2).click();
+  await s.keyboard.press('Escape');
+  await s.locator('.details').getByText('Klick auf ein Bauteil').waitFor();
+});
+await zugleich([ansehen, pruefen, liste]);
+await zugleich([weiter, lesen, tasten]);
+
+if (dienstordner) {
+  const hash = createHash('sha256').update(KEY).digest('hex'), SCHLUESSEL = join(mkdtempSync(join(tmpdir(), 'bench-ifc-')), 'liste');
+  writeFileSync(SCHLUESSEL, `${hash}\t2027-01-01\tTest\n`);
+  const dienst = spawn(process.execPath, ['dienst.js'], { cwd: dienstordner, env: { ...process.env, PORT, SEITE: DIENST, ERLAUBT: basis, SCHLUESSEL, INNEN: PORT + 100 }, stdio: ['ignore', 'pipe', 'inherit'] });
+  await new Promise(r => dienst.stdout.once('data', r));
+  await pruefe('Live-Runde: verteilen, folgen, selbst erkunden, abstimmen, neu laden', async mit => {
+    const v = mit(await neu()), a = mit(await neu({ viewport: { width: 1100, height: 700 } })), h = mit(await neu({ viewport: { width: 390, height: 780 }, hasTouch: true }));
+    await v.addInitScript(s => { localStorage.setItem('binfbench-dozent', 'an'); localStorage.setItem('binfbench-live-schluessel', s); }, KEY);
+    await v.goto(`${basis}/ifc/?beispiel`);
+    await offen(v);
+    await bereich(v, 'Live');
+    const [beamer] = await Promise.all([v.context().waitForEvent('page'), k(v, 'Beamerfenster öffnen').click()]);
+    await k(v, 'Live-Runde starten').click();
+    const id = (await v.locator('.id').textContent()).replace(' ', '');
+    await beamer.getByText(`${id.slice(0, 3)} ${id.slice(3)}`).waitFor();
+    await bereich(v, 'Aufbau');
+    const [wahl] = await Promise.all([v.waitForEvent('filechooser'), k(v, 'Modell hinzufügen').click()]);
+    await wahl.setFiles(new URL('../ifc/public/beispielhaus-technik.ifc', import.meta.url).pathname);
+    await v.locator('.modelle').getByText('beispielhaus-technik.ifc').waitFor();
+    await bereich(v, 'Live');
+    await k(v, 'Modell verteilen').click();
+    await k(v, 'Verteilen').click();
+    await v.getByText('verteilt', { exact: true }).waitFor();
+    for (const s of [a, h]) {
+      await s.goto(`${basis}/ifc/?live=${id}`);
+      await k(s, 'Modelle holen').click();
+      await k(s, 'Folgen').waitFor();
+    }
+    const zurueck = s => k(s, 'Zurück zur Ansicht von vorn');
+    await bereich(v, 'Prüfen');
+    await k(v, 'Kollisionen').click();
+    await k(v, 'Suchen').click();
+    await v.locator('.fund').first().click();
+    for (const s of [a, h]) await s.waitForFunction(() => document.querySelector('.details h2')?.textContent.startsWith('2 Bauteile'));
+    await a.waitForTimeout(900);
+    gleich([await zurueck(a).isHidden(), await zurueck(h).isHidden()], [true, true], 'folgen noch');
+    await bild(a, 'live-folgt');
+    await bild(h, 'live-handy');
+    const f = await a.locator('canvas').boundingBox();
+    await a.mouse.move(f.x + 200, f.y + 200);
+    await a.mouse.down();
+    await a.mouse.move(f.x + 300, f.y + 220, { steps: 4 });
+    await a.mouse.up();
+    await zurueck(a).click();
+    await zurueck(a).waitFor({ state: 'hidden' });
+    await bereich(v, 'Live');
+    await k(v, 'Abstimmen lassen').click();
+    await v.getByLabel('Frage', { exact: true }).fill('Trägt diese Wand?');
+    await v.locator('dialog select').selectOption('A');
+    await k(v, 'Stellen').click();
+    await a.getByRole('button', { name: 'A Ja' }).click();
+    await h.getByRole('button', { name: 'B Nein' }).click();
+    await a.getByText('Gezählt').waitFor();
+    await k(v, 'Schließen und auflösen').click();
+    await a.getByText('Richtig.', { exact: true }).waitFor();
+    await bild(v, 'live-vorn');
+    await bild(beamer, 'live-beamer');
+    await lesbar(a, 'Live, Studierende');
+    await lesbar(v, 'Live, Lehrperson');
+    await v.reload();
+    await v.getByText(`${id.slice(0, 3)} ${id.slice(3)}`).waitFor();
+    await offen(v);
+    await k(v, 'Runde beenden').click();
+    await k(v, 'Beenden').click();
+    await a.getByText('Die Live-Runde ist beendet').first().waitFor();
+  });
+  dienst.kill();
+}
+await pruefe('Nichts kommt von fremden Servern', async () => gleich([...new Set(fremde)], [], 'Anfragen nach außen'));
+await browser.close();
+server.close();
+console.log(fehler ? `${fehler} fehlgeschlagen` : 'Alles in Ordnung');
+process.exit(fehler ? 1 : 0);

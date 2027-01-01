@@ -12,7 +12,7 @@ Wer eine eigene BINF Bench betreibt, kann mit den folgenden Beschreibungen eigen
 - Der Dienst nimmt nur Anfragen mit der eigenen Seite im Kopf `Origin` an, zum Beispiel `https://konto.github.io`, und schickt sie in `Access-Control-Allow-Origin` zurück. Das hält fremde Webseiten ab, ersetzt aber keine Anmeldung.
 - Nicht je IP-Adresse begrenzen. Im Hochschulnetz teilen sich viele Geräte eine.
 - Keine Inhalte und IP-Adressen protokollieren. Was der Dienst verarbeitet, gehört in `seite/datenschutz.html`, bevor die Adresse eingetragen wird.
-- Schlüssel stehen nur auf dem Server.
+- Schlüssel stehen nur auf dem Server. Für Live-Runden hat jede Lehrperson einen eigenen, der sich einzeln sperren lässt. Mehrere können gleichzeitig Runden haben.
 
 ## Feedback
 
@@ -63,8 +63,8 @@ Der Inhalt ist JSON, aber ohne passenden `Content-Type`. So entfällt die Vorabf
 | Antwort | Bedeutung |
 |---|---|
 | 200 mit `{"id", "zutritt", "qr": {"n", "d"}}` | `id`: 6 Zeichen aus `23456789ABCDEFGHJKMNPQRSTUVWXYZ`. `zutritt`: 32 Hex-Zeichen, nur für die Lehrperson. `qr`: Kantenlänge in Modulen und SVG-Pfad. |
-| 401 | Dozentenschlüssel falsch |
-| 503 | zu viele Runden |
+| 401 | Dozentenschlüssel falsch oder gesperrt |
+| 503 | zu viele Runden, insgesamt oder mit diesem Schlüssel |
 
 Der QR-Code führt zu `/#ID`. Dort liefert der Dienst die Seite fürs Handy selbst aus, sie ist nicht Teil dieses Repos.
 
@@ -119,6 +119,14 @@ Bei 4004, Runde unbekannt, gibt ein neues Gerät sofort auf. Wer schon dabei war
 ### Material
 
 `POST /material/ID` mit `Authorization: D` und Zutritt verteilt Notebook und Dateien als JSON (`IPaket` in `material.ts`), höchstens 5 MB. Jedes Gerät bekommt danach `{"nr","karte","groesse"}` und lädt mit `GET /material/ID/KARTE`, höchstens zehnmal. Bei 503 versucht es die Umgebung gleich noch einmal. Die Umgebung behandelt das Material wie jede fremde Datei: Namen werden gesäubert, nichts wird von selbst ausgeführt.
+
+### Runden mit IFC-Modellen
+
+Die [IFC-Modell-Umgebung](entwickeln.md#die-ifc-modell-umgebung) benutzt dieselbe Fassung des Dienstes und denselben Dozentenschlüssel, der Dienst selbst weiß nichts von Modellen:
+
+- `vorn` enthält die Ansicht als JSON mit `"ifc": 1` (`ifc/src/stand.ts`): Namen, Größen und Prüfsummen der Modelle, Kamera, Auswahl, Verborgenes, Schnitt, Farben. Daran erkennt die Seite, dass es keine Notebook-Runde ist.
+- Verteilte Modelle gehen als ZIP über den Weg für Material (`ifc/src/paket.ts`). Modelle mit öffentlicher Adresse holen die Geräte dort selbst.
+- Fragen gibt es als `wahl` und `fertig`.
 
 ### Datenschutz
 

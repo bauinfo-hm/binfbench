@@ -19,7 +19,7 @@ Alles davon ist freiwillig. Du kannst die BINF Bench auch nur benutzen, damit St
 ## 1. Einmalig einrichten
 
 1. Öffne die [BINF Bench](https://bauinfo-hm.github.io/binfbench/lab/index.html) und wähle „Mehr“, „Dozentenmodus einschalten“. Erst dann siehst du, was für Lehrende gedacht ist. Ausgeschaltet siehst du die BINF Bench so wie deine Studierenden.
-2. Für Live-Runden brauchst du den Dozentenschlüssel. Den bekommst du von den Verantwortlichen der BINF Bench, Kontakt im [Impressum](https://bauinfo-hm.github.io/binfbench/impressum.html). Gib ihn nicht an Studierende weiter.
+2. Für Live-Runden brauchst du einen eigenen Dozentenschlüssel. Den bekommst du von den Verantwortlichen der BINF Bench, Kontakt im [Impressum](https://bauinfo-hm.github.io/binfbench/impressum.html). Er ist dir zugeordnet, gib ihn nicht weiter. Hast du ihn verloren, bekommst du einen neuen. Beim Dienst stehen dazu nur dein Name, das Datum und eine Prüfsumme.
 
 ## 2. Eine Lektion erstellen
 
@@ -83,7 +83,7 @@ Geht nur ein gespiegelter Bildschirm, nimm „Vorführen auf einem Bildschirm“
 Studierende stimmen ab, lösen Übungen mit und melden „Ich komme nicht mit“. Ohne Namen und ohne Konto.
 
 1. In der Referentenansicht auf „Live-Runde starten“. Der Punkt am Piktogramm zeigt vorher, ob der Dienst bereit ist: grün ist gut, bei Rot sagt der Tooltip, woran es liegt.
-2. Beim ersten Mal den Dozentenschlüssel eingeben. Der Browser merkt ihn sich. Arbeite an einem fremden Rechner deshalb von Anfang an in einem privaten Fenster: Dozentenmodus einschalten, dein Material mit „Sicherung laden …“ holen, vorführen. Mit dem Schließen ist alles wieder weg.
+2. Beim ersten Mal deinen Dozentenschlüssel eingeben. Der Browser merkt ihn sich. Arbeite an einem fremden Rechner deshalb von Anfang an in einem privaten Fenster: Dozentenmodus einschalten, dein Material mit „Sicherung laden …“ holen, vorführen. Mit dem Schließen ist alles wieder weg.
 3. QR-Code und ID erscheinen auf dem Beamer. Studierende scannen den Code mit dem Handy oder klicken in der BINF Bench oben auf „Live“ und geben die ID ein. Bis zu 50 Personen können dabei sein.
 4. Bei einem Schritt mit Antworten auf „Abstimmen lassen“. Das Ergebnis erscheint auf dem Beamer erst, wenn du die Frage schließt.
 5. Rückmeldungen und Kommentare siehst nur du, ohne Namen. Wird es zu viel, klick neben „Kommentare sind erlaubt“ auf „Ausschalten“, dann kann niemand mehr schreiben, bis du sie wieder einschaltest. Die „Live-Ansicht“ zeigt alle Fragen und Ergebnisse der Runde.
@@ -126,6 +126,28 @@ Der Workshop enthält die Modularbeit als Notebook und daneben das Fenster „Pa
 **In der Vorlesung zeigen:** Öffne den Workshop und führe die Zellen wie gewohnt aus. Mit dem Regler im Parcours spulst du an die Stelle, über die ihr sprecht. `fahren(run, strecke=42)` ergibt auf jedem Gerät dieselbe Strecke. Eine Lektion und eine Live-Runde legst du zu diesem Notebook genauso an wie zu jedem anderen.
 
 **Abgaben prüfen:** Studierende geben `controller.py` ab. Im Dozentenmodus gibt es in der Workshop-Auswahl die Karte „für Lehrende“. Das Notebook dort fährt alle Abgaben aus dem ZIP von Moodle auf Strecken, deren Nummern du selbst einträgst, und schreibt eine Tabelle für Excel. Die Nummern stehen nirgends in der BINF Bench. Gib sie nicht weiter und speichere sie nicht in einem öffentlichen Repo.
+
+## 9. IFC-Modelle zeigen
+
+In der [IFC-Modell-Umgebung](https://bauinfo-hm.github.io/binfbench/ifc/) zeigst du Modelle, und alle sehen auf ihrem Gerät dasselbe wie du. Zum Ausprobieren: „Beispielhaus ansehen“.
+
+**Vorher:** Öffne dein Modell einmal und sieh nach, ob alles da ist. Ist es gepackt größer als 5 MB, kannst du es in der Runde nicht verteilen. Stell es dann in Moodle. Die Studierenden öffnen es selbst und folgen dir trotzdem. Interessante Stellen kannst du vorab unter „Anmerkungen“ festhalten und der Reihe nach durchgehen.
+
+**In der Vorlesung:**
+
+1. „Live“ öffnen. Beim ersten Mal unter „Für Lehrende“ den Dozentenmodus einschalten, er gilt auch für die Programmierumgebung.
+2. „Beamerfenster öffnen“, das Fenster auf den Beamer ziehen und einmal hineinklicken. Der Bildschirm muss auf „Erweitern“ stehen.
+3. „Live-Runde starten“, beim ersten Mal mit deinem Dozentenschlüssel. Auf dem Beamer stehen QR-Code und ID.
+4. „Modelle verteilen“. Verteile nur Modelle, die du weitergeben darfst. Mit dem Ende der Runde sind sie beim Dienst gelöscht, auf den Geräten der Studierenden bleiben sie.
+
+| Du möchtest … | So geht es |
+|---|---|
+| etwas zeigen | drehen, auswählen, schneiden, einfärben. Alle, die folgen, sehen es sofort. |
+| in Ruhe die nächste Ansicht vorbereiten | „Alle sehen deine Ansicht“ anklicken, dann bleibt bei ihnen die letzte stehen. Der Beamer zeigt dich weiter. |
+| alle zu einer Frage holen | „Abstimmen lassen“ oder „Wer ist fertig?“ |
+| dass sie selbst suchen | „Wer ist fertig?“ stellen. Wer dreht oder klickt, schaut allein weiter und kommt mit „Zurück zur Ansicht von vorn“ wieder zu dir. |
+
+Ideen für die erste Stunde: Mit der Beispielprüfung herausfinden, warum das Haus drei Anforderungen nicht erfüllt. Die Haustechnik dazuladen, die fünf Kollisionen suchen und als BCF abgeben.
 
 ## Wenn etwas hakt
 
