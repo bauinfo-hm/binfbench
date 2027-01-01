@@ -4,8 +4,9 @@ Programmierumgebung für Bauinformatik 1 und 2 im Browser: https://bauinfo-hm.gi
 
 Notebooks, Python, Terminal und Debugger laufen vollständig auf dem Rechner der Studierenden. Es gibt keinen Rechenserver und keine Anmeldung. GitHub Pages liefert nur Dateien aus.
 
-Diese Seite erklärt, was die Umgebung kann und wie Lehrende sie einsetzen. Alles Weitere steht im Ordner [docs](docs/README.md):
+Diese Seite beschreibt alle Funktionen. Anleitungen stehen im Ordner [docs](docs/README.md):
 
+- **[Für Lehrende](docs/lehrende.md): vom eigenen Notebook zur Vorlesung, Schritt für Schritt**
 - [Aufbau und Entscheidungen](docs/aufbau.md): wie alles zusammenhängt und warum
 - [Einrichten](docs/einrichten.md): eine eigene BINF Bench aufsetzen
 - [Betrieb](docs/betrieb.md): veröffentlichen, Einstellungen bei GitHub, regelmäßige Aufgaben, Störungen
@@ -121,6 +122,8 @@ Jeder Schritt hat eine Art:
 Dazu kommen je nach Bedarf Antworten zur Auswahl, Erklärungen zu einzelnen Zeilen, Tipps, Prüfungen, Varianten des Codes und ein Merksatz.
 
 ### Für Lehrende
+
+Zum Einstieg gibt es eine [Anleitung für Lehrende](docs/lehrende.md), hier stehen die Einzelheiten.
 
 Alles für Lehrende erscheint erst im Dozentenmodus, auch der Hinweis, dass es zu einem Notebook eine Lektion gibt. Man schaltet ihn unter „Mehr“ ein und aus oder öffnet einmal https://bauinfo-hm.github.io/binfbench/lab/index.html?modus=dozent. Er gilt dann für diesen Browser und, bei Chrome und Edge, auch für die daraus installierte App. Ohne ihn sieht man nur den Schalter. Er ist kein Schutz, sondern hält die Ansicht der Studierenden einfach.
 

@@ -1,9 +1,10 @@
 # Anleitungen zur BINF Bench
 
-Hier steht alles, was man braucht, um die BINF Bench zu verstehen, selbst aufzusetzen, zu betreiben und weiterzuentwickeln. Die [README](../README.md) erklärt dagegen, was die Umgebung kann und wie Lehrende sie bedienen.
+Hier steht alles, was man braucht, um die BINF Bench zu verstehen, selbst aufzusetzen, zu betreiben und weiterzuentwickeln. Die [README](../README.md) beschreibt dagegen alle Funktionen im Einzelnen.
 
 | Ich möchte … | Anleitung |
 |---|---|
+| meine Notebooks in der Vorlesung einsetzen | [lehrende.md](lehrende.md) |
 | einen Kurs eintragen oder einen Link für Moodle bauen | [README, „In Moodle einbinden“ und „Kurse pflegen“](../README.md#in-moodle-einbinden) |
 | verstehen, wie alles zusammenhängt und warum es so gebaut ist | [aufbau.md](aufbau.md) |
 | die BINF Bench unter eigener Adresse oder für eine andere Hochschule aufsetzen | [einrichten.md](einrichten.md) |

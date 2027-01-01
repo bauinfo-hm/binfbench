@@ -65,7 +65,7 @@ Alles hier ist öffentlich lesbar. Eigene Felder unter `jupyter-config-data`:
 
 ## Lektionen (.lektion)
 
-JSON-Datei neben dem Notebook, mit demselben Namen. Normalerweise entsteht sie im Formular der Umgebung. Verbindlich ist `extensions/lektion/src/format.ts`, dort ist jedes Feld erklärt.
+JSON-Datei neben dem Notebook, mit demselben Namen, nur für Lehrende. Normalerweise entsteht sie im Formular der Umgebung. Verbindlich ist `extensions/lektion/src/format.ts`, dort ist jedes Feld erklärt.
 
 ```json
 {
@@ -101,7 +101,7 @@ Ein vollständiges Beispiel liegt in `tests/material/lektion`.
 | Datei | Zweck |
 |---|---|
 | `.sql` mit `-- Datenbank: name.db` in der ersten Zeile | SQL-Dokument und die Datenbank dazu |
-| `…_meine_lektion.ipynb` | Arbeitsfassung einer Lektion, das Original bleibt unverändert |
+| `…_meine_lektion.ipynb`, `…_vorfuehrung.ipynb` | Arbeitsfassungen einer Lektion beim Ausprobieren und Vorführen, das Original bleibt unverändert |
 | `…_neu…` | neue Fassung aus dem Kurs, wenn jemand die eigene Datei geändert hat |
 | `Meine Aufgaben.ipynb` | Aufgaben aus „KI fragen“, „Üben“ |
 | `BINF-Sicherung_….zip` | Sicherung eigener und geänderter Dateien |

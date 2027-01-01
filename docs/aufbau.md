@@ -68,7 +68,7 @@ Was eigener Code aufruft, zum Beispiel Karten mit folium, kommt hinzu. Die volls
 | Feedback und Live-Runden über eigene Dienste | Ein GitHub-Zugang darf nicht in die Seite, und Handys im Hörsaal brauchen eine Vermittlung. Beide sind abschaltbar und speichern selbst nichts dauerhaft. |
 | Python 3.13 und JupyterLite 0.7 bleiben fest | IfcOpenShell gibt es für den Browser nur für Python 3.13. Neuere Pyodide-Kernel bringen 3.14 mit. |
 | Pakete unter Adressen mit Prüfsumme | Ein offener Tab kann nie eine alte Paketliste mit neuen Paketen mischen. |
-| Lektion als eigene Datei neben dem Notebook | Ein Notebook genügt für Vorlesung, Selbststudium und Lösung. |
+| Lektion als eigene Datei neben dem Notebook, nur für Lehrende | Ein Original genügt. Die Fassungen für Vorlesung und Selbststudium entstehen daraus auf Klick. |
 | Symbol immer mit Wort, außer in der Referentenansicht | Symbole allein verstehen Anfänger nicht. In der Referentenansicht zählt der Platz, dort helfen Tooltips. |
 
 ## Grenzen

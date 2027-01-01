@@ -48,7 +48,11 @@ Der vorhandene Dienst legt daraus ein GitHub-Issue an. Dafür hat sich bewährt:
 
 ## Live-Runden
 
-Einstellung: `binfLive`, zum Beispiel `https://dienst.example/live`. Aufrufende Seiten: `extensions/lektion/src/live.ts` für die Lehrperson, `teilnehmen.ts` für Studierende, `leitung.ts` für die Verbindung. Pfade unten gelten ab dieser Adresse.
+Einstellung: `binfLive`, zum Beispiel `https://dienst.example/live`. Aufrufende Seiten: `extensions/lektion/src/live.ts` für die Lehrperson, `teilnehmen.ts` für Studierende, `leitung.ts` für die Verbindung, `umfrage.ts` für Fragen und Antworten. Beschrieben ist Fassung 2. Pfade unten gelten ab dieser Adresse.
+
+### Bereitschaft
+
+`GET /gesund` antwortet mit dem Text `bench-live 2`. Die Umgebung vergleicht ihn mit `FASSUNG` in `leitung.ts` und zeigt Lehrenden danach einen grünen oder roten Punkt. Ändert sich, was beide einander schicken, zählt die Nummer auf beiden Seiten gemeinsam hoch. Zusätzlich öffnet die Umgebung zur Probe `/r/222222` und erwartet den Code 4004.
 
 ### Runde starten
 
@@ -70,16 +74,26 @@ WebSocket auf `/r/ID`. Die erste Nachricht sagt, wer da ist: `D` und der Zutritt
 
 | Richtung | Nachricht |
 |---|---|
-| Lehrperson an Dienst | `{"art":"lage","neu":true,"lage":{"frage","antworten","offen","richtig"}}`. `lage: null` nimmt die Frage weg, `neu` löscht die Stimmen. |
+| Lehrperson an Dienst | `{"art":"lage","neu":true,"lage":{…}}` stellt oder ändert die Frage. `lage: null` nimmt sie weg, `neu` löscht die Antworten. |
 | | `{"art":"tuer","zu":true}` sperrt den Beitritt |
 | | `{"art":"ende"}` beendet die Runde |
 | Dienst an Lehrperson | `{"art":"runde","lage","zu"}` nach dem Anmelden |
 | | `{"art":"stand","da":12,"stimmen":{"A":5},"signale":{"panik":1}}`, höchstens viermal je Sekunde |
-| Gerät an Dienst | `A` bis `F`, dazu `panik`, `schnell`, `beispiel`, `begriff`, mit `-aus` zurückgenommen |
+| Gerät an Dienst | eine Antwort wie unten, `-` nimmt sie zurück. Dazu `panik`, `schnell`, `beispiel`, `begriff`, mit `-aus` zurückgenommen. |
 | Dienst an Gerät | `{"art":"da","lage","wahl","signale"}` nach dem Anmelden |
 | | `{"art":"lage","neu","lage"}` bei jeder Änderung |
 
-`richtig` zählt von 1 an und darf erst an Geräte gehen, wenn die Frage geschlossen ist.
+Eine `lage` enthält `art`, `frage`, `offen` und je nach Art weitere Felder:
+
+| `art` | Weitere Felder | Erlaubte Antwort |
+|---|---|---|
+| `wahl` | `antworten`, 2 bis 6 | `A` bis `F` |
+| `zeile` | `zeilen` | Nummer der Zeile, von 1 an |
+| `ordnen` | `zeilen`, schon gemischt, höchstens 26 | jede Zeile genau einmal als Buchstabe, zum Beispiel `CAB` |
+| `werte` | `tabelle` mit `namen` und `zeilen` | je Feld `1` oder `0`, ob es stimmt |
+| `fertig` | | `J` |
+
+Dazu kommt `richtig` in der Form der Antwort. Der Dienst darf es erst an Geräte geben, wenn die Frage geschlossen ist.
 
 Endet die Verbindung mit einem dieser Codes, versucht die Umgebung es nicht von selbst weiter:
 
@@ -97,4 +111,4 @@ Bei 4004, Runde unbekannt, gibt ein neues Gerät sofort auf. Wer schon dabei war
 
 ### Datenschutz
 
-Der Dienst soll von Geräten nur die festen Zeichen oben annehmen und bei allem anderen trennen. Dann können weder Namen noch freie Texte ankommen. Alles bleibt im Arbeitsspeicher und verschwindet mit der Runde. Für Prüfungen oder Noten taugt das Ergebnis nicht, denn mit mehreren Fenstern kann man mehrfach abstimmen.
+Der Dienst soll von Geräten nur die festen Zeichen oben annehmen. Passt eine Antwort nicht zur laufenden Frage, zählt sie nicht, alles andere trennt die Verbindung. Dann können weder Namen noch freie Texte ankommen. Alles bleibt im Arbeitsspeicher und verschwindet mit der Runde. Für Prüfungen oder Noten taugt das Ergebnis nicht, denn mit mehreren Fenstern kann man mehrfach abstimmen.

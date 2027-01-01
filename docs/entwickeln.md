@@ -43,6 +43,7 @@ node tests/ki.mjs
 node tests/bloecke.mjs
 node tests/hilfe.mjs
 node tests/lektion.mjs
+node tests/umfrage.mjs
 ```
 
 Die Warnung `MODULE_TYPELESS_PACKAGE_JSON` ist harmlos.

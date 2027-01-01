@@ -1,0 +1,118 @@
+# Anleitung für Lehrende
+
+Vom eigenen Notebook zur Vorlesung, Schritt für Schritt. Du brauchst Chrome oder Edge am Computer. Programmieren musst du dafür nichts außer deinem Kursmaterial.
+
+Zum Ausprobieren genügt ein kleines Notebook. Kaputtmachen kannst du nichts: Dein Original ändert sich nie, und niemand sieht etwas, bevor du es weitergibst.
+
+## Auf einen Blick
+
+| Wann | Was du tust |
+|---|---|
+| einmalig | Dozentenmodus einschalten, Dozentenschlüssel besorgen |
+| vorher | Notebook hochladen, Lektion erstellen, einmal durchspielen |
+| vor der Vorlesung | „Leeres Skript“ in Moodle stellen |
+| in der Vorlesung | „Vorführen“, wenn du magst mit Live-Runde |
+| danach | Mitschrift oder „Fürs Selbststudium“ in Moodle stellen |
+
+Alles davon ist freiwillig. Du kannst die BINF Bench auch nur benutzen, damit Studierende deine Notebooks öffnen. Dann reicht [Schritt 7](#7-material-dauerhaft-als-kurs-anbieten).
+
+## 1. Einmalig einrichten
+
+1. Öffne die [BINF Bench](https://bauinfo-hm.github.io/binfbench/lab/index.html) und wähle „Mehr“, „Dozentenmodus einschalten“. Erst dann siehst du, was für Lehrende gedacht ist. Ausgeschaltet siehst du die BINF Bench so wie deine Studierenden.
+2. Für Live-Runden brauchst du den Dozentenschlüssel. Den bekommst du von den Verantwortlichen der BINF Bench, Kontakt im [Impressum](https://bauinfo-hm.github.io/binfbench/impressum.html). Gib ihn nicht an Studierende weiter.
+
+## 2. Eine Lektion erstellen
+
+Dein Notebook ist der Inhalt. Die Lektion ist das Drehbuch dazu: Sie legt fest, in welchen Schritten du durchgehst, was du fragst und wann die Lösung erscheint.
+
+1. „Dateien“, „Hochladen“, dein Notebook (`.ipynb`) auswählen und öffnen.
+2. „Mehr“, „Lektion zu diesem Notebook …“. Die BINF Bench schlägt aus den Überschriften und Zellen schon Schritte vor. Abschnitte mit „Aufgabe“, „Übung“ oder „Lösung“ werden zu „Selbst lösen“, die Lösung bleibt dann verborgen.
+3. Geh die Schritte durch und passe sie an. Ein Klick auf einen Schritt öffnet sein Formular. Du musst nicht alles ausfüllen, Titel und Zellen genügen.
+4. „Fertig“ klicken, dann „Ausprobieren“. So erleben Studierende die Lektion.
+
+**Für den Anfang reichen drei Arten von Schritten:**
+
+| Art | Wofür | Was du einträgst |
+|---|---|---|
+| Erklären | Neues zeigen | Erklärungen, eine je Zeile. Mit `3: Text` leuchtet dabei Zeile 3 des Codes auf. |
+| Vorhersagen | alle denken mit, bevor der Code läuft | Frage, Antworten zur Auswahl, Nummer der richtigen |
+| Selbst lösen | Studierende arbeiten allein | Lösung aus dem Notebook, Tipps, „Eigenarbeit in Minuten“ |
+
+Die übrigen Arten stehen in der [README](../README.md#lektionen-notebooks-schritt-für-schritt). „Gemeinsam programmieren“ lohnt sich als Nächstes: Du klickst die Zeilen an, die erst in der Vorlesung entstehen sollen.
+
+Hilfreich beim Vorführen: „Notiz für dich“ steht nur auf deinem Bildschirm, „Geplante Minuten“ zeigen dir, ob du in der Zeit liegst.
+
+**Sichere deine Arbeit.** Notebook und Lektion liegen nur in diesem Browser. „Sichern“ oben lädt beides als ZIP herunter, „Mehr“, „Sicherung laden …“ holt es auf einem anderen Rechner zurück, zum Beispiel am Pult.
+
+## 3. Das Notebook an die Studierenden geben
+
+Klick auf der Seite der Lektion auf eines der beiden Notebooks und stell die Datei in Moodle:
+
+| Knopf | Wann | Lösungen |
+|---|---|---|
+| Leeres Skript | vor der Vorlesung, zum Mitarbeiten | fehlen ganz. Nur „Zeilen ordnen“ und „Werte eintragen“ enthalten, womit sie prüfen. |
+| Fürs Selbststudium | danach, zum Üben | lassen sich aufdecken |
+
+Studierende laden die Datei aus Moodle herunter und öffnen sie in der BINF Bench mit „Dateien“, „Hochladen“.
+
+**Gib die `.lektion` und dein Original nicht weiter.** Darin stehen Lösungen und deine Notizen lesbar.
+
+## 4. Vorführen
+
+**Zehn Minuten vorher:**
+
+1. Beamer anschließen und in den Anzeigeeinstellungen des Rechners „Erweitern“ wählen, nicht „Duplizieren“.
+2. Lektion öffnen, „Vorführen“. Erlaubt der Browser die Frage nach den Bildschirmen, zeigt eine Skizze, wer was sieht.
+3. Der erste Klick auf „Weiter“ macht das Bild auf dem Beamer groß.
+
+Geht nur ein gespiegelter Bildschirm, nimm „Vorführen auf einem Bildschirm“. Deine Notizen siehst du dann nicht.
+
+**Währenddessen** steht auf deinem Bildschirm die Referentenansicht mit Notizen, Uhr und dem, was als Nächstes kommt. Zeig mit der Maus auf ein Piktogramm, dann steht da, was es tut.
+
+| Du möchtest … | So geht es |
+|---|---|
+| weiter oder zurück | Bild ab, Bild auf, auch mit einem Presenter |
+| dass alle zu dir schauen | Taste B, der Beamer wird schwarz |
+| eine Lücke füllen | selbst tippen, oder „Weiter“ setzt die Musterlösung ein |
+| mehr Zeit für die Eigenarbeit | „+1 min“ |
+| größere Schrift | „Schrift größer“ |
+
+## 5. Live-Runde, wenn du magst
+
+Studierende stimmen ab, lösen Übungen mit und melden „Ich komme nicht mit“. Ohne Namen und ohne Konto.
+
+1. In der Referentenansicht auf „Live-Runde starten“. Der Punkt am Piktogramm zeigt vorher, ob der Dienst bereit ist: grün ist gut, bei Rot sagt der Tooltip, woran es liegt.
+2. Beim ersten Mal den Dozentenschlüssel eingeben. Der Browser merkt ihn sich. Arbeite an einem fremden Rechner deshalb von Anfang an in einem privaten Fenster: Dozentenmodus einschalten, dein Material mit „Sicherung laden …“ holen, vorführen. Mit dem Schließen ist alles wieder weg.
+3. QR-Code und ID erscheinen auf dem Beamer. Studierende scannen den Code mit dem Handy oder geben die ID in der BINF Bench unter „An einer Live-Runde teilnehmen …“ ein.
+4. Bei einem Schritt mit Antworten auf „Abstimmen lassen“. Das Ergebnis erscheint auf dem Beamer erst, wenn du die Frage schließt.
+5. Die Rückmeldungen siehst nur du, als Anzahl. Die „Live-Ansicht“ zeigt alle Fragen und Ergebnisse der Runde.
+
+Fällt das Netz aus, geht deine Vorführung normal weiter. Mit ihrem Ende ist die Runde samt Ergebnissen gelöscht. Für Noten oder Anwesenheit taugt sie nicht.
+
+Die Live-Runde überträgt Fragen und Antworten, aber kein Notebook. Das bekommen Studierende über Moodle oder den Kurs.
+
+## 6. Nach der Vorlesung
+
+1. In der Referentenansicht „Mitschrift herunterladen“, bevor du sie beendest. Das ist ein gewöhnliches Notebook mit allem, was zu sehen war, auch deinem live geschriebenen Code, ohne deine Notizen.
+2. Mitschrift in Moodle stellen, zum Üben dazu „Fürs Selbststudium“.
+3. Hast du an einem fremden Rechner etwas geändert, vor dem Schließen „Sichern“.
+
+## 7. Material dauerhaft als Kurs anbieten
+
+Mit einzelnen Dateien in Moodle kommst du weit. Für ein ganzes Semester ist ein Git-Repo bequemer: Studierende klicken einen Link, und neues Material kommt beim nächsten Öffnen von selbst.
+
+1. Lege ein öffentliches Repo auf GitHub oder GitLab an und lade die Notebooks für Studierende hinein. Lektionen und Originale mit Lösungen gehören nicht dazu.
+2. Erzeuge auf der Seite [Links für Moodle](https://bauinfo-hm.github.io/binfbench/moodle.html) einen Link und lege ihn in Moodle als „Link/URL“ an, Darstellung „Neues Fenster“.
+3. Soll der Kurs auf der Startseite stehen oder nur für die Hochschule sichtbar sein, hilft [„Kurse pflegen“](../README.md#kurse-pflegen). Dafür brauchst du Schreibrechte in diesem Repo oder bittest die Verantwortlichen.
+
+## Wenn etwas hakt
+
+| Was du siehst | Was hilft |
+|---|---|
+| „Lektion zu diesem Notebook …“ fehlt unter „Mehr“ | Dozentenmodus einschalten und das Notebook nach vorn holen |
+| Zellen der Lektion gibt es nicht mehr | Du hast das Notebook geändert. Unter „Bearbeiten“ die Zellen im genannten Schritt neu wählen. |
+| Der Beamer zeigt deine Notizen | Der Bildschirm wird gespiegelt. Auf „Erweitern“ stellen oder unter „Bildschirme“ tauschen. |
+| Kein Fenster für den Beamer | Der Browser blockiert es. Neue Fenster für diese Seite erlauben. |
+| „Vorführung fortsetzen?“ | „Neu beginnen“ startet von vorn, der alte Stand bleibt als Datei |
+| Live-Runde startet nicht | Ohne weitermachen und danach den Verantwortlichen Bescheid geben |
+| Studierende kommen nicht in die Live-Runde | am Handy WLAN ausschalten und mobile Daten nehmen |
