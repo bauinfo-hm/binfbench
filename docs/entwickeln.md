@@ -152,6 +152,8 @@ Sie liegt in `ifc/`, gebaut mit Vite und TypeScript, und landet in `dist/ifc/`. 
 | `zeilen.ts` | „So steht es in der Datei“ |
 | `programm.ts`, `text.ts` | Programmierfenster mit Zellen, Anzeige von Markdown und Tabellen |
 | `python/` | `rechner.ts` ist der Arbeiter mit Pyodide, `zellen.py` führt Zellen aus, `viewer.py` ist das Modul für den Code der Studierenden, `editor.ts` der Editor |
+| `eingebettet.ts`, `ansicht.ts` | Fenster in einer Lektion und die Ansicht, die in deren Datei steht |
+| `idslauf.ts` | prüft eine IDS, ohne Oberfläche |
 | `ki/` | `ki.ts` ist das Fenster, `arbeit.ts` sagt, was die KI erfährt und tun darf (Anweisungen und Werkzeuge), `zugang.ts` der eigene Schlüssel |
 | `stand.ts` | die Ansicht als kleiner Text, für Folgen, Beamer und Weiterarbeiten. Prüft auch, was von außen kommt. |
 | `live.ts`, `vorn.ts`, `folgen.ts`, `beamer.ts`, `paket.ts` | Live-Runde: Einstieg, Lehrperson, Studierende, Beamerfenster, Modelle packen |
@@ -164,6 +166,56 @@ Sie liegt in `ifc/`, gebaut mit Vite und TypeScript, und landet in `dist/ifc/`. 
 - Das Programmierfenster benutzt dasselbe Pyodide unter `static/pyodide/` wie die Programmierumgebung. Eine neue Funktion in `viewer.py` schickt einen Befehl, `viewer()` in `programm.ts` führt ihn aus. Die Übungen in `ifc/public/uebungen/` sind gewöhnliche Notebooks, Titel und Reihenfolge stehen in `programm.ts`.
 - Das Gespräch mit der KI führt `extensions/ki-fragen/src/gespraech.ts`, derselbe Code wie in der Programmierumgebung. Der Dialog für den Schlüssel ist nachgebaut, weil der dortige JupyterLab braucht. Die Liste der Anbieter steht deshalb an zwei Stellen. Alles, was Angaben aus dem Modell enthält, hängt in `arbeit.ts` an `frei`. Ein neues Werkzeug zum Lesen gehört in `LESEN`, sonst umgeht es die Zustimmung. Antworten der KI zeigt `markdown()`, das nie HTML und Bilder durchlässt.
 - Die Versionen von ifc-lite sind fest. Das Projekt ändert seine Schnittstellen oft, nach dem Anheben alle Prüfungen laufen lassen.
+
+### Das Modell in eine andere Seite einbetten
+
+`ifc/?eingebettet` zeigt in einem `iframe` nur das Modell. Alles andere bestimmt die Seite darum herum. Gemerkt wird nichts, „Weiterarbeiten“ bleibt unberührt. Gedacht ist es für ein Fenster, das über alle Schritte einer Lektion stehen bleibt.
+
+Beide Seiten sprechen über `postMessage`, nur unter derselben Adresse (`location.origin`) und nur mit der Seite direkt darum herum. Jede Nachricht trägt `binfIfc: 1`.
+
+**Aufträge** schickt die Seite darum herum als `{ binfIfc: 1, nr, tun, … }`. Auf jeden kommt genau eine Antwort mit derselben `nr`: `{ art: 'antwort', nr, ergebnis }` oder `{ art: 'fehler', nr, text }`. Der Text ist deutsch und darf so angezeigt werden. Aufträge laufen nacheinander.
+
+| `tun` | dazu | Ergebnis |
+|---|---|---|
+| `modelle` | `modelle: [{ name, daten: Blob }]` | `{ modelle: [{ name, bauteile }] }`. Danach sind genau diese zu sehen, ohne Schnitt, Farben und Auswahl. Schon gelesene Modelle bleiben bis 60 MB im Speicher, der Wechsel zurück geht dann sofort. |
+| `ansicht` | `ansicht`, `weich: false` springt statt zu fliegen | `{ fehlen }`: wie viele GlobalIds es in den Modellen nicht gibt |
+| `ansichtLesen` | | `{ ansicht }` |
+| `werkzeuge` | `werkzeuge: []` | `{}`. Möglich: `waehlen`, `eigenschaften`, `uebersicht`, `schnitt`, `messen`, `farben`, `ausblenden`. Leer heißt nur ansehen, Drehen und Zoomen gehen immer. |
+| `design` | `design: 'hell'` oder `'dunkel'` | `{}` |
+| `pruefen` | `ids: 'Text der Datei'`, `einfaerben: false` lässt die Farben weg | `{ titel, erfuellt, anforderungen: [{ name, lage, geprueft, hinweis, durchgefallen: [{ guid, name, grund }], durchgefallenGesamt }] }`. `lage` ist `gut`, `schlecht`, `leer` (kein Bauteil betroffen) oder `fehler`. `erfuellt` gilt nur, wenn alle `gut` sind. In `durchgefallen` stehen höchstens 200. |
+| `neuZeichnen` | | `{}` |
+
+**Von selbst** kommen:
+
+| `art` | wann |
+|---|---|
+| `bereit` | einmal nach dem Laden. Erst danach Aufträge schicken. |
+| `ohne3d` | statt `bereit`, wenn der Browser kein WebGL kann |
+| `auswahl` | jemand wählt etwas: `auswahl: [{ guid, name, klasse, modell }]`, leer beim Aufheben |
+| `geaendert` | jemand dreht, schneidet oder blendet aus, höchstens viermal in der Sekunde. Was ein Auftrag ändert, zählt nicht. |
+
+**Die Ansicht** ist für Dateien gedacht, die Menschen lesen und aufheben. Bauteile stehen mit der GlobalId darin und finden sich nach einem neuen Export wieder. Alles außer `ifcAnsicht` darf fehlen.
+
+```json
+{
+  "ifcAnsicht": 1,
+  "kamera": { "ort": [20, -15, 12], "ziel": [5, 4, 2], "format": 1.95 },
+  "schnitt": { "achse": "hoehe", "lage": 1.2, "umgekehrt": false },
+  "farben": "LoadBearing",
+  "auswahl": ["0vusBcb2z8FgdHq2ZzEmb8"],
+  "verborgen": [],
+  "durchsicht": false,
+  "mass": [[0, 0, 0], [5, 0, 0]]
+}
+```
+
+- Längen sind Meter in den Koordinaten der IFC-Datei. `format` ist Breite durch Höhe beim Speichern, ein schmaleres Fenster geht dann etwas zurück. Ohne `kamera` ist das ganze Modell zu sehen.
+- `achse` ist `hoehe`, `laengs` oder `quer`. `farben` ist ein Wert aus `MODI` in `farben.ts`.
+- Statt `farben` gehen eigene Gruppen: `"gruppen": { "titel": "…", "liste": [{ "name": "…", "farbe": "#0072b2", "bauteile": ["…"] }] }`, höchstens 14.
+- Statt `verborgen` geht `nur`, dann ist alles andere ausgeblendet. Räume und Öffnungen sind immer aus, außer sie stehen in `eingeblendet` oder `nur`.
+- Ändert sich das Format, zählt `ifcAnsicht` hoch, und die alte Fassung muss lesbar bleiben.
+
+**Spiegeln auf den Beamer:** Das Bild ist `canvas.modellbild`, `captureStream()` liefert es ohne ein zweites Modell. Gezeichnet wird nur, wenn sich etwas ändert. Nach dem Verbinden deshalb einmal `neuZeichnen` schicken. Legende, Maßzahl und Schnittgriff liegen als HTML darüber und sind im gespiegelten Bild nicht dabei.
 
 ## Regeln
 
