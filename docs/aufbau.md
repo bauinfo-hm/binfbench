@@ -22,7 +22,7 @@ Kein Server rechnet, keine Datenbank speichert Dateien von Studierenden. Zwei kl
 | `workshops/` | Liste und Notebooks der Workshops |
 | `pakete/raspbot/` | virtueller Rover des Robotik-Workshops: der Simulator `raspbot_sim.py` und die Befehle für das Notebook |
 | `ifc/` | IFC-Modell-Umgebung, eine eigene Seite ohne JupyterLab. Teilt mit dem Rest nur Aussehen, Dozentenmodus und die Verbindung zur Live-Runde. |
-| `ki/` | „KI erleben“, eine eigene Seite ohne Bausteine von außen. Teilt mit dem Rest nur Aussehen und Dozentenmodus. |
+| `ki/` | „KI erleben“, eigene Seiten ohne Bausteine von außen: Auswahl, `bilder/` und `sprache/`. Teilt mit dem Rest nur Aussehen und Dozentenmodus. |
 | `pakete/binf/` | macht übliche Notebooks im Browser lauffähig: `pip install`, `input()`, Dateien, Debugger, SQLite, Selbstcheck der Lektionen |
 | `pakete/tkinter/`, `pakete/open3d/` | Nachbauten, weil es die Originale für den Browser nicht gibt |
 | `pakete/*.txt` | Listen der mitgelieferten Pakete |
@@ -58,7 +58,7 @@ Beim Start fragt die Seite nur die eigene Adresse an. Verbindungen nach außen e
 | KI-Anbieter | nur mit eigenem Schlüssel und nur, wenn jemand die KI fragt. Angaben aus IFC-Modellen nur nach Zustimmung |
 | Dienst für Feedback | beim Abschicken von Feedback |
 | Dienst für Live-Runden | beim Starten einer Runde oder beim Teilnehmen |
-| Server eines Fotosatzes für „KI erleben“ | wenn jemand einen Link dazu öffnet und bestätigt |
+| Server eines Foto- oder Textsatzes für „KI erleben“ | wenn jemand einen Link dazu öffnet und bestätigt |
 | Server eines IFC-Modells | wenn jemand einen Link zu einem Modell öffnet und bestätigt, in einer Live-Runde beim Holen |
 | Server des Kurses, PyPI, jsDelivr, Microsoft oder KI-Anbieter | je nach Thema, wenn jemand die Fehlersuche benutzt |
 
@@ -86,7 +86,9 @@ Im Robotik-Workshop rechnet Python eine Fahrt zuerst vollständig aus und gibt s
 | Feedback und Live-Runden über eigene Dienste | Ein GitHub-Zugang darf nicht in die Seite, und Handys im Hörsaal brauchen eine Vermittlung. Beide sind abschaltbar und speichern selbst nichts dauerhaft. |
 | IFC-Modell-Umgebung als eigene Seite | Die Programmierumgebung startet genauso schnell wie vorher, und beide können sich nicht stören. |
 | ifc-lite liest, prüft und rechnet, Three.js zeichnet | ifc-lite liest IFC samt Geometrie, IDS, BCF und Kollisionen im Browser. Sein eigener Zeichner braucht WebGPU, das auf vielen Geräten fehlt. |
-| „KI erleben“ rechnet mit einem winzigen eigenen Netz (205 Zahlen) statt mit einer Bibliothek | Es lernt auf jedem Laptop in Sekunden, jede Zahl lässt sich zeigen, und seine Fehler sind echt. |
+| „Bilder erkennen“ rechnet mit einem winzigen eigenen Netz (205 Zahlen) statt mit einer Bibliothek | Es lernt auf jedem Laptop in Sekunden, jede Zahl lässt sich zeigen, und seine Fehler sind echt. |
+| „Sprache“ benutzt german-gpt2 (MIT) mit eigenem Rechenkern (9 KB WebAssembly) | Klein genug für den Browser, offen lizenziert, gut genug im Deutschen. Fertige Bibliotheken zeigen weder Zwischenstände noch lassen sie Schichten abschalten, und sie sind größer. |
+| Das Sprachmodell liegt auf der Seite und nicht im Repo | 87 MB blieben für immer in der Geschichte des Repos. Ein Abruf beim Anbieter verriete ihm die IP-Adressen. |
 | Modelle gehen nur für eine Live-Runde und nur auf Klick hinaus | Alle sollen dieselbe Datei haben, ohne dass sie dauerhaft auf einem Server liegt. |
 | Python 3.13 und JupyterLite 0.7 bleiben fest | IfcOpenShell gibt es für den Browser nur für Python 3.13. Neuere Pyodide-Kernel bringen 3.14 mit. |
 | Pakete unter Adressen mit Prüfsumme | Ein offener Tab kann nie eine alte Paketliste mit neuen Paketen mischen. |

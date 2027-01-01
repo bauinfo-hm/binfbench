@@ -8,7 +8,8 @@ const LAGER = 'binf-ki-sprache-1'; // bei einem neuen Modell hochzählen
 async function holen(ort, name, melden) {
   const adresse = new URL(name, ort).href;
   const lager = await caches.open(LAGER).catch(() => null);
-  let a = name.startsWith('modell-') ? await lager?.match(adresse) : null;
+  const merken = lager && name !== 'kern.wasm';
+  let a = merken ? await lager.match(adresse) : null;
   const neu = !a;
   if (!a) a = await fetch(adresse);
   if (!a.ok) throw new Error('Das Sprachmodell ließ sich nicht laden. Prüf deine Internetverbindung.');
@@ -18,7 +19,7 @@ async function holen(ort, name, melden) {
   const alles = new Uint8Array(n);
   let o = 0;
   for (const t of teile) { alles.set(t, o); o += t.length; }
-  if (neu && lager && name.startsWith('modell-')) await lager.put(adresse, new Response(alles)).catch(() => undefined);
+  if (neu && merken) await lager.put(adresse, new Response(alles)).catch(() => undefined);
   return alles;
 }
 
@@ -43,6 +44,7 @@ const ids = t => (Array.isArray(t) ? t : m.zerlegen(t));
 
 const auftraege = {
   async laden({ ort, kern }) {
+    for (const n of await caches.keys().catch(() => [])) if (n.startsWith('binf-ki-sprache-') && n !== LAGER) await caches.delete(n);
     m = await modellLaden((n, melden) => holen(n === 'kern.wasm' ? kern : ort, n, melden), anteil => postMessage({ anteil }));
     return {};
   },

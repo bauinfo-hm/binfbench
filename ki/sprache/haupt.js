@@ -19,13 +19,16 @@ function frag(tun, mehr = {}) {
 function starten() {
   arbeiter = new Worker(new URL('./arbeiter.js', import.meta.url), { type: 'module' });
   arbeiter.onmessage = ({ data: d }) => {
-    if (d.anteil !== undefined) { const p = Math.round(d.anteil * 100); $('#fortschritt').ariaValueNow = p; $('#fortschritt i').style.width = `${p}%`; $('#ladetext').textContent = `${Math.round(d.anteil * 87)} von 87 MB`; return; }
+    if (d.anteil !== undefined) { const p = Math.round(d.anteil * 100); $('#fortschritt').ariaValueNow = p; $('#fortschritt i').style.width = `${p}%`; $('#ladetext').textContent = geholt ? 'Das Modell liegt schon auf deinem Gerät und wird geöffnet …' : `${Math.round(d.anteil * 87)} von 87 MB`; return; }
     const o = offen.get(d.nr);
     offen.delete(d.nr);
     d.fehler ? o?.nein(new Error(d.fehler)) : o?.ja(d.ergebnis);
   };
   arbeiter.onerror = () => { for (const o of offen.values()) o.nein(new Error('Dieser Browser kann das Sprachmodell nicht starten.')); offen.clear(); };
 }
+/** Liegt das Modell schon im Browser, geht es ohne Nachfrage los. */
+const schonDa = async () => { try { const n = (await caches.keys()).filter(x => x.startsWith('binf-ki-sprache-')).at(-1); return !!n && !!await (await caches.open(n)).match(new URL('./modell/woerter.json', import.meta.url).href); } catch { return false; } };
+let geholt = false;
 $('#holen').onclick = async () => {
   const k = $('#holen');
   k.disabled = true; $('#fortschritt').hidden = false; $('#ladetext').textContent = 'Es geht los …';
@@ -229,7 +232,7 @@ async function wirkungZeigen() {
   const n = ++dran;
   const t = worte.filter((_, i) => !weg.has(i)).join(' ');
   if (!t) { $('#wirkung').innerHTML = '<p>Ganz ohne Wörter kann sie nicht raten.</p>'; return; }
-  const l = await frag('naechste', { text: t, n: 5 });
+  const l = await frag('naechste', { text: t, n: 5, ganz: true });
   if (n !== dran) return;
   if (!weg.size) ganz = l[0];
   $('#wirkung').innerHTML = `${balken(l)}${weg.size && ganz ? `<p class="leise">Mit allen Wörtern: „${esc(sicht(ganz.text.trim()))}“ mit ${prozent(ganz.p)}.</p>` : ''}`;
@@ -304,10 +307,13 @@ function blickeZeigen() {
   const name = i => `„${sicht(innen.stuecke[i].text.trim())}“`;
   $('#blicktext').textContent = blick < 2 ? 'Jedes Stück schaut nur zurück. Ganz vorn gibt es kaum etwas zu sehen.' : `${name(blick)} holt sich hier Angaben vor allem von ${name(k)} (${prozent(w[k])}). Das erste Stück bekommt fast immer viel, das ist eine Eigenheit solcher Modelle. Tipp ein anderes Stück an.`;
 }
-$('#turm').onclick = sicher(async e => {
-  const b = e.target.closest?.('button'), c = e.target.closest?.('input');
+$('#turm').onclick = e => { // ohne „sicher“, sonst nähme es dem Häkchen den Klick
+  const b = e.target.closest?.('button');
   if (b && innen) { turmlauf++; turmZeigen(12); lageZeigen(+b.dataset.l); $(`#turm button[data-l="${b.dataset.l}"]`).focus({ preventScroll: true }); if (innerWidth <= 1000) $('.lage').scrollIntoView({ behavior: ruhig ? 'auto' : 'smooth' }); }
-  if (c) { const l = +c.dataset.l; anSchicht[l - 1] = c.checked; lage = 12; await durchlaufen($('#innentext').value.trim(), false); $(`#turm input[data-l="${l}"]`)?.focus(); }
+};
+$('#turm').onchange = sicher(async e => {
+  const c = e.target, l = +c.dataset.l;
+  anSchicht[l - 1] = c.checked; lage = 12; await durchlaufen($('#innentext').value.trim(), false); $(`#turm input[data-l="${l}"]`)?.focus();
 });
 $('#blicke').onclick = e => { const b = e.target.closest('button'); if (b) { blick = +b.dataset.i; blickeZeigen(); $(`#blicke [data-i="${blick}"]`).focus(); } };
 $('#innenform').onsubmit = sicher(async () => { anSchicht = Array(12).fill(true); await durchlaufen($('#innentext').value.trim()); });
@@ -458,5 +464,23 @@ function bearbeiten() {
   f.showModal(); f.scrollTop = 0;
 }
 mutwort();
-if (new URLSearchParams(location.search).get('modus') === 'dozent') merken('an');
+const angaben = new URLSearchParams(location.search), adresse = angaben.get('satz');
+if (angaben.get('modus') === 'dozent') merken('an');
 await sicher(beispiel)();
+// Ein Link mit ?satz=ADRESSE lädt einen Textsatz, aber erst nach einer Rückfrage.
+if (adresse) {
+  let ziel;
+  try { ziel = new URL(adresse, location.href); } catch { /* unten gemeldet */ }
+  if (!ziel || !(ziel.protocol === 'https:' || ziel.origin === location.origin)) melde('Der Link zu den Texten stimmt nicht.');
+  else {
+    melde(`Dieser Link lädt Texte von ${ziel.host}. `);
+    const ja = Object.assign(document.createElement('button'), { type: 'button', className: 'knopf', textContent: 'Texte laden' });
+    ja.onclick = sicher(async () => {
+      const a = await fetch(ziel, { credentials: 'omit', referrerPolicy: 'no-referrer' }).catch(() => { throw new Error('Die Texte ließen sich nicht laden. Prüf deine Internetverbindung.'); });
+      if (!a.ok) throw new Error(`Unter dieser Adresse liegen keine Texte (${a.status}).`);
+      einsetzen(lesen(await a.text()));
+    });
+    $('#meldung').append(ja);
+  }
+}
+if (await schonDa()) { geholt = true; $('#holen').click(); }

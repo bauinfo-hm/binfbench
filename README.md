@@ -247,7 +247,11 @@ Code und Hinweise zur Entwicklung: [docs/entwickeln.md](docs/entwickeln.md#die-i
 
 ## KI erleben
 
-Unter https://bauinfo-hm.github.io/binfbench/ki/ bringt man einer winzigen KI selbst bei, Bilder zu unterscheiden. Sie lernt in Sekunden auf dem eigenen Gerät, ohne Anmeldung und ohne Verbindung nach außen.
+Unter https://bauinfo-hm.github.io/binfbench/ki/ probiert man KI selbst aus und schaut in sie hinein. Alles rechnet auf dem eigenen Gerät, ohne Anmeldung und ohne Verbindung nach außen.
+
+**Sprache:** ein echtes deutsches Sprachmodell (87 MB, lädt auf Klick und nur einmal). Man rät mit, würfelt Wörter, lenkt es zu einem Zielwort, folgt einem Satz durch alle zwölf Schichten, schaltet Schichten ab und ertappt es beim Erfinden.
+
+**Bilder erkennen:** Man bringt einer winzigen KI bei, Bilder zu unterscheiden. Sie lernt in Sekunden.
 
 | Station | Was passiert |
 |---|---|

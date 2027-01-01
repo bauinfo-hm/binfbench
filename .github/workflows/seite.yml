@@ -31,7 +31,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      # Drei Zwischenspeicher: Bauwerkzeuge, Python-Pakete für den Browser, fertig gebaute Teile.
+      # Drei Zwischenspeicher: Bauwerkzeuge, Python-Pakete und Sprachmodell für den Browser, fertig gebaute Teile.
       # Sie machen nur schneller. Ohne sie entsteht dasselbe, es dauert etwa zwei Minuten länger.
       - id: werkzeuge
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache
-          key: pakete-${{ hashFiles('pakete/*.txt', 'werkzeuge/pyodide_holen.py') }}
+          key: pakete-${{ hashFiles('pakete/*.txt', 'werkzeuge/pyodide_holen.py', 'werkzeuge/sprachmodell.mjs') }}
           restore-keys: pakete-
       # Als eigener Schritt: Direkt am Zwischenspeicher rechnet GitHub am Ende noch einmal, dann über alle node_modules (eine Minute).
       - id: teile
