@@ -18,7 +18,7 @@ interface IKarte {
 const MERKER = 'binfbench-live-mitgehen';
 const warte = (ms: number) => new Promise(r => setTimeout(r, ms));
 
-const ort = (schritt: number, ablauf: Ablauf) => (schritt < ablauf.lektion.schritte.length ? `Schritt ${schritt + 1}` : 'der Rückblick');
+const ort = (schritt: number, ablauf: Ablauf) => (schritt < ablauf.lektion.schritte.length ? `Schritt ${schritt + 1}` : 'Rückblick');
 
 const AUF_STAND = 'Du bist auf dem Stand von vorn';
 
@@ -37,11 +37,12 @@ export class Mitgehen {
   private folgt: boolean;
   /** „Unterschiede zeigen“ ist an: auch Zellen, die nur hier jemand geändert hat, und gleich aufgeklappt */
   private alle = false;
+  private offen = false;
   private laedt = false;
   private meldung = '';
   private weg = false;
 
-  constructor(private app: JupyterFrontEnd, private id: string) {
+  constructor(private app: JupyterFrontEnd, private id: string, private schmal: boolean) {
     const gemerkt = JSON.parse(sessionStorage.getItem(MERKER) ?? 'null');
     this.gewollt = gemerkt?.id === id;
     this.folgt = this.gewollt && gemerkt.folgt;
@@ -181,7 +182,7 @@ export class Mitgehen {
       return false;
     }
     const zellen = vollstaendig(stand, this.skript);
-    if (!(await this.fragen(ablauf.eigeneZellen(zellen), 'Alles auf den Stand von vorn bringen?', `Dein Notebook wird angeglichen (${ort(stand.schritt, ablauf)}).`, 'Auf Stand bringen')) || ablauf.panel.isDisposed) {
+    if (!(await this.fragen(ablauf.eigeneZellen(zellen), 'Alles wie vorn machen?', `Dein Notebook bekommt den Code von vorn und springt zu ${ort(stand.schritt, ablauf)}.`, 'Auf Stand bringen')) || ablauf.panel.isDisposed) {
       return false;
     }
     this.app.shell.activateById(ablauf.panel.id);
@@ -190,14 +191,14 @@ export class Mitgehen {
     return true;
   }
   private async unterschiedeHolen(ablauf: Ablauf, liste: ReturnType<Ablauf['unterschiede']>): Promise<void> {
-    if (await this.fragen(ablauf.eigeneZellen(liste.map(({ v }) => v)), 'Unterschiede von vorn übernehmen?', 'Nur die Zellen, die anders sind, werden ersetzt und ausgeführt.', 'Übernehmen und ausführen') && !ablauf.panel.isDisposed) {
+    if (await this.fragen(ablauf.eigeneZellen(liste.map(({ v }) => v)), 'Unterschiede von vorn übernehmen?', 'Nur die Zellen, die anders sind, bekommen den Code von vorn und werden ausgeführt.', 'Übernehmen und ausführen') && !ablauf.panel.isDisposed) {
       await ablauf.uebernehmenUndAusfuehren(liste);
     }
   }
   /** Warnt, bevor eigener Code aus seiner Zelle weicht. Ohne eigenen Code gibt es nichts zu fragen. */
   private async fragen(eigene: number, title: string, text: string, ok: string): Promise<boolean> {
     return !eigene || (await showDialog({
-      title, body: `${text} In ${eigene === 1 ? 'einer Zelle' : `${eigene} Zellen`} hast du selbst etwas geschrieben. Das bleibt als auskommentierte Kopie direkt darunter stehen.`,
+      title, body: `${text} In ${eigene === 1 ? 'einer Zelle' : `${eigene} Zellen`} hast du selbst etwas geschrieben. Das geht nicht verloren: Es steht danach als Kopie direkt darunter und läuft nicht mit.`,
       buttons: [Dialog.cancelButton({ label: 'Abbrechen' }), Dialog.okButton({ label: ok })]
     })).button.accept;
   }
@@ -229,9 +230,10 @@ export class Mitgehen {
       return;
     }
     const { stand, ablauf } = this;
-    const mit = (zeichen: string, text: string, hilfe: string, tun: () => unknown, klasse = '') => {
+    /** Was ein Knopf tut, steht mit `unter` sichtbar dabei. Auf dem Handy gibt es keine Tooltips. */
+    const mit = (zeichen: string, text: string, hilfe: string, tun: () => unknown, klasse = '', unter = '') => {
       const k = knopf('', tun, klasse);
-      k.append(symbol(zeichen), el('span', '', text));
+      k.append(symbol(zeichen), el('span', '', text, ...(unter ? [el('small', '', unter)] : [])));
       k.dataset.tipp = hilfe;
       return k;
     };
@@ -252,48 +254,59 @@ export class Mitgehen {
       text ||= 'Das Notebook zur Vorlesung liegt in deinen Dateien.';
       teile.push(mit('notebook', 'Notebook öffnen', 'Öffnet das Notebook zu dieser Vorlesung', () => this.oeffnen(), 'binf-lektion-haupt'));
     } else if (stand && ablauf) {
-      const modus = (folgt: boolean, zeichen: string, name: string, hilfe: string) => {
-        const k = mit(zeichen, name, hilfe, () => this.umschalten(folgt));
+      const modus = (folgt: boolean, zeichen: string, name: string, unter: string, hilfe: string) => {
+        const k = mit(zeichen, name, hilfe, () => this.umschalten(folgt), '', unter);
         k.setAttribute('aria-pressed', String(this.folgt === folgt));
         return k;
       };
       const wahl = el('div', 'binf-live-modus',
-        modus(true, 'gemeinsam', 'Folgen', 'Der Code von vorn kommt von selbst in dein Notebook, und du springst mit zu der Zeile, in der vorn gearbeitet wird. Ausgeführt wird dabei nichts.'),
-        modus(false, 'veraendern', 'Selbst programmieren', 'In deinem Notebook ändert sich nichts von selbst. An jeder Zelle siehst du, wenn vorn etwas anderes steht.'));
+        modus(true, 'gemeinsam', 'Folgen', 'Der Code kommt von selbst', 'Was vorn getippt wird, erscheint in deinem Notebook, und du springst mit zu der Zeile. Ausgeführt wird dabei nichts.'),
+        modus(false, 'veraendern', 'Selbst programmieren', 'Nichts ändert sich von selbst', 'Du schreibst selbst. An jeder Zelle siehst du, wenn vorn etwas anderes steht.'));
       wahl.setAttribute('role', 'group');
-      wahl.setAttribute('aria-label', 'Wie möchtest du mitgehen?');
-      teile.push(wahl, mit('hoch', 'Auf Stand bringen', 'Macht dein Notebook so, wie es vorn gerade aussieht, und springt an dieselbe Stelle. Die Schritte davor laufen dabei mit. Eigener Code bleibt als Kopie.', () => this.aufStand(stand)));
-      const anders = new Map<number, number>();
+      wahl.setAttribute('aria-label', 'Wie möchtest du mitmachen?');
+      teile.push(wahl);
+
       const liste = ablauf.unterschiede(true);
+      const anders = new Map<number, number>();
       liste.forEach(({ v }) => anders.set(v[0], (anders.get(v[0]) ?? 0) + 1));
-      const zahl = [...anders.values()].reduce((a, b) => a + b, 0);
-      if (zahl || this.alle) {
-        const k = mit('varianten', `Unterschiede zeigen (${zahl})`, 'Zeigt an jeder Zelle nur die Zeilen, die vorn anders sind', () => {
-          this.alle = !this.alle;
-          ablauf.zeigen();
-        });
-        k.setAttribute('aria-pressed', String(this.alle));
-        teile.push(k);
+      const zahl = liste.length;
+      const zellen = zahl === 1 ? 'einer Zelle' : `${zahl} Zellen`;
+      this.alle &&= !!zahl;
+      const woanders = ablauf.lektion.schritt !== stand.schritt;
+      if (zahl) {
+        teile.push(el('p', 'binf-live-stand', `In ${zellen} steht bei dir etwas anderes als vorn.`),
+          mit('varianten', this.alle ? 'Unterschiede ausblenden' : 'Unterschiede ansehen', 'Zeigt an jeder Zelle die Zeilen, die vorn anders sind. Dein Code bleibt, wie er ist.', () => {
+            this.alle = !this.alle;
+            ablauf.zeigen();
+          }, '', this.alle ? '' : 'Zeigt sie nur, ändert nichts'));
       }
-      if (this.alle && zahl) {
-        teile.push(mit('ausfuehren', 'Unterschiede übernehmen und ausführen', 'Holt nur die Zellen von vorn, die anders sind, und führt sie aus. Eigener Code bleibt als Kopie darunter.', () => this.unterschiedeHolen(ablauf, liste)));
-      }
-      if (this.alle) {
-        teile.push(zahl ? el('div', 'binf-live-anders', ...[...anders].map(([schritt, n]) => {
-          const k = knopf(`Schritt ${schritt + 1}: ${n === 1 ? 'eine Zelle' : `${n} Zellen`}`, () => ablauf.gehe(schritt, 0, false));
+      if (zahl && this.alle) {
+        teile.push(el('div', 'binf-live-anders', ...[...anders].map(([schritt, n]) => {
+          const k = knopf(`Schritt ${schritt + 1}${n === 1 ? '' : ` (${n})`}`, () => ablauf.gehe(schritt, 0, false), '', 'Zu diesem Unterschied springen');
           if (schritt === ablauf.lektion.schritt) {
             k.setAttribute('aria-current', 'step');
           }
           return k;
-        })) : el('p', 'binf-live-stand', 'Dein Code ist wie vorn.'));
+        })), mit('ausfuehren', zahl === 1 ? 'Diese Zelle übernehmen' : `Alle ${zahl} Zellen übernehmen`, 'Holt den Code von vorn nur in diese Zellen und führt sie aus. Dein Code bleibt als Kopie darunter.', () => this.unterschiedeHolen(ablauf, liste), '', 'und gleich ausführen'));
+      } else if (zahl || woanders) {
+        teile.push(mit('hoch', 'Auf Stand bringen', 'Die Schritte davor laufen dabei mit. Dein Code bleibt als Kopie.', () => this.aufStand(stand), '',
+          zahl ? `Macht alles wie vorn${woanders ? ` und springt zu ${ort(stand.schritt, ablauf)}` : ''}` : `Springt zu ${ort(stand.schritt, ablauf)}`));
       }
       if (ablauf.etwasOffen) {
-        teile.push(mit('ausfuehren', 'Bis hierher ausführen', 'Führt den Code der früheren Schritte aus, damit alle Variablen und Funktionen da sind', async () => { this.meldung = 'Früherer Code läuft …'; this.zeigen(); await ablauf.bisHierAusfuehren(); this.meldung = ''; this.zeigen(); }));
+        teile.push(mit('ausfuehren', 'Früheren Code ausführen', 'Führt den Code der früheren Schritte aus', async () => { this.meldung = 'Früherer Code läuft …'; this.zeigen(); await ablauf.bisHierAusfuehren(); this.meldung = ''; this.zeigen(); }, '', 'Damit alle Variablen da sind'));
       }
-      text ||= this.folgt ? `Du folgst. Vorn ist ${ort(stand.schritt, ablauf)}.` : `Vorn ist ${ort(stand.schritt, ablauf)}, bei dir ${ort(ablauf.lektion.schritt, ablauf)}.`;
+      text ||= `${woanders ? `Vorn ist ${ort(stand.schritt, ablauf)}, du bist bei ${ort(ablauf.lektion.schritt, ablauf)}.` : `Du bist wie vorn bei ${ort(stand.schritt, ablauf)}.`}${zahl ? '' : ' Dein Code ist wie vorn.'}`;
     }
     const status = el('p', 'binf-live-stand', text);
     status.setAttribute('role', 'status');
+    // Unten auf dem Handy bliebe sonst kein Platz für das Notebook: Dort steht nur die Zeile, ein Tipp öffnet die Auswahl.
+    if (this.schmal && teile.some(t => t.classList.contains('binf-live-modus'))) {
+      const kopf = el('summary', '', el('strong', '', 'Notebook'), status);
+      const klappe = el('details', '', kopf, el('div', '', ...teile)) as HTMLDetailsElement;
+      klappe.open = this.offen;
+      klappe.addEventListener('toggle', () => klappe.isConnected && (this.offen = klappe.open));
+      return this.node.replaceChildren(klappe);
+    }
     const fokus = [...this.node.querySelectorAll('button')].indexOf(document.activeElement as HTMLButtonElement);
     this.node.replaceChildren(...(text || teile.length ? [el('h3', '', 'Notebook'), status, ...(teile.length ? [el('div', '', ...teile)] : [])] : []));
     if (fokus >= 0) {

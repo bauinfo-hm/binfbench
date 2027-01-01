@@ -202,7 +202,7 @@ try {
     c = await code(studi);
     wahr(c.includes('fahrten = mein_versuch') && c.includes('return fahrten  # live'), `Lücke 3 übernommen, eigener Versuch bleibt:\n${c}`);
     await leiste.getByRole('button', { name: 'Auf Stand bringen' }).click();
-    await studi.locator('.jp-Dialog').getByText('auskommentierte Kopie').waitFor();
+    await studi.locator('.jp-Dialog').getByText('als Kopie direkt darunter').waitFor();
     await bild(studi, 'warnung-stand');
     await studi.locator('.jp-Dialog').getByRole('button', { name: 'Auf Stand bringen' }).click();
     await studi.waitForFunction(() => !document.querySelector('.jp-Dialog'));
@@ -217,7 +217,7 @@ try {
     const leiste = studi.locator('#binf-live-leiste');
     await leiste.getByRole('button', { name: 'Folgen' }).click();
     await studi.locator('.jp-Dialog').getByRole('button', { name: 'Auf Stand bringen' }).click();
-    await leiste.getByText('Du folgst. Vorn ist Schritt 13.').waitFor();
+    await leiste.getByText('Du bist wie vorn bei Schritt 13.').waitFor();
     await tippen(lehre, 4, 'print("gefolgt", lkw_fahrten(grube))');
     await studi.waitForFunction(() => window.jupyterapp.shell.currentWidget.content.widgets.some(z => z.model.sharedModel.getSource().includes('"gefolgt"')), null, { timeout: 10_000 });
     await lehre.evaluate(i => { const p = [...window.jupyterapp.shell.widgets('main')].find(w => w.content?.widgets), n = p.content.widgets.findIndex(z => z.model.type === 'code' && z.model.getMetadata('binf_lektion')?.schritt === i); p.content.activeCellIndex = n; p.content.widgets[n].editor.setCursorPosition({ line: 2, column: 0 }); }, GEMEINSAM);
@@ -237,20 +237,20 @@ try {
     wahr(!(await lehre.locator('.binf-bl').count()), 'Blöcke gehen auch vorn auf');
     await zelle.getByRole('button', { name: 'Nur Python', exact: true }).click();
     await regie.getByRole('button', { name: /^14\. / }).click();
-    await leiste.getByText('Du folgst. Vorn ist Schritt 14.').waitFor();
+    await leiste.getByText('Du bist wie vorn bei Schritt 14.').waitFor();
     wahr(await studi.evaluate(() => window.jupyterapp.shell.currentWidget.context.model.getMetadata('binf_lektion').schritt) === 13, 'Springt nicht mit');
     wahr(!(await studi.evaluate(() => window.jupyterapp.shell.currentWidget.content.widgets.some(z => z.model.executionCount))), 'Beim Folgen lief etwas von selbst');
-    await leiste.getByRole('button', { name: 'Bis hierher ausführen' }).click();
-    await leiste.getByRole('button', { name: 'Bis hierher ausführen' }).waitFor({ state: 'detached', timeout: 60_000 });
+    await leiste.getByRole('button', { name: 'Früheren Code ausführen' }).click();
+    await leiste.getByRole('button', { name: 'Früheren Code ausführen' }).waitFor({ state: 'detached', timeout: 60_000 });
     await leiste.getByRole('button', { name: 'Selbst programmieren' }).click();
     await regie.getByRole('button', { name: /^13\. / }).click();
-    await leiste.getByText('bei dir Schritt 14').waitFor();
+    await leiste.getByText('du bist bei Schritt 14').waitFor();
   });
   await schritt('Unterschiede: nur abweichende Zeilen, auf Klick übernehmen und ausführen', async () => {
     const leiste = studi.locator('#binf-live-leiste'), vorn = studi.locator('.binf-vorn:visible');
     await tippen(studi, 1, '    locker = volumen * 2');
-    await leiste.getByRole('button', { name: 'Unterschiede zeigen (1)' }).click();
-    await leiste.getByRole('button', { name: 'Schritt 13: eine Zelle' }).click();
+    await leiste.getByRole('button', { name: 'Unterschiede ansehen' }).click();
+    await leiste.getByRole('button', { name: 'Schritt 13' }).click();
     await vorn.locator('del').waitFor();
     const zeilen = async art => (await vorn.locator(art).allInnerTexts()).map(t => t.trim()).join('|');
     wahr(await zeilen('del') === 'locker = volumen * 2' && await zeilen('ins') === 'locker = volumen * 1.25  # live', `Unterschied: ${await zeilen('del')} / ${await zeilen('ins')}`);
@@ -266,14 +266,14 @@ try {
     // Alle auf einmal: Auch ein geändertes Beispiel aus einem früheren Schritt zählt, und es läuft in der richtigen Reihenfolge.
     await studi.evaluate(i => { const m = window.jupyterapp.shell.currentWidget.content.widgets.map(z => z.model).find(m => m.type === 'code' && m.getMetadata('binf_lektion')?.schritt < i && !['aufgabe', 'eigen'].includes(m.getMetadata('binf_lektion').rolle) && m.sharedModel.getSource().trim()); window.zellenId = m.id; m.sharedModel.setSource(`${m.sharedModel.getSource()}\nmein_zusatz = 1`); }, GEMEINSAM);
     await tippen(studi, 1, '    locker = volumen * 3');
-    await leiste.getByRole('button', { name: 'Unterschiede zeigen (2)' }).waitFor();
+    await leiste.getByText('In 2 Zellen steht').waitFor();
+    await leiste.getByRole('button', { name: 'Unterschiede ansehen' }).click();
     await bild(studi, 'unterschiede-alle');
-    await leiste.getByRole('button', { name: 'Unterschiede übernehmen und ausführen' }).click();
+    await leiste.getByRole('button', { name: 'Alle 2 Zellen übernehmen' }).click();
     await studi.locator('.jp-Dialog').getByText('In 2 Zellen hast du selbst etwas geschrieben').waitFor();
     await studi.locator('.jp-Dialog').getByRole('button', { name: 'Übernehmen und ausführen' }).click();
     await leiste.getByText('Dein Code ist wie vorn.').waitFor();
     await studi.waitForFunction(i => { const z = window.jupyterapp.shell.currentWidget.content.widgets.map(z => z.model); const a = z.find(m => m.id === window.zellenId).executionCount, b = z.find(m => m.type === 'code' && m.getMetadata('binf_lektion')?.schritt === i).executionCount; return a && b && a < b; }, GEMEINSAM, { timeout: 20_000 });
-    await leiste.getByRole('button', { name: 'Unterschiede zeigen' }).click();
     await vorn.getByRole('button', { name: 'Kopie löschen' }).first().click();
   });
   await schritt('Kommentare: gefiltert, nur vorn zu sehen, abschaltbar', async () => {
@@ -287,9 +287,9 @@ try {
     await bild(studi, 'kommentar'); await bild(lehre, 'kommentare'); await lesbar(studi, 'Kommentar'); await lesbar(lehre, 'Kommentare');
     wahr(!(await beamer.getByText('genau?').count()), 'Kommentar auf dem Beamer');
     await bild(handy, 'handy-kommentar');
-    await regie.getByRole('button', { name: 'Kommentare sind an' }).click();
+    await regie.getByRole('button', { name: 'Kommentare ausschalten' }).click();
     await feld.waitFor({ state: 'hidden' }); await handy.locator('#kommentar').waitFor({ state: 'hidden' });
-    await regie.getByRole('button', { name: 'Kommentare sind aus' }).click();
+    await regie.getByRole('button', { name: 'Kommentare einschalten' }).click();
     await handy.getByLabel('Frage oder Kommentar').fill('Geht das am Handy?'); await handy.getByRole('button', { name: 'Senden' }).click();
     await regie.locator('.binf-live-kommentar', { hasText: 'Geht das am Handy?' }).waitFor();
     await regie.getByRole('button', { name: 'Erledigt' }).first().click();
@@ -352,6 +352,14 @@ try {
     await klein.locator('#binf-live-leiste').getByRole('button', { name: '3 und 2', exact: false }).first().waitFor();
     await bild(klein, 'bench-handy');
     wahr(await klein.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Leiste läuft auf dem Handy über');
+    const unten = klein.locator('#binf-live-leiste');
+    await unten.getByRole('button', { name: 'Notebook laden' }).click();
+    await unten.locator('summary', { hasText: 'du bist bei Schritt 1' }).waitFor();
+    await bild(klein, 'bench-handy-notebook'); await lesbar(klein, 'Handy mit Notebook');
+    wahr(await klein.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('#binf-live-leiste').offsetHeight < innerHeight / 2), 'Leiste nimmt auf dem Handy zu viel Platz');
+    await unten.locator('summary').click();
+    await unten.getByRole('button', { name: 'Auf Stand bringen' }).waitFor();
+    await bild(klein, 'bench-handy-auswahl');
     await klein.getByRole('button', { name: 'Live-Runde verlassen' }).click();
     await klein.locator('#binf-live-leiste').waitFor({ state: 'detached' });
     await klein.locator('#binf-handy-leiste').getByRole('button', { name: 'Live' }).click();
