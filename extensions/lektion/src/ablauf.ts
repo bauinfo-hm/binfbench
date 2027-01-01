@@ -1272,7 +1272,9 @@ export class Ablauf {
     if (s.pruefungen?.length) {
       teile.push(knopf('Prüfen', () => this.pruefen(), '', 'Führt deinen Code aus und vergleicht ihn mit bekannten Ergebnissen'));
     }
-    if (this.code().length && this.app.commands.hasCommand('binfbench-editor:debuggen') && (s.art === 'nachvollziehen' || (s.art === 'werte' && !raten) || (eigene && !this.vorfuehren))) {
+    if (this.code().length && this.app.commands.hasCommand('binfbench-editor:debuggen') && (s.art === 'nachvollziehen' || (s.art === 'werte' && !raten) || (eigene && !this.vorfuehren))
+      // Der Debugger hält nur in Python an, „%%sql“ ist für ihn eine einzige Zeile.
+      && !this.code().some(z => z.model.sharedModel.getSource().trimStart().startsWith('%%'))) {
       teile.push(knopf('Schrittweise ausführen', () => this.schrittweise(), '', 'Zeigt nach jeder Zeile, was in den Variablen steht'));
     }
     if (!this.vorfuehren && s.tipps?.length && this.tipps < s.tipps.length && !this.loesungDa && jetzt.art !== 'merke') {
