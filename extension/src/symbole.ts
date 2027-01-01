@@ -15,6 +15,7 @@ const FORMEN = {
   text: '<path d="M3 7h10M3 12h16M3 17h11M20 2v6M17 5h6"/>',
   bloecke: '<path d="M4 8h4.2a2.3 2.3 0 1 1 4.6 0H17v4.2a2.3 2.3 0 1 1 0 4.6V21H4z"/>',
   schritt: '<path d="M4 5h5M4 12h5M4 19h5M13 5h3a3 3 0 0 1 3 3v8M15.5 12.5L19 16l3.500-3.500"/>',
+  strecke: '<path d="M6 19h9a4 4 0 0 0 0-8H9a3.500 3.500 0 0 1 0-7h9"/><circle cx="4" cy="19" r="2"/><circle cx="20" cy="4" r="2"/>',
   neustart: '<path d="M19 12a7 7 0 1 1-2.200-5.100M19 3v5h-5"/>',
   einruecken: '<path d="M3 12h13M11 7l5 5-5 5M20 6v12"/>',
   zurueck: '<path d="M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10H9"/>',

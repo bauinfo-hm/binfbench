@@ -13,7 +13,7 @@
   <header><a href="index.html"><img src="logo.svg" alt="">BINF Bench</a></header>
   <main class="werkzeug">
     <h1>Links für Moodle</h1>
-    <label for="kurs">Kurs</label>
+    <label for="kurs">Kurs oder Workshop</label>
     <select id="kurs"><option value="">Kein Kurs, oder ein anderes Git-Repo</option></select>
     <label for="repo">Git-Repo mit deinem Kursmaterial (öffentlich, darf leer bleiben)</label>
     <input id="repo" type="url" placeholder="https://github.com/name/repo">
@@ -41,19 +41,22 @@
     a.target = '_blank';
     a.rel = 'noopener';
     a.style.cssText = 'display:inline-block;padding:12px 20px;background:#0033cc;color:#fff;text-decoration:none';
-    a.textContent = 'Programmierumgebung öffnen';
     const zeigen = () => {
-      const link = new URL('lab/index.html', location.href);
+      const workshop = $('kurs').selectedOptions[0].dataset.workshop;
+      const link = new URL(workshop ? 'workshop/index.html' : 'lab/index.html', location.href);
       const kurs = $('kurs').value;
+      a.textContent = workshop ? 'Workshop öffnen' : 'Programmierumgebung öffnen';
       const repo = !kurs && $('repo').value.trim();
-      if (kurs || repo) {
+      if (workshop) {
+        link.searchParams.set('workshop', workshop);
+      } else if (kurs || repo) {
         link.searchParams.set(kurs ? 'kurs' : 'repo', kurs || repo);
         const datei = $('datei').value.trim().replaceAll('\\', '/').replace(/^\/+/, '');
         if (datei) link.searchParams.set('datei', datei);
       }
       if ($('ansicht').value) link.searchParams.set('ansicht', $('ansicht').value);
       $('repo').disabled = !!kurs;
-      $('datei').disabled = !kurs && !repo;
+      $('datei').disabled = !!workshop || (!kurs && !repo);
       $('url').value = a.href = link.href;
       $('html').value = a.outerHTML;
     };
@@ -61,6 +64,11 @@
     zeigen();
     for (const { id, name } of await fetch('kurse.json').then(a => a.json()).then(k => k.kurse).catch(() => [])) {
       $('kurs').append(new Option(name, id));
+    }
+    for (const { id, name } of await fetch('workshop/workshops.json').then(a => a.json()).then(w => w.workshops).catch(() => [])) {
+      const eintrag = new Option(name, `workshop ${id}`);
+      eintrag.dataset.workshop = id;
+      $('kurs').append(eintrag);
     }
     for (const knopf of document.querySelectorAll('[data-kopiere]')) {
       knopf.onclick = async () => {

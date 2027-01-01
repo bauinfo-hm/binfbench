@@ -44,6 +44,7 @@ node tests/bloecke.mjs
 node tests/hilfe.mjs
 node tests/lektion.mjs
 node tests/umfrage.mjs
+python tests/raspbot.py
 ```
 
 Die Warnung `MODULE_TYPELESS_PACKAGE_JSON` ist harmlos.
@@ -66,6 +67,7 @@ Die Warnung `MODULE_TYPELESS_PACKAGE_JSON` ist harmlos.
 | `node tests/onedrive.spec.mjs chromium dist` | OneDrive, mit nachgebildetem Microsoft |
 | `node extensions/ki-fragen/test.spec.mjs` | KI fragen, mit nachgebildeter KI |
 | `node tests/open3d/ansicht.spec.mjs chromium dist` | Nachbau von Open3D |
+| `node tests/workshop.spec.mjs chromium dist` | Workshops, Robotik, getrennter Speicher |
 | `node tests/ifc.spec.mjs chromium dist` | IFC-Modell-Umgebung. Mit `PFAD/hosting/bench-live` am Ende auch deren Live-Runde, `NUR=Wort` wählt aus. |
 | `node tests/live.spec.mjs PFAD/hosting/bench-live` | Live-Runden, braucht den Dienst aus dem privaten Repo |
 
@@ -89,6 +91,7 @@ Der Bau soll klein bleiben, auch wenn die BINF Bench wächst. Eine neue Erweiter
 | Was | Wo |
 |---|---|
 | Kurse und Hinweise zum Anmelden | `kurse.json`, Felder in [nachschlagen.md](nachschlagen.md#kursejson) |
+| Workshops | `workshops/`, Felder in [nachschlagen.md](nachschlagen.md#workshopsworkshopsjson) |
 | Texte der Oberfläche | in der jeweiligen Erweiterung |
 | fehlende deutsche Texte von JupyterLab | `werkzeuge/texte.json` |
 | Farben | Variablen oben in `extension/style/index.css` und `seite/stil.css` |
@@ -120,6 +123,13 @@ Pakete mit kompilierten Teilen laufen nur, wenn es sie für Pyodide gibt. Brauch
 4. Einen Test nach dem Muster der vorhandenen schreiben.
 
 Erweiterungen rufen sich nur über Befehle auf, zum Beispiel `binfbench:fehlersuche` mit `{ thema, meldung }`. Vorher mit `commands.hasCommand` fragen, damit eine fehlende Erweiterung nichts stört.
+
+## Einen Workshop ergänzen
+
+1. Unter `workshops/` einen Ordner mit dem Notebook anlegen und in `workshops.json` eintragen.
+2. Braucht er eine eigene Simulation, gehört sie als Python-Paket nach `pakete/`, mit Namen in `EIGEN` in `werkzeuge/lizenzen.py`.
+3. Ein eigenes Fenster kommt in `extensions/workshop`. Was dort steht, lädt die Programmierumgebung nicht.
+4. Lösungen und geheime Testfälle gehören nie ins Repo. Es ist öffentlich.
 
 ## Die IFC-Modell-Umgebung
 
@@ -160,6 +170,7 @@ Sie liegt in `ifc/`, gebaut mit Vite und TypeScript, und landet in `dist/ifc/`. 
 
 ## Fallen
 
+- **Neue Ablagen im Browser** (`localStorage`, IndexedDB) teilen sich Programmierumgebung und Workshops. Soll eine getrennt sein, den Namen mit `eigenerName()` aus `extension/src/bereich.ts` bilden. Bestehende Namen nie ändern.
 - **Hochgeladene Notebooks** liefert `contents.get` als Base64-Text, nicht als JSON. Immer auch mit echtem Hochladen testen.
 - **Der Editor einer Zelle** entsteht in Firefox und WebKit erst, wenn sie zu sehen ist. Vorher ist `zelle.editor` `null`.
 - **Der Debugger in Tests** braucht den Service Worker (`serviceWorkers: 'allow'`), sonst hält er nie an.

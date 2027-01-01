@@ -1,0 +1,16 @@
+{
+  "workshops": [
+    {
+      "id": "robotik",
+      "name": "Robotik-Workshop",
+      "von": "von Prof. Preidel",
+      "fach": "Bauinformatik 2, Modularbeit",
+      "beschreibung": "Programmiere einen Inspektionsrover: Er folgt der Linie, hält vor Hindernissen, umfährt sie und bleibt im Ziel stehen.",
+      "hinweis": "Ohne Anmeldung. Zum Testen fährt dein Rover auf einer virtuellen Strecke.",
+      "ordner": "Robotik-Workshop",
+      "start": "Robotik-Workshop.ipynb",
+      "dateien": ["Robotik-Workshop.ipynb"],
+      "lehrende": "Abgaben-pruefen.ipynb"
+    }
+  ]
+}

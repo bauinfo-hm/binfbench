@@ -2,7 +2,7 @@
 
 ## Das Wichtigste in Kürze
 
-Die BINF Bench ist eine statische Webseite. GitHub Pages liefert Dateien aus, alles andere passiert im Browser: Python läuft als WebAssembly ([Pyodide](https://pyodide.org)), die Oberfläche ist JupyterLab in der Fassung ohne Server ([JupyterLite](https://jupyterlite.readthedocs.io)). Darauf sitzen sieben eigene Erweiterungen und drei eigene Python-Pakete.
+Die BINF Bench ist eine statische Webseite. GitHub Pages liefert Dateien aus, alles andere passiert im Browser: Python läuft als WebAssembly ([Pyodide](https://pyodide.org)), die Oberfläche ist JupyterLab in der Fassung ohne Server ([JupyterLite](https://jupyterlite.readthedocs.io)). Darauf sitzen acht eigene Erweiterungen und vier eigene Python-Pakete.
 
 Kein Server rechnet, keine Datenbank speichert Dateien von Studierenden. Zwei kleine Dienste sind freiwillige Zusätze (Feedback und Live-Runden). Fallen sie aus, läuft der Rest weiter.
 
@@ -18,6 +18,9 @@ Kein Server rechnet, keine Datenbank speichert Dateien von Studierenden. Zwei kl
 | `extensions/hilfe/` | geführte Fehlersuche, Erklärungen zu Python-Fehlern, Feedback |
 | `extensions/lektion/` | Lektionen, Vorführen mit Referentenansicht, Live-Runden |
 | `extensions/sql/` | SQL-Dokumente und Datenbankansicht (SQLite) |
+| `extensions/workshop/` | Workshops laden, Fenster „Parcours“. Läuft nur unter `workshop/`. |
+| `workshops/` | Liste und Notebooks der Workshops |
+| `pakete/raspbot/` | virtueller Rover des Robotik-Workshops: der Simulator `raspbot_sim.py` und die Befehle für das Notebook |
 | `ifc/` | IFC-Modell-Umgebung, eine eigene Seite ohne JupyterLab. Teilt mit dem Rest nur Aussehen, Dozentenmodus und die Verbindung zur Live-Runde. |
 | `pakete/binf/` | macht übliche Notebooks im Browser lauffähig: `pip install`, `input()`, Dateien, Debugger, SQLite, Selbstcheck der Lektionen |
 | `pakete/tkinter/`, `pakete/open3d/` | Nachbauten, weil es die Originale für den Browser nicht gibt |
@@ -34,7 +37,8 @@ Kein Server rechnet, keine Datenbank speichert Dateien von Studierenden. Zwei kl
 2. `teile.py` baut die IFC-Modell-Umgebung und die Erweiterungen mit npm, aber nur die, an denen sich etwas geändert hat.
 3. JupyterLite setzt daraus `dist/` zusammen, gesteuert von `jupyter_lite_config.json`, `jupyter-lite.json` und `overrides.json`.
 4. Die Seiten aus `seite/` kommen dazu, fehlende deutsche Texte werden ergänzt, `kurse.json` wird geprüft.
-5. `sprache.py` legt den Sprachdienst für die Vorschläge an, `lizenzen.py` die Lizenzseite, `version.py` die Versionskennung und die Dateiliste für die App.
+5. `workshops_bauen()` legt aus `dist/lab` die Workshops unter `dist/workshop` an, siehe [unten](#workshops-neben-der-programmierumgebung).
+6. `sprache.py` legt den Sprachdienst für die Vorschläge an, `lizenzen.py` die Lizenzseite, `version.py` die Versionskennung und die Dateiliste für die App.
 
 Bei jeder Änderung in `main` macht das GitHub Actions ([seite.yml](../.github/workflows/seite.yml)) und veröffentlicht `dist/`. Der Ordner steht nicht im Repo.
 
@@ -57,6 +61,16 @@ Beim Start fragt die Seite nur die eigene Adresse an. Verbindungen nach außen e
 | Server des Kurses, PyPI, jsDelivr, Microsoft oder KI-Anbieter | je nach Thema, wenn jemand die Fehlersuche benutzt |
 
 Was eigener Code aufruft, zum Beispiel Karten mit folium, kommt hinzu. Die vollständige Beschreibung für Nutzende steht in `seite/datenschutz.html`.
+
+## Workshops neben der Programmierumgebung
+
+`workshop/index.html` ist dieselbe Oberfläche mit denselben Dateien, demselben Python und denselben Erweiterungen wie `lab/index.html`. Zusätzliche Downloads entstehen kaum. Der Unterschied steht in `workshop/jupyter-lite.json`, das `werkzeuge/bauen.py` schreibt:
+
+- eigene Namen für Dateien, Einstellungen und offene Fenster. Beide Umgebungen können gleichzeitig offen sein und sehen die Dateien der anderen nicht.
+- `binfBereich: workshop`. Daran erkennt `extension/src/bereich.ts`, wo es läuft. Auch der verbundene Ordner und die Erinnerung ans Sichern sind getrennt. Design, Ansicht, Dozentenmodus und der Zugang zur KI gelten in beiden.
+- die Erweiterung `binfbench-workshop`. Aus der gemeinsamen Konfiguration nimmt der Bau sie heraus, damit die Programmierumgebung sie nie lädt.
+
+Im Robotik-Workshop rechnet Python eine Fahrt zuerst vollständig aus und gibt sie dann als Aufzeichnung aus. Das Fenster „Parcours“ spielt sie ab. So bleibt die Anzeige flüssig, man kann zurückspulen, und die Fahrt bleibt mit dem Notebook gespeichert. `pakete/raspbot/src/raspbot/rover.py` beschleunigt den Simulator, ohne ein Ergebnis zu ändern. `tests/raspbot.py` vergleicht beide Takt für Takt.
 
 ## Warum es so gebaut ist
 
@@ -85,4 +99,4 @@ Was eigener Code aufruft, zum Beispiel Karten mit folium, kommt hinzu. Die volls
 - Alle Seiten unter derselben Adresse teilen sich den Browserspeicher, bei GitHub Pages also alle Projekte von `bauinfo-hm.github.io`. Dort darf nichts liegen, dem man nicht vertraut.
 - Was mit Paketen geht und was nicht, steht in der [README](../README.md#was-läuft-und-was-nicht).
 
-Nicht mit echten Geräten oder Konten geprüft (Stand 1. Januar 2027): Screenreader, Android-Geräte, große Punktwolken auf schwachen Laptops, Vorführen mit echtem Beamer, Live-Runden im Hörsaal-WLAN, die Sicherung im OneDrive.
+Nicht mit echten Geräten oder Konten geprüft (Stand 1. Januar 2027): Screenreader, Android-Geräte, große Punktwolken auf schwachen Laptops, Vorführen mit echtem Beamer, Live-Runden im Hörsaal-WLAN, die Sicherung im OneDrive, die Workshops in Firefox und Safari.

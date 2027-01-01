@@ -105,9 +105,9 @@ export function versionshinweis(app: JupyterFrontEnd, docs: IDocumentManager, me
 
     // Ein Moodle-Link würde sonst wieder sein Notebook öffnen statt das, was gerade vorn liegt.
     const ziel = new URL(location.href);
-    if (/\/lab\//.test(ziel.pathname)) {
+    if (/\/(lab|workshop)\//.test(ziel.pathname)) {
       const vorn = app.shell.currentWidget && docs.contextForWidget(app.shell.currentWidget)?.path;
-      ['kurs', 'repo', 'datei', 'path'].forEach(n => ziel.searchParams.delete(n));
+      ['kurs', 'repo', 'datei', 'path', 'workshop'].forEach(n => ziel.searchParams.delete(n));
       if (vorn) {
         ziel.searchParams.set('path', vorn);
       }

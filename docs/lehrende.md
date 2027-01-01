@@ -117,7 +117,17 @@ Mit einzelnen Dateien in Moodle kommst du weit. Für ein ganzes Semester ist ein
 2. Erzeuge auf der Seite [Links für Moodle](https://bauinfo-hm.github.io/binfbench/moodle.html) einen Link und lege ihn in Moodle als „Link/URL“ an, Darstellung „Neues Fenster“.
 3. Soll der Kurs auf der Startseite stehen oder nur für die Hochschule sichtbar sein, hilft [„Kurse pflegen“](../README.md#kurse-pflegen). Dafür brauchst du Schreibrechte in diesem Repo oder bittest die Verantwortlichen.
 
-## 8. IFC-Modelle zeigen
+## 8. Den Robotik-Workshop einsetzen
+
+Der Workshop enthält die Modularbeit als Notebook und daneben das Fenster „Parcours“ mit dem virtuellen Rover.
+
+**Verteilen:** Auf der Seite [Links für Moodle](https://bauinfo-hm.github.io/binfbench/moodle.html) unter „Kurs oder Workshop“ den Robotik-Workshop wählen. Mehr brauchen die Studierenden nicht.
+
+**In der Vorlesung zeigen:** Öffne den Workshop und führe die Zellen wie gewohnt aus. Mit dem Regler im Parcours spulst du an die Stelle, über die ihr sprecht. `fahren(run, strecke=42)` ergibt auf jedem Gerät dieselbe Strecke. Eine Lektion und eine Live-Runde legst du zu diesem Notebook genauso an wie zu jedem anderen.
+
+**Abgaben prüfen:** Studierende geben `controller.py` ab. Im Dozentenmodus gibt es in der Workshop-Auswahl die Karte „für Lehrende“. Das Notebook dort fährt alle Abgaben aus dem ZIP von Moodle auf Strecken, deren Nummern du selbst einträgst, und schreibt eine Tabelle für Excel. Die Nummern stehen nirgends in der BINF Bench. Gib sie nicht weiter und speichere sie nicht in einem öffentlichen Repo.
+
+## 9. IFC-Modelle zeigen
 
 In der [IFC-Modell-Umgebung](https://bauinfo-hm.github.io/binfbench/ifc/) zeigst du Modelle, und alle sehen auf ihrem Gerät dasselbe wie du. Zum Ausprobieren: „Beispielhaus ansehen“.
 

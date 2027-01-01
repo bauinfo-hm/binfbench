@@ -74,6 +74,21 @@ Das LRZ-GitLab ist zeitweise nur im Netz der Hochschule oder mit VPN erreichbar.
 
 Als Ausweg kannst du das Kursmaterial als ZIP in Moodle stellen: im GitLab-Repo auf „Code“, dann „zip“. Studierende öffnen es ohne Anmeldung über „ZIP öffnen“ in der Fehlermeldung oder über „Laden“. Es landet im selben Kursordner wie sonst, eigene Änderungen bleiben, und der nächste Abgleich mit GitLab macht dort weiter.
 
+## Workshops
+
+Neben der Programmierumgebung gibt es auf der Startseite die Workshops: eine größere Aufgabe mit eigener Simulation, in derselben Oberfläche. Ihre Dateien sind von der Programmierumgebung getrennt.
+
+Der erste ist der Robotik-Workshop, die Modularbeit in Bauinformatik 2. Studierende programmieren im Notebook einen Inspektionsrover. Im Fenster „Parcours“ sehen sie jede Fahrt, können zurückspulen und an jeder Stelle nachsehen, was der Rover gemessen hat.
+
+| Befehl | Was er tut |
+|---|---|
+| `fahren(run)` | fährt eine Runde auf der eigenen Strecke, mit `strecke=42` auf einer anderen |
+| `testen(run)` | fährt die Strecken 1, 2, 3, 42 und 2026 nacheinander |
+| `abgabe(run)` | schreibt `controller.py` aus der Zelle mit `run` und prüft, ob sie für sich allein läuft |
+| `strecke_zeigen()` | zeigt die Strecke, ohne zu fahren |
+
+Direktlink für Moodle: `workshop/index.html?workshop=robotik`. Weitere Workshops trägt man in [`workshops/workshops.json`](workshops/workshops.json) ein. Wie Lehrende damit arbeiten, steht in der [Anleitung für Lehrende](docs/lehrende.md#8-den-robotik-workshop-einsetzen).
+
 ## Git im Terminal
 
 ```
@@ -238,7 +253,7 @@ Der Knopf „Feedback“ öffnet ein Fenster: Problem, Idee oder Lob wählen, ei
 
 ## Wo die Dateien der Studierenden liegen
 
-Im Speicher des jeweiligen Browsers. „Ordner verbinden“ gleicht sie mit einem Ordner auf dem Rechner ab (Chrome und Edge). „Sichern“ und „Laden“ gehen in jedem Browser über eine ZIP-Datei. An einem fremden Rechner sollte man vor dem Gehen sichern.
+Im Speicher des jeweiligen Browsers, für Programmierumgebung und Workshops getrennt. „Ordner verbinden“ gleicht sie mit einem Ordner auf dem Rechner ab (Chrome und Edge). „Sichern“ und „Laden“ gehen in jedem Browser über eine ZIP-Datei. An einem fremden Rechner sollte man vor dem Gehen sichern.
 
 ### Sicherung im OneDrive (ausgeschaltet)
 

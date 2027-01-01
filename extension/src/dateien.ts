@@ -1,6 +1,7 @@
 import { PageConfig, URLExt } from '@jupyterlab/coreutils';
 import type { Contents } from '@jupyterlab/services';
 
+import { WORKSHOP } from './bereich';
 import { alsFremd } from './vertrauen';
 
 export type Bytes = Uint8Array<ArrayBuffer>;
@@ -84,13 +85,17 @@ export async function schreiben(
 
 /** Die ausgelieferte Fassung einer Kursdatei oder null, wenn es keine gibt. */
 export async function original(pfad: string): Promise<Bytes | null> {
-  const url = URLExt.join(PageConfig.getBaseUrl(), 'files', URLExt.encodeParts(pfad));
-  try {
-    const antwort = await fetch(url, { cache: 'no-cache' });
-    return antwort.ok ? new Uint8Array(await antwort.arrayBuffer()) : null;
-  } catch {
-    return null;
+  for (const ordner of WORKSHOP ? ['workshop/dateien', 'files'] : ['files']) {
+    try {
+      const antwort = await fetch(URLExt.join(PageConfig.getBaseUrl(), ordner, URLExt.encodeParts(pfad)), { cache: 'no-cache' });
+      if (antwort.ok) {
+        return new Uint8Array(await antwort.arrayBuffer());
+      }
+    } catch {
+      return null;
+    }
   }
+  return null;
 }
 
 /** Vergleicht zwei Dateien. Bei Notebooks zählt der Inhalt, nicht die Einrückung. */

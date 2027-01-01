@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "raspbot"
+version = "1.0.0"
+description = "Virtueller Raspbot V2 für den Robotik-Workshop der BINF Bench"
+license = "BSD-3-Clause"
+requires-python = ">=3.11"
+dependencies = ["numpy"]
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+packages = ["raspbot"]
+py-modules = ["raspbot_sim"]
