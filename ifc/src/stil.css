@@ -61,7 +61,8 @@ button[aria-pressed=true] { border-color: var(--knopf); background: var(--knopf)
 
 /* Griffe zwischen den Fenstern */
 .griff { position: relative; z-index: 4; grid-row: 1 / -1; width: 1px; background: var(--linie); cursor: col-resize; touch-action: none; }
-[data-fuer=seite] { grid-column: 3; }
+[data-fuer=seite], [data-fuer=programm] { grid-column: 3; }
+[data-bereich=programm] [data-fuer=seite], body:not([data-bereich=programm]) [data-fuer=programm] { display: none; }
 [data-fuer=details] { grid-area: 1 / 5; }
 .griff::after { content: ''; position: absolute; inset: 0 -5px; }
 .griff::before { content: ''; position: absolute; left: -2px; top: calc(50% - 22px); width: 5px; height: 44px; border-radius: 3px; background: var(--rand); opacity: .55; }
@@ -70,7 +71,7 @@ button[aria-pressed=true] { border-color: var(--knopf); background: var(--knopf)
 .griff.quer::before { left: calc(50% - 22px); top: -2px; width: 44px; height: 5px; }
 .griff:is(:hover, :focus-visible, .zieht) { background: var(--knopf); outline: 1px solid var(--knopf); }
 .griff:is(:hover, :focus-visible, .zieht)::before { background: var(--knopf); opacity: 1; }
-.seite:empty + .griff, body:not(.mit-unten) .griff.quer { display: none; }
+.seite:empty ~ :is([data-fuer=seite], [data-fuer=programm]), body:not(.mit-unten) .griff.quer { display: none; }
 
 /* Linke Schiene und Bereich */
 .schiene { grid-row: 1 / -1; display: flex; flex-direction: column; border-right: 1px solid var(--linie); }
@@ -382,6 +383,73 @@ body.zieht::after { content: 'Hier loslassen'; position: fixed; z-index: 40; ins
   body.leer .griff.quer { display: none !important; }
 }
 @media (prefers-reduced-motion: no-preference) { summary::before { transition: transform .12s; } }
+
+/* Programmierfenster */
+:root { --code-wort: #0033cc; --code-text: #00684a; --code-notiz: #5c5c64; --code-zahl: #8a3800; --code-ruf: #6a2a8c; }
+:root[data-design='dunkel'] { --code-wort: #9db4ff; --code-text: #7fd6b2; --code-notiz: #a9a9b3; --code-zahl: #f0b27a; --code-ruf: #d8a8f0; }
+@media (min-width: 701px) { [data-bereich=programm] .seite { width: var(--programm); } }
+.programmname { width: 100%; border-color: transparent; background: none; font-weight: 600; }
+.programmname:is(:hover, :focus) { border-color: var(--rand); }
+.pystand { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--grau); }
+.pystand:empty { display: none; }
+.pystand::before { content: ''; flex: none; width: 12px; height: 12px; border: 2px solid var(--knopf); border-right-color: transparent; border-radius: 50%; animation: dreht 1s linear infinite; }
+@keyframes dreht { to { transform: rotate(1turn); } }
+.zellen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0 -4px; }
+.zelle { position: relative; min-width: 0; }
+.zelle:focus { outline: none; }
+.zelle.code { display: grid; grid-template-columns: 40px minmax(0, 1fr); }
+.zelle:focus-visible { outline: 2px solid var(--blau); }
+.zellrand { display: grid; align-content: start; justify-items: center; gap: 2px; }
+.zellrand .los { width: 36px; height: 34px; color: var(--blau); }
+.zellrand .nr { font-size: 11px; }
+.zelle[data-lage=rechnet] .los, .zelle[data-lage=wartet] .los { opacity: .5; }
+.zellmitte { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; }
+.cm-editor { border: 1px solid var(--linie); border-left: 3px solid var(--linie); background: var(--papier); color: inherit; font-size: 14px; }
+.cm-editor.cm-focused { outline: none; border-color: var(--rand); border-left-color: var(--knopf); }
+.zelle[data-lage=rechnet] .cm-editor { border-left-color: var(--warn); }
+.zelle[data-lage=fehler] .cm-editor { border-left-color: var(--fehler); }
+.zelle[data-lage=gut] .cm-editor:not(.cm-focused) { border-left-color: var(--gut); }
+.cm-editor .cm-scroller { font-family: ui-monospace, Menlo, Consolas, monospace; line-height: 1.5; }
+.cm-editor .cm-gutters { border: 0; background: none; color: var(--code-notiz); }
+.cm-editor .cm-lineNumbers .cm-gutterElement { min-width: 22px; padding: 0 6px 0 2px; }
+.cm-editor .cm-activeLine { background: none; }
+.cm-editor.cm-focused .cm-activeLine { background: color-mix(in srgb, var(--grau) 60%, transparent); }
+.cm-editor .cm-cursor { border-left-color: currentColor; border-left-width: 2px; }
+.cm-editor .fehlerzeile, .cm-editor.cm-focused .fehlerzeile { background: color-mix(in srgb, var(--fehler) 18%, transparent); }
+.cm-editor .cm-placeholder { color: var(--code-notiz); }
+.cm-tooltip.cm-tooltip { z-index: 30; border: 1px solid var(--rand); background: var(--papier); color: inherit; }
+.cm-tooltip.cm-tooltip-autocomplete > ul > li { padding: 3px 10px; line-height: 1.5; }
+.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--knopf); color: #fff; }
+.erklaerung { max-width: 460px; max-height: 260px; padding: 8px 10px; overflow: auto; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
+.zellgriffe { position: absolute; z-index: 3; right: 4px; top: -14px; display: none; border: 1px solid var(--linie); background: var(--papier); }
+.zellgriffe .binf-bildknopf { width: 30px; height: 28px; min-height: 0; }
+.zelle:is(:hover, .dran) > .zellgriffe { display: flex; }
+.zellen:has(.zelle:hover) .zelle.dran:not(:hover) > .zellgriffe { display: none; }
+.zelle.text { padding: 2px 4px 2px 8px; }
+.zelle.text:hover { background: color-mix(in srgb, var(--grau) 50%, transparent); }
+.ausgaben { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.ausgaben:empty { display: none; }
+.ausgaben pre, .markdown pre { max-height: 340px; margin: 0; padding: 4px 8px; overflow: auto; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ausgaben .fehltext { background: color-mix(in srgb, var(--warn) 12%, transparent); }
+.ausgaben .verweis { display: inline; min-height: 0; padding: 0; font: inherit; }
+.ausgaben img { max-width: 100%; background: #fff; }
+.fremdhtml { max-height: 380px; overflow: auto; }
+.pyfehler { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 8px 10px; border-left: 3px solid var(--fehler); background: color-mix(in srgb, var(--fehler) 8%, transparent); }
+.pyfehler > strong { color: var(--fehler); }
+.pyfehler pre { padding: 0; }
+.pyfehler ul { margin: 4px 0; padding-left: 20px; }
+.pydatei { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 10px; background: var(--grau); }
+.markdown { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 4px 0; overflow-wrap: anywhere; }
+.markdown p { margin: 0; }
+.markdown :is(ul, ol) { display: grid; gap: 3px; margin: 0; padding-left: 22px; }
+.markdown .tiefer { margin-left: 18px; }
+.markdown h4 { margin: 4px 0 0; font-size: 15px; }
+.markdown code { padding: 1px 4px; background: var(--grau); font: 13px ui-monospace, Menlo, Consolas, monospace; }
+.markdown pre { background: var(--grau); }
+.markdown blockquote { margin: 0; padding: 6px 10px; border-left: 3px solid var(--rot); background: var(--grau); }
+.markdown details > :not(summary) { margin: 6px 0 6px 20px; }
+.zelle textarea { width: 100%; font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+.schild { translate: -50% -50%; padding: 1px 6px; background: #161616; color: #fff; font-size: 12px; white-space: nowrap; }
 
 /* Live-Runde */
 .live, .live > :is(.holen, .frage, .rueck), .live form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }

@@ -4,6 +4,7 @@ import { Anmerkungen } from './anmerkungen.ts';
 import { Aufbau } from './aufbau.ts';
 import { Details } from './details.ts';
 import type { LiveBereich } from './live.ts';
+import type { Programm } from './programm.ts';
 import { Liste } from './liste.ts';
 import { mehrzahl } from './begriffe.ts';
 import type { Modell } from './lesen.ts';
@@ -16,10 +17,10 @@ import { Werkzeuge } from './werkzeuge.ts';
 
 const adr = new URLSearchParams(location.search);
 
-type Bereich = 'aufbau' | 'pruefen' | 'anmerkungen' | 'live';
+type Bereich = 'aufbau' | 'pruefen' | 'anmerkungen' | 'programm' | 'live';
 const BEREICHE: [Bereich, string, string, string][] = [
   ['aufbau', 'Aufbau', 'aufbau', 'Woraus besteht das Modell?'], ['pruefen', 'Prüfen', 'pruefen', 'Stimmen die Angaben? Stoßen Bauteile zusammen? Was ist neu?'],
-  ['anmerkungen', 'Anmerkungen', 'notiz', 'Festhalten und weitergeben, was auffällt'], ['live', 'Live', 'live', 'Gemeinsam dasselbe Modell ansehen']
+  ['anmerkungen', 'Anmerkungen', 'notiz', 'Festhalten und weitergeben, was auffällt'], ['programm', 'Programmieren', 'programm', 'Mit Python und IfcOpenShell am Modell arbeiten'], ['live', 'Live', 'live', 'Gemeinsam dasselbe Modell ansehen']
 ];
 
 const buehne = el('div', 'buehne'), fortschritt = el('div', 'fortschritt');
@@ -40,7 +41,7 @@ async function oeffnen(dateien: { name: string; daten: Blob; quelle?: string }[]
 /** Was jemand auswählt oder hineinzieht: Modelle, Prüfungen und Anmerkungen gehen alle hier durch. */
 async function dateien(liste: File[]): Promise<void> {
   const endung = (d: File) => d.name.toLowerCase().split('.').pop() ?? '';
-  const modelle = liste.filter(d => !['ids', 'xml', 'bcf', 'bcfzip'].includes(endung(d)));
+  const modelle = liste.filter(d => !['ids', 'xml', 'bcf', 'bcfzip', 'ipynb', 'py'].includes(endung(d)));
   if (modelle.length) {
     await oeffnen(modelle.map(d => ({ name: d.name, daten: d })));
   }
@@ -51,10 +52,13 @@ async function dateien(liste: File[]): Promise<void> {
     } else if (['bcf', 'bcfzip'].includes(endung(d))) {
       zeigeBereich('anmerkungen');
       await anmerkungen.laden(d, d.name);
+    } else if (['ipynb', 'py'].includes(endung(d))) {
+      zeigeBereich('programm');
+      await (await programmLaden()).oeffnen(await d.text(), d.name);
     }
   }
 }
-const dateiOeffnen = async () => dateien(await dateiWaehlen('.ifc,.ifczip,.ids,.bcf,.bcfzip', true));
+const dateiOeffnen = async () => dateien(await dateiWaehlen('.ifc,.ifczip,.ids,.bcf,.bcfzip,.ipynb', true));
 async function ausNetz(a: string, name = dateiname(a)): Promise<boolean> {
   fortschritt.hidden = false;
   fortschritt.textContent = `${name} wird heruntergeladen …`;
@@ -97,6 +101,9 @@ let bereich: Bereich | null = null;
 let live: Promise<LiveBereich> | null = null;
 /** Die Live-Runde lädt erst, wenn sie jemand braucht. */
 const liveLaden = () => (live ??= import('./live.ts').then(m => new m.LiveBereich(u, { anmerkungen, oeffnen, ausNetz, zeigen: () => zeigeBereich('live'), geaendert: liveGeaendert })));
+/** Editor und Python laden erst, wenn jemand programmieren will. */
+let programm: Promise<Programm> | null = null;
+const programmLaden = () => (programm ??= import('./programm.ts').then(m => new m.Programm(u, { oeffnen, dateien, beispiel: () => beispiel('beispielhaus.ifc') })));
 function liveGeaendert(punkt: boolean): void {
   tasten.live.classList.toggle('laeuft', punkt);
   document.body.classList.toggle('live-da', punkt);
@@ -113,7 +120,7 @@ const WORTE = 'binf-ifc-worte', worte = bildtaste('worte', 'Beschriftungen', () 
 }, 'Zu jedem Symbol das Wort zeigen', 'worte');
 document.body.classList.toggle('mit-worten', localStorage.getItem(WORTE) === 'an');
 gedrueckt(worte, document.body.classList.contains('mit-worten'));
-schiene.append(tasten.aufbau, tasten.pruefen, tasten.anmerkungen, listentaste, tasten.live, el('span', 'dehnen'), worte);
+schiene.append(tasten.aufbau, tasten.pruefen, tasten.anmerkungen, listentaste, tasten.programm, tasten.live, el('span', 'dehnen'), worte);
 
 /** Am Handy ist unten nur Platz für eines: den Bereich oder die Eigenschaften. */
 const verdeckt = () => handy() && document.body.matches('.mit-details.details-vorn');
@@ -130,6 +137,18 @@ function zeigeBereich(b: Bereich | null): void {
   if (b === 'live') {
     tafel.replaceChildren(el('section', 'tafel', satz('Wird geladen …')));
     void liveLaden().then(l => bereich === 'live' && tafel.replaceChildren(l.node), () => hinweis('Die Live-Runde ließ sich nicht laden. Bist du online?'));
+  } else if (b === 'programm') {
+    tafel.replaceChildren(el('section', 'tafel', satz('Wird geladen …')));
+    void programmLaden().then(p => {
+      if (bereich === 'programm') {
+        tafel.replaceChildren(p.node);
+        p.gezeigt();
+      }
+    }, e => {
+      console.error(e);
+      programm = null;
+      hinweis('Das Programmierfenster ließ sich nicht laden. Bist du online?');
+    });
   } else {
     tafel.replaceChildren(...(b ? [{ aufbau, pruefen, anmerkungen }[b].node] : []));
     tafel.scrollTop = 0;
@@ -180,7 +199,7 @@ async function fortsetzen(a: IArbeit): Promise<void> {
 }
 
 const halb = (teil: number) => (): [number, number] => [200, Math.max(220, innerWidth * teil)];
-document.body.append(el('main', '', schiene, tafel, griff('seite', 'Breite der linken Seite', false, 304, halb(0.5), 1), el('div', 'mitte', buehne, werkzeuge.wuerfel, werkzeuge.karten, fortschritt, werkzeuge.leiste),
+document.body.append(el('main', '', schiene, tafel, griff('seite', 'Breite der linken Seite', false, 304, halb(0.5), 1), griff('programm', 'Breite des Programmierfensters', false, 480, halb(0.6), 1), el('div', 'mitte', buehne, werkzeuge.wuerfel, werkzeuge.karten, fortschritt, werkzeuge.leiste),
   griff('details', 'Breite der Eigenschaften', false, 304, halb(0.45), -1), details.node, griff('unten', 'Höhe der Liste', true, Math.round(innerHeight * 0.36), () => [120, Math.max(160, innerHeight * 0.75)], -1), unten, start));
 const leer = () => {
   const ohne = !u.modelle.length;
@@ -294,12 +313,28 @@ if (runde && (!adr.get('live') || adr.get('live') === runde.folgen)) {
   void liveLaden().then(l => l.beitreten(adr.get('live')!));
 } else if (adr.get('beispiel') !== null) {
   void beispiel('beispielhaus.ifc');
-} else if (adr.get('modell')) {
+} else if (adr.get('modell') || adr.get('uebung')) {
   // Wer den Link gebaut hat, weiß nur er selbst. Deshalb lädt die Seite erst nach einem Klick.
-  const ganze = adr.getAll('modell').map(adresse).filter(a => !!a) as string[];
-  if (ganze.length && (await fragen(ganze.length === 1 ? 'Dieses Modell öffnen?' : 'Diese Modelle öffnen?', ganze.map(a => `${dateiname(a)} von ${new URL(a).hostname}`), 'Öffnen')) !== null) {
+  const ganze = adr.getAll('modell').map(adresse).filter(a => !!a) as string[], uebung = adresse(adr.get('uebung') ?? '');
+  const frage = uebung ? 'Diese Übung öffnen?' : ganze.length === 1 ? 'Dieses Modell öffnen?' : 'Diese Modelle öffnen?';
+  if ((ganze.length || uebung) && (await fragen(frage, [...ganze, ...(uebung ? [uebung] : [])].map(a => `${dateiname(a)} von ${new URL(a).hostname}`), 'Öffnen')) !== null) {
     for (const a of ganze) {
       await ausNetz(a);
+    }
+    if (uebung) {
+      ganze.length || (await beispiel('beispielhaus.ifc'));
+      try {
+        const a = await fetch(uebung, { credentials: 'omit' });
+        if (!a.ok) {
+          throw new Error(String(a.status));
+        }
+        const text = await a.text();
+        zeigeBereich('programm');
+        await (await programmLaden()).oeffnen(text, dateiname(uebung));
+      } catch (e) {
+        console.warn(e);
+        hinweis('Die Übung ist dort nicht zu holen. Lade die Datei selbst herunter und zieh sie hier ins Fenster.');
+      }
     }
   }
 }

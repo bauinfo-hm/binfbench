@@ -10,7 +10,7 @@ import * as playwright from 'playwright';
 
 const [name = 'chromium', dist = 'dist', dienstordner] = process.argv.slice(2);
 const wurzel = resolve(dist), KEY = 'TESTTESTTESTTESTTESTTEST', PORT = Number(process.env.PORT) || 18091, DIENST = `http://localhost:${PORT}`;
-const arten = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml' };
+const arten = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml' };
 const server = createServer((a, o) => {
   const pfad = decodeURIComponent(new URL(a.url, 'http://x').pathname), datei = normalize(join(wurzel, pfad.endsWith('/') ? `${pfad}index.html` : pfad));
   if (!datei.startsWith(wurzel) || !statSync(datei, { throwIfNoEntry: false })?.isFile()) return o.writeHead(404).end();
@@ -229,6 +229,7 @@ const check = () => pruefe('Modell-Check findet eingebaute Fehler', async mit =>
   await s.locator('.kachel').getByText('2 Fehler, 3 Hinweise').waitFor();
   await kachel(s, 'Modell-Check');
   await k(s, 'Als Anmerkungen').click();
+  await s.getByText('5 Anmerkungen angelegt.').waitFor();
   await bereich(s, 'Anmerkungen');
   gleich(await s.locator('.anmerkung').count(), 5, 'Anmerkungen');
 });
@@ -303,6 +304,60 @@ const lesen = () => pruefe('Kontrast und Breite, hell und dunkel, Laptop und Han
     }
   }
 }))));
+const programmieren = () => pruefe('Programmieren: Zellen, Farben im Modell, Fehler, neue Datei, Übung, anhalten', async mit => {
+  const s = mit(await haus());
+  s.setDefaultTimeout(90_000);
+  const legende = () => s.locator('.legende button').evaluateAll(l => l.map(x => x.textContent.replace(/\s+/g, ' ').trim()));
+  const zelle = async (code, lage) => {
+    await k(s, 'Code').click();
+    await s.locator('.cm-content').last().fill(code);
+    await s.keyboard.press('Control+Enter');
+    await s.waitForFunction(x => document.activeElement.closest('.zelle')?.dataset.lage === x, lage);
+    return s.locator('.zelle.code').last().locator('.ausgaben');
+  };
+  await bereich(s, 'Programmieren');
+  await k(s, 'Ausführen').click();
+  await s.locator('.ausgaben').getByText('14 Wände').waitFor();
+  await s.locator('.kartenkopf', { hasText: 'Einfärben' }).click();
+  gleich(await legende(), ['aus Python14', 'nicht betroffen30'], 'Legende');
+  const wert = await zelle('waende[:2]', 'gut');
+  await wert.locator('.verweis').first().click();
+  await s.locator('.details h2').getByText('Außenwand Süd EG').waitFor();
+  gleich(await (await zelle('viewer.auswahl(modell)[0].Name', 'gut')).innerText(), "'Außenwand Süd EG'", 'Auswahl in Python');
+  await (await zelle('import pandas as pd\npd.DataFrame({"a": [1, 2], "b": ["<img src=x onerror=alert(1)>", ""]})', 'gut')).locator('td').first().waitFor();
+  gleich(await s.locator('.ausgaben img').count(), 0, 'Bild aus fremdem HTML');
+  const fehler = await zelle('x = 1\nwaende[0].Nam', 'fehler');
+  await fehler.getByText('Ein IfcWall hat kein Attribut „Nam“.').waitFor();
+  gleich(await s.locator('.fehlerzeile').textContent(), 'waende[0].Nam', 'markierte Zeile');
+  await k(s, 'Code').click();
+  await s.keyboard.type('modell.by_ty', { delay: 30 });
+  await s.locator('.cm-tooltip-autocomplete').getByText('by_type').waitFor();
+  for (const [w, h] of [[1366, 768], [390, 780]]) {
+    await s.setViewportSize({ width: w, height: h });
+    for (const farbe of ['hell', 'dunkel']) {
+      await lesbar(s, `Programmieren ${farbe} ${w}`);
+      await bild(s, `programm-${farbe}-${w}`);
+      await s.locator('#kopf .design').click();
+    }
+  }
+  await s.setViewportSize({ width: 1366, height: 768 });
+  const datei = await zelle('waende[0].Name = "Neu"\nmodell.write("neu.ifc")', 'gut');
+  await datei.getByRole('button', { name: 'Im Viewer öffnen' }).click();
+  await s.waitForFunction(() => document.querySelector('.details .verteilung') && document.querySelector('.details strong').textContent === 'neu.ifc');
+  await zelle('while True: pass', 'rechnet');
+  await k(s, 'Anhalten').click();
+  await s.getByText('Angehalten.').waitFor();
+  await k(s, 'Übungen und Dateien').click();
+  await s.getByRole('menuitem', { name: '1 Bauteile finden' }).click();
+  await k(s, 'Ersetzen').click();
+  await s.locator('.markdown').getByText('Aufgabe 1').waitFor();
+  await k(s, 'Alles ausführen').click();
+  await s.waitForFunction(() => [...document.querySelectorAll('.zelle.code')].every(z => z.dataset.lage === 'gut'));
+  await s.reload();
+  await offen(s);
+  await bereich(s, 'Programmieren');
+  await s.locator('.markdown').getByText('Aufgabe 1').waitFor();
+});
 const tasten = () => pruefe('Mit der Tastatur drehen, Auswahl aufheben', async mit => {
   const s = mit(await haus());
   await s.locator('canvas').focus();
@@ -319,6 +374,7 @@ const tasten = () => pruefe('Mit der Tastatur drehen, Auswahl aufheben', async m
 await zugleich([ansehen, pruefen, liste, vergleich, anmerken, ausschalten]);
 await zugleich([check, schreiben, kosten, weiter, tasten]);
 await zugleich([lesen]);
+await zugleich([programmieren]);
 
 if (dienstordner) {
   const hash = createHash('sha256').update(KEY).digest('hex'), SCHLUESSEL = join(mkdtempSync(join(tmpdir(), 'bench-ifc-')), 'liste');

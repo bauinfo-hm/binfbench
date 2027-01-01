@@ -160,8 +160,11 @@ In der [IFC-Modell-Umgebung](https://bauinfo-hm.github.io/binfbench/ifc/) zeigst
 | IDS | Mit der Beispielprüfung herausfinden, warum das Haus drei Anforderungen nicht erfüllt. Danach unter „Selbst schreiben“ eine eigene Anforderung aufstellen und die Datei mit anderen tauschen. |
 | Koordination | Die Haustechnik dazuladen, die fünf Kollisionen suchen und als BCF abgeben. |
 | Änderungen | Unter „Prüfen“, „Fassungen“ die umgeplante Fassung dazuladen: Was ist anders, und welche Änderung hätte man im Bild übersehen? |
+| Programmieren | Unter „Programmieren“, „Übungen und Dateien“ liegen fünf Übungen: Bauteile finden, Eigenschaften lesen, Mengen auswerten, eine eigene Prüfregel schreiben, das Modell ändern. |
 | Pläne lesen | Im Erdgeschoss schneiden, als „Zeichnung“ speichern und mit dem Modell vergleichen: Was zeigt der Plan, was nur das Modell? |
 | Mengen und Kosten | Unter „Liste“, „Mengen und Kosten“ Preise eintragen. Warum landet ein Bauteil in der falschen Kostengruppe, und welche Angabe im Modell ist schuld? |
+
+**Eigene Programmierübungen:** Schreib sie unter „Programmieren“ mit Text- und Codezellen und speichere sie als Notebook. In Moodle hochladen reicht, die Studierenden ziehen die Datei ins Fenster. Liegt das Notebook öffentlich auf GitHub, öffnet ein Link Modell und Übung zusammen, siehe [Zusätze im Link](nachschlagen.md#zusätze-im-link-der-ifc-modell-umgebung). Abgegeben wird ebenfalls das gespeicherte Notebook, mit Ausgaben. In der Live-Runde sehen alle, was dein Code im Modell einfärbt, aber nicht den Code.
 
 Modell-Check und Vergleich ersetzen keine vollständige Prüfung. Eigene Fehlermodelle öffnest du als Datei, sie bleiben auf deinem Gerät.
 

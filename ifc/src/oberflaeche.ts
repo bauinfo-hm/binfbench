@@ -42,6 +42,7 @@ const FORMEN = {
   halb: '<circle cx="12" cy="12" r="8"/><path fill="currentColor" d="M12 4a8 8 0 0 1 0 16z"/>',
   ids: '<path d="M5 3h10l4 4v14H5zM15 3v4h4M8 13l2 2 4-5M8 18h8"/>',
   vergleich: '<path d="M3 8h9v9H3z"/><path stroke-dasharray="3 2" d="M12 5h9v9h-6"/><path d="M15 21h6v-4M21 21l-5-4"/>',
+  programm: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.500 4.500l-3 15"/>',
   link: '<path d="M10 14l4-4M9 8l3-3a4.200 4.200 0 0 1 6 6l-3 3M15 16l-3 3a4.200 4.200 0 0 1-6-6l3-3"/>',
   haus: '<path d="M3 12l9-8 9 8M6 10v10h12V10M10 20v-6h4v6"/>',
   kamera: '<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>'
