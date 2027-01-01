@@ -8,7 +8,7 @@ import { Widget } from '@lumino/widgets';
 import { SYMBOLE } from './ablauf.ts';
 import { el, herunterladen, knopf, satz, symbol, bildknopf } from './bau.ts';
 import { beiWechsel, istDozent, schalten } from './dozent.ts';
-import { ARTEN, type Art, type ILektion, type ISchritt, type ITabelle, type IVerweis, fertigerCode, finden, leeresSkript, lesen, ohneNotizen, quelltext, schreiben, verloren, verweis, zusammenbauen } from './format.ts';
+import { ARTEN, type Art, artName, type ILektion, type ISchritt, type ITabelle, type IVerweis, einsetzen, fertigerCode, finden, type IKopie, leeresSkript, lesen, mitnehmen, MIT_LOESUNG, ohneNotizen, quelltext, schreiben, verloren, verweis, zusammenbauen } from './format.ts';
 import { teilen, umschalten } from './luecken.ts';
 import { DATENBANK, istSql, quelleZu, sqlAus } from './sql.ts';
 import { LEER } from './uebungen.ts';
@@ -26,6 +26,16 @@ function tabelleLesen(text: string): ITabelle | undefined {
   return namen.length && zeilen.length ? { namen, zeilen } : undefined;
 }
 
+const KOPIE = 'binf-lektion-schritt';
+function kopieLesen(): IKopie | null {
+  try {
+    const k = JSON.parse(localStorage.getItem(KOPIE) ?? '') as IKopie;
+    return typeof k.schritt.titel === 'string' && typeof k.quelle === 'string' ? k : null;
+  } catch {
+    return null;
+  }
+}
+
 export class LektionSeite extends Widget {
   private lektion: ILektion | null = null;
   private notebook: INotebookContent | null = null;
@@ -33,6 +43,8 @@ export class LektionSeite extends Widget {
   private grund = '';
   private offen = -1;
   private bearbeiten = false;
+  /** Angaben, die im offenen Schritt dazugenommen, aber noch leer sind */
+  private dazu = new Set<string>();
   private eigen = false;
 
   constructor(private context: DocumentRegistry.Context, private contents: Contents.IManager, private starten: (vorfuehren: false | 'eins' | 'zwei') => Promise<void>) {
@@ -140,7 +152,7 @@ export class LektionSeite extends Widget {
   }
 
   private art(s: ISchritt): HTMLElement {
-    return el('span', 'binf-lektion-art', symbol(SYMBOLE[s.art]), el('span', '', ARTEN[s.art].name));
+    return el('span', 'binf-lektion-art', symbol(SYMBOLE[s.art]), el('span', '', artName(s)));
   }
 
   // ---- Formular -------------------------------------------------------------------------
@@ -185,12 +197,22 @@ export class LektionSeite extends Widget {
     }
     teile.push(el('h2', '', 'Schritte'));
     l.schritte.forEach((s, i) => teile.push(this.schritt(s, i, zeilen)));
-    teile.push(knopf('Schritt hinzufügen', () => {
-      l.schritte.push({ art: 'erklaeren', titel: 'Neuer Schritt', zellen: [] });
-      this.offen = l.schritte.length - 1;
+    const dazu = (s: ISchritt, wohin: number) => {
+      l.schritte.splice(wohin, 0, s);
+      this.offen = wohin;
+      this.dazu.clear();
       this.speichern();
       this.malen();
-    }));
+    };
+    const leiste = el('div', 'binf-lektion-leiste', knopf('Schritt hinzufügen', () => dazu({ art: 'erklaeren', titel: 'Neuer Schritt', zellen: [] }, l.schritte.length)));
+    const kopie = kopieLesen();
+    if (kopie) {
+      const passt = istSql(kopie.quelle) === this.sql;
+      const k = knopf(`„${kopie.schritt.titel}“ einfügen`, () => dazu(einsetzen(kopie, this.notebook), this.offen < 0 ? l.schritte.length : this.offen + 1), 'binf-lektion-einfuegen', passt ? 'Hinter den offenen Schritt, sonst ans Ende' : 'Der kopierte Schritt gehört zu einer anderen Sprache, hier geht er nicht.');
+      k.disabled = !passt;
+      leiste.append(k);
+    }
+    teile.push(leiste);
     return teile;
   }
 
@@ -208,6 +230,7 @@ export class LektionSeite extends Widget {
     };
     const kopf = knopf(`${i + 1}. ${s.titel}`, () => {
       this.offen = this.offen === i ? -1 : i;
+      this.dazu.clear();
       this.malen();
     }, 'binf-lektion-titel');
     kopf.prepend(this.art(s));
@@ -234,27 +257,46 @@ export class LektionSeite extends Widget {
     art.value = s.art;
     art.addEventListener('change', () => {
       s.art = art.value as Art;
+      this.dazu.clear();
       neuMalen();
     });
     const aufgabe = ['veraendern', 'loesen', 'fehler'].includes(s.art);
+    const eigenerCode = MIT_LOESUNG.includes(s.art) && !aufgabe;
+    const wo = this.sql ? 'in der SQL-Datei' : 'im Notebook';
     const teile: HTMLElement[] = [
       el('label', '', 'Was passiert in diesem Schritt?', art),
       this.feld('Titel', s.titel, t => (s.titel = t)),
       this.zellenWahl('Diese Zellen zeigen', s.zellen, v => (s.zellen = v))
     ];
-    if (['vorhersagen', 'werte', 'ordnen', 'fehler'].includes(s.art) || s.frage) {
-      teile.push(this.feld('Frage', s.frage ?? '', t => (s.frage = t), 2, ['werte', 'ordnen', 'fehler'].includes(s.art) ? 'Leer heißt: Die BINF Bench stellt die passende Frage selbst.' : ''));
+    const dazu: HTMLElement[] = [];
+    /** Was zur Art gehört oder schon ausgefüllt ist, steht da. Alles andere lässt sich dazunehmen. */
+    const angabe = (name: string, da: unknown, bauen: () => HTMLElement[]) => {
+      if (da || this.dazu.has(name)) {
+        teile.push(...bauen());
+        return;
+      }
+      const k = knopf(name, () => {
+        this.dazu.add(name);
+        this.malen();
+        const felder = this.node.querySelector('.binf-lektion-felder')!;
+        [...felder.children].find(x => x.textContent!.startsWith(name))?.querySelector<HTMLElement>('input, textarea, button')?.focus();
+      });
+      k.prepend(el('span', '', '+ '));
+      dazu.push(k);
+    };
+
+    angabe('Frage', s.frage || s.art === 'vorhersagen', () => [
+      this.feld('Frage', s.frage ?? '', t => (s.frage = t), 2, ['werte', 'ordnen', 'fehler'].includes(s.art) ? 'Leer heißt: Die BINF Bench stellt die passende Frage selbst.' : '')]);
+    angabe('Antworten zur Auswahl', s.antworten?.length || s.art === 'vorhersagen', () => [
+      this.feld('Antworten zur Auswahl', (s.antworten ?? []).join('\n'), t => (s.antworten = zeilen(t)), 3, `Eine Zeile je Antwort.${s.art === 'vorhersagen' ? ' Leer heißt: Studierende tippen ihre Vorhersage selbst.' : ''}`),
+      this.feld('Nummer der richtigen Antwort', s.richtig ? String(s.richtig) : '', t => (s.richtig = Number(t) || undefined), 1, 'Leer heißt: eine Umfrage, bei der nichts falsch ist.')]);
+    const text = aufgabe ? 'Auftrag' : 'Eigener Text';
+    angabe(text, s.auftrag || aufgabe, () => [this.feld(text, s.auftrag ?? '', t => (s.auftrag = t), 3, `Nur wenn er nicht schon ${wo} steht.`)]);
+    if (!eigenerCode || s.start) {
+      const code = s.art === 'loesen' ? 'Code zum Anfangen' : 'Eigener Code';
+      angabe(code, s.start || ['loesen', 'veraendern'].includes(s.art), () => [this.feld(code, s.start ?? '', t => (s.start = t), 3, s.art === 'loesen' ? '' : `Nur wenn er nicht schon ${wo} steht.`)]);
     }
-    if (s.art === 'vorhersagen') {
-      teile.push(
-        this.feld('Antworten zur Auswahl', (s.antworten ?? []).join('\n'), t => (s.antworten = zeilen(t)), 3, 'Eine Zeile je Antwort. Leer heißt: Studierende tippen ihre Vorhersage selbst.'),
-        this.feld('Nummer der richtigen Antwort', s.richtig ? String(s.richtig) : '', t => (s.richtig = Number(t) || undefined))
-      );
-    }
-    if (['veraendern', 'loesen', 'fehler', 'werte'].includes(s.art)) {
-      teile.push(this.feld(s.art === 'loesen' ? 'Code zum Anfangen' : 'Eigener Code', s.start ?? '', t => (s.start = t), 3, s.art === 'loesen' ? '' : `Nur wenn er nicht schon ${this.sql ? 'in der SQL-Datei' : 'im Notebook'} steht.`));
-    }
-    if (s.art === 'ordnen' || s.art === 'gemeinsam') {
+    if (eigenerCode) {
       const wahl = this.lueckenWahl(s);
       teile.push(
         this.zellenWahl(this.sql ? 'Fertiger Code aus der SQL-Datei' : 'Fertiger Code aus dem Notebook', s.loesung ?? [], v => {
@@ -269,10 +311,6 @@ export class LektionSeite extends Widget {
         teile.push(wahl.knoten);
       }
     }
-    if (s.art === 'ordnen' || s.art === 'gemeinsam') {
-      teile.push(
-        this.feld('Tipps', (s.tipps ?? []).join('\n'), t => (s.tipps = zeilen(t)), 2, 'Eine Zeile je Tipp. Sie erscheinen einzeln.'));
-    }
     if (s.art === 'werte') {
       teile.push(this.feld('Tabelle', tabelleText(s.tabelle), t => (s.tabelle = tabelleLesen(t)), 5,
         'Oben die Variablen, darunter eine Zeile je ausgeführter Codezeile: „6: 12 | –“ heißt, nach Zeile 6 steht in der ersten Variablen 12 und die zweite gibt es nicht.'));
@@ -281,30 +319,40 @@ export class LektionSeite extends Widget {
       teile.push(this.feld('Zeile mit dem Fehler', s.fehlerzeile ? String(s.fehlerzeile) : '', t => (s.fehlerzeile = parseInt(t, 10) || undefined)));
     }
     if (aufgabe) {
-      teile.push(this.feld('Auftrag', s.auftrag ?? '', t => (s.auftrag = t), 3, `Nur wenn er nicht schon ${this.sql ? 'in der SQL-Datei' : 'im Notebook'} steht.`));
-      teile.push(
-        this.zellenWahl('Lösung, bis zum Aufdecken verborgen', s.loesung ?? [], v => (s.loesung = v), true),
-        this.feld('Teilschritte oder Tipps', (s.tipps ?? []).join('\n'), t => (s.tipps = zeilen(t)), 3, 'Eine Zeile je Tipp. Sie erscheinen einzeln.'),
+      teile.push(this.zellenWahl('Lösung, bis zum Aufdecken verborgen', s.loesung ?? [], v => (s.loesung = v), true));
+      angabe('Eigene Lösung', s.code, () => [this.feld('Eigene Lösung', s.code ?? '', t => (s.code = t), 3, 'Gilt nur, wenn oben keine Zelle gewählt ist.')]);
+    }
+    angabe('Tipps', s.tipps?.length || aufgabe, () => [
+      this.feld('Tipps', (s.tipps ?? []).join('\n'), t => (s.tipps = zeilen(t)), 2, 'Eine Zeile je Tipp oder Teilschritt. Sie erscheinen einzeln.')]);
+    if (aufgabe || s.art === 'gemeinsam' || s.pruefungen?.length) {
+      angabe('Prüfungen', s.pruefungen?.length || aufgabe, () => [
         this.feld('Prüfungen', (s.pruefungen ?? []).map(p => [p.ausdruck, p.erwartet, p.hinweis].filter(Boolean).join(' => ')).join('\n'),
           t => (s.pruefungen = zeilen(t).map(z => z.split('=>').map(x => x.trim())).filter(z => z[0] && z[1]).map(([ausdruck, erwartet, hinweis]) => ({ ausdruck, erwartet, ...(hinweis ? { hinweis } : {}) }))),
-          3, this.sql ? 'Meist reicht es, oben die Lösung zu wählen: Dann vergleicht „Prüfen“ von selbst. Eigene Prüfung, eine je Zeile: SELECT COUNT(*) FROM material => 4. Dahinter geht mit => noch ein eigener Hinweis.' : 'Eine Zeile je Prüfung: beton(2) => (0.6, 1.0, 0.4). Dahinter geht mit => noch ein eigener Hinweis.')
-      );
+          3, this.sql ? 'Meist reicht es, oben die Lösung zu wählen: Dann vergleicht „Prüfen“ von selbst. Eigene Prüfung, eine je Zeile: SELECT COUNT(*) FROM material => 4. Dahinter geht mit => noch ein eigener Hinweis.' : 'Eine Zeile je Prüfung: beton(2) => (0.6, 1.0, 0.4). Dahinter geht mit => noch ein eigener Hinweis.')]);
     }
-    if (!['veraendern', 'loesen', 'ordnen', 'gemeinsam'].includes(s.art)) {
-      teile.push(this.feld('Erklärungen', (s.erklaerungen ?? []).map(e => (e.zeile ? `${e.zeile}: ` : '') + e.text).join('\n'),
-        t => (s.erklaerungen = zeilen(t).map(z => {
-          const m = z.match(/^(\d+)\s*:\s*(.+)$/);
-          return m ? { zeile: Number(m[1]), text: m[2] } : { text: z };
-        })), 4, 'Eine Zeile je Erklärung, sie erscheinen einzeln. Mit „3: Text“ wird dabei Zeile 3 des Codes hervorgehoben.'));
+    if (s.erklaerungen?.length || !['veraendern', 'loesen', 'ordnen', 'gemeinsam'].includes(s.art)) {
+      angabe('Erklärungen', s.erklaerungen?.length || ['erklaeren', 'nachvollziehen'].includes(s.art), () => [
+        this.feld('Erklärungen', (s.erklaerungen ?? []).map(e => (e.zeile ? `${e.zeile}: ` : '') + e.text).join('\n'),
+          t => (s.erklaerungen = zeilen(t).map(z => {
+            const m = z.match(/^(\d+)\s*:\s*(.+)$/);
+            return m ? { zeile: Number(m[1]), text: m[2] } : { text: z };
+          })), 4, 'Eine Zeile je Erklärung, sie erscheinen einzeln. Mit „3: Text“ wird dabei Zeile 3 des Codes hervorgehoben.')]);
     }
+    angabe('Varianten', s.varianten?.length, () => [this.varianten(s)]);
+    angabe('Hinweise zum Einblenden', s.hinweise?.length, () => [
+      this.feld('Hinweise zum Einblenden', (s.hinweise ?? []).join('\n'), t => (s.hinweise = zeilen(t)), 2, 'Eine Zeile je Hinweis. Beim Vorführen blendest du sie nur ein, wenn du sie brauchst.')]);
+    angabe('Eigenarbeit', s.arbeitszeit, () => [
+      this.feld('Eigenarbeit in Minuten', s.arbeitszeit ? String(s.arbeitszeit) : '', t => (s.arbeitszeit = Number(t.replace(',', '.')) || undefined), 1, 'Beim Vorführen startet die Uhr mit „Weiter“ und läuft auf dem Beamer. Im Selbststudium steht die Zeit als Richtwert da.')]);
     teile.push(
-      this.varianten(s),
-      this.feld('Hinweise zum Einblenden', (s.hinweise ?? []).join('\n'), t => (s.hinweise = zeilen(t)), 2, 'Eine Zeile je Hinweis. Beim Vorführen blendest du sie nur ein, wenn du sie brauchst.'),
       this.feld('Merke', s.merke ?? '', t => (s.merke = t), 2, 'Ein Satz, der hängen bleiben soll. Er steht auch im Rückblick.'),
       this.feld('Notiz für dich', s.notiz ?? '', t => (s.notiz = t), 2, 'Beim Vorführen steht sie nur in deiner Referentenansicht. Geheim ist sie nicht, sie liegt lesbar in der Datei.'),
-      this.feld('Eigenarbeit in Minuten', s.arbeitszeit ? String(s.arbeitszeit) : '', t => (s.arbeitszeit = Number(t.replace(',', '.')) || undefined), 1, 'Beim Vorführen startet die Uhr mit „Weiter“ und läuft auf dem Beamer. Im Selbststudium steht die Zeit als Richtwert da.'),
       this.feld('Geplante Minuten', s.minuten ? String(s.minuten) : '', t => (s.minuten = Number(t.replace(',', '.')) || undefined), 1, 'Dann siehst du beim Vorführen, ob du im Plan liegst.'),
-      el('div', 'binf-lektion-leiste', knopf('Schritt löschen', () => {
+      ...(dazu.length ? [el('fieldset', 'binf-lektion-dazu', el('legend', '', 'Dazunehmen'), ...dazu)] : []),
+      el('div', 'binf-lektion-leiste', knopf('Schritt kopieren', () => {
+        localStorage.setItem(KOPIE, JSON.stringify(mitnehmen(s, this.notebook, this.lektion!.notebook)));
+        neuMalen();
+        this.node.querySelector<HTMLElement>('.binf-lektion-einfuegen')?.focus();
+      }, '', 'Zum Einfügen hier oder in einer anderen Lektion'), knopf('Schritt löschen', () => {
         schritte.splice(i, 1);
         this.offen = -1;
         neuMalen();

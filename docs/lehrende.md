@@ -32,6 +32,8 @@ Dein Notebook ist der Inhalt. Die Lektion ist das Drehbuch dazu: Sie legt fest, 
 
 **Statt Python SQL?** Dann ist eine SQL-Datei (`.sql`) der Inhalt, und der Eintrag unter „Mehr“ heißt „Lektion zu dieser SQL-Datei …“. Beim Vorführen steht die Datenbank mit Tabellen und Beziehungen immer daneben, auch auf dem Beamer. Mehr dazu in der [README](../README.md#lektionen-in-sql).
 
+Im Schritt steht nur, was dazugehört oder schon ausgefüllt ist. Alles Weitere, etwa Tipps, Eigenarbeit oder eine Frage mit Antworten, holst du unten über „Dazunehmen“. Mit „Schritt kopieren“ übernimmst du einen Schritt in eine andere Lektion, samt Text und Code. Wer Lektionen lieber als Text schreibt, findet das [Format hier](lektion-format.md).
+
 **Für den Anfang reichen drei Arten von Schritten:**
 
 | Art | Wofür | Was du einträgst |

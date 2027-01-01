@@ -21,6 +21,8 @@ export const ARTEN = {
   loesen: { name: 'Selbst lösen', zweck: 'Aufgabe zerlegen, selbst programmieren, prüfen. Die Lösung bleibt verdeckt' }
 } as const;
 export type Art = keyof typeof ARTEN;
+/** Wer nur etwas fragt, sagt nichts voraus. */
+export const artName = (s: { art: Art; antworten?: string[]; ohneCode?: boolean }): string => ((s.art === 'erklaeren' && s.antworten?.length) || (s.art === 'vorhersagen' && s.ohneCode) ? 'Frage' : ARTEN[s.art].name);
 
 /** Verweis auf eine Zelle: ihre Nummer, von 1 an, und ihr Anfang, damit sie nach Änderungen im Notebook wiedergefunden wird. */
 export interface IVerweis {
@@ -65,7 +67,7 @@ export interface ISchritt {
   tipps?: string[];
   /** Code, mit dem man beginnt */
   start?: string;
-  /** Zeilen ordnen und Gemeinsam programmieren: der fertige Code, wenn er nicht im Notebook steht */
+  /** Der fertige Code oder die Lösung, wenn sie nicht im Notebook steht */
   code?: string;
   luecken?: ILuecke[];
   /** Werte eintragen */
@@ -106,6 +108,8 @@ export interface IArbeitsschritt extends Omit<ISchritt, 'zellen' | 'loesung' | '
   luecken?: IOffen[];
   /** Hat Code, der nach dem Erklären laufen soll */
   laeuft?: boolean;
+  /** Eine Frage ohne Code. Statt auszuführen wird aufgelöst. */
+  ohneCode?: boolean;
 }
 export interface IArbeit {
   /** Beginn der Vorführung, damit die Zeit nach dem Neuladen weiterläuft */
@@ -205,10 +209,44 @@ function pruefsumme(text: string): string {
   return h.toString(36);
 }
 
+/** Schritte, in denen etwas zu lösen ist */
+export const MIT_LOESUNG: Art[] = ['veraendern', 'loesen', 'fehler', 'ordnen', 'gemeinsam'];
+
 /** Der fertige Code zu einem Schritt, aus dem Notebook oder aus der Lektion selbst */
 export function fertigerCode(s: ISchritt, zellen: ICell[]): string {
   const code = (s.loesung ?? []).map(v => zellen[finden(zellen, v)]).filter(z => z?.cell_type === 'code').map(z => quelltext(z)).join('\n\n');
-  return (code || (['ordnen', 'gemeinsam'].includes(s.art) && s.code) || '').trimEnd();
+  return (code || (MIT_LOESUNG.includes(s.art) && s.code) || '').trimEnd();
+}
+
+/** Ein kopierter Schritt mit dem Inhalt seiner Zellen, damit er auch in einer anderen Lektion vollständig ist */
+export interface IKopie {
+  quelle: string;
+  schritt: ISchritt;
+  text: string;
+  code: string;
+  loesung: string;
+}
+export function mitnehmen(s: ISchritt, notebook: INotebookContent | null, quelle: string): IKopie {
+  const zellen = s.zellen.map(v => notebook?.cells[finden(notebook.cells, v)]).filter(z => !!z);
+  const holen = (code: boolean) => zellen.filter(z => (z.cell_type === 'code') === code).map(z => quelltext(z)).join('\n\n').trim();
+  return { quelle, schritt: structuredClone(s), text: holen(false), code: holen(true), loesung: fertigerCode(s, notebook?.cells ?? []) };
+}
+/** Gibt es seine Zellen hier auch, verweist der Schritt wieder auf sie. Sonst bringt er ihren Inhalt selbst mit. */
+export function einsetzen({ schritt, text, code, loesung, quelle }: IKopie, notebook: INotebookContent | null): ISchritt {
+  const s = structuredClone(schritt);
+  if ([...s.zellen, ...(s.loesung ?? [])].every(v => notebook && finden(notebook.cells, v) >= 0)) {
+    return s;
+  }
+  // Beim Ordnen und gemeinsamen Programmieren gibt es nur eine Zelle zum Schreiben, gezeigter Code steht dort im Text.
+  const alsText = ['ordnen', 'gemeinsam'].includes(s.art) && !!code;
+  s.auftrag = [text, alsText ? `\`\`\`${/\.sql$/i.test(quelle) ? 'sql' : 'python'}\n${code}\n\`\`\`` : '', s.auftrag].filter(Boolean).join('\n\n');
+  s.start = s.start || (alsText ? '' : code);
+  s.zellen = [];
+  delete s.loesung;
+  if (loesung) {
+    s.code = loesung;
+  }
+  return s;
 }
 
 /** Baut aus Lektion und Notebook das Arbeits-Notebook. Das Original bleibt, wie es ist. */
@@ -248,8 +286,9 @@ export function zusammenbauen(lektion: ILektion, notebook: INotebookContent, ken
     if (!zellen.some(z => (z.metadata as any)[MERKMAL].schritt === i)) {
       neu(i, 'markdown', `## ${s.titel}`, 'zelle'); // Ein Schritt ohne Zelle wäre eine leere Seite.
     }
-    const laeuft = ['erklaeren', 'nachvollziehen', 'werte'].includes(s.art) && zellen.some(z => z.cell_type === 'code' && (z.metadata as any)[MERKMAL].schritt === i);
-    return { ...rest, ...(loesungCode ? { loesungCode } : {}), ...(luecken?.length ? { luecken } : {}), ...(laeuft ? { laeuft } : {}) };
+    const code = zellen.some(z => z.cell_type === 'code' && (z.metadata as any)[MERKMAL].schritt === i);
+    const laeuft = code && ['erklaeren', 'nachvollziehen', 'werte'].includes(s.art);
+    return { ...rest, ...(!code && (s.art === 'vorhersagen' || s.antworten?.length) ? { ohneCode: true } : {}), ...(loesungCode ? { loesungCode } : {}), ...(luecken?.length ? { luecken } : {}), ...(laeuft ? { laeuft } : {}) };
   });
   const arbeit: IArbeit = {
     titel: lektion.titel, ziele: lektion.ziele ?? [], quelle: lektion.notebook,
@@ -327,8 +366,11 @@ export function stufen(s: IArbeitsschritt, vorfuehren: boolean): Stufe[] {
   if (vorfuehren && s.arbeitszeit) {
     liste.push({ art: 'arbeit' });
   }
-  if (s.art === 'vorhersagen') {
+  if (s.art === 'vorhersagen' && !s.ohneCode) {
     liste.push({ art: 'ergebnis' });
+  } else if (s.antworten?.length && s.richtig && !s.laeuft && !s.tabelle && !s.fehlerzeile && !(vorfuehren && (s.loesungCode || s.art === 'gemeinsam'))) {
+    // Läuft in diesem Schritt kein Code, käme die richtige Antwort sonst nie.
+    liste.push({ art: 'aufloesung' });
   }
   if (s.art === 'werte' && s.tabelle) {
     // Am Beamer geht es Zeile für Zeile durch das Programm.

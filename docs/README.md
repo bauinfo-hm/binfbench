@@ -8,6 +8,7 @@ Hier steht alles, was man braucht, um die BINF Bench zu verstehen, selbst aufzus
 | ein IFC-Modell in der Vorlesung zeigen und verteilen | [lehrende.md, „IFC-Modelle zeigen“](lehrende.md#9-ifc-modelle-zeigen) |
 | den Robotik-Workshop einsetzen und Abgaben prüfen | [lehrende.md, „Den Robotik-Workshop einsetzen“](lehrende.md#8-den-robotik-workshop-einsetzen) |
 | einen Kurs eintragen oder einen Link für Moodle bauen | [README, „In Moodle einbinden“ und „Kurse pflegen“](../README.md#in-moodle-einbinden) |
+| eine Lektion von Hand, mit Skript oder KI schreiben | [lektion-format.md](lektion-format.md) |
 | verstehen, wie alles zusammenhängt und warum es so gebaut ist | [aufbau.md](aufbau.md) |
 | die BINF Bench unter eigener Adresse oder für eine andere Hochschule aufsetzen | [einrichten.md](einrichten.md) |
 | sie veröffentlichen, aktuell halten und Störungen beheben | [betrieb.md](betrieb.md) |

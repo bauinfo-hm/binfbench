@@ -94,10 +94,11 @@ body.binf-vorfuehren {
 .binf-lektion-zeile1 { display: flex; }
 .binf-lektion-seite .binf-lektion-zeile1 button { border: 0; }
 .binf-lektion-zeile1 .binf-lektion-titel { flex: 1; padding: 10px 12px; text-align: left; }
-.binf-lektion-titel .binf-lektion-art { display: inline-block; min-width: 150px; }
+.binf-lektion-titel .binf-lektion-art { display: inline-block; min-width: 190px; margin-right: 10px; }
 .binf-lektion-felder { display: grid; gap: 14px; padding: 12px; border-top: 1px solid var(--jp-border-color2); }
 .binf-lektion-felder fieldset { margin: 0; padding: 8px 10px; border: 1px solid var(--jp-border-color1); }
 .binf-lektion-felder legend { font-weight: 600; }
+.binf-lektion-dazu { display: flex; flex-wrap: wrap; gap: 8px; }
 .binf-lektion-zellen { display: grid; gap: 4px; max-height: 240px; overflow: auto; }
 .binf-lektion-seite .binf-lektion-zellen label { display: flex; align-items: baseline; gap: 8px; font-weight: 400; overflow-wrap: anywhere; }
 .binf-lektion-seite .binf-lektion-zellen input { flex: none; width: auto; }

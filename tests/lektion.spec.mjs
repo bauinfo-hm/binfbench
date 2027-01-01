@@ -809,9 +809,27 @@ await Promise.all([
     await s.getByRole('button', { name: 'Ab Zeile 3 eigene Lücke' }).click();
     await s.getByLabel(/^Lücke 2: Was kommt/).fill('Ergebnis zurückgeben');
     await bild(seite, 'luecken-bearbeiten');
+    // Eine reine Frage, aus dazugenommenen Angaben. Kopiert und eingefügt ist sie ein zweites Mal da.
+    await s.getByRole('button', { name: 'Schritt hinzufügen' }).click();
+    await s.getByLabel('Titel', { exact: true }).last().fill('Kurze Frage');
+    await s.getByRole('button', { name: '+ Frage' }).click();
+    await seite.keyboard.type('Was macht return?');
+    await s.getByRole('button', { name: '+ Antworten zur Auswahl' }).click();
+    await seite.keyboard.type('Es gibt aus\nEs gibt zurück');
+    await s.getByLabel(/Nummer der richtigen/).fill('2');
+    await bild(seite, 'frage-bearbeiten');
+    await s.getByRole('button', { name: 'Schritt kopieren' }).click();
+    await s.getByRole('button', { name: '„Kurze Frage“ einfügen' }).click();
+    wahr(await s.locator('.binf-lektion-titel', { hasText: 'Kurze Frage' }).count() === 2, 'Kopierter Schritt fehlt');
     await s.getByRole('button', { name: 'Fertig' }).click();
     await s.getByRole('button', { name: 'Ausprobieren' }).click();
     await fuss(seite).waitFor({ timeout: 30_000 });
+    await seite.getByLabel('Zu einem Schritt springen').selectOption({ label: await seite.getByLabel('Zu einem Schritt springen').locator('option', { hasText: 'Kurze Frage' }).first().innerText() });
+    await fuss(seite).getByText('Frage', { exact: true }).waitFor();
+    await fuss(seite).getByRole('button', { name: 'Es gibt zurück' }).click();
+    await fuss(seite).getByRole('button', { name: 'Auflösen' }).click();
+    await fuss(seite).getByText('Richtig.').waitFor();
+    await bild(seite, 'frage-geloest');
     const datei = JSON.parse(await seite.evaluate(async p => (await window.jupyterapp.serviceManager.contents.get(p, { content: true, type: 'file', format: 'text' })).content, LEKTION));
     wahr(datei.schritte[1].merke === 'Mein Satz' && datei.schritte[1].richtig === 2, JSON.stringify(datei.schritte[1]));
     wahr(JSON.stringify(datei.schritte[3].luecken.map(l => [l.von, l.bis, l.text ?? ''])) === '[[2,2,""],[3,3,"Ergebnis zurückgeben"]]', JSON.stringify(datei.schritte[3]));

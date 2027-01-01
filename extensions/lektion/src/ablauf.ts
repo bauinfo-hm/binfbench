@@ -8,7 +8,7 @@ import { BoxLayout, Widget } from '@lumino/widgets';
 
 import { el, knopf, satz, symbol } from './bau.ts';
 import { beiWechsel, istDozent } from './dozent.ts';
-import { type Art, ARTEN, type IArbeit, type IArbeitsschritt, MERKMAL, type Stufe, stufen } from './format.ts';
+import { type Art, artName, type IArbeit, type IArbeitsschritt, MERKMAL, type Stufe, stufen } from './format.ts';
 import { vornMarkieren, zeileAn, zeileHolen, zeileInsBild, zeileZeigen } from './marke.ts';
 import { ersetzen, fuellen, inhalt, type IOffen, istLeer, lueckeFinden } from './luecken.ts';
 import { gefuellte, auskommentieren, type ICode, type IOrt, type IStand, type IVorn, type Basis, einkommentieren, ginge, mischen, nummerieren, schluessel, unterschied } from './stand.ts';
@@ -1279,7 +1279,7 @@ export class Ablauf {
   private inhalt(s: IArbeitsschritt, jetzt: Stufe, alt: string): HTMLElement[] {
     const nr = this.arbeit.schritt;
     const teile: HTMLElement[] = [];
-    const kopf = el('p', 'binf-lektion-art', symbol(SYMBOLE[s.art]), el('span', '', ARTEN[s.art].name));
+    const kopf = el('p', 'binf-lektion-art', symbol(SYMBOLE[s.art]), el('span', '', artName(s)));
     teile.push(kopf);
     if (nr === 0 && this.stufe === 0 && this.arbeit.ziele.length) {
       teile.push(el('p', '', 'Das kannst du danach:'), el('ul', '', ...this.arbeit.ziele.map(z => el('li', '', ...satz(z).childNodes))));
@@ -1294,12 +1294,12 @@ export class Ablauf {
         teile.push(satz(frage, 'binf-lektion-frage'));
       }
       if (s.antworten?.length) {
-        teile.push(this.auswahl(s, jetzt.art === 'ergebnis'));
+        teile.push(this.auswahl(s, ['ergebnis', 'aufloesung'].includes(jetzt.art)));
       } else if (s.art === 'vorhersagen' && !this.vorfuehren && offenNoch) {
         const feld = el('input');
         feld.type = 'text';
-        feld.placeholder = 'Deine Vorhersage';
-        feld.setAttribute('aria-label', 'Deine Vorhersage');
+        feld.placeholder = s.ohneCode ? 'Deine Antwort' : 'Deine Vorhersage';
+        feld.setAttribute('aria-label', feld.placeholder);
         feld.value = alt || this.arbeit.vorhersagen[nr] || '';
         feld.addEventListener('keydown', e => e.key === 'Enter' && this.innen.querySelector<HTMLElement>('[data-tun=weiter]')?.click());
         teile.push(feld);
@@ -1325,6 +1325,10 @@ export class Ablauf {
       } else {
         teile.push(satz('Vergleiche die Ausgabe oben mit deiner Vorhersage.'));
       }
+    }
+    if (jetzt.art === 'aufloesung' && !this.uebung && s.richtig && !this.vorfuehren) {
+      const eigene = this.arbeit.vorhersagen[nr];
+      teile.push(satz(eigene && eigene === s.antworten?.[s.richtig - 1] ? '**Richtig.**' : `Richtig ist **${BUCHSTABEN[s.richtig - 1] ?? s.richtig}**.`));
     }
     if (s.art === 'gemeinsam' && s.luecken && ['anfang', 'arbeit', 'luecke', 'gefuellt'].includes(jetzt.art)) {
       teile.push(...this.lueckenZeigen(s));
