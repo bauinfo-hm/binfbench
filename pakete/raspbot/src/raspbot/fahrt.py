@@ -250,7 +250,7 @@ def testen(run, strecken=FREMDE, *, zeit: float = 120):
     finally:
         leitung.ende()
     gut = sum(f["bestanden"] for f in fahrten)
-    zeigen("test", "\n\n".join([f"Bestanden: {gut} von {len(fahrten)} Strecken", *map(als_text, fahrten)]), fahrten=fahrten)
+    zeigen("test", "\n\n".join([f"Geschafft: {gut} von {len(fahrten)} Strecken", *map(als_text, fahrten)]), fahrten=fahrten)
     if erster:
         raise erster
 

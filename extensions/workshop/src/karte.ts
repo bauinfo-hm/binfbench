@@ -12,7 +12,7 @@ export interface IZuschauer {
   ansehen(ergebnis: IErgebnis, nr: number): void;
 }
 
-const urteil = (f: IFahrt) => el('strong', `binf-f-urteil ${f.bestanden ? 'binf-ja' : 'binf-nein'}`, symbol(f.bestanden ? 'richtig' : 'weiter'), f.bestanden ? 'Bestanden' : 'Noch nicht bestanden');
+const urteil = (f: IFahrt, ja = 'Bestanden', nein = 'Noch nicht bestanden') => el('strong', `binf-f-urteil ${f.bestanden ? 'binf-ja' : 'binf-nein'}`, symbol(f.bestanden ? 'richtig' : 'weiter'), f.bestanden ? ja : nein);
 
 function liste(f: IFahrt): HTMLElement {
   const ul = el('ul', 'binf-f-punkte');
@@ -40,15 +40,16 @@ function karte(e: IErgebnis, zuschauer: IZuschauer): HTMLElement {
   }
   if (e.art === 'test') {
     const gut = e.fahrten.filter(x => x.bestanden).length;
-    const tabelle = el('table', '', el('thead', '', el('tr', '', ...['Strecke', 'Ergebnis', 'Runde', 'Woran es lag', ''].map(t => el('th', '', t)))));
+    const tabelle = el('table', '', el('thead', '', el('tr', '', ...['Strecke', 'Ergebnis', 'Runde', 'Was noch fehlt', ''].map(t => el('th', '', t)))));
     const inhalt = el('tbody');
     e.fahrten.forEach((x, nr) => {
       const grund = x.bestanden ? '' : (x.punkte ?? []).filter(([, ok]) => ok === false).map(([t]) => t).join('. ') || x.ende;
-      inhalt.append(el('tr', '', el('td', '', x.name), el('td', '', urteil(x)), el('td', '', `${x.weit} %`), el('td', '', grund),
+      inhalt.append(el('tr', '', el('td', '', x.name), el('td', '', urteil(x, 'Geschafft', 'Noch offen')), el('td', '', `${x.weit} %`), el('td', '', grund),
         el('td', '', knopf('ausfuehren', 'Ansehen', () => zuschauer.ansehen(e, nr), `${x.name} im Parcours abspielen`))));
     });
     tabelle.append(inhalt);
-    node.append(el('p', 'binf-f-kopf', el('strong', '', `${gut} von ${e.fahrten.length} Strecken bestanden`)), el('div', 'binf-f-rollen', tabelle));
+    node.append(el('p', 'binf-f-kopf', el('strong', '', `${gut} von ${e.fahrten.length} Strecken geschafft`)), el('div', 'binf-f-rollen', tabelle),
+      el('p', '', gut < e.fahrten.length ? 'Jede geschaffte Strecke zählt. Versuch, so viele wie möglich zu schaffen, alle müssen es nicht sein.' : 'Dein Programm schafft alle diese Strecken.'));
     return node;
   }
   const bild = new Bild(f);
