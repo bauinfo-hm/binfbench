@@ -16,7 +16,7 @@ const entwurf = { art: ARTEN[0], text: '', name: '' };
 
 /**
  * „Feedback“: ein Fenster, ein Satz, abschicken. Die Adresse in jupyter-lite.json (binfFeedback) nimmt es
- * entgegen und legt daraus ein Issue an, siehe weiterleitung/. Ohne Adresse gibt es den Befehl nicht.
+ * entgegen und legt daraus ein Issue an, siehe README.md, „Feedback“. Ohne Adresse gibt es den Befehl nicht.
  */
 export function feedback(app: JupyterFrontEnd, notebooks: INotebookTracker, palette: ICommandPalette | null): void {
   const ziel = PageConfig.getOption('binfFeedback');

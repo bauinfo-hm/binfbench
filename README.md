@@ -167,8 +167,8 @@ Der Knopf „Hilfe“ fragt, was nicht klappt, prüft selbst, woran es liegen ka
 
 Der Knopf „Feedback“ öffnet ein Fenster: Problem, Idee oder Lob wählen, einen Satz schreiben, abschicken. Ein Bild der BINF Bench ist schon dabei, darin lässt sich eine Stelle markieren oder abdecken. Der Name ist freiwillig. Daraus entsteht ein Issue bei GitHub, ein Konto braucht dafür niemand.
 
-- GitHub nimmt Issues nur mit einem Zugang an, und der darf nicht in der öffentlichen Seite stehen. Deshalb liegt dazwischen eine kleine Weiterleitung. Einrichten: [weiterleitung/README.md](weiterleitung/README.md).
-- Ihre Adresse steht in `jupyter-lite.json` unter `binfFeedback`. Ist sie leer, gibt es den Knopf nicht.
+- GitHub nimmt Issues nur mit einem Zugang an, und der darf nicht in der öffentlichen Seite stehen. Deshalb nimmt ein kleiner Dienst auf dem Server des iabi e.V. das Feedback an und legt das Issue an. Er speichert selbst nichts. Code und Anleitung liegen im privaten Repo `iabi_server` unter `hosting/bench-feedback`. Fällt er aus, geht nur das Feedback nicht.
+- Seine Adresse steht in `jupyter-lite.json` unter `binfFeedback`. Ist sie leer, gibt es den Knopf nicht.
 - Das Bild zeichnet der Browser selbst nach (`extensions/hilfe/src/bild.ts`). Es zeigt nur die BINF Bench. 3D-Ansichten und eingebettete fremde Seiten können darin leer sein.
 
 ## Wo die Dateien der Studierenden liegen
@@ -227,8 +227,7 @@ node tests/bloecke.mjs
 node tests/onedrive.spec.mjs chromium dist   # mit nachgebildetem Microsoft
 node tests/bloecke.spec.mjs
 node tests/design.spec.mjs chromium dist
-node tests/feedback.mjs
-node tests/feedback.spec.mjs chromium dist   # mit nachgebildeter Weiterleitung
+node tests/feedback.spec.mjs chromium dist   # mit nachgebildetem Dienst
 node tests/hilfe.mjs
 node tests/hilfe.spec.mjs chromium dist
 node tests/lektion.mjs
@@ -239,7 +238,6 @@ node tests/lektion.spec.mjs chromium dist Bildschirme   # mit drei nachgestellte
 - `pakete/`: mitgelieferte Pakete und eigene Pakete (`binf`, `tkinter`, `open3d`)
 - `extension/`: Hochschulstil, Sicherung, Terminal und Git
 - `extensions/`: Editor mit Debugger, Blöcke, KI fragen, SQL und Datenbanken, Hilfe und Feedback
-- `weiterleitung/`: nimmt Feedback entgegen und legt Issues an, läuft bei Cloudflare
 - `seite/`: Startseite, Linkgenerator, Installation als App und Rechtsseiten
 - `werkzeuge/texte.json`: deutsche Texte, die im Sprachpaket von JupyterLab fehlen
 - `inhalte/`: Notebooks, die alle beim ersten Öffnen sehen
