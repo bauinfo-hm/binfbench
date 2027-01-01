@@ -4,6 +4,16 @@ Programmierumgebung für Bauinformatik 1 und 2 im Browser: https://bauinfo-hm.gi
 
 Notebooks, Python, Terminal und Debugger laufen vollständig auf dem Rechner der Studierenden. Es gibt keinen Rechenserver und keine Anmeldung. GitHub Pages liefert nur Dateien aus.
 
+Diese Seite beschreibt alle Funktionen. Anleitungen stehen im Ordner [docs](docs/README.md):
+
+- **[Für Lehrende](docs/lehrende.md): vom eigenen Notebook zur Vorlesung, Schritt für Schritt**
+- [Aufbau und Entscheidungen](docs/aufbau.md): wie alles zusammenhängt und warum
+- [Einrichten](docs/einrichten.md): eine eigene BINF Bench aufsetzen
+- [Betrieb](docs/betrieb.md): veröffentlichen, Einstellungen bei GitHub, regelmäßige Aufgaben, Störungen
+- [Entwickeln](docs/entwickeln.md): bauen, testen, Pakete und Funktionen ergänzen
+- [Nachschlagen](docs/nachschlagen.md): Einstellungen, Zusätze im Link, Dateiformate
+- [Dienste](docs/dienste.md): Schnittstellen für Feedback und Live-Runden
+
 ## In Moodle einbinden
 
 1. Öffne [Links für Moodle](https://bauinfo-hm.github.io/binfbench/moodle.html).
@@ -26,7 +36,7 @@ Die BINF Bench lässt sich auf Windows, Mac, Linux, Android, iPhone und iPad als
 
 ## Kurse pflegen
 
-Die Kurse auf der Startseite stehen in [kurse.json](kurse.json). Du kannst die Datei direkt auf GitHub mit dem Stift bearbeiten. Nach etwa zwei Minuten ist die Änderung online, ein Tippfehler stoppt die Veröffentlichung mit einer Fehlermeldung unter „Actions“.
+Die Kurse auf der Startseite stehen in [kurse.json](kurse.json). Du kannst die Datei direkt auf GitHub mit dem Stift bearbeiten. Nach etwa drei Minuten ist die Änderung online, ein Tippfehler stoppt die Veröffentlichung mit einer Fehlermeldung unter „Actions“.
 
 ```json
 {
@@ -112,6 +122,8 @@ Jeder Schritt hat eine Art:
 Dazu kommen je nach Bedarf Antworten zur Auswahl, Erklärungen zu einzelnen Zeilen, Tipps, Prüfungen, Varianten des Codes und ein Merksatz.
 
 ### Für Lehrende
+
+Zum Einstieg gibt es eine [Anleitung für Lehrende](docs/lehrende.md), hier stehen die Einzelheiten.
 
 Alles für Lehrende erscheint erst im Dozentenmodus, auch der Hinweis, dass es zu einem Notebook eine Lektion gibt. Man schaltet ihn unter „Mehr“ ein und aus oder öffnet einmal https://bauinfo-hm.github.io/binfbench/lab/index.html?modus=dozent. Er gilt dann für diesen Browser und, bei Chrome und Edge, auch für die daraus installierte App. Ohne ihn sieht man nur den Schalter. Er ist kein Schutz, sondern hält die Ansicht der Studierenden einfach.
 
@@ -228,35 +240,19 @@ Gut zu wissen:
 
 ## Aktualisieren
 
-Jede Änderung im Zweig `main` baut GitHub Actions und veröffentlicht sie nach etwa zwei Minuten. Studierende bekommen sie beim nächsten Öffnen, spätestens zehn Minuten danach. In offenen Tabs erscheint oben rechts der Knopf „Neue Version laden“. Er speichert die Arbeit und lädt neu, von selbst lädt nichts neu. Bis dahin laufen offene Tabs weiter, weil frühere Fassungen 14 Tage online bleiben.
+Jede Änderung im Zweig `main` baut GitHub Actions und veröffentlicht sie nach etwa drei Minuten. Studierende bekommen sie beim nächsten Öffnen, spätestens zehn Minuten danach. In offenen Tabs erscheint oben rechts der Knopf „Neue Version laden“. Er speichert die Arbeit und lädt neu, von selbst lädt nichts neu. Bis dahin laufen offene Tabs weiter, weil frühere Fassungen 14 Tage online bleiben.
 
 ## Entwickeln
 
-```
+```bash
+python3.13 -m venv .venv
+source .venv/bin/activate
 pip install --require-hashes -r requirements-build.txt
 python werkzeuge/bauen.py
-node tests/bench.spec.mjs chromium dist
-node tests/app.spec.mjs chromium dist
-node tests/geraete.spec.mjs chromium dist
-node tests/sql.spec.mjs chromium dist
-node tests/bloecke.mjs
-node tests/onedrive.spec.mjs chromium dist   # mit nachgebildetem Microsoft
-node tests/bloecke.spec.mjs
-node tests/design.spec.mjs chromium dist
-node tests/feedback.spec.mjs chromium dist   # mit nachgebildetem Dienst
-node tests/hilfe.mjs
-node tests/hilfe.spec.mjs chromium dist
-node tests/lektion.mjs
-node tests/lektion.spec.mjs chromium dist
-node tests/lektion.spec.mjs chromium dist Bildschirme   # mit drei nachgestellten Bildschirmen
+python -m http.server 8000 -d dist
 ```
 
-- `pakete/`: mitgelieferte Pakete und eigene Pakete (`binf`, `tkinter`, `open3d`)
-- `extension/`: Hochschulstil, Sicherung, Terminal und Git
-- `extensions/`: Editor mit Debugger, Blöcke, KI fragen, SQL und Datenbanken, Hilfe und Feedback
-- `seite/`: Startseite, Linkgenerator, Installation als App und Rechtsseiten
-- `werkzeuge/texte.json`: deutsche Texte, die im Sprachpaket von JupyterLab fehlen
-- `inhalte/`: Notebooks, die alle beim ersten Öffnen sehen
+Danach läuft die Umgebung unter http://localhost:8000. Voraussetzungen, Tests, Regeln und bekannte Fallen stehen in [docs/entwickeln.md](docs/entwickeln.md).
 
 ## Sicherheit
 
