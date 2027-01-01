@@ -286,3 +286,45 @@ body.binf-publikum { position: fixed; inset: 0; display: flex; flex-direction: c
 .binf-bildschirme button[data-rolle=referent]:not([aria-pressed=false]) { background: var(--binf-gelb); }
 .binf-bildschirme-zeile { display: grid; gap: 6px; }
 .binf-bildschirme-zeile button { padding: 6px 12px; }
+
+/* Live-Runde: Leiste für Studierende am unteren Rand */
+#binf-live-leiste { display: block; max-width: none; margin: 0; padding: 0; overflow: auto; box-sizing: border-box; border-top: 3px solid var(--jp-brand-color1); }
+#binf-live-leiste > .binf-live-innen { max-width: none; margin: 0; display: flex; align-items: center; gap: 8px 16px; padding: 6px 12px; }
+.binf-live-frage { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-width: 0; }
+.binf-live-frage p { margin: 0; font-weight: 600; }
+.binf-live-frage p .binf-symbol { margin-right: 8px; vertical-align: -5px; color: var(--jp-brand-color1); }
+.binf-live-frage small { color: var(--jp-ui-font-color2); font-size: 13px; }
+.binf-live-signale { display: flex; flex: none; gap: 4px; }
+#binf-live-leiste .binf-live-signale button[aria-pressed=true] { background: var(--binf-rot); color: var(--binf-schwarz); }
+
+/* Live-Runde: Referentenansicht */
+.binf-live-id { font-size: 20px; letter-spacing: 1px; white-space: nowrap; }
+.binf-live-da { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; font-size: 20px; font-weight: 600; }
+.binf-live-balken { display: grid; gap: 4px; }
+.binf-live-balken:empty, .binf-live-zeichen:empty { display: none; }
+.binf-live-balken > div { display: flex; gap: 10px; padding: 4px 10px; background: linear-gradient(var(--jp-brand-color3), var(--jp-brand-color3)) 0 0 / var(--anteil) 100% no-repeat var(--jp-layout-color2); }
+.binf-live-balken span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.binf-lektion-seite .binf-live-tun { display: inline-flex; align-items: center; gap: 8px; }
+.binf-live-zeichen { display: flex; flex-wrap: wrap; gap: 6px; }
+.binf-live-zeichen > span { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; background: var(--binf-rot); color: var(--binf-schwarz); font-size: 14px; }
+.binf-live-zeichen .binf-symbol { width: 18px; height: 18px; }
+
+/* Live-Runde: Beamer. Der QR-Code bleibt auch im dunklen Design schwarz auf weiß, sonst lesen ihn manche Handys nicht. */
+.binf-live { position: fixed; bottom: 12px; z-index: 4; width: 17vh; text-align: center; background: var(--jp-layout-color1); font-size: 2.6vh; line-height: 1.3; }
+.binf-live p { margin: 0; }
+.binf-live-qr { background: #fff; }
+.binf-live-qr svg { display: block; width: 100%; fill: #161616; }
+.binf-live-rechts .binf-live { right: 16px; }
+.binf-live-links .binf-live { left: 16px; }
+.binf-live-rechts > .binf-lektion-fuss, .binf-live-links > .binf-lektion-fuss { min-height: calc(25vh / var(--binf-zoom)); }
+.binf-live-rechts > .binf-lektion-fuss { padding-right: calc((17vh + 36px) / var(--binf-zoom)); }
+.binf-live-links > .binf-lektion-fuss { padding-left: calc((17vh + 36px) / var(--binf-zoom)); }
+/* Hier liegt der Fußbereich rechts und ist voll, unten links ist Platz. */
+.binf-publikum:has(.binf-uebung-werte, .binf-uebung-zeilen) .binf-live:not(.binf-live-gross) { right: auto; left: 16px; }
+.binf-publikum:has(.binf-uebung-werte, .binf-uebung-zeilen) > .binf-lektion-fuss { padding-inline: 24px; }
+.binf-live.binf-live-gross { inset: 0; width: auto; display: grid; grid-template-columns: min(70vh, 42vw) auto; gap: 6vw; place-content: center; align-items: center; text-align: left; font-size: 4vh; }
+.binf-live-gross strong { display: block; font-size: min(17vh, 9vw); line-height: 1.15; letter-spacing: 0.06em; white-space: nowrap; }
+.binf-live-gross .binf-live-adresse { font-weight: 600; }
+.binf-publikum .binf-live-ergebnis { background: linear-gradient(var(--jp-brand-color3), var(--jp-brand-color3)) 0 0 / var(--anteil) 100% no-repeat var(--jp-layout-color1); }
+.binf-live-ergebnis strong { margin-left: 14px; }
+@media (max-width: 700px) { #binf-live-leiste > .binf-live-innen { flex-wrap: wrap; } .binf-live-frage { flex-basis: 100%; } .binf-live-signale { margin-right: auto; } }

@@ -18,7 +18,7 @@ const MARKE = '\u2063binf-pruefung:';
 export const SYMBOLE: Record<Art, string> = {
   erklaeren: 'erklaeren', vorhersagen: 'vorhersagen', nachvollziehen: 'schritt', werte: 'tabelle', ordnen: 'ordnen', fehler: 'fehler', gemeinsam: 'gemeinsam', veraendern: 'veraendern', loesen: 'loesen'
 };
-const FRAGEN: Partial<Record<Art, string>> = {
+export const FRAGEN: Partial<Record<Art, string>> = {
   vorhersagen: 'Was gibt dieser Code aus?',
   werte: 'Was steht nach jeder Zeile in den Variablen?',
   ordnen: 'Bring die Zeilen in die richtige Reihenfolge. Die Einrückung stimmt schon.',

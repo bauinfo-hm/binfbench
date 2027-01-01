@@ -128,6 +128,18 @@ Lösungen und Notizen stehen lesbar in der Lektion und im Original-Notebook. Zum
 - „Leeres Skript“ für die Vorlesung: ein einziges Notebook mit denselben Schritten und Lücken wie auf dem Beamer. Lösungen, Inhalte der Lücken und Notizen fehlen auch im Text der Datei. Nur „Zeilen ordnen“ und „Werte eintragen“ enthalten, womit sie prüfen.
 - „Fürs Selbststudium“: die Lektion ohne Notizen, Hinweise und Zeitplan. Lösungen lassen sich darin aufdecken. Sie gehört zusammen mit dem Notebook in einen Kurs.
 
+### Live-Runde
+
+In der Vorlesung abstimmen lassen, freiwillig und ohne Namen. Das Piktogramm „Live-Runde starten“ in der Referentenansicht fragt einmal nach dem Dozentenschlüssel und zeigt dann QR-Code und ID groß auf dem Beamer, später klein in der Ecke.
+
+- Studierende nehmen am Handy teil (QR-Code) oder in der Bench: „Mehr“, „An einer Live-Runde teilnehmen …“, oder über einen Link mit `?live=ID`. Dort erscheint unten eine schmale Leiste, das eigene Notebook bleibt offen.
+- Jeder Schritt „Vorhersagen“ mit Antworten lässt sich mit „Abstimmen lassen“ zur Frage machen. Das Ergebnis steht erst nach dem Schließen auf dem Beamer, die richtige Antwort erst mit der Auflösung.
+- Vier feste Rückmeldungen, zum Beispiel „Ich komme nicht mit“, sieht nur die Referentenansicht, als Anzahl und höchstens zwei Minuten lang.
+- Übertragen werden von Studierenden nur A bis F, diese Rückmeldungen und eine Zufallsnummer des Fensters. Von der Lehrperson die Frage und die Antworten. Kein Code, keine Dateien, kein Name.
+- Ohne Verbindung läuft die Vorführung normal weiter. Mit ihrem Ende ist die Runde gelöscht.
+
+Der Dienst dazu läuft auf einem Server des iabi e.V. Seine Adresse steht in der `jupyter-lite.json` unter `binfLive`. Ist sie leer, ist von alldem nichts zu sehen. Code: `live.ts` (Lehrperson), `teilnehmen.ts` (Studierende), `leitung.ts` (Verbindung). Test: `tests/live.spec.mjs`.
+
 ### Aufbau
 
 `extensions/lektion/src/format.ts` beschreibt das Format und baut daraus das Arbeits-Notebook, `ablauf.ts` geht die Schritte durch, `uebungen.ts` enthält die Übungen zum Anfassen, `luecken.ts` das Leeren und Füllen von Lücken, `publikum.ts` spiegelt sie in das Fenster für den Beamer, `regie.ts` ist die Referentenansicht, `bildschirme.ts` die Auswahl der Bildschirme. Der Selbstcheck liegt in `pakete/binf/src/binf/lektion.py`. Eine Zelle wird über ihre Nummer und ihren Anfang gefunden, kleine Änderungen am Notebook stören also nicht. Ein Beispiel liegt in `tests/material/lektion`.

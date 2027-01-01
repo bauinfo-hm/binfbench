@@ -39,6 +39,7 @@ const MEHR: [string, string][] = [
   ['binfbench:laden', 'Sicherung laden …'],
   ['binfbench-sql:neu', 'Neue SQL-Datei'],
   ['binfbench:ordner', ''],
+  ['binfbench-lektion:live', ''], // nennt sich je nach Stand selbst
   ['binfbench-lektion:erstellen', 'Lektion zu diesem Notebook …'],
   ['binfbench:app-alles', 'Alle Pakete für unterwegs laden'],
   ['binfbench:git', 'Kursmaterial aus einem Git-Repo laden …'],
