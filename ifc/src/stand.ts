@@ -21,8 +21,8 @@ interface IModellstand {
   t: number;
   /** Was verborgen ist, ein Bit je Bauteil */
   v: string;
-  /** Prüfergebnis: erfüllt und nicht erfüllt */
-  p?: [string, string];
+  /** Ergebnis einer Prüfung: je Gruppe aus g, welche Bauteile dazugehören */
+  p?: string[];
 }
 export interface IStand {
   ifc: 1;
@@ -33,7 +33,9 @@ export interface IStand {
   w: [modell: number, id: number][];
   s: ISchnitt | null;
   f: Farbmodus;
+  /** Titel und Gruppen eines eingefärbten Ergebnisses */
   e?: string;
+  g?: [name: string, farbe: string][];
   z: [Punkt, Punkt] | null;
   /** Alles außer der Auswahl durchsichtig */
   d: 0 | 1;
@@ -41,6 +43,7 @@ export interface IStand {
   a?: { titel: string; text: string };
 }
 
+const GRUPPEN = 14;
 const bits = (teile: ITeil[], ja: (t: ITeil) => boolean): string => {
   const b = new Uint8Array(Math.ceil(teile.length / 8));
   teile.forEach((t, i) => ja(t) && (b[i >> 3] |= 1 << (i & 7)));
@@ -57,17 +60,17 @@ const ausBits = (text: string, teile: ITeil[]): ITeil[] => {
 
 export function standVon(u: Umgebung, anmerkung?: IStand['a']): IStand {
   const { szene, modelle, ergebnis } = u;
-  const gut = new Set(ergebnis?.gut), schlecht = new Set(ergebnis?.schlecht);
+  const gruppen = ergebnis?.gruppen.slice(0, GRUPPEN).map(g => ({ ...g, teile: new Set(g.teile) }));
   return {
     ifc: 1,
     m: modelle.map(m => {
       const teile = szene.von(m);
       return {
         n: m.name.slice(0, 120), s: m.summe, g: m.datei.size, ...(m.quelle && !m.quelle.includes('?') ? { u: m.quelle } : {}), o: m.an ? 1 : 0, t: teile.length, v: bits(teile, t => szene.verborgen.has(t)),
-        ...(ergebnis ? { p: [bits(teile, t => gut.has(t)), bits(teile, t => schlecht.has(t))] as [string, string] } : {})
+        ...(ergebnis ? { p: gruppen!.map(g => bits(teile, t => g.teile.has(t))) } : {})
       };
     }),
-    k: szene.blick, b: Math.round(szene.seitenverhaeltnis * 100) / 100, w: szene.auswahl.slice(0, 200).map(t => [modelle.indexOf(t.modell), t.id]), s: szene.schnitt, f: u.farbmodus, ...(ergebnis ? { e: ergebnis.titel.slice(0, 200) } : {}), z: szene.messung, d: szene.durchsicht ? 1 : 0, ...(anmerkung ? { a: anmerkung } : {})
+    k: szene.blick, b: Math.round(szene.seitenverhaeltnis * 100) / 100, w: szene.auswahl.slice(0, 200).map(t => [modelle.indexOf(t.modell), t.id]), s: szene.schnitt, f: u.farbmodus, ...(ergebnis ? { e: ergebnis.titel.slice(0, 200), g: gruppen!.map(g => [g.name.slice(0, 80), g.farbe] as [string, string]) } : {}), z: szene.messung, d: szene.durchsicht ? 1 : 0, ...(anmerkung ? { a: anmerkung } : {})
   };
 }
 
@@ -84,8 +87,9 @@ export function standLesen(text: unknown): IStand | null {
   }
   const art = (x: unknown, a: string) => typeof x === a;
   const gut = s?.ifc === 1 && Array.isArray(s.m) && s.m.every(m => art(m?.n, 'string') && /^[0-9a-f]{16}$/.test(m.s) && art(m.g, 'number') && Number.isInteger(m.t) && art(m.v, 'string') && (m.u === undefined || erlaubt(m.u))
-    && (m.p === undefined || (Array.isArray(m.p) && m.p.every(x => art(x, 'string'))))) && zahlen(s.k, 6) && s.b > 0
+    && (m.p === undefined || (Array.isArray(m.p) && m.p.length <= GRUPPEN && m.p.every(x => art(x, 'string'))))) && zahlen(s.k, 6) && s.b > 0
     && Array.isArray(s.w) && s.w.every(w => zahlen(w, 2)) && (s.s === null || (['hoehe', 'laengs', 'quer'].includes(s.s?.achse) && Number.isFinite(s.s.lage)))
+    && (s.e === undefined || (art(s.e, 'string') && Array.isArray(s.g) && s.g.length <= GRUPPEN && s.g.every(g => art(g?.[0], 'string') && /^#[0-9a-f]{6}$/.test(g[1]))))
     && art(s.f, 'string') && (s.z === null || (Array.isArray(s.z) && s.z.length === 2 && s.z.every(p => zahlen(p, 3)))) && (s.a === undefined || (art(s.a?.titel, 'string') && art(s.a.text, 'string')));
   return gut ? s : null;
 }
@@ -107,21 +111,18 @@ export function anwenden(u: Umgebung, s: IStand, weich: boolean | number = true,
   const vorher = u.modelle.map(m => m.an).join();
   u.modelle.forEach(m => (m.an = !!s.m[hier.indexOf(m)]?.o));
   szene.verborgen.clear();
-  const gut: ITeil[] = [], schlecht: ITeil[] = [];
+  const gruppen = (s.g ?? []).map(([name, farbe]) => ({ name, farbe, teile: [] as ITeil[] }));
   hier.forEach((m, i) => {
     const teile = m ? szene.von(m) : [], { v, t, p } = s.m[i];
     // Andere Anzahl: Dort läuft eine andere Fassung dieser Seite, dann passen die Bits nicht.
     if (m && teile.length === t) {
       ausBits(v, teile).forEach(x => szene.verborgen.add(x));
-      if (p) {
-        gut.push(...ausBits(p[0], teile));
-        schlecht.push(...ausBits(p[1], teile));
-      }
+      p?.forEach((x, j) => gruppen[j] && (gruppen[j].teile = gruppen[j].teile.concat(ausBits(x, teile))));
     }
   });
   szene.sichtbarkeit();
   if (s.e !== undefined) {
-    u.ergebnisFaerben({ titel: s.e, gut, schlecht });
+    u.ergebnisFaerben({ titel: s.e, gruppen });
   } else if (u.farbmodus !== s.f || u.ergebnis || vorher !== u.modelle.map(m => m.an).join()) {
     u.einfaerben(s.f);
   }
