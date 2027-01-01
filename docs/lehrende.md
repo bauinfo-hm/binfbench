@@ -19,7 +19,7 @@ Alles davon ist freiwillig. Du kannst die BINF Bench auch nur benutzen, damit St
 ## 1. Einmalig einrichten
 
 1. Öffne die [BINF Bench](https://bauinfo-hm.github.io/binfbench/lab/index.html) und wähle „Mehr“, „Dozentenmodus einschalten“. Erst dann siehst du, was für Lehrende gedacht ist. Ausgeschaltet siehst du die BINF Bench so wie deine Studierenden.
-2. Für Live-Runden brauchst du den Dozentenschlüssel. Den bekommst du von den Verantwortlichen der BINF Bench, Kontakt im [Impressum](https://bauinfo-hm.github.io/binfbench/impressum.html). Gib ihn nicht an Studierende weiter.
+2. Für Live-Runden brauchst du einen eigenen Dozentenschlüssel. Den bekommst du von den Verantwortlichen der BINF Bench, Kontakt im [Impressum](https://bauinfo-hm.github.io/binfbench/impressum.html). Er ist dir zugeordnet, gib ihn nicht weiter. Hast du ihn verloren, bekommst du einen neuen. Beim Dienst stehen dazu nur dein Name, das Datum und eine Prüfsumme.
 
 ## 2. Eine Lektion erstellen
 
@@ -83,7 +83,7 @@ Geht nur ein gespiegelter Bildschirm, nimm „Vorführen auf einem Bildschirm“
 Studierende stimmen ab, lösen Übungen mit und melden „Ich komme nicht mit“. Ohne Namen und ohne Konto.
 
 1. In der Referentenansicht auf „Live-Runde starten“. Der Punkt am Piktogramm zeigt vorher, ob der Dienst bereit ist: grün ist gut, bei Rot sagt der Tooltip, woran es liegt.
-2. Beim ersten Mal den Dozentenschlüssel eingeben. Der Browser merkt ihn sich. Arbeite an einem fremden Rechner deshalb von Anfang an in einem privaten Fenster: Dozentenmodus einschalten, dein Material mit „Sicherung laden …“ holen, vorführen. Mit dem Schließen ist alles wieder weg.
+2. Beim ersten Mal deinen Dozentenschlüssel eingeben. Der Browser merkt ihn sich. Arbeite an einem fremden Rechner deshalb von Anfang an in einem privaten Fenster: Dozentenmodus einschalten, dein Material mit „Sicherung laden …“ holen, vorführen. Mit dem Schließen ist alles wieder weg.
 3. QR-Code und ID erscheinen auf dem Beamer. Studierende scannen den Code mit dem Handy oder klicken in der BINF Bench oben auf „Live“ und geben die ID ein. Bis zu 50 Personen können dabei sein.
 4. Bei einem Schritt mit Antworten auf „Abstimmen lassen“. Das Ergebnis erscheint auf dem Beamer erst, wenn du die Frage schließt.
 5. Rückmeldungen und Kommentare siehst nur du, ohne Namen. Wird es zu viel, klick neben „Kommentare sind erlaubt“ auf „Ausschalten“, dann kann niemand mehr schreiben, bis du sie wieder einschaltest. Die „Live-Ansicht“ zeigt alle Fragen und Ergebnisse der Runde.
