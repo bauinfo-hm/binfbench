@@ -7,6 +7,7 @@ import { type Achse, type ISchnitt, type ITeil, SEITEN } from './szene.ts';
 import type { Umgebung } from './umgebung.ts';
 
 type Karte = 'schnitt' | 'messen' | 'farbe';
+const KARTEN: [Karte, titel: string, aus: string][] = [['schnitt', 'Schnitt', 'Schnitt ausschalten'], ['messen', 'Messen', 'Messen beenden'], ['farbe', 'Einfärben', 'Farben ausschalten']];
 
 /** Auf welcher Höhe schneidet man ein Geschoss? Üblich sind rund 1,20 m über dem Boden, damit Fenster und Türen drin sind. */
 function geschosse(u: Umgebung): { name: string; lage: number }[] {
@@ -33,6 +34,7 @@ export class Werkzeuge {
   readonly wuerfel = el('div', 'wuerfel');
   private gruppeAuswahl = el('span', 'gruppe');
   private offen: Karte | null = null;
+  private gebaut = '';
   private erster: Punkt | null = null;
   private tasten: Record<string, HTMLButtonElement>;
   private alterSchnitt: ISchnitt | null = null;
@@ -41,9 +43,9 @@ export class Werkzeuge {
   constructor(private u: Umgebung, anmerken: () => void) {
     const t = (this.tasten = {
       ganz: bildtaste('ganz', 'Übersicht', () => u.szene.ganz(), 'Alles ins Bild holen (Taste Pos1)'),
-      schnitt: bildtaste('schnitt', 'Schnitt', () => this.karte('schnitt'), 'Das Modell aufschneiden und hineinsehen'),
-      messen: bildtaste('messen', 'Messen', () => this.karte('messen'), 'Den Abstand zwischen zwei Punkten messen'),
-      farbe: bildtaste('farbe', 'Einfärben', () => this.karte('farbe'), 'Bauteile nach Art, Material oder Eigenschaft einfärben'),
+      schnitt: bildtaste('schnitt', 'Schnitt', () => this.umschalten('schnitt'), 'Das Modell aufschneiden und hineinsehen. Ein zweiter Klick schaltet den Schnitt wieder aus.'),
+      messen: bildtaste('messen', 'Messen', () => this.umschalten('messen'), 'Den Abstand zwischen zwei Punkten messen. Ein zweiter Klick beendet es.'),
+      farbe: bildtaste('farbe', 'Einfärben', () => this.umschalten('farbe'), 'Bauteile nach Art, Material oder Eigenschaft einfärben. Ein zweiter Klick nimmt die Farben weg.'),
       notiz: bildtaste('notiz', 'Anmerken', anmerken, 'Festhalten, was an dieser Stelle auffällt'),
       hin: bildtaste('lupe', 'Hinzoomen', () => u.szene.auf(u.auswahl), 'Die Auswahl groß zeigen'),
       weg: bildtaste('augezu', 'Ausblenden', () => u.zeigen(u.auswahl, false), 'Die Auswahl ausblenden, um dahinter zu sehen'),
@@ -78,10 +80,12 @@ export class Werkzeuge {
   /** Am Griff lässt sich die Schnittebene im Modell selbst verschieben. */
   private griffBauen(): void {
     const { griff, u } = this;
+    let gezogen = false;
     griff.type = 'button';
     griff.tabIndex = -1; // mit der Tastatur geht der Regler in der Karte
     griff.setAttribute('aria-label', 'Schnitt verschieben');
-    griff.dataset.tipp = 'Ziehen verschiebt den Schnitt';
+    griff.dataset.tipp = 'Ziehen verschiebt den Schnitt\nKlick zeigt die Einstellungen';
+    griff.addEventListener('click', () => this.offen !== 'schnitt' && !gezogen && this.karte('schnitt'));
     griff.addEventListener('pointerdown', e => {
       const s = u.szene.schnitt;
       if (!s || e.button) {
@@ -90,7 +94,9 @@ export class Werkzeuge {
       e.preventDefault();
       griff.setPointerCapture(e.pointerId);
       const [von, bis] = u.szene.spannweite(s.achse), [x, y] = [e.clientX, e.clientY];
+      gezogen = false;
       const zug = (f: PointerEvent) => {
+        gezogen ||= Math.hypot(f.clientX - x, f.clientY - y) > 4;
         // Der Weg zählt immer vom Anfang an, sonst läuft der Griff der Maus davon.
         u.szene.schneiden({ ...s });
         const lage = Math.max(von, Math.min(bis, s.lage + u.szene.schnittweg(f.clientX - x, f.clientY - y)));
@@ -119,14 +125,39 @@ export class Werkzeuge {
     this.u.melde('sicht');
   }
 
+  /** Ist das Werkzeug gerade im Bild zu sehen, auch wenn seine Karte zugeklappt ist? */
+  private an(k: Karte): boolean {
+    const { szene, farbmodus, ergebnis } = this.u;
+    return k === 'schnitt' ? !!szene.schnitt : k === 'messen' ? this.misst : !!farbmodus || !!ergebnis;
+  }
+  /** Derselbe Knopf schaltet ein und wieder aus. */
+  umschalten(k: Karte): void {
+    this.an(k) || this.offen === k ? this.aus(k) : this.karte(k);
+  }
+  aus(k: Karte): void {
+    if (k === 'schnitt' && this.u.szene.schnitt) {
+      this.alterSchnitt = this.u.szene.schnitt;
+      this.u.schneiden(null);
+    } else if (k === 'farbe' && this.an('farbe')) {
+      this.u.einfaerben('');
+    }
+    this.offen === k ? this.karte(null) : this.stand();
+  }
+  /** Für die Escape-Taste. Gibt false zurück, wenn nichts mehr an ist. */
+  letztesAus(): boolean {
+    const k = (['schnitt', 'farbe'] as const).find(x => this.an(x)) ?? this.offen;
+    k && this.aus(k);
+    return !!k;
+  }
+  /** Klappt eine Karte auf. Die anderen klappen zu, was sie zeigen, bleibt im Bild. */
   karte(k: Karte | null): void {
     const zu = this.offen;
-    this.offen = zu === k ? null : k;
-    if (zu === 'messen') {
+    this.offen = k;
+    if (zu === 'messen' && k !== 'messen') {
       this.erster = null;
       this.u.szene.messen(null);
     }
-    if (this.offen === 'schnitt' && !this.u.szene.schnitt) {
+    if (k === 'schnitt' && !this.u.szene.schnitt) {
       this.u.schneiden(this.alterSchnitt ?? this.mitte('hoehe'));
     }
     this.bauen();
@@ -138,15 +169,22 @@ export class Werkzeuge {
     return { achse, lage: Math.round((a + (b - a) * (achse === 'hoehe' ? 0.45 : 0.5)) * 100) / 100, umgekehrt: false };
   }
 
+  /** Was an ist, hat oben links eine Karte, notfalls nur die Kopfzeile. So ist immer zu sehen, wo es wieder ausgeht. */
+  private get zuSehen(): string {
+    return KARTEN.filter(([k]) => this.an(k) || this.offen === k).map(([k]) => (this.offen === k ? `${k}!` : k)).join();
+  }
   private bauen(): void {
     const { u } = this;
-    const k = this.offen;
-    this.karten.replaceChildren();
-    if (k) {
-      const titel = { schnitt: 'Schnitt', messen: 'Messen', farbe: 'Einfärben' }[k];
-      const inhalt = k === 'schnitt' ? this.schnitt() : k === 'messen' ? [el('p', 'mass'), el('small')] : this.farben();
-      this.karten.append(el('section', 'karte', el('header', '', el('h2', '', titel), bildknopf('beenden', `${titel} schließen`, () => this.karte(null), k === 'schnitt' ? 'Schließen, der Schnitt bleibt' : 'Schließen')), ...inhalt));
-    }
+    this.gebaut = this.zuSehen;
+    this.karten.replaceChildren(...KARTEN.filter(([k]) => this.an(k) || this.offen === k).map(([k, titel, aus]) => {
+      const offen = this.offen === k;
+      const kopf = knopf('', () => this.karte(offen && k !== 'messen' ? null : k), 'kartenkopf');
+      kopf.append(symbol(offen ? 'auf' : 'ab'), el('h2', '', titel));
+      kopf.setAttribute('aria-expanded', String(offen));
+      kopf.removeAttribute('title');
+      kopf.dataset.tipp = offen ? 'Zuklappen, im Modell bleibt alles, wie es ist' : 'Aufklappen';
+      return el('section', `karte ${offen ? '' : 'zu'}`, el('header', '', kopf, bildknopf('beenden', aus, () => this.aus(k))), ...(!offen ? [] : k === 'schnitt' ? this.schnitt() : k === 'messen' ? [el('p', 'mass'), el('small')] : this.farben()));
+    }));
     u.szene.flaeche.style.cursor = this.misst ? 'crosshair' : '';
   }
 
@@ -172,12 +210,7 @@ export class Werkzeuge {
       }),
       stufen, el('div', 'leiste', regler, wert),
       el('div', 'leiste enge', bildtaste('seitewechseln', 'Andere Seite', () => setzen({ umgekehrt: !(u.szene.schnitt ?? s).umgekehrt }), 'Die andere Hälfte zeigen'),
-        bildtaste('zeichnung', 'Zeichnung', async () => (await import('./zeichnung.ts')).zeichnung(u), 'Den Schnitt als Grundriss oder Schnitt auf Papier, zum Speichern als SVG'),
-        bildtaste('loeschen', 'Schnitt aufheben', () => {
-          this.alterSchnitt = u.szene.schnitt;
-          u.schneiden(null);
-          this.karte(null);
-        }))
+        bildtaste('zeichnung', 'Zeichnung', async () => (await import('./zeichnung.ts')).zeichnung(u), 'Den Schnitt als Grundriss oder Schnitt auf Papier, zum Speichern als SVG'))
     ];
   }
 
@@ -197,6 +230,12 @@ export class Werkzeuge {
     // Was nur mit einer Auswahl geht, ist sonst gar nicht da. So bleibt die Leiste kurz.
     this.gruppeAuswahl.hidden = !u.auswahl.length;
     t.alles.hidden = !u.etwasVerborgen;
+    if (!u.modelle.length || (this.offen === 'schnitt' && !szene.schnitt)) {
+      this.offen = null;
+    }
+    if (this.gebaut !== this.zuSehen) {
+      this.bauen();
+    }
     const s = szene.schnitt, regler = this.karten.querySelector<HTMLInputElement>('.lage');
     szene.anheften('schnitt', s && u.modelle.length ? [{ knoten: this.griff, punkt: szene.schnittmitte! }] : []);
     if (s && regler) {
@@ -209,10 +248,6 @@ export class Werkzeuge {
     gedrueckt(t.durch, szene.durchsicht);
     gedrueckt(t.schnitt, !!szene.schnitt);
     gedrueckt(t.farbe, !!u.farbmodus || !!u.ergebnis);
-    if (!u.modelle.length && this.offen) {
-      this.offen = null;
-      this.bauen();
-    }
     const mass = this.karten.querySelector('.mass');
     if (mass) {
       const m = szene.messung, d = m?.map((_, i) => i) && [0, 1, 2].map(i => Math.abs(m![1][i] - m![0][i]));
