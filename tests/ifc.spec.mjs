@@ -89,6 +89,7 @@ const ansehen = () => pruefe('Beispielhaus öffnen, Bauteil wählen, schneiden, 
 const pruefen = () => pruefe('IDS, Kollisionen, Anmerkungen speichern und wieder laden', async mit => {
   const s = mit(await haus());
   await bereich(s, 'Prüfen');
+  await k(s, 'Anforderungen (IDS)').click();
   await k(s, 'Beispielprüfung', false).click();
   await s.getByText('3 von 6 Anforderungen erfüllt.').waitFor();
   gleich(await s.locator('.pruefung').evaluateAll(l => l.filter(x => x.dataset.lage === 'schlecht').length), 3, 'nicht erfüllt');
@@ -119,6 +120,72 @@ const liste = () => pruefe('Liste mit Summe, als CSV', async mit => {
   const [datei] = await Promise.all([s.waitForEvent('download'), k(s, 'Als CSV speichern').click()]);
   gleich(readFileSync(await datei.path(), 'utf8').trim().split('\n').length >= 15, true, 'Zeilen im CSV');
 });
+const oeffnen = async (s, name, text) => {
+  await s.goto(`${basis}/ifc/`);
+  const [wahl] = await Promise.all([s.waitForEvent('filechooser'), k(s, 'IFC-Datei öffnen').click()]);
+  await wahl.setFiles({ name, mimeType: 'text/plain', buffer: Buffer.from(text) });
+  await offen(s);
+};
+const vergleich = () => pruefe('Zwei Fassungen vergleichen, Zeile in der Datei lesen', async mit => {
+  const s = mit(await haus());
+  await bereich(s, 'Prüfen');
+  await k(s, 'Fassungen vergleichen').click();
+  await k(s, 'Umgeplante Fassung dazuladen').click();
+  await s.getByText('1 neu, 8 geändert, 1 entfernt, 47 unverändert.').waitFor();
+  await s.locator('.pruefung:visible summary').nth(1).click();
+  await s.getByText('vorher F30, jetzt F60').waitFor();
+  await k(s, 'Innenwand quer EG').click();
+  await s.locator('.geaendert').getByText('um 0,50 m verschoben').waitFor();
+  await bild(s, 'vergleich');
+  await s.getByText('So steht es in der Datei').click();
+  await s.locator('.zeilen code').getByText('=IFCWALL(').waitFor();
+  await s.locator('.zeilen dd').getByRole('button', { name: 'IfcLocalPlacement' }).click();
+  await s.locator('.zeilen code').getByText('=IFCLOCALPLACEMENT(').waitFor();
+  await lesbar(s, 'Vergleich und Dateizeilen');
+  await k(s, 'Zurück').click();
+  await k(s, 'Vorher').click();
+  await s.locator('.geaendert').waitFor({ state: 'hidden' });
+});
+const check = () => pruefe('Modell-Check findet eingebaute Fehler', async mit => {
+  const s = mit(await neu());
+  // Stütze 2 bekommt Kennung und Lage von Stütze 1, der Träger verliert Namen und Klasse.
+  let text = readFileSync(new URL('../ifc/public/beispielhaus.ifc', import.meta.url), 'utf8');
+  const [eins, zwei] = [...text.matchAll(/^#\d+=IFCCOLUMN\('([^']+)',\$,'[^']*',\$,\$,(#\d+),/gm)];
+  text = text.replace(zwei[0], zwei[0].replace(zwei[1], eins[1]).replace(zwei[2], eins[2])).replace(/=IFCBEAM\(('[^']+'),\$,'[^']*'(.*)\.BEAM\.\);/, "=IFCBUILDINGELEMENTPROXY($1,$,$$$2.NOTDEFINED.);");
+  await oeffnen(s, 'fehler.ifc', text);
+  await bereich(s, 'Prüfen');
+  await k(s, 'Modell prüfen').click();
+  await s.getByText('2 Fehler, 3 Hinweise.').waitFor();
+  await k(s, 'Als Anmerkungen').click();
+  await bereich(s, 'Anmerkungen');
+  gleich(await s.locator('.anmerkung').count(), 5, 'Anmerkungen');
+});
+const schreiben = () => pruefe('IDS selbst schreiben, prüfen, speichern, wieder bearbeiten', async mit => {
+  const s = mit(await haus()), f = s.locator('fieldset');
+  await bereich(s, 'Prüfen');
+  await k(s, 'Anforderungen (IDS)').click();
+  await k(s, 'Selbst schreiben').click();
+  await k(s, 'Nur für manche davon').click();
+  await f.nth(0).getByLabel('Angabe').selectOption('p:Pset_WallCommon|IsExternal');
+  await f.nth(1).getByLabel('Angabe').selectOption('p:Pset_WallCommon|ThermalTransmittance');
+  await f.nth(1).getByLabel('Bedingung').selectOption('max');
+  await f.nth(1).getByRole('textbox').fill('0,2');
+  const [datei] = await Promise.all([s.waitForEvent('download'), k(s, 'Als IDS-Datei speichern').click()]);
+  gleich(/maxInclusive value="0.2"/.test(readFileSync(await datei.path(), 'utf8')), true, 'Grenze in der Datei');
+  await k(s, 'Am Modell prüfen').click();
+  await s.getByText('0 von 1 Anforderungen erfüllt.').waitFor();
+  await k(s, 'Anforderungen bearbeiten').click();
+  gleich(await f.nth(1).getByRole('textbox').inputValue(), '0,2', 'Wert nach dem Bearbeiten');
+});
+const kosten = () => pruefe('Mengen nach Kostengruppe mit Preisen', async mit => {
+  const s = mit(await haus());
+  await bereich(s, 'Liste');
+  await k(s, 'Mengen und Kosten').click();
+  await s.getByLabel('Preis je m² für 331', { exact: false }).fill('1.000,50');
+  await s.locator('.kosten .summe').getByText(/179\.145,53/).waitFor();
+  await k(s, 'Gruppen einfärben').click();
+  await bild(s, 'kosten');
+});
 const weiter = () => pruefe('Weiterarbeiten nach dem Neuladen, Link mit Modell fragt vorher', async mit => {
   const s = mit(await haus());
   const gemerkt = () => s.evaluate(() => new Promise(f => {
@@ -141,12 +208,25 @@ const lesen = () => pruefe('Kontrast und Breite, hell und dunkel, Laptop und Han
   const wo = `${colorScheme}-${width}`, s = mit(await haus({ colorScheme, viewport: { width, height } }));
   for (const b of ['Aufbau', 'Prüfen', 'Anmerkungen', 'Liste', 'Live']) {
     if ((await s.locator('.schiene').getByRole('button', { name: b }).getAttribute('aria-pressed')) !== 'true') await bereich(s, b);
+    const sehen = async zusatz => { await lesbar(s, `${wo} ${b}${zusatz}`); await bild(s, `${wo}-${b}${zusatz}`); };
     if (b === 'Prüfen') {
+      await k(s, 'Modell prüfen').click();
+      await s.locator('.pruefung[data-lage=hinweis] summary').first().click();
+      await sehen('-check');
+      await k(s, 'Anforderungen (IDS)').click();
+      await k(s, 'Selbst schreiben').click();
+      await k(s, 'Nur für manche davon').click();
+      await sehen('-schreiben');
+      await k(s, 'Zurück').click();
       await k(s, 'Beispielprüfung', false).click();
-      await s.locator('.pruefung[data-lage=schlecht] summary').first().click();
+      await s.locator('.pruefung[data-lage=schlecht]:visible summary').first().click();
     }
-    await lesbar(s, `${wo} ${b}`);
-    await bild(s, `${wo}-${b}`);
+    await sehen('');
+    if (b === 'Liste') {
+      await k(s, 'Mengen und Kosten').click();
+      await s.locator('.kosten').waitFor();
+      await sehen('-kosten');
+    }
   }
 }))));
 const tasten = () => pruefe('Mit der Tastatur drehen, Auswahl aufheben', async mit => {
@@ -162,8 +242,9 @@ const tasten = () => pruefe('Mit der Tastatur drehen, Auswahl aufheben', async m
   await s.keyboard.press('Escape');
   await s.locator('.details').getByText('Klick auf ein Bauteil').waitFor();
 });
-await zugleich([ansehen, pruefen, liste]);
-await zugleich([weiter, lesen, tasten]);
+await zugleich([ansehen, pruefen, liste, vergleich]);
+await zugleich([check, schreiben, kosten, weiter, tasten]);
+await zugleich([lesen]);
 
 if (dienstordner) {
   const hash = createHash('sha256').update(KEY).digest('hex'), SCHLUESSEL = join(mkdtempSync(join(tmpdir(), 'bench-ifc-')), 'liste');
@@ -203,6 +284,12 @@ if (dienstordner) {
     gleich([await zurueck(a).isHidden(), await zurueck(h).isHidden()], [true, true], 'folgen noch');
     await bild(a, 'live-folgt');
     await bild(h, 'live-handy');
+    await bereich(v, 'Liste');
+    await k(v, 'Mengen und Kosten').click();
+    await k(v, 'Gruppen einfärben').click();
+    await a.locator('.werkzeugleiste [aria-pressed=true]', { hasText: 'Einfärben' }).waitFor();
+    await k(a, 'Einfärben').click();
+    await a.locator('.legende').getByText('331 Tragende Außenwände').waitFor();
     const f = await a.locator('canvas').boundingBox();
     await a.mouse.move(f.x + 200, f.y + 200);
     await a.mouse.down();

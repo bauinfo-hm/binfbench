@@ -1,6 +1,8 @@
-/** Bauteile einer Art als Tabelle, zum Auswerten und zum Mitnehmen nach Excel oder Python */
+/** Bauteile einer Art als Tabelle oder Mengen in Gruppen, zum Auswerten und zum Mitnehmen nach Excel oder Python */
 import { deutsch, einzahl, mehrzahl, menge, zahl } from './begriffe.ts';
-import { el, hinweis, knopf, portionsweise, satz, speichern, taste } from './oberflaeche.ts';
+import { alsCsv } from './befund.ts';
+import { Kosten } from './kosten.ts';
+import { el, hinweis, knopf, portionsweise, reihe, satz, taste } from './oberflaeche.ts';
 import type { ITeil } from './szene.ts';
 import type { Umgebung } from './umgebung.ts';
 
@@ -22,16 +24,28 @@ export class Liste {
   private spalten: ISpalte[] = [];
   private zeilen = new Map<ITeil, HTMLElement>();
   private alt = '';
+  private bauteile = el('div', 'stapel');
+  private kosten: Kosten;
 
   constructor(private u: Umgebung) {
     this.wahl.setAttribute('aria-label', 'Welche Bauteile?');
     this.wahl.addEventListener('change', () => this.bauen());
-    this.node.append(el('h2', '', 'Liste'), satz('Alle Bauteile einer Art mit ihren Eigenschaften und Mengen.'), el('div', 'leiste', this.wahl,
+    this.kosten = new Kosten(u);
+    this.kosten.node.hidden = true;
+    this.node.append(el('h2', '', 'Liste'), reihe<'teile' | 'kosten'>('Was?', [['teile', 'Bauteile'], ['kosten', 'Mengen und Kosten']], 'teile', w => {
+      this.bauteile.hidden = w !== 'teile';
+      this.kosten.node.hidden = w === 'teile';
+      this.zeigen();
+    }), this.bauteile, this.kosten.node);
+    this.bauteile.append(satz('Alle Bauteile einer Art mit ihren Eigenschaften und Mengen.'), el('div', 'leiste', this.wahl,
       taste('sichern', 'Als CSV speichern', () => this.csv(), 'Eine Tabelle für Excel oder Python')), this.inhalt);
     u.bei(['modelle', 'auswahl'], () => this.node.isConnected && this.zeigen());
   }
 
   zeigen(): void {
+    if (!this.kosten.node.hidden) {
+      return this.kosten.zeigen();
+    }
     const { u, wahl } = this;
     const je = new Map<string, number>();
     u.teile.forEach(t => je.set(t.klasse, (je.get(t.klasse) ?? 0) + 1));
@@ -132,11 +146,8 @@ export class Liste {
     if (!teile.length) {
       return;
     }
-    // Excel führt Zellen aus, die wie eine Formel anfangen. Der Text kommt aus einer fremden Datei.
-    const feld = (w: unknown) => (typeof w === 'number' ? String(w).replace('.', ',') : `"${this.zelle(w).replace(/^[=+\-@\t\r]/, "'$&").replaceAll('"', '""')}"`);
-    const zeilen = [[...spalten.map(s => (s.original || s.name) + (s.einheit ? ` [${s.einheit}]` : '')), 'GlobalId'].map(feld), ...teile.map((t, i) => [...spalten.map(s => feld(s.werte[i])), feld(t.modell.guid(t.id))])];
     const name = this.wahl.value === AUSWAHL ? 'Auswahl' : mehrzahl(this.wahl.value);
-    speichern(`${name}.csv`, new Blob([`\ufeff${zeilen.map(z => z.join(';')).join('\r\n')}\r\n`], { type: 'text/csv' }));
+    alsCsv(`${name}.csv`, [[...spalten.map(s => (s.original || s.name) + (s.einheit ? ` [${s.einheit}]` : '')), 'GlobalId'], ...teile.map((t, i) => [...spalten.map(s => (typeof s.werte[i] === 'number' ? (s.werte[i] as number) : this.zelle(s.werte[i]))), t.modell.guid(t.id)])]);
     hinweis(`In Python liest du die Tabelle so ein: pd.read_csv("${name}.csv", sep=";", decimal=",")`, 15_000);
   }
 }

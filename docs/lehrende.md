@@ -137,7 +137,18 @@ In der [IFC-Modell-Umgebung](https://bauinfo-hm.github.io/binfbench/ifc/) zeigst
 | alle zu einer Frage holen | „Abstimmen lassen“ oder „Wer ist fertig?“ |
 | dass sie selbst suchen | „Wer ist fertig?“ stellen. Wer dreht oder klickt, schaut allein weiter und kommt mit „Zurück zur Ansicht von vorn“ wieder zu dir. |
 
-Ideen für die erste Stunde: Mit der Beispielprüfung herausfinden, warum das Haus drei Anforderungen nicht erfüllt. Die Haustechnik dazuladen, die fünf Kollisionen suchen und als BCF abgeben.
+**Ideen für Übungen**, alle mit dem Beispielhaus oder dem eigenen Export der Studierenden:
+
+| Thema | Aufgabe |
+|---|---|
+| Aufbau von IFC | Eine Wand wählen, „So steht es in der Datei“ aufklappen und den Verweisen bis zum Geschoss und zum Material folgen. Dieselbe Zeile in VS Code suchen. |
+| Guter Export | Das eigene Modell durch „Prüfen“, „Modell-Check“ schicken, Einstellungen beim Exportieren ändern, noch einmal prüfen. |
+| IDS | Mit der Beispielprüfung herausfinden, warum das Haus drei Anforderungen nicht erfüllt. Danach unter „Selbst schreiben“ eine eigene Anforderung aufstellen und die Datei mit anderen tauschen. |
+| Koordination | Die Haustechnik dazuladen, die fünf Kollisionen suchen und als BCF abgeben. |
+| Änderungen | Unter „Fassungen vergleichen“ die umgeplante Fassung dazuladen: Was ist anders, und welche Änderung hätte man im Bild übersehen? |
+| Mengen und Kosten | Unter „Liste“, „Mengen und Kosten“ Preise eintragen. Warum landet ein Bauteil in der falschen Kostengruppe, und welche Angabe im Modell ist schuld? |
+
+Modell-Check und Vergleich ersetzen keine vollständige Prüfung. Eigene Fehlermodelle öffnest du als Datei, sie bleiben auf deinem Gerät.
 
 ## Wenn etwas hakt
 

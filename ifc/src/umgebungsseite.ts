@@ -17,7 +17,7 @@ const adr = new URLSearchParams(location.search);
 
 type Bereich = 'aufbau' | 'pruefen' | 'anmerkungen' | 'liste' | 'live';
 const BEREICHE: [Bereich, string, string, string][] = [
-  ['aufbau', 'Aufbau', 'aufbau', 'Woraus besteht das Modell?'], ['pruefen', 'Prüfen', 'pruefen', 'Stimmen die Angaben (IDS)? Stoßen Bauteile zusammen?'],
+  ['aufbau', 'Aufbau', 'aufbau', 'Woraus besteht das Modell?'], ['pruefen', 'Prüfen', 'pruefen', 'Stimmen die Angaben? Stoßen Bauteile zusammen? Was ist neu?'],
   ['anmerkungen', 'Anmerkungen', 'notiz', 'Festhalten und weitergeben, was auffällt (BCF)'], ['liste', 'Liste', 'tabelle', 'Bauteile und Mengen als Tabelle'], ['live', 'Live', 'live', 'Gemeinsam dasselbe Modell ansehen']
 ];
 
@@ -83,8 +83,8 @@ async function schliessen(m: Modell): Promise<void> {
   }
 }
 
-const anmerkungen = new Anmerkungen(u), pruefen = new Pruefen(u, anmerkungen, () => void beispiel('beispielhaus-technik.ifc')), liste = new Liste(u), werkzeuge = new Werkzeuge(u);
-const aufbau = new Aufbau(u, () => void dateiOeffnen(), m => void schliessen(m)), details = new Details(u);
+const anmerkungen = new Anmerkungen(u), pruefen = new Pruefen(u, anmerkungen, { technik: () => void beispiel('beispielhaus-technik.ifc'), fassung: () => beispiel('beispielhaus-v02.ifc'), datei: dateiOeffnen }), liste = new Liste(u), werkzeuge = new Werkzeuge(u);
+const aufbau = new Aufbau(u, () => void dateiOeffnen(), m => void schliessen(m)), details = new Details(u, t => pruefen.vergleich.zu(t));
 
 // ---- Seite
 
