@@ -90,7 +90,7 @@ def main() -> None:
             if not p["name"].startswith("binfbench"):
                 eintrag = aus_npm(p)
                 liste.setdefault(eintrag[:2], eintrag[2])
-    npm = WURZEL / "extensions" / "editor" / "node_modules"
+    npm = WURZEL / "extensions" / "editor" / "labextension" / "beigaben"
     stubs = next((WURZEL / ".cache" / "stubs").rglob("pandas_stubs*.whl"))
     with zipfile.ZipFile(stubs) as rad:
         liste[("pandas-stubs", "BSD-3-Clause")] = rad.read(next(n for n in rad.namelist() if n.endswith("/LICENSE"))).decode("utf-8")

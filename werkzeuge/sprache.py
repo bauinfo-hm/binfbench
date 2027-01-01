@@ -69,7 +69,7 @@ def main(dist: Path) -> None:
     shutil.rmtree(ziel, ignore_errors=True)
     typen = ziel / "typen"
     typen.mkdir(parents=True)
-    npm = ERWEITERUNG / "node_modules"
+    npm = ERWEITERUNG / "labextension" / "beigaben"
     for datei in [
         ERWEITERUNG / "sprache" / "dienst.js",
         npm / "browser-basedpyright" / "dist" / "pyright.worker.js",

@@ -42,6 +42,11 @@
     "@jupyterlab/builder": "^4.5.0",
     "typescript": "~5.9.3"
   },
+  "binf": {
+    "beigaben": [
+      "@azure/msal-browser/lib/redirect-bridge/msal-redirect-bridge.min.js"
+    ]
+  },
   "jupyterlab": {
     "extension": true,
     "outputDir": "labextension/binfbench",

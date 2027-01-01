@@ -38,6 +38,12 @@
     "@jupyterlab/builder": "^4.5.0",
     "typescript": "~5.9.3"
   },
+  "binf": {
+    "tests": [
+      "tests/lektion.mjs",
+      "tests/umfrage.mjs"
+    ]
+  },
   "jupyterlab": {
     "extension": true,
     "outputDir": "labextension/binfbench-lektion"
