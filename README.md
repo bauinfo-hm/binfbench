@@ -111,7 +111,7 @@ Dazu kommen je nach Bedarf Antworten zur Auswahl, Erklärungen zu einzelnen Zeil
 
 ### Für Lehrende
 
-Alles zum Erstellen und Vorführen erscheint erst im Dozentenmodus: „Mehr“, „Dozentenmodus einschalten“, oder die Adresse mit `?modus=dozent` öffnen. Er gilt für diesen Browser und ist kein Schutz, sondern hält die Ansicht der Studierenden einfach.
+Alles für Lehrende erscheint erst im Dozentenmodus, auch der Hinweis, dass es zu einem Notebook eine Lektion gibt. Man schaltet ihn ein, indem man einmal https://bauinfo-hm.github.io/binfbench/lab/index.html?modus=dozent öffnet. Er gilt dann für diesen Browser und, bei Chrome und Edge, auch für die daraus installierte App, bis man ihn unter „Mehr“ ausschaltet. Ohne ihn steht nirgends etwas davon. Er ist kein Schutz, sondern hält die Ansicht der Studierenden einfach.
 
 1. Notebook öffnen, „Mehr“, „Lektion zu diesem Notebook …“. Ein Vorschlag für die Schritte steht schon da.
 2. Schritte im Formular anpassen, dazu Notizen, geplante Minuten, Varianten und Hinweise zum Einblenden. Mit „Eigenarbeit in Minuten“ startet beim Vorführen eine Uhr auf dem Beamer, sobald man „Weiter“ drückt. Das nächste „Weiter“ beendet sie. Im Selbststudium steht die Zeit als Richtwert da.
