@@ -4,7 +4,7 @@
     "appName": "BINF Bench",
     "binfOnedriveApp": "",
     "binfOnedriveMandant": "dd4505a9-6cd4-4946-8469-fe3f198364fd",
-    "binfFeedback": "",
+    "binfFeedback": "https://bench.bauinformatik.de/feedback",
     "contentsStorageName": "binfbench-inhalte",
     "settingsStorageName": "binfbench-einstellungen",
     "workspacesStorageName": "binfbench-arbeitsbereich",
