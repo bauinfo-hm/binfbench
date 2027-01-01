@@ -6,11 +6,14 @@ import { PathExt } from '@jupyterlab/coreutils';
 import { IDocumentManager } from '@jupyterlab/docmanager';
 import { ABCWidgetFactory, DocumentRegistry, DocumentWidget } from '@jupyterlab/docregistry';
 import { IDefaultFileBrowser } from '@jupyterlab/filebrowser';
+import { INotebookTracker } from '@jupyterlab/notebook';
+import { IRenderMimeRegistry } from '@jupyterlab/rendermime';
 import { LabIcon } from '@jupyterlab/ui-components';
 
 import { Arbeitsplatz, DB_DATEI, freierPfad } from './arbeitsplatz.ts';
 import { Datenbank } from './datenbank.ts';
 import { SqlEditor } from './editor.ts';
+import { sqlLektionen } from './lektion.ts';
 import { kopfzeile } from './texte.ts';
 
 const ID = 'binfbench-sql';
@@ -40,15 +43,20 @@ const plugin: JupyterFrontEndPlugin<void> = {
   description: 'SQL als eigenes Dokument und eine Ansicht für SQLite-Datenbanken',
   autoStart: true,
   requires: [IDocumentManager, IEditorServices],
-  optional: [ICommandPalette, IDefaultFileBrowser, ILayoutRestorer],
+  optional: [ICommandPalette, IDefaultFileBrowser, ILayoutRestorer, INotebookTracker, IRenderMimeRegistry],
   activate: (
     app: JupyterFrontEnd,
     docs: IDocumentManager,
     dienste: IEditorServices,
     palette: ICommandPalette | null,
     dateien: IDefaultFileBrowser | null,
-    restorer: ILayoutRestorer | null
+    restorer: ILayoutRestorer | null,
+    notebooks: INotebookTracker | null,
+    mime: IRenderMimeRegistry | null
   ) => {
+    if (notebooks && mime) {
+      sqlLektionen(app, docs, notebooks, mime, datenbankIcon);
+    }
     const { commands, docRegistry, shell } = app;
 
     /** Legt ein SQL-Dokument an und öffnet es. Mit Datenbank steht sie schon in der ersten Zeile. */

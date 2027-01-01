@@ -5,8 +5,17 @@ import { dokumentText, ohneWerte } from '../extensions/sql/src/ki.ts';
 import { anweisungBei, teilen } from '../extensions/sql/src/teilen.ts';
 import { ausEingabe, datenbankAus, erklaeren, kopfzeile, literal, name } from '../extensions/sql/src/texte.ts';
 import { alsSQL } from '../extensions/sql/src/tinydb.ts';
+import { vergleichen } from '../extensions/sql/src/wechsel.ts';
 
 const sql = text => teilen(text).map(a => a.sql);
+
+// ---- Was sich in einer Tabelle geändert hat ---------------------------------------------------
+{
+  const z = (k, ...werte) => ({ k, werte });
+  const arten = (a, b) => vergleichen(a, b).map(x => x.art + x.anders.join());
+  assert.deepEqual(arten(undefined, [z('1', 1)]), ['gleich']);
+  assert.deepEqual(arten([z('1', 1, 'a'), z('2', 2, 'b'), z('3', 3, null)], [z('1', 1, 'a'), z('3', 3, 'x'), z('4', 4, '')]), ['gleich', 'weg', 'anders1', 'neu']);
+}
 
 // ---- Zerlegen ---------------------------------------------------------------------------------
 assert.deepEqual(sql(''), []);

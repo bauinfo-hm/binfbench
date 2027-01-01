@@ -12,7 +12,8 @@ import { type Art, ARTEN, type IArbeit, type IArbeitsschritt, MERKMAL, type Stuf
 import { vornMarkieren, zeileAn, zeileHolen, zeileInsBild, zeileZeigen } from './marke.ts';
 import { ersetzen, fuellen, inhalt, type IOffen, istLeer, lueckeFinden } from './luecken.ts';
 import { gefuellte, auskommentieren, type ICode, type IOrt, type IStand, type IVorn, type Basis, einkommentieren, ginge, mischen, nummerieren, schluessel, unterschied } from './stand.ts';
-import { fehlerzeile, type IUebung, ordnen, werte } from './uebungen.ts';
+import { abweichung, aendert, DATENBANK, type ISqlSeite, kennung, sortiert, tabellenAbweichung } from './sql.ts';
+import { fehlerzeile, type IUebung, gleich, ordnen, werte } from './uebungen.ts';
 
 const MARKE = '\u2063binf-pruefung:';
 /** Piktogramm zu jeder Art von Schritt */
@@ -66,12 +67,20 @@ export class Ablauf {
   /** Code früherer Schritte läuft beim Öffnen nur von selbst nach, wenn das Notebook aus diesem Browser stammt. */
   private erlaubt = false;
   private gefragt = false;
+  /** Lektionen in SQL haben statt Python eine Datenbank. */
+  private readonly istSql: boolean;
+  private sql: ISqlSeite | null = null;
+  private sqlBereit: Promise<void> = Promise.resolve();
   private innen = el('div', 'binf-lektion-innen');
 
   constructor(private app: JupyterFrontEnd, readonly panel: NotebookPanel, private beenden: () => void, private vorfuehrenStarten: (zweiBildschirme: boolean) => void) {
     Ablauf.alle.set(panel, this);
     this.arbeit = structuredClone(panel.context.model.getMetadata(MERKMAL));
     this.arbeit.schritt = Math.max(0, Math.min(this.arbeit.schritt, this.arbeit.schritte.length));
+    this.istSql = !!panel.context.model.getMetadata(DATENBANK);
+    if (this.istSql) {
+      this.sqlBereit = this.verbinden();
+    }
     this.kopf.addClass('binf-lektion-kopf');
     this.fuss.addClass('binf-lektion-fuss');
     this.fuss.node.setAttribute('role', 'region');
@@ -136,7 +145,7 @@ export class Ablauf {
     sessionContext.statusChanged.connect((_, status) => {
       if (['restarting', 'autorestarting', 'dead', 'terminating'].includes(status)) {
         this.gelaufen.clear();
-      } else if (status === 'idle' && !this.gelaufen.size) {
+      } else if (status === 'idle' && !this.gelaufen.size && !this.istSql) {
         this.erlaubt ? this.nachholen() : this.fragen();
       }
     }, this);
@@ -164,6 +173,122 @@ export class Ablauf {
     const beiDozent = beiWechsel(() => this.zeigen());
     panel.disposed.connect(beiDozent);
     void panel.revealed.then(() => panel.isDisposed || this.zeigen());
+  }
+
+  // ---- Datenbank ----------------------------------------------------------------------
+
+  get datenbank(): ISqlSeite['bild'] | null {
+    return this.sql?.bild ?? null;
+  }
+  private async verbinden(): Promise<void> {
+    const seite = (await this.app.commands.execute('binfbench-sql:lektion', { panel: this.panel as any })) as ISqlSeite | null;
+    if (!seite || this.panel.isDisposed) {
+      return;
+    }
+    this.sql = seite;
+    seite.vorher = zelle => this.davorStellen(zelle);
+    seite.bild.zurueck = () => this.datenbankZurueck();
+    seite.bild.geschaltet = () => this.beiWechsel?.();
+    seite.bild.zeigen(seite.bild.sicht);
+    if (await seite.bereit) {
+      this.arbeit.gelaufen = [];
+    }
+    if (!this.panel.isDisposed) {
+      this.nachholen();
+      this.zeigen();
+    }
+  }
+  private codeIn(i: number): string {
+    const { type, sharedModel } = this.panel.content.widgets[i].model;
+    return type === 'code' ? sharedModel.getSource() : '';
+  }
+  private rolle(zelle: Cell): string | undefined {
+    return (zelle.model.getMetadata(MERKMAL) as any)?.rolle;
+  }
+  /** Die Zelle, an deren Stelle die Lösung tritt, solange die Aufgabe offen ist */
+  private aufgabenzelle(schritt: number): Cell | undefined {
+    const da = this.panel.content.widgets.filter((z, i) => this.schrittVon(i) === schritt && z.model.type === 'code');
+    return da.find(z => this.rolle(z) === 'aufgabe') ?? (['veraendern', 'fehler'].includes(this.arbeit.schritte[schritt]?.art) ? da.filter(z => this.rolle(z) === 'zelle').at(-1) : undefined);
+  }
+  /** Aller Code vor einem Schritt, der etwas an der Datenbank ändert. Offene Aufgaben vertritt ihre Lösung. */
+  private davor(schritt: number): string[] {
+    const liste: string[] = [];
+    this.arbeit.schritte.slice(0, schritt).forEach((s, nr) => {
+      const ersetzt = s.loesungCode && !this.arbeit.geschafft.includes(nr) ? this.aufgabenzelle(nr) ?? null : undefined;
+      let fehlt = ersetzt !== undefined;
+      this.panel.content.widgets.forEach((z, i) => {
+        if (this.schrittVon(i) !== nr || this.rolle(z) === 'eigen' || this.rolle(z) === 'loesung') {
+          return;
+        }
+        if (z === ersetzt) {
+          liste.push(s.loesungCode!);
+          fehlt = false;
+        } else {
+          liste.push(this.codeIn(i));
+        }
+      });
+      if (fehlt) {
+        liste.push(s.loesungCode!);
+      }
+    });
+    return liste.filter(aendert);
+  }
+  /** Bringt die Datenbank genau auf den Stand nach diesem Code. Was schon darin steht, läuft nicht noch einmal. */
+  private async stellen(soll: string[], vonVorn = false): Promise<boolean> {
+    const ist = this.arbeit.gelaufen ?? [];
+    const ziel = soll.map(kennung);
+    const passt = !vonVorn && ist.length <= ziel.length && ist.every((k, i) => k === ziel[i]);
+    if (!passt) {
+      await this.sql!.zuruecksetzen();
+    }
+    for (const code of soll.slice(passt ? ist.length : 0)) {
+      await this.sql!.lauf(code);
+    }
+    this.arbeit.gelaufen = ziel;
+    return !passt;
+  }
+  private stellenUndMerken(soll: () => string[] | null, vonVorn = false): Promise<boolean> {
+    const fertig = this.nachgeholt.then(async () => {
+      const liste = this.panel.isDisposed ? null : soll();
+      const zurueck = !!liste && (await this.stellen(liste, vonVorn));
+      if (!this.panel.isDisposed) {
+        this.merken();
+      }
+      return zurueck;
+    });
+    this.nachgeholt = fertig.catch(fehler => console.error(fehler));
+    return fertig;
+  }
+  /**
+   * Vor jeder Zelle: Steht ihre Änderung schon in der Datenbank, geht es erst auf den Stand davor zurück. So lässt sich
+   * alles wiederholen, auch INSERT. Abfragen sehen nie Daten aus späteren Schritten.
+   */
+  private davorStellen(zelle: Cell): Promise<boolean> {
+    const { widgets } = this.panel.content;
+    const wo = widgets.indexOf(zelle);
+    const schritt = this.schrittVon(wo);
+    const code = this.codeIn(wo);
+    const davor = this.davor(schritt);
+    const ist = this.arbeit.gelaufen ?? [];
+    const loesung = this.rolle(zelle) === 'loesung' ? this.aufgabenzelle(schritt) : undefined;
+    const nebenan = widgets.flatMap((z, i) => (this.schrittVon(i) === schritt && z !== zelle && z !== loesung && (i < wo || !aendert(code)) && aendert(this.codeIn(i)) && ist.includes(kennung(this.codeIn(i))) ? [this.codeIn(i)] : []));
+    if (aendert(code)) {
+      return this.stellenUndMerken(() => [...davor, ...nebenan]).then(zurueck => {
+        (this.arbeit.gelaufen ??= []).push(kennung(code));
+        this.merken();
+        return zurueck;
+      });
+    }
+    // Was in diesem Schritt schon lief und inzwischen anders in der Zelle steht, bleibt für Abfragen stehen.
+    const spaeter = new Set(widgets.flatMap((_, i) => (this.schrittVon(i) > schritt ? [kennung(this.codeIn(i))] : [])));
+    const gut = davor.every((c, i) => kennung(c) === ist[i]) && !ist.slice(davor.length).some(k => spaeter.has(k));
+    return gut ? Promise.resolve(false) : this.stellenUndMerken(() => [...davor, ...nebenan]);
+  }
+  /** Zurück auf den Stand vor diesem Schritt, zum Beispiel nach einem DELETE ohne WHERE */
+  private async datenbankZurueck(): Promise<void> {
+    await this.stellenUndMerken(() => this.davor(this.arbeit.schritt), true);
+    this.sql?.bild.vergessen();
+    await this.sql?.bild.malen();
   }
 
   // ---- Stand ------------------------------------------------------------------------
@@ -395,6 +520,19 @@ export class Ablauf {
 
   /** Führt den Code früherer Schritte unsichtbar nach, damit jeder Schritt für sich läuft, auch nach einem Sprung. Mit `vor` alles vor dieser Zelle. */
   private nachholen(vor?: number): void {
+    if (this.istSql) {
+      if (this.sql && !this.aus) {
+        void this.stellenUndMerken(() => {
+          const davor = this.davor(this.arbeit.schritt);
+          const ist = this.arbeit.gelaufen ?? [];
+          // Wer zurückgeht, sieht die Datenbank weiter so, wie sie zuletzt war.
+          return davor.every((c, i) => kennung(c) === ist[i]) ? null : davor;
+        }).then(() => Ablauf.beiJedem?.());
+        this.sql.bild.vergessen();
+        void this.sql.bild.malen();
+      }
+      return;
+    }
     const schritt = vor === undefined ? this.arbeit.schritt : this.schrittVon(vor);
     const kernel = this.panel.sessionContext.session?.kernel;
     if (!kernel || this.aus || ['dead', 'restarting', 'autorestarting', 'terminating', 'unknown'].includes(kernel.status)) {
@@ -451,10 +589,39 @@ export class Ablauf {
     }
   }
 
+  /** In SQL reicht die Lösung, um zu prüfen: Verglichen wird, was herauskommt. */
+  private prueft(s: IArbeitsschritt): boolean {
+    return !!s.pruefungen?.length || (this.istSql && !!s.loesungCode && ['veraendern', 'loesen', 'fehler', 'gemeinsam'].includes(s.art));
+  }
+  private async inDatenbankPruefen(s: IArbeitsschritt, eigene: CodeCell[]): Promise<IErgebnis[]> {
+    await this.nachgeholt;
+    const davor = this.davor(this.arbeit.schritt);
+    const code = eigene.map(z => z.model.sharedModel.getSource());
+    const fragen = (s.pruefungen ?? []).flatMap(p => [p.ausdruck, /^\s*(select|with)\b/i.test(p.erwartet) ? p.erwartet : '']);
+    const eigen = await this.sql!.probe([...davor, ...code], fragen);
+    if (fragen.length) {
+      return s.pruefungen!.map((p, i) => {
+        const ist = eigen.fragen[2 * i];
+        const soll = eigen.fragen[2 * i + 1];
+        if (typeof ist === 'string') {
+          return { ausdruck: p.ausdruck, gut: false, wert: '', hinweis: p.hinweis ?? ist };
+        }
+        const text = ist.zeilen.map(z => z.map(w => w ?? 'NULL').join(', ')).join('; ');
+        const falsch = typeof soll === 'object' ? abweichung(ist, soll, sortiert(p.erwartet)) : gleich(text, p.erwartet) ? null : `Erwartet: ${p.erwartet}`;
+        return { ausdruck: p.ausdruck, gut: !falsch, wert: ist.zeilen.length < 4 ? text || 'keine Zeile' : '', hinweis: falsch ? p.hinweis ?? falsch : '' };
+      });
+    }
+    const loesung = s.loesungCode!;
+    const ersetzt = this.aufgabenzelle(this.arbeit.schritt);
+    const soll = await this.sql!.probe([...davor, ...eigene.filter(z => z !== ersetzt).map(z => z.model.sharedModel.getSource()), loesung]);
+    const falsch = aendert(loesung) ? tabellenAbweichung(eigen.tabellen, soll.tabellen) : soll.letztes && abweichung(eigen.letztes, soll.letztes, sortiert(loesung));
+    return [{ ausdruck: '', gut: !falsch, wert: '', hinweis: falsch ?? '' }];
+  }
+
   private async pruefen(): Promise<void> {
     const s = this.schritt;
     const kernel = this.panel.sessionContext.session?.kernel;
-    if (!s?.pruefungen?.length || !kernel || this.beschaeftigt) {
+    if (!s || !this.prueft(s) || !(kernel || this.sql) || this.beschaeftigt) {
       return;
     }
     const nummer = this.arbeit.schritt;
@@ -473,7 +640,17 @@ export class Ablauf {
         this.meldung = 'Dein Code bricht mit einem Fehler ab. Was er bedeutet, steht unter der Zelle.';
         return;
       }
-      const antwort = kernel.requestExecute({
+      if (this.sql) {
+        const ergebnisse = await this.inDatenbankPruefen(s, eigene);
+        if (this.arbeit.schritt === nummer) {
+          this.ergebnisse = ergebnisse;
+          if (ergebnisse.every(e => e.gut)) {
+            this.schaffen(nummer);
+          }
+        }
+        return;
+      }
+      const antwort = kernel!.requestExecute({
         code: `__import__('binf.lektion').lektion.pruefen(${JSON.stringify(JSON.stringify(s.pruefungen))})`, store_history: false, allow_stdin: false
       });
       let text = '';
@@ -496,7 +673,7 @@ export class Ablauf {
       }
     } catch (fehler) {
       console.error(fehler);
-      this.meldung = 'Python wurde unterbrochen. Versuch es noch einmal.';
+      this.meldung = this.sql ? 'Die Prüfung hat nicht geklappt. Versuch es noch einmal.' : 'Python wurde unterbrochen. Versuch es noch einmal.';
     } finally {
       this.beschaeftigt = false;
       if (!this.panel.isDisposed) {
@@ -546,7 +723,7 @@ export class Ablauf {
     const { content } = this.panel;
     const index = content.widgets.indexOf(this.zellen().at(-1)!) + 1;
     content.model!.sharedModel.insertCell(index, {
-      cell_type: 'code', source: (this.schritt!.art === 'ordnen' || code.startsWith('%%') ? '' : '# Eine mögliche Lösung\n') + code,
+      cell_type: 'code', source: (this.schritt!.art === 'ordnen' || code.startsWith('%%') ? '' : this.istSql ? '-- Eine mögliche Lösung\n' : '# Eine mögliche Lösung\n') + code,
       metadata: { [MERKMAL]: { schritt: this.arbeit.schritt, rolle: 'loesung' } }
     } as any);
     this.verdecken();
@@ -750,7 +927,7 @@ export class Ablauf {
       return;
     }
     if (this.selbst(zelle, v) && ginge(alt, neu, this.lueckenVon(v))) {
-      notebook.insertCell(content.widgets.indexOf(zelle) + 1, { cell_type: 'code', source: auskommentieren(alt), metadata: { [MERKMAL]: { schritt, rolle: 'eigen' } } } as any);
+      notebook.insertCell(content.widgets.indexOf(zelle) + 1, { cell_type: 'code', source: auskommentieren(alt, this.istSql), metadata: { [MERKMAL]: { schritt, rolle: 'eigen' } } } as any);
     }
     // Steht in einer Lücke noch Eigenes, gilt die Zelle weiter als selbst geschrieben.
     const gemischt = this.lueckenVon(v).some((l, i) => !istLeer(neu, i + 1, l) && inhalt(neu, i + 1, l) !== inhalt(v[3], i + 1, l));
@@ -816,6 +993,10 @@ export class Ablauf {
   }
   /** Gibt es davor Code, den das laufende Python noch nicht kennt? */
   get etwasOffen(): boolean {
+    if (this.istSql) {
+      const ist = this.arbeit.gelaufen ?? [];
+      return this.davor(this.arbeit.schritt).some((c, i) => kennung(c) !== ist[i]);
+    }
     return this.panel.content.widgets.some((z, i) => z.model.type === 'code' && this.schrittVon(i) < this.arbeit.schritt && !!z.model.sharedModel.getSource().trim() && !this.gelaufen.has(z.model.id));
   }
   /** Startet Python noch, läuft der Code, sobald es bereit ist. */
@@ -827,6 +1008,9 @@ export class Ablauf {
     }
   }
   private async pythonBereit(): Promise<void> {
+    if (this.istSql) {
+      return this.sqlBereit;
+    }
     const { sessionContext } = this.panel;
     for (let i = 0; i < 300 && !this.panel.isDisposed && !['idle', 'busy'].includes(sessionContext.session?.kernel?.status ?? ''); i++) {
       await new Promise(weiter => setTimeout(weiter, 200));
@@ -1067,7 +1251,7 @@ export class Ablauf {
       : naechste ? 'Weiter' : this.arbeit.schritt === this.arbeit.schritte.length - 1 ? 'Zum Rückblick' : 'Nächster Schritt';
     leiste.append(zurueck);
     if (s) {
-      const weiter = knopf(this.beschaeftigt ? 'Python rechnet …' : text, () => {
+      const weiter = knopf(this.beschaeftigt ? (this.istSql ? 'Die Datenbank rechnet …' : 'Python rechnet …') : text, () => {
         const vorhersage = this.innen.querySelector<HTMLInputElement>('input[type=text]')?.value.trim();
         if (jetzt.art === 'anfang' && s.art === 'vorhersagen' && vorhersage) {
           this.arbeit.vorhersagen[this.arbeit.schritt] = vorhersage;
@@ -1083,7 +1267,12 @@ export class Ablauf {
         weiter.focus({ preventScroll: true });
       }
     } else {
-      leiste.append(knopf('Noch einmal von vorn', () => this.gehe(0)));
+      leiste.append(knopf('Noch einmal von vorn', () => {
+        this.gehe(0);
+        if (this.sql) {
+          void this.datenbankZurueck();
+        }
+      }));
     }
   }
 
@@ -1098,7 +1287,7 @@ export class Ablauf {
     if (!this.vorfuehren && jetzt.art === 'anfang' && s.arbeitszeit) {
       kopf.append(el('span', 'binf-lektion-dauer', `etwa ${s.arbeitszeit} ${s.arbeitszeit === 1 ? 'Minute' : 'Minuten'}`));
     }
-    const frage = s.frage || FRAGEN[s.art] || '';
+    const frage = s.frage || (this.istSql && s.art === 'vorhersagen' ? 'Was kommt bei dieser Abfrage heraus?' : FRAGEN[s.art]) || '';
     const offenNoch = jetzt.art === 'anfang' || jetzt.art === 'arbeit';
     if (offenNoch || ['ergebnis', 'zeile', 'aufloesung'].includes(jetzt.art) || (s.art === 'ordnen' && jetzt.art === 'tipp')) {
       if (frage && !(s.art !== 'vorhersagen' && jetzt.art === 'ergebnis') && !(s.art === 'ordnen' && this.loesungDa)) {
@@ -1119,7 +1308,7 @@ export class Ablauf {
       if (this.uebung) {
         teile.push(this.uebung.knoten);
       } else if (s.art === 'ordnen' && this.loesungDa && jetzt.art !== 'ergebnis' && !this.beschaeftigt) {
-        teile.push(satz(this.arbeit.geschafft.includes(nr) ? '**Geschafft.** So läuft das Programm, die Ausgabe steht oben.' : 'So passen die Zeilen zusammen.'));
+        teile.push(satz(this.arbeit.geschafft.includes(nr) ? '**Geschafft.** So läuft der Code, die Ausgabe steht oben.' : 'So passen die Zeilen zusammen.'));
       }
       if (offenNoch && !frage && ['veraendern', 'loesen'].includes(s.art) && !s.tipps?.length) {
         teile.push(satz('Ändere den Code oben und führe ihn aus.'));
@@ -1168,15 +1357,16 @@ export class Ablauf {
     }
     if (this.ergebnisse) {
       const alle = this.ergebnisse.every(e => e.gut);
-      teile.push(satz(alle ? '**Geschafft.** Alle Prüfungen stimmen.' : `${this.ergebnisse.filter(e => e.gut).length} von ${this.ergebnisse.length} Prüfungen stimmen.`));
-      teile.push(el('ul', 'binf-lektion-pruefung', ...this.ergebnisse.map(e => {
+      const allein = this.ergebnisse.length === 1 && !this.ergebnisse[0].ausdruck ? this.ergebnisse[0] : null;
+      teile.push(satz(allein ? (alle ? '**Geschafft.** Es kommt genau das Richtige heraus.' : allein.hinweis) : alle ? '**Geschafft.** Alle Prüfungen stimmen.' : `${this.ergebnisse.filter(e => e.gut).length} von ${this.ergebnisse.length} Prüfungen stimmen.`));
+      teile.push(...(allein ? [] : [el('ul', 'binf-lektion-pruefung', ...this.ergebnisse.map(e => {
         const zeile = el('li', '', el('span', '', e.gut ? '✓ ' : '✗ '), el('code', '', e.ausdruck), ...(e.wert ? [' ergibt ', el('code', '', e.wert)] : []));
         zeile.dataset.gut = String(e.gut);
         if (e.hinweis) {
           zeile.append(el('div', '', e.hinweis));
         }
         return zeile;
-      })));
+      }))]));
     }
     if (jetzt.art === 'merke') {
       const p = satz(s.merke!, 'binf-lektion-merke');
@@ -1204,7 +1394,8 @@ export class Ablauf {
       });
     }
     if (s.art === 'fehler' && s.fehlerzeile && jetzt.art !== 'ergebnis') {
-      const gewaehlt = Number(stand?.[0]) || 0;
+      // Ist der Code schon verbessert, zählt ein früherer Fehlgriff nicht mehr.
+      const gewaehlt = this.ergebnisse?.every(e => e.gut) ? 0 : Number(stand?.[0]) || 0;
       const aufgeloest = jetzt.art === 'aufloesung';
       const zeigen = aufgeloest ? s.fehlerzeile : gewaehlt;
       if (zeigen) {
@@ -1269,10 +1460,10 @@ export class Ablauf {
     if (!raten && this.code().length && this.stufen[this.stufe + 1]?.art !== 'ergebnis') {
       teile.push(knopf('Ausführen', () => this.ausfuehren(), '', 'Führt den Code dieses Schritts aus'));
     }
-    if (s.pruefungen?.length) {
-      teile.push(knopf('Prüfen', () => this.pruefen(), '', 'Führt deinen Code aus und vergleicht ihn mit bekannten Ergebnissen'));
+    if (this.prueft(s) && !(this.vorfuehren && s.art === 'gemeinsam')) {
+      teile.push(knopf('Prüfen', () => this.pruefen(), '', this.istSql ? 'Führt dein SQL aus und vergleicht, was herauskommt' : 'Führt deinen Code aus und vergleicht ihn mit bekannten Ergebnissen'));
     }
-    if (this.code().length && this.app.commands.hasCommand('binfbench-editor:debuggen') && (s.art === 'nachvollziehen' || (s.art === 'werte' && !raten) || (eigene && !this.vorfuehren))
+    if (!this.istSql && this.code().length && this.app.commands.hasCommand('binfbench-editor:debuggen') && (s.art === 'nachvollziehen' || (s.art === 'werte' && !raten) || (eigene && !this.vorfuehren))
       // Der Debugger hält nur in Python an, „%%sql“ ist für ihn eine einzige Zeile.
       && !this.code().some(z => z.model.sharedModel.getSource().trimStart().startsWith('%%'))) {
       teile.push(knopf('Schrittweise ausführen', () => this.schrittweise(), '', 'Zeigt nach jeder Zeile, was in den Variablen steht'));
@@ -1293,7 +1484,7 @@ export class Ablauf {
   private rueckblick(): HTMLElement[] {
     const { schritte, geschafft } = this.arbeit;
     const merke = schritte.filter(s => s.merke);
-    const aufgaben = schritte.map((s, i) => ({ s, i })).filter(({ s }) => s.pruefungen?.length || ['werte', 'ordnen', 'fehler'].includes(s.art));
+    const aufgaben = schritte.map((s, i) => ({ s, i })).filter(({ s }) => this.prueft(s) || ['werte', 'ordnen', 'fehler'].includes(s.art));
     const teile: HTMLElement[] = [el('p', 'binf-lektion-art', 'Rückblick')];
     if (merke.length) {
       teile.push(satz('Das nimmst du mit:', 'binf-lektion-frage'), el('ul', '', ...merke.map(s => el('li', '', ...satz(s.merke!).childNodes))));

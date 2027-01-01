@@ -45,7 +45,7 @@ const MEHR: [string, string][] = [
   ['binfbench-sql:neu', 'Neue SQL-Datei'],
   ['binfbench:ordner', ''],
   ['binfbench-lektion:live', ''], // nennt sich je nach Stand selbst
-  ['binfbench-lektion:erstellen', 'Lektion zu diesem Notebook …'],
+  ['binfbench-lektion:erstellen', ''],
   ['binfbench:app-alles', 'Alle Pakete für unterwegs laden'],
   ['binfbench:git', 'Kursmaterial aus einem Git-Repo laden …'],
   ['binfbench:zuruecksetzen', 'Diese Aufgabe zurücksetzen …'],
@@ -132,6 +132,19 @@ class NotebookLeiste extends Widget {
     panel.sessionContext.statusChanged.connect(zeigen, this);
     panel.sessionContext.kernelChanged.connect(zeigen, this);
     zeigen();
+    void panel.context.ready.then(() => {
+      if (panel.isDisposed || !panel.context.model.getMetadata('binf_sql')) {
+        return;
+      }
+      // Lektionen in SQL haben eine Datenbank statt Python. Blöcke, Neustart und der Stand von Python entfallen.
+      this.node.replaceChildren(
+        knopf('Ausführen', 'Führt das SQL aus, in dem der Cursor steht (Umschalt+Enter)', () => befehl('notebook:run-cell-and-select-next'), 'binf-haupt', 'ausfuehren'),
+        trenner(),
+        knopf('SQL', 'Fügt darunter ein leeres Feld für SQL ein', () => befehl('notebook:insert-cell-below', 'notebook:enter-edit-mode'), '', 'code'),
+        knopf('Text', 'Fügt darunter ein Feld für Notizen ein', () =>
+          befehl('notebook:insert-cell-below', 'notebook:change-cell-to-markdown', 'notebook:enter-edit-mode'), '', 'text')
+      );
+    });
   }
 }
 
@@ -313,7 +326,7 @@ export const ansicht: JupyterFrontEndPlugin<void> = {
         if (!commands.hasCommand(befehl)) {
           continue;
         }
-        const fehlt = () => !!nurNotebook && !(shell.currentWidget instanceof NotebookPanel) && !istOffen(leiste);
+        const fehlt = () => !!nurNotebook && !(shell.currentWidget instanceof NotebookPanel && !shell.currentWidget.context.model?.getMetadata('binf_sql')) && !istOffen(leiste);
         const k = knopf(text, hilfe, () => {
           if (fehlt()) {
             Notification.info(nurNotebook!, { autoClose: 5000 });

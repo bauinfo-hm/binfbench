@@ -266,6 +266,10 @@ body.binf-publikum { position: fixed; inset: 0; display: flex; flex-direction: c
 .binf-publikum .cm-editor:not(.cm-focused) .cm-cursorLayer { display: none !important; }
 .binf-publikum-seite { flex: 0 0 34%; overflow: auto; border-left: 1px solid var(--jp-border-color2); }
 .binf-publikum-seite[hidden] { display: none; }
+.binf-publikum-seite.binf-mit-db { flex-basis: 42%; }
+.binf-publikum-seite .binf-db { position: static; width: auto; border: 0; zoom: calc(var(--binf-zoom) * 0.7); }
+.binf-publikum-seite .binf-db-flaeche { overflow: visible; }
+.binf-publikum-seite .binf-db-reiter { padding: 8px 12px 0; border: 0; font-size: 15px; }
 .binf-publikum-seite .binf-werkbank { contain: none !important; overflow: visible; position: static !important; width: auto !important; height: auto !important; max-height: none; min-width: 0; zoom: calc(var(--binf-zoom) * 0.85); }
 .binf-publikum-seite :is(button, form, .binf-hilfe, .binf-verlauf, .binf-knoepfe) { display: none !important; }
 .binf-publikum > .binf-lektion-fuss { flex: none; max-height: var(--binf-hoechstens, 50%); box-sizing: border-box; padding: 12px 24px 16px; zoom: var(--binf-zoom-fuss, var(--binf-zoom)); }

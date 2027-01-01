@@ -352,10 +352,12 @@ export class Publikum {
       d.querySelector('footer')!.replaceChildren(abbild(inhalt, d));
     }
     this.zusatz?.(d);
-    const bank = document.getElementById('binf-werkbank');
+    const bank = this.ablauf.datenbank?.node ?? document.getElementById('binf-werkbank');
     const seite = d.querySelector<HTMLElement>('.binf-publikum-seite')!;
-    seite.hidden = !bank?.offsetParent;
+    seite.hidden = !bank?.offsetParent || bank.dataset.sicht === 'aus';
+    seite.classList.toggle('binf-mit-db', !!this.ablauf.datenbank);
     seite.replaceChildren(...(bank && !seite.hidden ? [abbild(bank, d)] : []));
+    this.datenbankAngleichen();
 
     this.einpassen(d, halter);
     this.angleichen();
@@ -524,8 +526,39 @@ export class Publikum {
     }
   };
 
+  /** Die Tabellen neben dem Code: oben steht in beiden Fenstern dieselbe Zeile, und was sich geändert hat, ist zu sehen. */
+  private datenbankAngleichen(): void {
+    const von = this.ablauf.datenbank?.node.querySelector<HTMLElement>('.binf-db-flaeche');
+    const seite = this.fenster?.document.querySelector<HTMLElement>('.binf-publikum-seite');
+    const nach = seite?.querySelector('.binf-db-flaeche');
+    if (!von || !seite || !nach) {
+      return;
+    }
+    for (const t of nach.querySelectorAll<HTMLElement>('.binf-sql-raster table')) {
+      // Auf dem Beamer ist anders viel Platz als hier.
+      t.style.zoom = '1';
+      const passt = t.parentElement!.clientWidth / t.offsetWidth;
+      t.style.zoom = String(passt < 1 ? Math.max(0.75, Math.floor(passt * 100) / 100) : 1);
+    }
+    const faktor = this.zoom * 0.7;
+    seite.scrollTop = 0;
+    if (von.scrollTop > 0) {
+      const ziel = gegenpunkt([[von, nach]], von.getBoundingClientRect().top, faktor);
+      seite.scrollTop = (ziel ?? 0) - seite.getBoundingClientRect().top;
+    }
+    const rand = seite.getBoundingClientRect();
+    const neu = [...nach.querySelectorAll('[data-art]')].at(-1)?.getBoundingClientRect();
+    if (neu && neu.bottom > rand.bottom) {
+      seite.scrollTop += neu.bottom - rand.bottom + 12;
+    }
+  }
+
   private rollen = (e: Event) => {
     const von = e.target as Element;
+    if (von.closest?.('.binf-db')) {
+      this.datenbankAngleichen();
+      return;
+    }
     if (!von.closest?.(TEILE)) {
       this.angleichen();
       return;

@@ -10,6 +10,7 @@ import { Widget } from '@lumino/widgets';
 
 import { el } from './bau.ts';
 import { type IArbeit, leeresSkript, lesen, MERKMAL, notebookAus, quelltext, textAus, zusammenbauen } from './format.ts';
+import { DATENBANK, quelleZu } from './sql.ts';
 
 /** Mehr nimmt der Dienst je Runde nicht an */
 const GRENZE = 5e6;
@@ -29,14 +30,14 @@ export interface IPaket {
 // ---- Lehrende ---------------------------------------------------------------------------------
 
 /** Was beim Vorführen entsteht oder Lösungen enthält, geht nie mit. */
-const NIE = /\.lektion$|_(vorfuehrung|meine_lektion|mitschrift)(_bis_[^/]*)?\.ipynb$|^\./;
+const NIE = /\.lektion$|_(vorfuehrung|meine_lektion|mitschrift)(_bis_[^/]*)?\.ipynb$|_arbeit\.db$|^\./;
 const stammVon = (pfad: string) => pfad.replace(/_(vorfuehrung|meine_lektion)(_bis_[^/]*)?\.ipynb$/, '');
 
 /** Das Notebook zum Verteilen, frisch aus der Lektion gebaut. So kann aus der laufenden Vorführung nichts hineingeraten. */
 export async function skriptZu(contents: Contents.IManager, pfad: string): Promise<{ name: string; skript: INotebookContent }> {
   const stamm = stammVon(pfad);
   const lektion = lesen(textAus(await contents.get(`${stamm}.lektion`, { content: true, type: 'file', format: 'text' })));
-  const quelle = notebookAus(await contents.get(PathExt.join(PathExt.dirname(pfad), lektion.notebook), { content: true, type: 'notebook' }));
+  const quelle = await quelleZu(contents, PathExt.dirname(pfad), lektion);
   let n = 0;
   const skript = leeresSkript(zusammenbauen(lektion, quelle, () => `zelle-${++n}`));
   return { name: `${PathExt.basename(stamm)}.ipynb`, skript };
@@ -45,7 +46,9 @@ export async function skriptZu(contents: Contents.IManager, pfad: string): Promi
 /** Dateien neben der Lektion, die man mitgeben kann. Vorgeschlagen ist, was der Code beim Namen nennt. */
 export async function daneben(contents: Contents.IManager, pfad: string, skript: INotebookContent): Promise<{ name: string; gross: number; gebraucht: boolean }[]> {
   const ordner = await contents.get(PathExt.dirname(pfad), { content: true });
-  const original = new Set([`${PathExt.basename(stammVon(pfad))}.ipynb`, (skript.metadata as any as { [MERKMAL]: IArbeit })[MERKMAL].quelle]);
+  const meta = skript.metadata as any as { [MERKMAL]: IArbeit; [DATENBANK]?: { datenbank: string } };
+  // Die Datenbank einer SQL-Lektion steckt schon im Notebook.
+  const original = new Set([`${PathExt.basename(stammVon(pfad))}.ipynb`, meta[MERKMAL].quelle, meta[DATENBANK]?.datenbank]);
   const code = skript.cells.map(z => quelltext(z as any)).join('\n');
   return (ordner.content as Contents.IModel[]).filter(d => d.type !== 'directory' && !NIE.test(d.name) && !original.has(d.name))
     .map(d => ({ name: d.name, gross: d.size ?? 0, gebraucht: !d.name.endsWith('.ipynb') && code.includes(d.name) }));

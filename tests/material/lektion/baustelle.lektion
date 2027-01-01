@@ -1,0 +1,402 @@
+{
+  "format": "binf-lektion",
+  "version": 1,
+  "titel": "SQL: Was liegt auf der Baustelle?",
+  "notebook": "baustelle.sql",
+  "ziele": [
+    "Du legst Tabellen an, füllst sie und verbindest sie mit einem Fremdschlüssel.",
+    "Du stellst einer Datenbank Fragen und grenzt sie mit `WHERE` ein.",
+    "Du änderst Daten, ohne versehentlich andere zu treffen.",
+    "Du fragst zwei Tabellen zusammen ab und erkennst, was dabei fehlt."
+  ],
+  "schritte": [
+    {
+      "art": "erklaeren",
+      "titel": "Kurze Umfrage zum Start",
+      "zellen": [],
+      "auftrag": "## Bevor es losgeht\n\nHier gibt es kein Richtig und kein Falsch.",
+      "frage": "Womit hast du schon Daten verwaltet?",
+      "antworten": [
+        "Nur mit Listen auf Papier",
+        "Mit Excel",
+        "Mit Listen oder Wörterbüchern in Python",
+        "Schon mit einer Datenbank"
+      ],
+      "notiz": "Rechts steht die Datenbank. Sie ist noch leer und füllt sich in den nächsten Schritten. Bei viel B: Eine Tabelle mit einem Excel-Blatt vergleichen.",
+      "minuten": 2
+    },
+    {
+      "art": "erklaeren",
+      "titel": "Erst die Frage, dann die Daten",
+      "zellen": [
+        {
+          "zelle": 1,
+          "beginnt": "## Was liegt auf der Baustelle?"
+        }
+      ],
+      "merke": "Überlege zuerst, welche Fragen du beantworten willst. Daraus folgen deine Tabellen und Spalten.",
+      "notiz": "Vor dem Weiterklicken Spalten sammeln lassen: Material, Menge, Einheit, Status, Lieferant.",
+      "minuten": 3
+    },
+    {
+      "art": "erklaeren",
+      "titel": "Eine Tabelle anlegen",
+      "zellen": [
+        {
+          "zelle": 2,
+          "beginnt": "## Die erste Tabelle"
+        },
+        {
+          "zelle": 3,
+          "beginnt": "CREATE TABLE lieferanten ("
+        }
+      ],
+      "erklaerungen": [
+        {
+          "zeile": 1,
+          "text": "`CREATE TABLE` legt eine leere Tabelle an und gibt ihr einen Namen."
+        },
+        {
+          "zeile": 2,
+          "text": "Der Primärschlüssel: Jeder Lieferant bekommt seine eigene Nummer, keine kommt doppelt vor."
+        },
+        {
+          "zeile": 3,
+          "text": "`TEXT` ist der Datentyp. `NOT NULL` heißt: Dieses Feld darf nicht leer bleiben."
+        },
+        {
+          "zeile": 4,
+          "text": "Ohne `NOT NULL` darf der Ort auch fehlen."
+        }
+      ],
+      "merke": "Jede Spalte hat einen Namen und einen Datentyp. Der Primärschlüssel macht jede Zeile eindeutig.",
+      "notiz": "Nach dem Ausführen nach rechts zeigen: Die Tabelle ist da, aber noch ohne Zeilen. `PK` in der Kopfzeile ist der Primärschlüssel.",
+      "minuten": 4
+    },
+    {
+      "art": "gemeinsam",
+      "titel": "Zeilen eintragen",
+      "zellen": [],
+      "auftrag": "**Aufgabe:** Vier Lieferanten sollen in die Tabelle. Der dritte fehlt noch: Holzbau Weiß aus Freising.",
+      "loesung": [
+        {
+          "zelle": 4,
+          "beginnt": "INSERT INTO lieferanten (id, name, ort) VALUES"
+        }
+      ],
+      "luecken": [
+        {
+          "von": 4,
+          "bis": 4,
+          "text": "Nummer 3, Holzbau Weiß, Freising",
+          "beginnt": "(3, 'Holzbau Weiß', 'Freising'),",
+          "notiz": "Auf drei Dinge achten: Reihenfolge wie in Zeile 1, Text in einfachen Anführungszeichen, am Ende ein Komma."
+        }
+      ],
+      "merke": "Die Werte stehen in derselben Reihenfolge wie die Spaltennamen. Text kommt in einfache Anführungszeichen.",
+      "notiz": "Neue Zeilen sind rechts grün. Die Namen sind erfunden.",
+      "minuten": 4
+    },
+    {
+      "art": "erklaeren",
+      "titel": "Zwei Tabellen hängen zusammen",
+      "zellen": [
+        {
+          "zelle": 5,
+          "beginnt": "## Die zweite Tabelle"
+        },
+        {
+          "zelle": 6,
+          "beginnt": "CREATE TABLE lieferungen ("
+        }
+      ],
+      "erklaerungen": [
+        {
+          "zeile": 4,
+          "text": "`REAL` ist eine Kommazahl. Mit Text könnte die Datenbank nicht rechnen."
+        },
+        {
+          "zeile": 7,
+          "text": "`REFERENCES` macht daraus einen Fremdschlüssel: Diese Nummer meint eine Zeile in `lieferanten`."
+        }
+      ],
+      "hinweise": [
+        "Warum nicht gleich den Namen des Lieferanten? Ändert er sich, müsste man ihn in jeder Lieferung ändern."
+      ],
+      "merke": "Jede Sache bekommt ihre eigene Tabelle. Ein Fremdschlüssel verbindet sie.",
+      "notiz": "Jetzt oben auf „Beziehungen“ klicken: Der Pfeil zwischen den Tabellen entsteht genau durch Zeile 7. Danach zurück auf „Tabellen“.",
+      "minuten": 5
+    },
+    {
+      "art": "gemeinsam",
+      "titel": "Lieferungen eintragen",
+      "zellen": [],
+      "auftrag": "**Aufgabe:** Sechs Lieferungen sollen in die Tabelle. Nummer 3 fehlt noch: 12 m³ Brettschichtholz, bestellt, vom Lieferanten 3.",
+      "loesung": [
+        {
+          "zelle": 7,
+          "beginnt": "INSERT INTO lieferungen (id, material, menge, einheit, status, lieferant_id) VAL"
+        }
+      ],
+      "luecken": [
+        {
+          "von": 4,
+          "bis": 4,
+          "text": "12 m³ Brettschichtholz, bestellt, Lieferant 3",
+          "beginnt": "(3, 'Brettschichtholz', 12, 'm³', 'bestellt', 3),",
+          "notiz": "Zahlen stehen ohne Anführungszeichen und mit Punkt statt Komma."
+        }
+      ],
+      "merke": "`NULL` heißt: Hier gibt es keinen Wert. Der Kies hat noch keinen Lieferanten.",
+      "notiz": "Auf den Kies zeigen. Er wird bei `JOIN` noch wichtig.",
+      "minuten": 4
+    },
+    {
+      "art": "vorhersagen",
+      "titel": "Die erste Frage an die Datenbank",
+      "zellen": [
+        {
+          "zelle": 8,
+          "beginnt": "## Daten abfragen"
+        },
+        {
+          "zelle": 9,
+          "beginnt": "SELECT material, menge"
+        }
+      ],
+      "frage": "Wie viele Zeilen hat das Ergebnis?",
+      "antworten": [
+        "2",
+        "4",
+        "6"
+      ],
+      "richtig": 2,
+      "tipps": [
+        "`WHERE` lässt nur Zeilen durch, bei denen die Bedingung stimmt. Zähle rechts die Lieferungen mit „bestellt“."
+      ],
+      "varianten": [
+        {
+          "name": "Alle Spalten",
+          "code": "SELECT *\nFROM lieferungen\nWHERE status = 'bestellt';"
+        },
+        {
+          "name": "Alle Zeilen",
+          "code": "SELECT material, menge\nFROM lieferungen;"
+        }
+      ],
+      "merke": "`SELECT` wählt Spalten, `FROM` die Tabelle, `WHERE` die Zeilen.",
+      "notiz": "Die Tabelle rechts bleibt, wie sie ist: Eine Abfrage ändert nichts. Varianten zeigen: Der Stern holt alle Spalten, ohne `WHERE` kommen alle Zeilen.",
+      "minuten": 3
+    },
+    {
+      "art": "ordnen",
+      "titel": "Die größte Menge zuerst",
+      "zellen": [],
+      "auftrag": "**Gesucht:** alle offenen Lieferungen in m³, die größte Menge zuerst.",
+      "loesung": [
+        {
+          "zelle": 10,
+          "beginnt": "SELECT material, menge"
+        }
+      ],
+      "arbeitszeit": 2,
+      "merke": "Die Reihenfolge ist fest: `SELECT`, `FROM`, `WHERE`, `ORDER BY`. `DESC` sortiert absteigend.",
+      "notiz": "Nachfragen: Was macht `AND`? Beide Bedingungen müssen stimmen.",
+      "minuten": 3
+    },
+    {
+      "art": "fehler",
+      "titel": "Warum klappt die Abfrage nicht?",
+      "zellen": [],
+      "start": "SELECT material\nFROM lieferungen\nWHERE status = geliefert;",
+      "fehlerzeile": 3,
+      "arbeitszeit": 2,
+      "loesung": [
+        {
+          "zelle": 11,
+          "beginnt": "SELECT material"
+        }
+      ],
+      "auftrag": "**Aufgabe:** Die Abfrage soll zeigen, was schon auf der Baustelle liegt. Führe sie aus und lies die Meldung. Verbessere die Zeile und drück „Prüfen“.",
+      "tipps": [
+        "Die Datenbank sucht eine Spalte mit dem Namen „geliefert“.",
+        "Text steht in SQL in einfachen Anführungszeichen."
+      ],
+      "merke": "Ohne Anführungszeichen hält SQL ein Wort für einen Spaltennamen.",
+      "notiz": "Die Meldung laut vorlesen lassen. Sie nennt das Problem wörtlich.",
+      "minuten": 4
+    },
+    {
+      "art": "loesen",
+      "titel": "Selbst fragen: Schwere Lieferungen",
+      "zellen": [],
+      "auftrag": "**Aufgabe:** Für den Kran: Zeige `material` und `menge` aller Lieferungen, die noch **bestellt** sind, in **Tonnen** gemessen werden und **mehr als 10** Tonnen wiegen.",
+      "start": "SELECT material, menge\nFROM lieferungen\n",
+      "arbeitszeit": 4,
+      "loesung": [
+        {
+          "zelle": 12,
+          "beginnt": "SELECT material, menge"
+        }
+      ],
+      "tipps": [
+        "Zerlege die Aufgabe: Es sind drei Bedingungen.",
+        "Verbinde sie mit `AND`. Die letzte heißt `menge > 10`."
+      ],
+      "merke": "Zerlege eine Frage in einzelne Bedingungen. Jede wird zu einem Teil von `WHERE`.",
+      "notiz": "Wer früh fertig ist: Dieselbe Frage für mindestens 5 Tonnen. Dann kommt der Stahlträger dazu.",
+      "minuten": 6
+    },
+    {
+      "art": "erklaeren",
+      "titel": "Wie viel kommt noch?",
+      "zellen": [
+        {
+          "zelle": 13,
+          "beginnt": "## Wie viel kommt noch?"
+        },
+        {
+          "zelle": 14,
+          "beginnt": "SELECT einheit, SUM(menge) AS summe"
+        }
+      ],
+      "erklaerungen": [
+        {
+          "zeile": 1,
+          "text": "`SUM` zählt die Mengen zusammen. `AS` gibt der Spalte im Ergebnis einen Namen."
+        },
+        {
+          "zeile": 4,
+          "text": "`GROUP BY` bildet Gruppen: eine Summe für m³ und eine für t."
+        }
+      ],
+      "merke": "`GROUP BY` macht aus vielen Zeilen eine je Gruppe.",
+      "notiz": "Vorher fragen: Was wäre die Summe aus m³ und t? Unsinn, deshalb die Gruppen.",
+      "minuten": 4
+    },
+    {
+      "art": "gemeinsam",
+      "titel": "Das Holz ist da",
+      "zellen": [],
+      "auftrag": "**Aufgabe:** Das Brettschichtholz, Lieferung 3, ist gerade angekommen. Ändere den Status auf „geliefert“.",
+      "loesung": [
+        {
+          "zelle": 15,
+          "beginnt": "UPDATE lieferungen"
+        }
+      ],
+      "luecken": [
+        {
+          "von": 2,
+          "bis": 2,
+          "text": "Was soll sich ändern?",
+          "beginnt": "SET status = 'geliefert'"
+        },
+        {
+          "von": 3,
+          "bis": 3,
+          "text": "In welcher Zeile?",
+          "beginnt": "WHERE id = 3;",
+          "notiz": "Vor dem Tippen fragen: Was passiert ohne diese Zeile?"
+        }
+      ],
+      "varianten": [
+        {
+          "name": "Ohne WHERE",
+          "code": "UPDATE lieferungen\nSET status = 'geliefert';"
+        }
+      ],
+      "hinweise": [
+        "Prüfe die Bedingung vorher mit `SELECT`. Dann siehst du, welche Zeilen du gleich änderst.",
+        "`DELETE FROM lieferungen WHERE id = 3;` löscht genauso. Auch dort gilt: nie ohne `WHERE`."
+      ],
+      "merke": "`UPDATE` und `DELETE` nie ohne `WHERE`. Sonst trifft es jede Zeile.",
+      "notiz": "Geändertes ist rechts gelb. Dann die Variante „Ohne WHERE“ ausführen: Plötzlich gilt alles als geliefert. „Zurück zum Ausgang“ und noch einmal ausführen stellt es richtig.",
+      "minuten": 5
+    },
+    {
+      "art": "gemeinsam",
+      "titel": "Beide Tabellen verbinden",
+      "zellen": [],
+      "auftrag": "**Aufgabe:** Die Bauleitung will zu jeder Lieferung den Namen des Lieferanten sehen, nicht nur seine Nummer.",
+      "loesung": [
+        {
+          "zelle": 16,
+          "beginnt": "SELECT lieferungen.material, lieferanten.name"
+        }
+      ],
+      "luecken": [
+        {
+          "von": 4,
+          "bis": 4,
+          "text": "Was haben beide Tabellen gemeinsam?",
+          "beginnt": "ON lieferungen.lieferant_id = lieferanten.id;",
+          "notiz": "Rechts auf „Beziehungen“ klicken: Genau der Pfeil steht jetzt hinter `ON`."
+        }
+      ],
+      "merke": "`JOIN` verbindet zwei Tabellen. `ON` sagt, welche Nummern zusammengehören.",
+      "notiz": "Vor dem Ausführen die Zahl der Zeilen schätzen lassen. Der nächste Schritt fragt danach.",
+      "minuten": 5
+    },
+    {
+      "art": "vorhersagen",
+      "titel": "Was fehlt hier?",
+      "zellen": [
+        {
+          "zelle": 17,
+          "beginnt": "SELECT COUNT(*) AS anzahl"
+        }
+      ],
+      "frage": "Sechs Lieferungen stehen in der Tabelle. Wie viele zählt diese Abfrage?",
+      "antworten": [
+        "5",
+        "6",
+        "7"
+      ],
+      "richtig": 1,
+      "tipps": [
+        "Der Kies hat noch keinen Lieferanten."
+      ],
+      "merke": "`JOIN` zeigt nur Zeilen, die in beiden Tabellen einen Partner haben. Der Rest fehlt, ohne dass eine Meldung kommt.",
+      "notiz": "Ein typischer Fehler in echten Auswertungen: Die Summe stimmt nicht, und niemand merkt es.",
+      "minuten": 3
+    },
+    {
+      "art": "veraendern",
+      "titel": "Auch die ohne Lieferung zeigen",
+      "zellen": [],
+      "start": "SELECT lieferanten.name, lieferungen.material\nFROM lieferanten\nJOIN lieferungen\nON lieferanten.id = lieferungen.lieferant_id;",
+      "arbeitszeit": 3,
+      "loesung": [
+        {
+          "zelle": 18,
+          "beginnt": "SELECT lieferanten.name, lieferungen.material"
+        }
+      ],
+      "auftrag": "**Aufgabe:** Glas Maier fehlt in der Liste, weil noch nichts bestellt ist. Ändere die Abfrage so, dass **alle** Lieferanten vorkommen.",
+      "tipps": [
+        "Die linke Tabelle steht bei `FROM`. Von ihr sollen alle Zeilen bleiben.",
+        "Es fehlt ein einziges Wort vor `JOIN`."
+      ],
+      "merke": "`LEFT JOIN` behält alle Zeilen der linken Tabelle. Wo nichts passt, steht `NULL`.",
+      "notiz": "Die „linke“ Tabelle ist die hinter `FROM`.",
+      "minuten": 5
+    },
+    {
+      "art": "erklaeren",
+      "titel": "Kurze Umfrage zum Schluss",
+      "zellen": [],
+      "auftrag": "## Zum Schluss\n\nDeine Antwort hilft bei der Planung der nächsten Stunde.",
+      "frage": "Was sollen wir beim nächsten Mal noch einmal ansehen?",
+      "antworten": [
+        "Tabellen anlegen und füllen",
+        "Abfragen mit `WHERE`",
+        "Ändern und löschen",
+        "Tabellen mit `JOIN` verbinden",
+        "Nichts, alles klar"
+      ],
+      "notiz": "Danach „Weiter“: Der Rückblick sammelt alle Merksätze.",
+      "minuten": 2
+    }
+  ]
+}

@@ -80,9 +80,9 @@ export function satz(text: string, klasse = ''): HTMLParagraphElement {
   return p;
 }
 
-export function herunterladen(name: string, inhalt: string): void {
+export function herunterladen(name: string, inhalt: string | Uint8Array<ArrayBuffer>): void {
   const a = el('a');
-  a.href = URL.createObjectURL(new Blob([inhalt], { type: 'application/json' }));
+  a.href = URL.createObjectURL(new Blob([inhalt], { type: name.endsWith('.ipynb') ? 'application/json' : 'application/octet-stream' }));
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);

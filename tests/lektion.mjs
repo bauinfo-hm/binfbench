@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { ersetzen, fuellen, istLeer, leeren, teilen, umschalten } from '../extensions/lektion/src/luecken.ts';
+import { abweichung, aendert, beginntLeer, kennung, notebookAusSql, sortiert, sqlAus, tabellenAbweichung, zellenAus } from '../extensions/lektion/src/sql.ts';
 import { codezeilen, gleich, mischen, richtigeZeilen } from '../extensions/lektion/src/uebungen.ts';
 import { entwurf, finden, leeresSkript, lesen, MERKMAL, schreiben, stufen, verloren, verweis, zusammenbauen } from '../extensions/lektion/src/format.ts';
 
@@ -108,6 +109,42 @@ assert.deepEqual(umschalten([{ von: 2, bis: 2 }], 2), []);
 const gemeinsam = zusammenbauen(lesen(uebung({ art: 'gemeinsam', code: fertig, luecken: [{ von: 2, bis: 2, notiz: 'geheim' }], notiz: 'geheim' })), nb, () => 'z');
 assert.ok(JSON.stringify(gemeinsam).includes('2 * x') && !JSON.stringify(gemeinsam.cells).includes('2 * x'));
 assert.ok(!/2 \* x|geheim/.test(JSON.stringify(leeresSkript(gemeinsam))), 'Die Lösung steht im leeren Skript');
+
+// Lektionen in SQL: Die SQL-Datei ist die Grundlage, aus ihr werden Zellen und wieder eine SQL-Datei.
+{
+  const teile = zellenAus("-- Datenbank: a.db\n\n/*\n## Titel\n\nText; mit Semikolon\n*/\n\n-- Zuerst\nSELECT ';\n\n' AS x;\nSELECT 2; -- Ende\n\nSELECT 3\n\nFROM t");
+  assert.deepEqual(teile.map(z => z.art), ['markdown', 'code', 'code']);
+  assert.equal(teile[0].text, '## Titel\n\nText; mit Semikolon');
+  assert.equal(teile[2].text, 'SELECT 3\n\nFROM t');
+  const sql = readFileSync(new URL('./material/lektion/baustelle.sql', import.meta.url), 'utf8');
+  const vorlage = notebookAusSql(sql, 'baustelle.sql');
+  assert.equal(vorlage.metadata.binf_sql.datenbank, 'baustelle.db');
+  assert.deepEqual(zellenAus(sqlAus(vorlage)), zellenAus(sql), 'Hin und zurück ändert die SQL-Datei');
+  const lektion = lesen(readFileSync(new URL('./material/lektion/baustelle.lektion', import.meta.url), 'utf8'));
+  assert.deepEqual(verloren(lektion, vorlage), []);
+  assert.ok(beginntLeer(lektion, sql) && !beginntLeer(lektion, 'SELECT 1; -- create table') && !beginntLeer({ ...lektion, beginnt: 'datenbank' }, sql));
+  const fertig = zusammenbauen(lektion, vorlage, () => 'z');
+  assert.ok(fertig.cells.some(z => [z.source].flat().join('').includes('-- Lücke 1:')) && !fertig.cells.some(z => [z.source].flat().join('').includes('# Lücke')), 'In SQL ist „#“ kein Kommentar');
+  const leer = sqlAus(leeresSkript(fertig));
+  assert.ok(leer.startsWith('-- Datenbank: baustelle.db') && leer.includes('---- Schritt 16:') && !/Auf drei Dinge achten|'Holzbau Weiß', 'Freising'|LEFT JOIN lieferungen/.test(leer), 'Lösung oder Notiz im leeren Skript');
+  const vorschlag = entwurf(vorlage, 'x/baustelle.sql');
+  assert.deepEqual(vorschlag.schritte.slice(1, 4).map(s => [s.art, s.titel]), [['erklaeren', 'Tabelle lieferanten füllen'], ['erklaeren', 'Die zweite Tabelle'], ['erklaeren', 'Tabelle lieferungen füllen']]);
+  assert.ok(vorschlag.titel === 'Was liegt auf der Baustelle?' && vorschlag.schritte.some(s => s.art === 'vorhersagen' && s.titel === 'Tabelle lieferungen abfragen'));
+  assert.ok(aendert('insert into t values (1)') && aendert("REPLACE INTO t VALUES ('a')") && !aendert("SELECT replace(a, 'update', '') -- delete\nFROM t"));
+  assert.equal(kennung('-- Eine mögliche Lösung\nSELECT 1;\n'), kennung('SELECT 1;'));
+  const t = (spalten, ...zeilen) => ({ spalten, zeilen });
+  const soll = t(['a', 'b'], ['x', 1], ['y', null]);
+  assert.equal(abweichung(t(['n', 'm'], ['y', null], ['x', 1.0]), soll, false), null);
+  assert.match(abweichung(t(['n', 'm'], ['y', null], ['x', 1]), soll, true), /Reihenfolge/);
+  assert.match(abweichung(t(['n', 'm'], ['x', 1]), soll, false), /1 Zeile, erwartet: 2/);
+  assert.match(abweichung(t(['n'], ['x'], ['y']), soll, false), /1 Spalte/);
+  assert.match(abweichung(t(['n', 'm'], ['x', 1], ['y', 0]), soll, false), /y \| 0/, 'NULL ist nicht 0');
+  assert.match(abweichung(null, soll, false), /SELECT/);
+  assert.equal(tabellenAbweichung({ T: t(['b', 'a'], [1, 'x'], [null, 'y']) }, { t: soll }), null);
+  assert.match(tabellenAbweichung({}, { t: soll }), /fehlt noch/);
+  assert.match(tabellenAbweichung({ t: t(['a', 'b'], ['x', 2], ['y', null]) }, { t: soll }), /x \| 2/);
+  assert.ok(sortiert('SELECT a FROM t ORDER BY a') && !sortiert('SELECT a FROM t'));
+}
 
 // Die Lösungen der Probe-Lektion stimmen mit dem überein, was Python wirklich tut.
 const probe = lesen(readFileSync(new URL('./material/lektion/04_python_funktionen.lektion', import.meta.url), 'utf8'));
