@@ -169,6 +169,27 @@ In der [IFC-Modell-Umgebung](https://bauinfo-hm.github.io/binfbench/ifc/) zeigst
 
 Modell-Check und Vergleich ersetzen keine vollständige Prüfung. Eigene Fehlermodelle öffnest du als Datei, sie bleiben auf deinem Gerät.
 
+## 10. KI erleben
+
+In [KI erleben](https://bauinfo-hm.github.io/binfbench/ki/) bringen die Studierenden einer winzigen KI selbst etwas bei. Sie raten zuerst, geben Beispiele, sehen beim Lernen zu, schauen ins Netz hinein und suchen Bilder, auf die es hereinfällt. Alles ist echt gerechnet, auf dem eigenen Gerät und in Sekunden.
+
+**Zum Zeigen am Beamer:** Spiegele das Fenster und frag vor jedem Klick in die Runde, was passieren wird. Drei Momente tragen besonders weit:
+
+| Station | Frage vorher |
+|---|---|
+| Lernen, „absichtlich vertauscht“ | Merkt die KI, dass die Beschriftung falsch ist? |
+| Austricksen, „Fuge“ | Was sagt sie zu etwas, das sie nie gesehen hat, und wie sicher? |
+| Austricksen, „Beispiele zeigen und weiterlernen“ | Was wird besser, und was wird dabei schlechter? |
+
+**Eigene Bilder:** Oben rechts auf den Namen des Fotosatzes klicken, „Dozentenmodus einschalten“, „Eigenen Fotosatz anlegen“.
+
+1. Zwei Gruppen benennen und je mindestens 14 Bilder hineinziehen, besser 40 oder mehr. Die Seite schneidet sie quadratisch zu und verkleinert sie.
+2. Fallen ergänzen: Dinge, die leicht zu verwechseln sind und in beiden Gruppen fehlen.
+3. „Ausprobieren“ und einmal lernen lassen. Erkennt sie weniger als drei Viertel, sind sich die Gruppen zu ähnlich.
+4. Speichern und die Datei in Moodle stellen. Studierende öffnen sie über denselben Knopf. Liegt sie öffentlich auf GitHub, geht auch ein [Link](nachschlagen.md#zusätze-im-link-von-ki-erleben).
+
+Gut geht, was sich am Muster unterscheidet: Linien, Flecken, Kanten, Oberflächen. Farben sieht diese KI nicht. Nimm nur Bilder, die du weitergeben darfst und auf denen niemand zu erkennen ist.
+
 ## Wenn etwas hakt
 
 | Was du siehst | Was hilft |
