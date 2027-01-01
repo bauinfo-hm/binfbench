@@ -1,6 +1,7 @@
 /** In der Live-Runde mitgehen: das verteilte Notebook bekommen und auf Wunsch den Code übernehmen, der vorn gerade steht. */
 import type { JupyterFrontEnd } from '@jupyterlab/application';
 import { Dialog, Notification, showDialog } from '@jupyterlab/apputils';
+import { PageConfig, URLExt } from '@jupyterlab/coreutils';
 import type { INotebookContent } from '@jupyterlab/nbformat';
 import { NotebookPanel } from '@jupyterlab/notebook';
 
@@ -8,7 +9,7 @@ import { Ablauf } from './ablauf.ts';
 import { el, knopf, symbol } from './bau.ts';
 import { DIENST } from './leitung.ts';
 import { ablegen, paketLesen } from './material.ts';
-import { type Basis, basisVon, type IOrt, type IStand, standLesen, vollstaendig } from './stand.ts';
+import { type Basis, basisVon, type IOrt, type IStand, istIfc, standLesen, vollstaendig } from './stand.ts';
 
 interface IKarte {
   nr: number;
@@ -38,6 +39,7 @@ export class Mitgehen {
   /** „Unterschiede zeigen“ ist an: auch Zellen, die nur hier jemand geändert hat, und gleich aufgeklappt */
   private alle = false;
   private offen = false;
+  private ifc = false;
   private laedt = false;
   private meldung = '';
   private weg = false;
@@ -65,6 +67,7 @@ export class Mitgehen {
     if ('vorn' in m) {
       const vorher = this.stand;
       this.stand = standLesen(m.vorn);
+      this.ifc = istIfc(m.vorn);
       this.meldung = this.meldung.startsWith(AUF_STAND) ? '' : this.meldung; // vorn geht es weiter
       const { ablauf, stand } = this;
       if (ablauf && stand) {
@@ -80,7 +83,7 @@ export class Mitgehen {
     if ('material' in m) {
       this.karte = m.material;
       // Nach jedem Verbinden kommt die Karte wieder. Geladen wird nur, was neu ist.
-      if (this.gewollt && this.karte && this.geladen !== this.kennung) {
+      if (this.gewollt && !this.ifc && this.karte && this.geladen !== this.kennung) {
         // Alle im Raum erfahren es gleichzeitig, laden sollen sie nacheinander.
         void this.laden(m.art === 'material' ? 3000 : 300);
       }
@@ -239,7 +242,10 @@ export class Mitgehen {
     };
     const teile: HTMLElement[] = [];
     let text = this.meldung;
-    if (this.laedt) {
+    if (this.ifc) {
+      text = 'In dieser Runde geht es um IFC-Modelle. Sie laufen in der IFC-Modell-Umgebung.';
+      teile.push(mit('weiter', 'Dort mitmachen', 'Öffnet die IFC-Modell-Umgebung in einem neuen Tab und tritt dort der Runde bei.', () => window.open(URLExt.join(PageConfig.getBaseUrl(), `ifc/?live=${this.id}`), '_blank', 'noopener'), 'binf-lektion-haupt', 'Öffnet einen neuen Tab'));
+    } else if (this.laedt) {
       text = 'Das Notebook zur Vorlesung kommt gerade …';
     } else if (!this.pfad && this.karte && !this.gewollt) {
       text = 'Zu dieser Vorlesung gibt es ein Notebook. Möchtest du es laden?';
@@ -308,7 +314,7 @@ export class Mitgehen {
       return this.node.replaceChildren(klappe);
     }
     const fokus = [...this.node.querySelectorAll('button')].indexOf(document.activeElement as HTMLButtonElement);
-    this.node.replaceChildren(...(text || teile.length ? [el('h3', '', 'Notebook'), status, ...(teile.length ? [el('div', '', ...teile)] : [])] : []));
+    this.node.replaceChildren(...(text || teile.length ? [el('h3', '', this.ifc ? 'IFC-Modelle' : 'Notebook'), status, ...(teile.length ? [el('div', '', ...teile)] : [])] : []));
     if (fokus >= 0) {
       this.node.querySelectorAll('button')[fokus]?.focus();
     }

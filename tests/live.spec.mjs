@@ -447,6 +447,14 @@ try {
     const t = await bench('?live=ABC234', {}, s => s.routeWebSocket(/live\/r\//, w => w.onMessage(() => w.send(JSON.stringify({ art: 'da', lage: { art: 'neu', frage: 'x', offen: true }, wahl: null, signale: [] })))));
     await t.getByText('Lade die Seite neu, du bleibst dabei').waitFor();
   });
+  await schritt('Eine IFC-Runde führt in die IFC-Modell-Umgebung', async () => {
+    const t = await bench('?live=ABC234', {}, s => s.routeWebSocket(/live\/r\//, w => w.onMessage(() => w.send(JSON.stringify({ art: 'da', lage: null, wahl: null, signale: [], vorn: '{"ifc":1}', material: { nr: 1, karte: '0'.repeat(32), groesse: 9 } })))));
+    await t.getByText('In dieser Runde geht es um IFC-Modelle').waitFor();
+    wahr(!(await t.getByText('Möchtest du es laden').count()), 'Bietet ein Notebook an');
+    await bild(t, 'ifc'); await lesbar(t, 'IFC-Runde');
+    const [neu] = await Promise.all([t.context().waitForEvent('page'), t.getByRole('button', { name: 'Dort mitmachen' }).click()]);
+    await neu.waitForURL(u => u.pathname.endsWith('/ifc/') && !u.pathname.includes('/lab/') && u.search === '?live=ABC234');
+  });
   await schritt('Ohne Adresse ist nichts davon zu sehen', async () => {
     adresse = '';
     const s = await bench('?modus=dozent');
