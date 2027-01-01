@@ -122,6 +122,7 @@ def main() -> None:
     lauf(sys.executable, "-m", "jupyterlite_core", "build")
 
     seite_anpassen()
+    shutil.copytree(WURZEL / "ifc" / "dist", DIST / "ifc", ignore=shutil.ignore_patterns("stand"))
     lauf(sys.executable, "werkzeuge/sprache.py")
     lauf(sys.executable, "werkzeuge/lizenzen.py")
     lauf(sys.executable, "werkzeuge/version.py")

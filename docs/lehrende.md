@@ -117,6 +117,28 @@ Mit einzelnen Dateien in Moodle kommst du weit. Für ein ganzes Semester ist ein
 2. Erzeuge auf der Seite [Links für Moodle](https://bauinfo-hm.github.io/binfbench/moodle.html) einen Link und lege ihn in Moodle als „Link/URL“ an, Darstellung „Neues Fenster“.
 3. Soll der Kurs auf der Startseite stehen oder nur für die Hochschule sichtbar sein, hilft [„Kurse pflegen“](../README.md#kurse-pflegen). Dafür brauchst du Schreibrechte in diesem Repo oder bittest die Verantwortlichen.
 
+## 8. IFC-Modelle zeigen
+
+In der [IFC-Modell-Umgebung](https://bauinfo-hm.github.io/binfbench/ifc/) zeigst du Modelle, und alle sehen auf ihrem Gerät dasselbe wie du. Zum Ausprobieren: „Beispielhaus ansehen“.
+
+**Vorher:** Öffne dein Modell einmal und sieh nach, ob alles da ist. Ist es gepackt größer als 5 MB, kannst du es in der Runde nicht verteilen. Stell es dann in Moodle. Die Studierenden öffnen es selbst und folgen dir trotzdem. Interessante Stellen kannst du vorab unter „Anmerkungen“ festhalten und der Reihe nach durchgehen.
+
+**In der Vorlesung:**
+
+1. „Live“ öffnen. Beim ersten Mal unter „Für Lehrende“ den Dozentenmodus einschalten, er gilt auch für die Programmierumgebung.
+2. „Beamerfenster öffnen“, das Fenster auf den Beamer ziehen und einmal hineinklicken. Der Bildschirm muss auf „Erweitern“ stehen.
+3. „Live-Runde starten“, beim ersten Mal mit deinem Dozentenschlüssel. Auf dem Beamer stehen QR-Code und ID.
+4. „Modelle verteilen“. Verteile nur Modelle, die du weitergeben darfst. Mit dem Ende der Runde sind sie beim Dienst gelöscht, auf den Geräten der Studierenden bleiben sie.
+
+| Du möchtest … | So geht es |
+|---|---|
+| etwas zeigen | drehen, auswählen, schneiden, einfärben. Alle, die folgen, sehen es sofort. |
+| in Ruhe die nächste Ansicht vorbereiten | „Alle sehen deine Ansicht“ anklicken, dann bleibt bei ihnen die letzte stehen. Der Beamer zeigt dich weiter. |
+| alle zu einer Frage holen | „Abstimmen lassen“ oder „Wer ist fertig?“ |
+| dass sie selbst suchen | „Wer ist fertig?“ stellen. Wer dreht oder klickt, schaut allein weiter und kommt mit „Zurück zur Ansicht von vorn“ wieder zu dir. |
+
+Ideen für die erste Stunde: Mit der Beispielprüfung herausfinden, warum das Haus drei Anforderungen nicht erfüllt. Die Haustechnik dazuladen, die fünf Kollisionen suchen und als BCF abgeben.
+
 ## Wenn etwas hakt
 
 | Was du siehst | Was hilft |
