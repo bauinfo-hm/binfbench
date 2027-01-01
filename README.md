@@ -91,7 +91,9 @@ Der Knopf „Blöcke“ zeigt die gewählte Codezelle als Blöcke, wie bei Scrat
 
 ## Lektionen: Notebooks Schritt für Schritt
 
-Eine Lektion ist eine Datei neben dem Notebook, mit demselben Namen und der Endung `.lektion`. Sie legt fest, in welchen Schritten man durch das Notebook geht. Damit genügt eine Fassung des Notebooks: Die Lösung bleibt verborgen, bis man sie aufdeckt. Das Original ändert sich nie, die Arbeit liegt in `…_meine_lektion.ipynb`.
+Eine Lektion ist eine Datei neben dem Notebook, mit demselben Namen und der Endung `.lektion`. Sie legt fest, in welchen Schritten man durch das Notebook geht. Damit genügt eine Fassung des Notebooks. Das Original ändert sich nie.
+
+Die `.lektion` ist nur für Lehrende. Studierende bekommen ein Notebook, das die Schritte schon enthält, siehe „Weitergeben“. Ins Kurs-Repo gehört also dieses Notebook, nicht die Lektion und nicht das Original mit den Lösungen. Ohne Dozentenmodus lässt sich eine `.lektion` nicht starten.
 
 Jeder Schritt hat eine Art:
 
@@ -111,7 +113,7 @@ Dazu kommen je nach Bedarf Antworten zur Auswahl, Erklärungen zu einzelnen Zeil
 
 ### Für Lehrende
 
-Alles für Lehrende erscheint erst im Dozentenmodus, auch der Hinweis, dass es zu einem Notebook eine Lektion gibt. Man schaltet ihn ein, indem man einmal https://bauinfo-hm.github.io/binfbench/lab/index.html?modus=dozent öffnet. Er gilt dann für diesen Browser und, bei Chrome und Edge, auch für die daraus installierte App, bis man ihn unter „Mehr“ ausschaltet. Ohne ihn steht nirgends etwas davon. Er ist kein Schutz, sondern hält die Ansicht der Studierenden einfach.
+Alles für Lehrende erscheint erst im Dozentenmodus, auch der Hinweis, dass es zu einem Notebook eine Lektion gibt. Man schaltet ihn unter „Mehr“ ein und aus oder öffnet einmal https://bauinfo-hm.github.io/binfbench/lab/index.html?modus=dozent. Er gilt dann für diesen Browser und, bei Chrome und Edge, auch für die daraus installierte App. Ohne ihn sieht man nur den Schalter. Er ist kein Schutz, sondern hält die Ansicht der Studierenden einfach.
 
 1. Notebook öffnen, „Mehr“, „Lektion zu diesem Notebook …“. Ein Vorschlag für die Schritte steht schon da.
 2. Schritte im Formular anpassen, dazu Notizen, geplante Minuten, Varianten und Hinweise zum Einblenden. Mit „Eigenarbeit in Minuten“ startet beim Vorführen eine Uhr auf dem Beamer, sobald man „Weiter“ drückt. Das nächste „Weiter“ beendet sie. Im Selbststudium steht die Zeit als Richtwert da.
@@ -123,10 +125,10 @@ Weiter und zurück geht es mit Bild ab und Bild auf, also auch mit einem Present
 
 **Gemeinsam programmieren:** Im Formular klickt man die Zeilen an, die erst in der Vorlesung entstehen, und beschreibt, was dort hineinkommt. Auf dem Beamer und im Skript der Studierenden steht an der Stelle „# Lücke 2: …“, den Code sieht nur die Referentenansicht. „Weiter“ springt zur nächsten Lücke und markiert sie. Dort stehen die Musterlösung und die eigene Erklärung dazu. Ob man selbst tippt oder die Lösung einsetzt, entscheidet man in dem Moment: Das nächste „Weiter“ füllt eine leere Lücke, der Knopf daneben ersetzt auch einen angefangenen Versuch, „Alle füllen“ erledigt den Rest auf einmal.
 
-Lösungen und Notizen stehen lesbar in der Lektion und im Original-Notebook. Zum Weitergeben gibt es zwei Fassungen:
+**Weitergeben:** Lösungen und Notizen stehen lesbar in der Lektion und im Original-Notebook. Für Studierende lädt man auf der Seite der Lektion eines von zwei Notebooks herunter:
 
-- „Leeres Skript“ für die Vorlesung: ein einziges Notebook mit denselben Schritten und Lücken wie auf dem Beamer. Lösungen, Inhalte der Lücken und Notizen fehlen auch im Text der Datei. Nur „Zeilen ordnen“ und „Werte eintragen“ enthalten, womit sie prüfen.
-- „Fürs Selbststudium“: die Lektion ohne Notizen, Hinweise und Zeitplan. Lösungen lassen sich darin aufdecken. Sie gehört zusammen mit dem Notebook in einen Kurs.
+- „Leeres Skript“ für die Vorlesung: mit denselben Schritten und Lücken wie auf dem Beamer. Lösungen, Inhalte der Lücken und Notizen fehlen auch im Text der Datei. Nur „Zeilen ordnen“ und „Werte eintragen“ enthalten, womit sie prüfen.
+- „Fürs Selbststudium“: mit allen Schritten, ohne Notizen, Hinweise und Zeitplan. Lösungen lassen sich darin aufdecken, stehen also auch in der Datei.
 
 ### Live-Runde
 

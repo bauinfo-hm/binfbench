@@ -7,7 +7,7 @@ import { Widget } from '@lumino/widgets';
 
 import { SYMBOLE } from './ablauf.ts';
 import { el, herunterladen, knopf, satz, symbol, bildknopf } from './bau.ts';
-import { beiWechsel, istDozent } from './dozent.ts';
+import { beiWechsel, istDozent, schalten } from './dozent.ts';
 import { ARTEN, type Art, type ILektion, type ISchritt, type ITabelle, type IVerweis, fertigerCode, finden, leeresSkript, lesen, notebookAus, ohneNotizen, quelltext, schreiben, verloren, verweis, zusammenbauen } from './format.ts';
 import { teilen, umschalten } from './luecken.ts';
 import { LEER } from './uebungen.ts';
@@ -70,10 +70,10 @@ export class LektionSeite extends Widget {
     }
   }
 
-  /** Eine Datei genügt: Das Skript bringt Schritte und Zellen schon mit. */
-  private skript(): void {
-    const fertig = zusammenbauen(this.lektion!, this.notebook!, () => crypto.randomUUID().slice(0, 13));
-    herunterladen(PathExt.basename(this.context.path).replace(/\.lektion$/, '_skript.ipynb'), JSON.stringify(leeresSkript(fertig), null, 1));
+  /** Studierende bekommen nur ein Notebook. Es bringt Schritte und Zellen schon mit, die Lektion bleibt bei den Lehrenden. */
+  private weitergeben(loesungen: boolean): void {
+    const fertig = zusammenbauen(ohneNotizen(this.lektion!), this.notebook!, () => crypto.randomUUID().slice(0, 13));
+    herunterladen(PathExt.basename(this.context.path).replace(/\.lektion$/, loesungen ? '_selbststudium.ipynb' : '_skript.ipynb'), JSON.stringify(loesungen ? fertig : leeresSkript(fertig), null, 1));
   }
 
   private speichern(): void {
@@ -85,8 +85,12 @@ export class LektionSeite extends Widget {
   private malen(): void {
     const { scrollTop } = this.node;
     const l = this.lektion!;
-    const dozent = istDozent();
-    const bearbeiten = this.bearbeiten && dozent;
+    if (!istDozent()) {
+      this.node.replaceChildren(el('h1', '', l.titel || 'Lektion'), el('p', '', 'Diese Datei ist für Lehrende. Zum Mitarbeiten und Üben brauchst du nur das Notebook.'),
+        el('div', 'binf-lektion-leiste', knopf('Dozentenmodus einschalten', () => schalten(true), '', 'Für Lehrende: diese Lektion vorführen und bearbeiten')));
+      return;
+    }
+    const { bearbeiten } = this;
     const teile: HTMLElement[] = [el('h1', '', l.titel || 'Lektion')];
     if (!this.notebook) {
       teile.push(el('p', 'binf-lektion-meldung', `Das Notebook „${l.notebook}“ fehlt oder lässt sich nicht lesen. Es gehört in denselben Ordner wie die Lektion.`));
@@ -98,19 +102,20 @@ export class LektionSeite extends Widget {
       await this.context.save();
       await this.starten(vorfuehren);
     };
-    const start = knopf('Lektion starten', () => los(false), 'binf-lektion-haupt', 'Schritt für Schritt im eigenen Tempo');
-    const zwei = knopf('Vorführen', () => los('zwei'), '', 'Referentenansicht hier, Publikumsfenster auf dem Beamer');
+    const zwei = knopf('Vorführen', () => los('zwei'), 'binf-lektion-haupt', 'Referentenansicht hier, Publikumsfenster auf dem Beamer');
     const eins = knopf('Vorführen auf einem Bildschirm', () => los('eins'), '', 'Große Schrift, ohne Notizen, wenn der Beamer deinen Bildschirm spiegelt');
-    start.disabled = zwei.disabled = eins.disabled = !this.notebook || !l.schritte.length;
-    teile.push(el('div', 'binf-lektion-leiste', start, ...(dozent ? [zwei, eins, knopf(bearbeiten ? 'Fertig' : 'Bearbeiten', () => {
+    const probe = knopf('Ausprobieren', () => los(false), '', 'Die Schritte selbst durchgehen, so wie Studierende es tun');
+    const skript = knopf('Leeres Skript', () => this.weitergeben(false), '', 'Für die Vorlesung: ein Notebook mit allen Schritten und Lücken, ohne Lösungen und Notizen');
+    const selbst = knopf('Fürs Selbststudium', () => this.weitergeben(true), '', 'Zum Üben danach: ein Notebook mit allen Schritten, Lösungen zum Aufdecken, ohne deine Notizen');
+    [zwei, eins, probe, skript, selbst].forEach(k => (k.disabled = !this.notebook || !l.schritte.length));
+    teile.push(el('div', 'binf-lektion-leiste', zwei, eins, probe, knopf(bearbeiten ? 'Fertig' : 'Bearbeiten', () => {
       this.bearbeiten = !bearbeiten;
       this.malen();
-    }), knopf('Leeres Skript', () => this.skript(), '', 'Für die Vorlesung: ein Notebook mit allen Schritten und Lücken, ohne Lösungen und Notizen'),
-      knopf('Fürs Selbststudium', () => herunterladen(PathExt.basename(this.context.path), schreiben(ohneNotizen(l))), '', 'Die Lektion ohne deine Notizen, Hinweise und den Zeitplan. Lösungen lassen sich darin aufdecken.')] : [])));
+    })), el('div', 'binf-lektion-leiste', el('span', '', 'Notebook für Studierende herunterladen:'), skript, selbst));
     if (bearbeiten) {
       teile.push(...this.formular());
     } else {
-      teile.push(el('p', '', `${l.schritte.length} Schritte. Das Original-Notebook bleibt, wie es ist, du arbeitest in einer eigenen Datei.`));
+      teile.push(el('p', '', `${l.schritte.length} Schritte. Das Original-Notebook bleibt, wie es ist.`));
       teile.push(el('ol', 'binf-lektion-schritte', ...l.schritte.map(s => el('li', '', this.art(s), ` ${s.titel}`))));
     }
     this.node.replaceChildren(...teile);

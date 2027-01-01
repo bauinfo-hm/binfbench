@@ -11,7 +11,7 @@ import { Ablauf } from './ablauf.ts';
 import { el, knopf } from './bau.ts';
 import { LektionSeite } from './bearbeiten.ts';
 import { entwurf, type IArbeit, lesen, MERKMAL, notebookAus, schreiben, textAus, verloren, zusammenbauen } from './format.ts';
-import { adresse, ausschalten, beiWechsel, istDozent } from './dozent.ts';
+import { beiWechsel, istDozent, schalten } from './dozent.ts';
 import { kannLive, Teilnahme } from './teilnehmen.ts';
 import { Vorfuehrung } from './vorfuehren.ts';
 
@@ -188,17 +188,17 @@ const plugin: JupyterFrontEndPlugin<void> = {
         }
       }
     });
+    let meldung = '-';
     commands.addCommand(`${ID}:dozent`, {
-      label: 'Dozentenmodus ausschalten',
-      caption: 'Zeigt die BINF Bench so, wie Studierende sie sehen',
+      label: () => (istDozent() ? 'Dozentenmodus ausschalten' : 'Dozentenmodus einschalten'),
+      caption: () => (istDozent() ? 'Zeigt die BINF Bench so, wie Studierende sie sehen' : 'Für Lehrende: Lektionen erstellen und vorführen'),
       describedBy: { args: { type: 'object', properties: {} } },
-      isVisible: istDozent,
-      isEnabled: istDozent,
       execute: () => {
-        ausschalten();
-        Notification.info(`Dozentenmodus ist aus. Du siehst jetzt, was Studierende sehen. Wieder einschalten: ${adresse()} öffnen.`, {
-          autoClose: false, actions: [{ label: 'Link kopieren', callback: () => void navigator.clipboard?.writeText(adresse()) }]
-        });
+        schalten(!istDozent());
+        Notification.dismiss(meldung); // sonst stehen „an“ und „aus“ übereinander
+        meldung = Notification.info(istDozent()
+          ? 'Dozentenmodus ist an. Öffne ein Notebook und wähle „Mehr“, „Lektion zu diesem Notebook …“, oder öffne eine Lektion.'
+          : 'Dozentenmodus ist aus. Du siehst jetzt, was Studierende sehen. Unter „Mehr“ schaltest du ihn wieder ein.', { autoClose: 8000 });
       }
     });
     beiWechsel(() => {
