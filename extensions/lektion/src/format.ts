@@ -318,3 +318,23 @@ export function mitschrift(notebook: INotebookContent): INotebookContent {
   merken();
   return { ...notebook, metadata: metadata as any, cells };
 }
+
+type IDatei = { content?: any; format?: string | null };
+/** Hochgeladene Dateien liegen als Base64 oder Text im Speicher, bis sie jemand in der BINF Bench speichert. */
+export function textAus({ content, format }: IDatei): string {
+  return format === 'base64' ? new TextDecoder().decode(Uint8Array.from(atob(content), z => z.charCodeAt(0))) : String(content);
+}
+export function notebookAus(datei: IDatei): INotebookContent {
+  let notebook = datei.content;
+  if (typeof notebook === 'string') {
+    try {
+      notebook = JSON.parse(textAus(datei));
+    } catch {
+      notebook = null;
+    }
+  }
+  if (!Array.isArray(notebook?.cells)) {
+    throw new Error('Das Notebook zu dieser Lektion lässt sich nicht lesen. Lade es noch einmal hoch.');
+  }
+  return notebook;
+}
