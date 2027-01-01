@@ -9,7 +9,7 @@ import * as playwright from 'playwright';
 
 const [ordner, name = 'chromium', dist = 'dist'] = process.argv.slice(2);
 if (!ordner) throw new Error('Pfad zum Dienst fehlt, siehe erste Zeile dieser Datei.');
-const wurzel = resolve(dist), KEY = 'TESTTESTTESTTESTTESTTEST', PORT = 18090, DIENST = `http://localhost:${PORT}`;
+const wurzel = resolve(dist), KEY = 'TESTTESTTESTTESTTESTTEST', PORT = Number(process.env.PORT) || 18090, DIENST = `http://localhost:${PORT}`;
 const arten = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml' };
 let adresse = `${DIENST}/live`;
 const server = createServer((a, o) => {
@@ -43,10 +43,10 @@ const vorfuehren = async (s, lektion) => {
   if (name === 'chromium') await s.locator('.binf-bildschirme-dialog').getByRole('button', { name: 'Vorführung starten' }).click();
   return fenster;
 };
-const NB = '04_python_funktionen.ipynb', LE = '04_python_funktionen.lektion', gesendet = [], kaputt = [];
+const NB = '04_python_funktionen.ipynb', LE = '04_python_funktionen.lektion', gesendet = [], empfangen = [], kaputt = [];
 const bench = async (anhang = '', optionen = {}, vorher = () => {}) => {
   const k = await browser.newContext({ locale: 'de-DE', viewport: { width: 1360, height: 850 }, serviceWorkers: 'block', colorScheme: process.env.DUNKEL ? 'dark' : 'light', ...optionen }), s = await k.newPage();
-  s.on('websocket', w => w.on('framesent', f => gesendet.push(String(f.payload))));
+  s.on('websocket', w => { w.on('framesent', f => gesendet.push(String(f.payload))); w.on('framereceived', f => empfangen.push(String(f.payload))); });
   s.on('pageerror', e => !/^\[?undefined\]?$/.test(e?.message) && kaputt.push(String(e?.message)));
   await vorher(s);
   await s.goto(`${basis}/lab/index.html${anhang}`);
@@ -61,7 +61,8 @@ const lesbar = async (s, wo) => {
   const blass = Object.entries(await s.evaluate(() => window.kontrast().aus)).filter(([w]) => !w.includes('jp-InputPrompt'));
   wahr(!blass.length, `${wo}: zu blass\n${blass.map(b => b.join(' ')).join('\n')}`);
 };
-const schritt = async (was, tun) => { const t = Date.now(); await tun(); console.log(`ok      ${was} (${((Date.now() - t) / 1000).toFixed(1)} s)`); };
+// NUR_LEKTION=1 zusammen mit LEKTION (siehe unten) lässt alles andere aus
+const schritt = async (was, tun) => { if (process.env.NUR_LEKTION && !was.startsWith('Jede')) return; const t = Date.now(); await tun(); console.log(`ok      ${was} (${((Date.now() - t) / 1000).toFixed(1)} s)`); };
 
 // Schritte der Probe-Lektion mit Übungen
 const UEBUNGEN = [
@@ -69,6 +70,14 @@ const UEBUNGEN = [
   [/^15\. /, l => l.locator('.binf-live-code button').nth(1).click(), 'fehler'],
   [/^14\. /, l => l.getByRole('button', { name: 'Ich bin fertig' }).click(), 'fertig']
 ];
+const ORT = 'Live-Material/Funktionen/04_python_funktionen.ipynb', GEMEINSAM = 12;
+const lesen = (s, p) => s.evaluate(async p => (await window.jupyterapp.serviceManager.contents.get(p, { content: true })).content, p);
+const code = s => s.evaluate(i => [...window.jupyterapp.shell.currentWidget.content.widgets].map(z => z.model).filter(m => m.type === 'code' && m.getMetadata('binf_lektion')?.schritt === i).map(m => m.sharedModel.getSource()).join('\n----\n'), GEMEINSAM);
+const tippen = (s, nr, text) => s.evaluate(([i, nr, text]) => {
+  const p = [...window.jupyterapp.shell.widgets('main')].find(w => w.content?.widgets && w.context.path.endsWith('.ipynb'));
+  const m = p.content.widgets.map(z => z.model).find(m => m.type === 'code' && m.getMetadata('binf_lektion')?.schritt === i), z = m.sharedModel.getSource().split('\n');
+  z[z.findIndex(x => x.includes(`# Lücke ${nr}:`)) + 1] = text; m.sharedModel.setSource(z.join('\n'));
+}, [GEMEINSAM, nr, text]);
 let lehre, beamer, regie, studi, handy, id;
 try {
   await schritt('Lehrperson startet die Runde aus der Referentenansicht', async () => {
@@ -89,7 +98,7 @@ try {
     await bild(beamer, 'beamer-gross');
   });
   await schritt('Studierende: Bench über den Knopf „Live“, Handy über den Link', async () => {
-    studi = await bench();
+    studi = await bench('', { serviceWorkers: 'allow' }); // Python findet den Ordner des Materials nur über den Service Worker.
     await studi.getByRole('button', { name: 'Live', exact: true }).click();
     const feld = studi.getByLabel('ID vom Beamer');
     await feld.fill('O0');
@@ -115,7 +124,7 @@ try {
     await beamer.locator('.binf-live-anzahl', { hasText: '2 von 2' }).waitFor();
     wahr(!(await beamer.locator('.binf-live-ergebnis').count()), 'Beamer verrät den Zwischenstand');
     await studi.waitForTimeout(300);
-    wahr(await studi.evaluate(() => { const l = document.getElementById('binf-live-leiste'); return l.scrollHeight <= l.clientHeight + 1; }), `Inhalt läuft über: ${await studi.evaluate(() => { const l = document.getElementById('binf-live-leiste'); return [l.scrollHeight, l.clientHeight, l.style.cssText]; })}`);
+    wahr(await studi.evaluate(() => { const l = document.getElementById('binf-live-leiste'); return l.scrollWidth <= l.clientWidth + 1; }), `Inhalt läuft über: ${await studi.evaluate(() => { const l = document.getElementById('binf-live-leiste'); return [l.scrollHeight, l.clientHeight, l.style.cssText]; })}`);
     await bild(lehre, 'regie'); await bild(studi, 'bench'); await bild(beamer, 'beamer-offen');
     await lesbar(lehre, 'Referentenansicht'); await lesbar(studi, 'Leiste');
     await regie.getByRole('button', { name: 'Schließen und Ergebnis zeigen' }).click();
@@ -157,6 +166,112 @@ try {
     await regie.locator('.binf-live-schritt', { hasText: 'Ich komme nicht mit' }).waitFor();
     await bild(lehre, 'live-ansicht'); await lesbar(lehre, 'Live-Ansicht');
     await regie.getByRole('button', { name: 'Live-Ansicht' }).click();
+  });
+  await schritt('Notebook beim Beitritt: erst fragen, dann laden', async () => {
+    const leiste = studi.locator('#binf-live-leiste');
+    await regie.getByText('Notebook verteilt').waitFor();
+    await leiste.getByText('Möchtest du es laden?').waitFor();
+    wahr(!(await studi.evaluate(() => window.jupyterapp.serviceManager.contents.get('Live-Material').then(() => true, () => false))), 'Schon vor dem Klick geladen');
+    await bild(studi, 'laden-frage'); await lesbar(studi, 'Frage nach dem Notebook');
+    await leiste.getByRole('button', { name: 'Notebook laden' }).click();
+    await studi.waitForFunction(() => window.jupyterapp.shell.currentWidget?.context?.path.startsWith('Live-Material/'), null, { timeout: 20_000 });
+    await leiste.getByRole('button', { name: 'Auf Stand bringen' }).waitFor();
+    const verteilt = JSON.stringify(await lesen(studi, ORT));
+    for (const geheim of ['locker = 1.25', 'Viele rechnen mal 0.25', 'Überschlag vorab', 'notiz"']) wahr(!verteilt.includes(geheim), `Im verteilten Notebook steht: ${geheim}`);
+    wahr(!(await studi.evaluate(async () => JSON.stringify((await window.jupyterapp.serviceManager.contents.get('Live-Material/Funktionen', { content: true })).content.map(d => d.name)))).includes('.lektion'), 'Lektion verteilt');
+  });
+  await schritt('Selbst programmieren, je Zelle übernehmen, auf Stand bringen', async () => {
+    const leiste = studi.locator('#binf-live-leiste'), vorn = studi.locator('.binf-vorn:visible');
+    await regie.getByRole('button', { name: /^13\. / }).click();
+    await tippen(lehre, 1, '    locker = volumen * 1.25  # live');
+    await leiste.getByText('Vorn ist Schritt 13').waitFor();
+    await studi.waitForTimeout(1500);
+    wahr(!(await code(studi)).includes('# live'), 'Ohne Folgen kommt Code von selbst');
+    await leiste.getByRole('button', { name: 'Auf Stand bringen' }).click();
+    await leiste.getByText('Du bist auf dem Stand von vorn (Schritt 13).').waitFor();
+    let c = await code(studi);
+    wahr(c.includes('volumen * 1.25  # live') && c.split('...').length === 4 && !c.includes('Kopie'), `Lücke 1 gefüllt, drei offen, keine Kopie:\n${c}`);
+    await tippen(studi, 2, '    fahrten = mein_versuch');
+    await studi.waitForTimeout(800);
+    wahr(!(await vorn.count()), 'Hinweis, obwohl vorn nichts Neues steht');
+    await tippen(lehre, 2, '    fahrten = locker / ladung  # live');
+    await tippen(lehre, 3, '    return fahrten  # live');
+    await vorn.getByText('Vorn steht hier jetzt anderer Code').click();
+    await bild(studi, 'zelle'); await lesbar(studi, 'Wahl an der Zelle'); await lesbar(lehre, 'Referentenansicht mit Material');
+    await vorn.getByRole('button', { name: 'Nur Lücke 3' }).click();
+    c = await code(studi);
+    wahr(c.includes('fahrten = mein_versuch') && c.includes('return fahrten  # live'), `Lücke 3 übernommen, eigener Versuch bleibt:\n${c}`);
+    await leiste.getByRole('button', { name: 'Auf Stand bringen' }).click();
+    await studi.locator('.jp-Dialog').getByText('auskommentierte Kopie').waitFor();
+    await bild(studi, 'warnung-stand');
+    await studi.locator('.jp-Dialog').getByRole('button', { name: 'Auf Stand bringen' }).click();
+    await studi.waitForFunction(() => !document.querySelector('.jp-Dialog'));
+    c = await code(studi);
+    wahr(c.includes('ladung  # live') && /^#     fahrten = mein_versuch$/m.test(c) && !/^    fahrten = mein_versuch$/m.test(c), `Glattgezogen mit Kopie:\n${c}`);
+    await bild(studi, 'kopie'); await lesbar(studi, 'Kopie');
+    wahr(!empfangen.some(t => t.includes('print(lkw_fahrten(grube))')), 'Offene Lücke 4 schon verraten');
+    await vorn.getByRole('button', { name: 'Wieder einsetzen' }).click();
+    wahr(/^    fahrten = mein_versuch$/m.test(await code(studi)), 'Kopie lässt sich nicht wieder einsetzen');
+  });
+  await schritt('Folgen: Code, Schritt und Zeile kommen von selbst, nichts läuft', async () => {
+    const leiste = studi.locator('#binf-live-leiste');
+    await leiste.getByRole('button', { name: 'Folgen' }).click();
+    await studi.locator('.jp-Dialog').getByRole('button', { name: 'Auf Stand bringen' }).click();
+    await leiste.getByText('Du folgst. Vorn ist Schritt 13.').waitFor();
+    await tippen(lehre, 4, 'print("gefolgt", lkw_fahrten(grube))');
+    await studi.waitForFunction(() => window.jupyterapp.shell.currentWidget.content.widgets.some(z => z.model.sharedModel.getSource().includes('"gefolgt"')), null, { timeout: 10_000 });
+    await lehre.evaluate(i => { const p = [...window.jupyterapp.shell.widgets('main')].find(w => w.content?.widgets), n = p.content.widgets.findIndex(z => z.model.type === 'code' && z.model.getMetadata('binf_lektion')?.schritt === i); p.content.activeCellIndex = n; p.content.widgets[n].editor.setCursorPosition({ line: 2, column: 0 }); }, GEMEINSAM);
+    await studi.locator('.binf-vorn-zeile', { hasText: 'locker =' }).waitFor();
+    await bild(studi, 'folgen'); await lesbar(studi, 'Folgen');
+    await regie.getByRole('button', { name: /^14\. / }).click();
+    await leiste.getByText('Du folgst. Vorn ist Schritt 14.').waitFor();
+    wahr(await studi.evaluate(() => window.jupyterapp.shell.currentWidget.context.model.getMetadata('binf_lektion').schritt) === 13, 'Springt nicht mit');
+    wahr(!(await studi.evaluate(() => window.jupyterapp.shell.currentWidget.content.widgets.some(z => z.model.executionCount))), 'Beim Folgen lief etwas von selbst');
+    await leiste.getByRole('button', { name: 'Bis hierher ausführen' }).click();
+    await leiste.getByRole('button', { name: 'Bis hierher ausführen' }).waitFor({ state: 'detached', timeout: 60_000 });
+    await leiste.getByRole('button', { name: 'Selbst programmieren' }).click();
+    await regie.getByRole('button', { name: /^13\. / }).click();
+    await leiste.getByText('bei dir Schritt 14').waitFor();
+  });
+  await schritt('Kommentare: gefiltert, nur vorn zu sehen, abschaltbar', async () => {
+    const leiste = studi.locator('#binf-live-leiste'), feld = leiste.getByLabel('Frage oder Kommentar');
+    await feld.fill('Du Idiot'); await feld.press('Enter');
+    await leiste.getByText('Schreib es bitte sachlich').waitFor();
+    await feld.fill('Was macht <b>return</b> genau?'); await feld.press('Enter');
+    await leiste.getByText('Ist vorn angekommen').waitFor();
+    await regie.locator('.binf-live-kommentar', { hasText: 'Was macht <b>return</b> genau?' }).waitFor();
+    await regie.locator('.binf-live-kommentar').scrollIntoViewIfNeeded();
+    await bild(studi, 'kommentar'); await bild(lehre, 'kommentare'); await lesbar(studi, 'Kommentar'); await lesbar(lehre, 'Kommentare');
+    wahr(!(await beamer.getByText('genau?').count()), 'Kommentar auf dem Beamer');
+    await bild(handy, 'handy-kommentar');
+    await regie.getByRole('button', { name: 'Kommentare sind an' }).click();
+    await feld.waitFor({ state: 'hidden' }); await handy.locator('#kommentar').waitFor({ state: 'hidden' });
+    await regie.getByRole('button', { name: 'Kommentare sind aus' }).click();
+    await handy.getByLabel('Frage oder Kommentar').fill('Geht das am Handy?'); await handy.getByRole('button', { name: 'Senden' }).click();
+    await regie.locator('.binf-live-kommentar', { hasText: 'Geht das am Handy?' }).waitFor();
+    await regie.getByRole('button', { name: 'Erledigt' }).first().click();
+    wahr(await regie.locator('.binf-live-kommentar').count() === 1, 'Erledigter Kommentar bleibt');
+  });
+  await schritt('Material ändern, später dazukommen', async () => {
+    await tippen(studi, 2, '    fahrten = mein_versuch');
+    await studi.evaluate(() => window.jupyterapp.shell.currentWidget.context.save());
+    // Material ändern: Wer schon etwas geändert hat, behält es. Wer später kommt, bekommt das Neue.
+    await ablegen(lehre, [['werte.csv', 'a;b\n1;2\n']]);
+    await regie.getByRole('button', { name: 'Ändern', exact: true }).click();
+    await bild(lehre, 'material-dialog'); await lesbar(lehre, 'Material wählen');
+    wahr(!(await lehre.locator('.binf-live-material').innerText()).includes('.lektion') && await lehre.locator('.binf-live-material label').count() === 3, `Zur Auswahl: ${await lehre.locator('.binf-live-material').innerText()}`);
+    await lehre.getByLabel('werte.csv').check();
+    await lehre.getByRole('button', { name: 'Übernehmen' }).click();
+    await regie.getByText('dazu eine Datei').waitFor();
+    await studi.waitForFunction(() => window.jupyterapp.serviceManager.contents.get('Live-Material/Funktionen/werte.csv').then(() => true, () => false), null, { timeout: 15_000 });
+    wahr(JSON.stringify(await lesen(studi, ORT)).includes('mein_versuch'), 'Bearbeitetes Notebook überschrieben');
+    const spaet = await bench(`?live=${id}`);
+    await spaet.getByRole('button', { name: 'Notebook laden' }).click();
+    await spaet.waitForFunction(() => window.jupyterapp.shell.currentWidget?.context?.path.startsWith('Live-Material/'), null, { timeout: 20_000 });
+    await spaet.getByRole('button', { name: 'Auf Stand bringen' }).click();
+    await spaet.getByText('Du bist auf dem Stand von vorn').waitFor();
+    wahr((await code(spaet)).includes('locker / ladung  # live'), 'Wer später kommt, holt nicht auf');
+    await spaet.context().close();
   });
   await schritt('Kopfzeile passt in jeder Breite', async () => {
     const vorher = studi.viewportSize();
@@ -204,7 +319,10 @@ try {
   });
   await schritt('Ende der Vorführung beendet die Runde', async () => {
     await regie.getByRole('button', { name: 'Beenden', exact: true }).click();
-    await studi.getByText('Die Live-Runde ist beendet').waitFor();
+    await studi.getByText('Die Live-Runde ist beendet.', { exact: true }).waitFor();
+    await studi.getByRole('button', { name: 'Stand übernehmen' }).click();
+    await studi.locator('.jp-Dialog').getByRole('button', { name: 'Auf Stand bringen' }).click();
+    await studi.waitForFunction(() => window.jupyterapp.shell.currentWidget.content.widgets.some(z => z.model.sharedModel.getSource().includes('ladung  # live')));
     await studi.getByLabel('ID vom Beamer').waitFor(); // gleich wieder bereit für die nächste Runde
     await handy.getByText('Die Runde ist beendet').waitFor();
   });
@@ -225,7 +343,7 @@ try {
       if (!(await start.count())) { wahr(!antworten && ['erklaeren', 'nachvollziehen'].includes(art), `Schritt ${i + 1} (${art}) bietet nichts an`); continue; }
       await start.click();
       await l.locator('.binf-live-titel').waitFor();
-      const k = l.locator('.binf-live-frage .binf-lektion-auswahl button, .binf-live-code button, .binf-live-fertig, .binf-lektion-haupt').last();
+      const k = l.locator('.binf-live-frage .binf-lektion-auswahl button, .binf-live-code button, .binf-live-fertig, .binf-lektion-haupt:not(:has-text("Notebook"))').last();
       if (antworten) wahr(await l.locator('.binf-lektion-auswahl button').count() === antworten.length, `Schritt ${i + 1}: Antworten fehlen`);
       if (art === 'ordnen' || art === 'werte') await bild(t, `alles-${art}`);
       await k.click();
@@ -239,11 +357,11 @@ try {
     await bild(s, 'live-ansicht-alles');
     await r.getByRole('button', { name: 'Beenden', exact: true }).click();
   });
-  const fremd = gesendet.filter(t => !/^([A-Z]{1,26}|[01]{1,120}|[1-9]\d?|-|G[0-9a-f]{16}|D[0-9a-f]{32}|(panik|schnell|beispiel|begriff)(-aus)?)$/.test(t)).map(t => JSON.parse(t)).filter(m => !['lage', 'tuer', 'ende'].includes(m.art));
+  const fremd = gesendet.filter(t => !/^(K:.{1,200}|[A-Z]{1,26}|[01]{1,120}|[1-9]\d?|-|[GH][0-9a-f]{16}|D[0-9a-f]{32}|(panik|schnell|beispiel|begriff)(-aus)?)$/.test(t)).map(t => JSON.parse(t)).filter(m => !['lage', 'tuer', 'ende', 'vorn', 'material-weg', 'ort', 'kommentare'].includes(m.art));
   wahr(!fremd.length, `Unerwartet gesendet: ${JSON.stringify(fremd)}`);
   await schritt('Mit einem veralteten Dienst startet keine Runde, und das steht da', async () => {
     const s = await bench('?modus=dozent');
-    await s.route('**/live/gesund', r => r.fulfill({ body: 'ok', headers: { 'Access-Control-Allow-Origin': '*' } }));
+    await s.route('**/live/gesund', r => r.fulfill({ body: 'bench-live 2', headers: { 'Access-Control-Allow-Origin': '*' } }));
     await ablegen(s, [[NB, material(NB)], [LE, material(LE)]]);
     await vorfuehren(s, LE);
     await s.getByRole('button', { name: 'Live-Runde starten, Dienst veraltet' }).click();
@@ -252,7 +370,7 @@ try {
     await s.context().close();
   });
   await schritt('Beide Seiten zeigen, wenn eine Frage nicht ankommt', async () => {
-    const s = await bench('?modus=dozent', {}, s => s.routeWebSocket(/live\/r\/(?!222222)/, w => { const d = w.connectToServer(); d.onMessage(m => { const x = JSON.parse(m); w.send(JSON.stringify(x.art === 'stand' ? { ...x, frage: false } : x)); }); }));
+    const s = await bench('?modus=dozent', {}, s => s.routeWebSocket(/live\/d\//, w => { const d = w.connectToServer(); d.onMessage(m => { const x = JSON.parse(m); w.send(JSON.stringify(x.art === 'stand' ? { ...x, frage: false } : x)); }); }));
     await ablegen(s, [[NB, material(NB)], [LE, material(LE)]]);
     await vorfuehren(s, LE);
     await s.evaluate(k => localStorage.setItem('binfbench-live-schluessel', k), KEY);

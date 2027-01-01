@@ -3,10 +3,13 @@
  * sehen. Alles ist freiwillig. Fällt der Dienst aus, läuft die Vorführung ohne ihn weiter.
  */
 import { InputDialog, Notification } from '@jupyterlab/apputils';
+import type { INotebookContent } from '@jupyterlab/nbformat';
 
 import { type Ablauf, FRAGEN } from './ablauf.ts';
 import { bildknopf, el, knopf, satz, symbol } from './bau.ts';
-import { type IArbeitsschritt, stufen } from './format.ts';
+import { type IArbeitsschritt, MERKMAL, stufen } from './format.ts';
+import { auswaehlen, daneben, packen, skriptZu } from './material.ts';
+import { standVon, verpacken } from './stand.ts';
 import { DIENST, ENDE, Leitung, pruefen, SIGNALE, type Zustand } from './leitung.ts';
 import { auswerten, buchstabe, frageZu, type IErgebnis, type ILage, inWorten, type Stimmen } from './umfrage.ts';
 
@@ -73,6 +76,18 @@ export class Live {
   private gross = true;
   private gesperrt = false;
   private verbunden = false;
+  /** Was die Studierenden bekommen. `namen` null heißt: nichts */
+  private material: { name: string; skript: INotebookContent; namen: string[] | null; text: string } | null = null;
+  private verteilt: 'laeuft' | 'ja' | 'nein' | 'fehler' = 'nein';
+  private materialHinweis = '';
+  /** Schritte, die in dieser Runde zu sehen waren. Nur ihr Code geht an die Studierenden. */
+  private gezeigt = new Set<number>();
+  private gesendet = '';
+  private standUhr = 0;
+  private ort = '';
+  private ortUhr = 0;
+  private kommentare: { text: string; zeit: string }[] = [];
+  private kommentareAn = true;
   private vorbei = false;
 
   /** zeigen: Ansicht neu aufbauen. zahlen: nur Zahlen erneuern, damit kein Klick verloren geht, während Stimmen eintreffen. */
@@ -132,7 +147,8 @@ export class Live {
       }
       try {
         // Nach dem Neuladen der Seite geht es mit derselben ID weiter.
-        const runde = await holen(schluessel, JSON.parse(sessionStorage.getItem(RUNDE) ?? 'null'));
+        const { id, zutritt } = JSON.parse(sessionStorage.getItem(RUNDE) ?? '{}');
+        const runde = await holen(schluessel, id ? { id, zutritt } : null);
         if (this.vorbei || this.runde) {
           return;
         }
@@ -159,7 +175,17 @@ export class Live {
     this.stand = LEER;
     this.verlauf = [];
     this.gemeldet.clear();
-    sessionStorage.setItem(RUNDE, JSON.stringify({ id, zutritt }));
+    const vorher = JSON.parse(sessionStorage.getItem(RUNDE) ?? 'null');
+    this.gezeigt = new Set(vorher?.id === id ? vorher.gezeigt : []);
+    this.material = null;
+    this.materialHinweis = this.gesendet = '';
+    this.schrittMerken();
+    this.ablauf.panel.content.model?.contentChanged.connect(this.standPlanen, this);
+    this.kommentare = [];
+    this.kommentareAn = true;
+    clearInterval(this.ortUhr);
+    this.ortUhr = window.setInterval(() => this.ortSenden(), 500);
+    void this.vorbereiten();
     this.leitung = new Leitung(id, `D${zutritt}`, {
       nachricht: m => {
         const neu = !this.verbunden;
@@ -170,9 +196,20 @@ export class Live {
           this.mitschreiben(vorher);
           return neu ? this.zeigen() : this.zahlen();
         }
+        if (m.art === 'kommentar') {
+          this.kommentare.unshift({ text: String(m.text), zeit: new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) });
+          this.kommentare.length = Math.min(this.kommentare.length, 100);
+          return this.zeigen();
+        }
         // Was vorn gilt, weiß diese Ansicht. Der Dienst hat es nach einem Neustart vergessen.
         this.leitung!.senden({ art: 'tuer', zu: this.gesperrt });
         this.leitung!.senden({ art: 'lage', lage: this.lage });
+        this.leitung!.senden({ art: 'kommentare', an: this.kommentareAn });
+        this.gesendet = this.ort = '';
+        this.standSenden();
+        if (!m.material && this.material?.namen && this.verteilt !== 'laeuft') {
+          void this.verteilen();
+        }
         this.zeigen();
       },
       getrennt: () => {
@@ -192,6 +229,10 @@ export class Live {
 
   private aufraeumen(): void {
     this.leitung?.beenden();
+    clearTimeout(this.standUhr);
+    clearInterval(this.ortUhr);
+    this.standUhr = 0;
+    this.ablauf.panel.content.model?.contentChanged.disconnect(this.standPlanen, this);
     this.leitung = this.runde = null;
     this.verbunden = this.ansicht = false;
     sessionStorage.removeItem(RUNDE);
@@ -210,6 +251,151 @@ export class Live {
     this.vorbei = true;
     clearInterval(this.probe);
     this.beenden();
+  }
+
+  // ---- Notebook und Stand ------------------------------------------------------------------
+
+  private schrittMerken(): void {
+    const { schritt } = this.ablauf.lektion;
+    if (!this.gezeigt.has(schritt) || !sessionStorage.getItem(RUNDE)) {
+      this.gezeigt.add(schritt);
+      sessionStorage.setItem(RUNDE, JSON.stringify({ id: this.runde!.id, zutritt: this.runde!.zutritt, gezeigt: [...this.gezeigt] }));
+    }
+  }
+
+  private async vorbereiten(): Promise<void> {
+    const { runde } = this;
+    const { contents, panel, lektion } = this.ablauf;
+    this.verteilt = 'laeuft';
+    try {
+      const { name, skript } = await skriptZu(contents, panel.context.path);
+      const namen = (await daneben(contents, panel.context.path, skript)).filter(d => d.gebraucht).map(d => d.name);
+      if (this.runde !== runde) {
+        return;
+      }
+      this.material = { name, skript, namen, text: '' };
+      if ((skript.metadata as any)[MERKMAL].fassung !== lektion.fassung) {
+        this.materialHinweis = 'Die Lektion wurde nach Beginn dieser Vorführung geändert. Damit Studierende deinen Code übernehmen können, beginne die Vorführung neu.';
+      }
+    } catch (fehler) {
+      console.error(fehler);
+      this.verteilt = 'nein';
+      this.materialHinweis = 'Zu dieser Vorführung ist keine Lektion zu finden, deshalb geht kein Notebook mit.';
+      return this.zeigen();
+    }
+    await this.verteilen();
+    this.standSenden();
+  }
+
+  /** Schickt das Material an den Dienst. Er hält es nur, solange die Runde läuft. */
+  private async verteilen(): Promise<void> {
+    const { runde, material } = this;
+    if (!runde || !material?.namen) {
+      return;
+    }
+    this.verteilt = 'laeuft';
+    this.zeigen();
+    try {
+      material.text ||= await packen(this.ablauf.contents, this.ablauf.panel.context.path, material.name, material.skript, material.namen);
+      const a = await fetch(`${DIENST}/material/${runde.id}`, { method: 'POST', headers: { Authorization: `D${runde.zutritt}` }, body: material.text, signal: AbortSignal.timeout(60_000) });
+      if (!a.ok) {
+        throw new Error(a.status === 503 ? 'Der Live-Dienst hat gerade keinen Platz für das Notebook.' : 'Das Notebook ist nicht beim Live-Dienst angekommen.');
+      }
+      this.verteilt = 'ja';
+    } catch (fehler) {
+      if (this.runde === runde) {
+        this.verteilt = 'fehler';
+        this.materialHinweis = fehler instanceof TypeError || (fehler as Error).name === 'TimeoutError' ? 'Das Notebook ist nicht beim Live-Dienst angekommen.' : (fehler as Error).message;
+      }
+    }
+    if (this.runde === runde) {
+      this.zeigen();
+    }
+  }
+
+  private async aendern(): Promise<void> {
+    const { material, runde } = this;
+    if (!material) {
+      return;
+    }
+    const wahl = await auswaehlen(material.name, await daneben(this.ablauf.contents, this.ablauf.panel.context.path, material.skript), material.namen);
+    if (wahl === undefined || this.runde !== runde) {
+      return;
+    }
+    material.namen = wahl;
+    material.text = '';
+    this.materialHinweis = '';
+    if (wahl) {
+      await this.verteilen();
+    } else {
+      this.verteilt = 'nein';
+      this.leitung?.senden({ art: 'material-weg' });
+      this.zeigen();
+    }
+    this.standSenden();
+  }
+
+  /** Kommentare stehen nur hier, nie auf dem Beamer. Mit dem Ende der Runde sind sie weg. */
+  kommentarfeld(): HTMLElement[] {
+    const { kommentare, kommentareAn: an } = this;
+    const schalter = knopf('', () => {
+      this.kommentareAn = !an;
+      this.leitung?.senden({ art: 'kommentare', an: !an });
+      this.zeigen();
+    });
+    schalter.append(symbol(an ? 'offen' : 'gesperrt'), el('span', '', an ? 'Kommentare sind an' : 'Kommentare sind aus'));
+    schalter.setAttribute('aria-pressed', String(an));
+    schalter.dataset.tipp = an ? 'Klick schaltet Kommentare für alle aus. Abstimmen und Rückmeldungen laufen weiter.' : 'Klick lässt Kommentare wieder zu.';
+    return [el('div', 'binf-lektion-leiste', schalter), ...(kommentare.length
+      ? kommentare.map(k => el('div', 'binf-live-kommentar', el('small', '', k.zeit), el('span', '', k.text), bildknopf('richtig', 'Erledigt', () => { this.kommentare = this.kommentare.filter(x => x !== k); this.zeigen(); }, 'Erledigt, nicht mehr zeigen')))
+      : [el('p', '', an ? 'Noch keine Kommentare.' : 'Niemand kann gerade schreiben.')])];
+  }
+
+  private materialZeile(): HTMLElement[] {
+    const { material, verteilt } = this;
+    const mehr = material?.namen?.length ?? 0;
+    const text = { laeuft: 'Notebook wird verteilt …', ja: `Notebook verteilt${mehr ? `, dazu ${mehr === 1 ? 'eine Datei' : `${mehr} Dateien`}` : ''}`, nein: 'Kein Notebook verteilt', fehler: 'Notebook nicht verteilt' }[verteilt];
+    const zeile = el('div', 'binf-lektion-leiste binf-live-verteilt', symbol('notebook'), el('span', '', text));
+    zeile.dataset.tipp = verteilt === 'ja' ? 'Wer beitritt, bekommt das Notebook ohne Lösungen und Notizen und kann deinen Code bis hierher übernehmen. Offene Lücken bleiben dort offen.' : 'Studierende bekommen das Notebook beim Beitritt, ohne Lösungen und Notizen.';
+    if (material && verteilt !== 'laeuft') {
+      zeile.append(...(verteilt === 'fehler' ? [knopf('Noch einmal', () => this.verteilen())] : []), knopf('Ändern', () => this.aendern()));
+    }
+    const teile: HTMLElement[] = [zeile];
+    if (this.materialHinweis && verteilt !== 'laeuft') {
+      teile.push(el('p', 'binf-live-warnung', this.materialHinweis));
+    }
+    return teile;
+  }
+
+  /** Höchstens einmal in der Sekunde, auch wenn jemand ohne Pause tippt */
+  private standPlanen(): void {
+    this.standUhr ||= window.setTimeout(() => this.standSenden(), 1000);
+  }
+  private ortSenden(): void {
+    const { cursor } = this.ablauf;
+    const ort = JSON.stringify(cursor);
+    if (cursor && this.material?.namen && ort !== this.ort && this.gezeigt.has(cursor[0]) && this.leitung?.senden({ art: 'ort', ort: cursor })) {
+      this.ort = ort;
+    }
+  }
+  /** Der Code, der vorn steht. Studierende übernehmen ihn nur, wenn sie es wollen. */
+  private standSenden(): void {
+    const { runde, material, ablauf } = this;
+    clearTimeout(this.standUhr);
+    this.standUhr = 0;
+    if (!runde || !material || ablauf.panel.isDisposed) {
+      return;
+    }
+    const { schritt, fassung } = ablauf.lektion;
+    const stand = standVon(ablauf.codeStand(), material.skript, schritt, this.gezeigt);
+    const { text, gekuerzt } = material.namen && stand.fassung === fassung ? verpacken(stand) : { text: '', gekuerzt: false };
+    if (text !== this.gesendet && this.leitung?.senden({ art: 'vorn', vorn: text })) {
+      this.gesendet = text;
+    }
+    if (gekuerzt && !this.materialHinweis) {
+      this.materialHinweis = 'Dein Code ist zu lang, um ganz mitzugehen. Studierende können nur die späteren Schritte übernehmen.';
+      this.zeigen();
+    }
   }
 
   // ---- Frage ------------------------------------------------------------------------------
@@ -249,7 +435,12 @@ export class Live {
 
   /** Folgt der Vorführung: Ein anderer Schritt nimmt die Frage weg, die Auflösung schließt sie. */
   abgleichen(): void {
-    if (!this.runde || !this.lage) {
+    if (!this.runde) {
+      return;
+    }
+    this.schrittMerken();
+    this.standPlanen();
+    if (!this.lage) {
       return;
     }
     const { lektion, schritt } = this.ablauf;
@@ -303,7 +494,7 @@ export class Live {
       ...(this.gross ? [] : [bildknopf(links ? 'eckerechts' : 'eckelinks', links ? 'QR-Code nach rechts' : 'QR-Code nach links', () => { localStorage.setItem(SEITE, links ? 'rechts' : 'links'); this.zeigen(); }, links ? 'QR-Code in die rechte Ecke' : 'QR-Code in die linke Ecke')]),
       schalter(this.gesperrt ? 'gesperrt' : 'offen', 'Beitritt sperren', this.gesperrt, () => { this.gesperrt = !this.gesperrt; this.leitung?.senden({ art: 'tuer', zu: this.gesperrt }); }, this.gesperrt ? 'Wieder alle hereinlassen' : 'Niemanden mehr hereinlassen. Wer dabei ist, bleibt dabei.'),
       bildknopf('beenden', 'Live-Runde beenden', () => this.beenden(), 'Live-Runde beenden und alles löschen'));
-    const teile = [kopf];
+    const teile: HTMLElement[] = [kopf];
     if (!this.verbunden) {
       teile.push(el('div', '', 'Verbindet … Die Vorführung läuft normal weiter.'));
     }
@@ -333,7 +524,7 @@ export class Live {
       const naechste = lektion.schritte.findIndex((s, i) => i > lektion.schritt && this.frageVon(s));
       teile.push(el('div', '', `Hier gibt es nichts zum Mitmachen.${naechste < 0 ? '' : ` Die nächste Frage kommt in Schritt ${naechste + 1}.`}`));
     }
-    teile.push(el('div', 'binf-live-zeichen'));
+    teile.push(el('div', 'binf-live-zeichen'), ...this.materialZeile());
     return teile;
   }
 

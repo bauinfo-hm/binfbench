@@ -1,7 +1,7 @@
 /**
  * An einer Live-Runde teilnehmen: Die Seitenleiste rechts zeigt, was vorn gerade dran ist, zum Mitmachen. Auf dem Handy liegt
- * sie unten. Das eigene Notebook bleibt offen und bedienbar. Verschickt werden nur kurze feste Zeichen (siehe umfrage.ts),
- * nie Code, Dateinamen oder etwas Eingetipptes.
+ * sie unten. Das eigene Notebook bleibt offen und bedienbar. Verschickt werden kurze feste Zeichen (siehe umfrage.ts) und
+ * Kommentare, die jemand selbst absendet, nie Code oder Dateinamen.
  */
 import type { ILabShell, JupyterFrontEnd } from '@jupyterlab/application';
 import { InputDialog, Notification } from '@jupyterlab/apputils';
@@ -9,6 +9,7 @@ import { BoxLayout, Widget } from '@lumino/widgets';
 
 import { bildknopf, el, knopf, satz, symbol, tooltips } from './bau.ts';
 import { DIENST, ENDE, Leitung, SIGNALE } from './leitung.ts';
+import { Mitgehen } from './mitgehen.ts';
 import { codezeilen, ordnen, werte } from './uebungen.ts';
 import { buchstabe, type ILage, lageLesen, stimmtBis, werteAls01 } from './umfrage.ts';
 
@@ -31,6 +32,7 @@ const nummer = () => {
   return (sessionStorage[NUMMER] ??= neu) as string;
 };
 
+const HINWEIS = 'Anonym. Bitte keine Namen oder anderen persönlichen Angaben.';
 const breit = () => innerWidth > 700;
 const FALSCH = 'Die ID hat sechs Zeichen, ohne 0, 1, I, L und O';
 const kennung = (text: string): string | null => text.toUpperCase().replace(/[^0-9A-Z]/g, '').match(/^[2-9A-HJKMNP-Z]{6}$/)?.[0] ?? null;
@@ -75,7 +77,7 @@ class Beitritt extends Widget {
       }
     });
     this.node.append(el('div', 'binf-live-innen', el('header', '', symbol('live'), el('strong', '', 'Live-Runde')),
-      el('p', '', 'Läuft in der Vorlesung gerade eine Live-Runde? Dann machst du hier mit: abstimmen, Übungen lösen, Rückmeldung geben.'), form,
+      el('p', '', 'Läuft in der Vorlesung gerade eine Live-Runde? Dann machst du hier mit: abstimmen, Übungen lösen, Rückmeldung geben. Gibt es ein Notebook dazu, bekommst du es gleich mit.'), form,
       el('small', '', 'Freiwillig und ohne Namen. Dein Code wird nicht übertragen.')));
     app.shell.add(this, 'right', { rank: 50 });
   }
@@ -136,6 +138,7 @@ export class Teilnahme extends Widget {
   }
 
   private leitung: Leitung;
+  private mitgehen: Mitgehen;
   private lage: ILage | null = null;
   /** Vorn läuft eine Frage, aber diese Seite versteht sie nicht. */
   private unlesbar = false;
@@ -145,6 +148,10 @@ export class Teilnahme extends Widget {
   private eingabe: string[] | undefined;
   private seitlich = breit();
   private frage = el('div', 'binf-live-frage');
+  private kommentar = el('form', 'binf-live-kommentieren');
+  private text = el('textarea');
+  private kommentarStand = el('p', 'binf-live-stand');
+  private kommentarKnopf!: HTMLButtonElement;
   private knoepfe = new Map<string, HTMLButtonElement>();
   private tipp = tooltips(this.node);
   private innen = el('div', 'binf-live-innen');
@@ -180,13 +187,15 @@ export class Teilnahme extends Widget {
       this.knoepfe.set(s, k);
       signale.append(k);
     }
+    this.mitgehen = new Mitgehen(app, id);
+    this.kommentarBauen();
     const verlassen = bildknopf('beenden', 'Live-Runde verlassen', () => this.dispose());
     if (this.seitlich) {
       this.addClass('binf-live-seitlich');
-      this.innen.append(el('header', '', symbol('live'), el('strong', '', `Live ${id.slice(0, 3)} ${id.slice(3)}`), verlassen), this.frage,
-        el('h3', '', 'Rückmeldung nach vorn'), signale, el('small', '', 'Ohne Namen. Vorn kommen nur Anzahlen an, nie dein Code.'));
+      this.innen.append(el('header', '', symbol('live'), el('strong', '', `Live ${id.slice(0, 3)} ${id.slice(3)}`), verlassen), this.frage, this.mitgehen.node,
+        el('h3', '', 'Rückmeldung nach vorn'), signale, this.kommentar);
     } else {
-      this.innen.append(this.frage, signale, verlassen);
+      this.innen.append(this.frage, this.mitgehen.node, signale, this.kommentarKnopf, verlassen);
     }
     this.node.append(this.innen);
     // Wer gerade programmiert, tippt nach einem Klick hier gleich weiter.
@@ -203,11 +212,17 @@ export class Teilnahme extends Widget {
     this.melden('Verbindet …');
     this.leitung = new Leitung(id, `G${nummer()}`, {
       nachricht: m => {
+        this.mitgehen.nachricht(m);
         if (m.art === 'da') {
+          this.kommentarAn(m.kommentare);
           this.wahl = m.wahl;
           SIGNALE.forEach(([s]) => this.signalSetzen(s, m.signale.includes(s)));
+        } else if (m.art === 'kommentare') {
+          return this.kommentarAn(m.an);
+        } else if (m.art === 'kommentar') {
+          return this.kommentarAntwort(m);
         } else if (m.art !== 'lage') {
-          return; // kennt erst eine neuere Fassung dieser Seite
+          return; // Notebook und Stand, oder etwas aus einer neueren Fassung
         } else if (m.neu) {
           this.wahl = null;
           this.eingabe = undefined;
@@ -223,10 +238,11 @@ export class Teilnahme extends Widget {
       ende: code => {
         const text = SCHLUSS[code] ?? 'Die Verbindung zur Live-Runde wurde getrennt. Tritt einfach noch einmal bei.';
         const zuSehen = this.seitlich && this.isVisible;
+        const angeboten = code === ENDE.runde && this.mitgehen.amEnde(text);
         this.dispose();
         if (zuSehen) {
           Beitritt.zeigen(app, geaendert, text);
-        } else {
+        } else if (!angeboten) {
           Notification.info(text, { autoClose: 8000 });
         }
       }
@@ -238,6 +254,7 @@ export class Teilnahme extends Widget {
       return;
     }
     this.leitung.beenden();
+    this.mitgehen.aufhoeren();
     this.hoehe.disconnect();
     this.signale.forEach(u => clearTimeout(u));
     this.tipp.weg();
@@ -245,6 +262,49 @@ export class Teilnahme extends Widget {
     Teilnahme.laufende = null;
     super.dispose();
     this.geaendert();
+  }
+
+  // ---- Kommentar ------------------------------------------------------------------------------
+
+  private kommentarBauen(): void {
+    const { text, kommentar } = this;
+    Object.assign(text, { rows: 2, maxLength: 200, placeholder: 'Frage oder Kommentar' });
+    this.kommentarStand.setAttribute('role', 'status');
+    text.setAttribute('aria-label', 'Frage oder Kommentar');
+    kommentar.append(text, el('button', '', 'Senden'), this.kommentarStand, el('small', '', HINWEIS));
+    kommentar.addEventListener('submit', e => {
+      e.preventDefault();
+      this.kommentarSenden(text.value);
+    });
+    text.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        kommentar.requestSubmit();
+      }
+    });
+    // Unten auf dem Handy ist kein Platz für ein Feld, dort öffnet ein Knopf ein Fenster.
+    this.kommentarKnopf = bildknopf('notiz', 'Frage oder Kommentar schreiben', async () => {
+      const { value } = await InputDialog.getText({ title: 'Frage oder Kommentar', label: HINWEIS, okLabel: 'Senden', cancelLabel: 'Abbrechen' });
+      this.kommentarSenden(value ?? '');
+    });
+  }
+  private kommentarSenden(text: string): void {
+    if (text.trim() && !this.leitung.senden(`K:${text.trim().slice(0, 200)}`)) {
+      this.kommentarAntwort({ ok: false, grund: 'Gerade keine Verbindung.' });
+    }
+  }
+  private kommentarAn(an: boolean): void {
+    this.kommentar.hidden = this.kommentarKnopf.hidden = !an;
+  }
+  private kommentarAntwort({ ok, grund }: { ok: boolean; grund?: string }): void {
+    const text = ok ? 'Ist vorn angekommen.' : String(grund);
+    if (ok) {
+      this.text.value = '';
+    }
+    this.kommentarStand.textContent = text;
+    if (!this.seitlich) {
+      Notification.emit(text, ok ? 'success' : 'info', { autoClose: 5000 });
+    }
   }
 
   private melden(text: string): void {

@@ -241,6 +241,7 @@ export class Regie extends Widget {
       !!s?.notiz && this.teil('notiz', 'Deine Notiz', 'Deine Notiz, nur hier zu sehen', [satz(s.notiz)], 'binf-regie-notiz'),
       gleich,
       this.live.laeuft && this.teil('live', 'Live-Runde', 'Live-Runde: Nur du siehst diese Zahlen', this.live.bedienung(), 'binf-live-regie'),
+      this.live.laeuft && this.teil('begriff', 'Kommentare', 'Kommentare der Studierenden, anonym und nur hier zu sehen', this.live.kommentarfeld()),
       !!antwort && this.teil('richtig', 'Richtig ist', 'Die richtige Antwort, nur für dich', [satz(antwort)]),
       !!s?.luecken && this.teil('loesung', 'Das kommt in die Lücken', 'Das kommt in die Lücken, nur für dich', [...s.luecken.map((l, i) => {
         const k = bildknopf('einsetzen', `Lücke ${i + 1} füllen`, () => ablauf.lueckeFuellen(i, true), 'Musterlösung einsetzen. Sie ersetzt, was in der Lücke steht.');
@@ -264,7 +265,7 @@ export class Regie extends Widget {
       !!s && this.teil('uhr', 'Eigenarbeit', 'Eigenarbeit: Die Uhr läuft auf dem Beamer mit', knoepfe(...uhr), bis ? 'binf-regie-laeuft' : ''),
       this.teil('ablauf', 'Ablauf', 'Ablauf: Ein Klick springt zum Schritt', [liste])
     ];
-    const live = this.live.ansicht && teile[2] ? [teile[2], gleich, ...this.live.auswertung().map(([zeichen, name, hilfe, kinder]) => this.teil(zeichen, name, hilfe, kinder))] : null;
+    const live = this.live.ansicht && teile[2] ? [teile[2], ...(teile[3] ? [teile[3]] : []), gleich, ...this.live.auswertung().map(([zeichen, name, hilfe, kinder]) => this.teil(zeichen, name, hilfe, kinder))] : null;
     this.inhalt.replaceChildren(...(live ?? teile).filter(t => !!t));
     // Ein neuer Schritt beginnt oben bei der Notiz, sonst bleibt die Ansicht, wo sie ist.
     this.inhalt.scrollTop = this.zuletzt === lektion.schritt ? scrollTop : 0;
