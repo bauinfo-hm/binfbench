@@ -3,7 +3,8 @@ import type { Clash, ClashElement } from '@ifc-lite/clash';
 
 import type { Anmerkungen } from './anmerkungen.ts';
 import { ANFANGS_AUS, einzahl, mehrzahl, menge } from './begriffe.ts';
-import { el, hinweis, knopf, portionsweise, satz, symbol, taste } from './oberflaeche.ts';
+import { bildknopf, bildreihe, el, hinweis, knopf, portionsweise, satz, symbol, taste } from './oberflaeche.ts';
+import type { IWerkzeug } from './pruefen.ts';
 import type { ITeil } from './szene.ts';
 import type { Umgebung } from './umgebung.ts';
 
@@ -14,11 +15,15 @@ interface IFund {
 }
 const cm = (m: number) => `${(Math.abs(m) * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 })} cm`;
 
-export class Kollisionen {
-  readonly node = el('div');
+export class Kollisionen implements IWerkzeug {
+  readonly titel = 'Kollisionen';
+  readonly hilfe = 'Findet Stellen, an denen Bauteile ineinanderstecken, zum Beispiel ein Rohr in einer Wand ohne Durchbruch. Gewollte Paare wie Tür und Wand zählen nicht.';
+  readonly node = el('div', 'stapel');
+  readonly aktionen = el('span', 'aktionen');
+  lage: IWerkzeug['lage'] = null;
   private a = el('select');
   private b = el('select');
-  private art = el('select');
+  private art: 'hard' | 'clearance' = 'hard';
   private mass = el('input');
   private stand = el('p', 'stand');
   private liste = el('div');
@@ -26,20 +31,22 @@ export class Kollisionen {
   private halt: AbortController | null = null;
   private los: HTMLButtonElement;
 
-  constructor(private u: Umgebung, private anmerkungen: Anmerkungen, technikLaden: () => void) {
-    const { a, b, art, mass } = this;
+  constructor(private u: Umgebung, private anmerkungen: Anmerkungen, technikLaden: () => void, private geaendert: () => void) {
+    const { a, b, mass } = this;
     this.stand.setAttribute('role', 'status');
-    art.append(new Option('sich überschneiden', 'hard'), new Option('zu eng stehen', 'clearance'));
+    a.setAttribute('aria-label', 'Diese Bauteile');
+    b.setAttribute('aria-label', 'gegen diese');
     Object.assign(mass, { type: 'number', min: '0', max: '500', step: '0.5', value: '1' });
-    const masstext = el('span', '', 'mindestens so tief, in cm');
-    art.addEventListener('change', () => {
-      masstext.textContent = art.value === 'hard' ? 'mindestens so tief, in cm' : 'verlangter Abstand, in cm';
-      mass.value = art.value === 'hard' ? '1' : '5';
+    const masstext = el('span', '', 'tiefer als');
+    const art = bildreihe<'hard' | 'clearance'>('Wonach suchen?', [['hard', 'kollision', 'Überschneidung', 'Bauteile stecken ineinander'], ['clearance', 'messen', 'Zu eng', 'Der Abstand ist kleiner als verlangt']], 'hard', w => {
+      this.art = w;
+      masstext.textContent = w === 'hard' ? 'tiefer als' : 'näher als';
+      mass.value = w === 'hard' ? '1' : '5';
     });
     this.los = taste('ausfuehren', 'Suchen', () => (this.halt ? this.halt.abort() : this.suchen()), '', 'haupt');
-    this.technik.append(satz('Zum Beispielhaus gibt es ein zweites Modell mit Heizung, Wasser und Lüftung. Darin stecken Planungsfehler. Findest du sie?'), taste('haus', 'Haustechnik dazuladen', technikLaden));
-    this.node.append(satz('Findet Stellen, an denen Bauteile ineinanderstecken, zum Beispiel ein Rohr in einer Wand ohne Durchbruch.'), this.technik,
-      el('label', '', 'Diese Bauteile', a), el('label', '', 'und diese', b), el('div', 'leiste', el('label', '', 'die', art), el('label', '', masstext, mass)), this.los, this.stand, this.liste);
+    this.technik.className = 'angebot';
+    this.technik.append(satz('Im Haustechnik-Modell stecken Planungsfehler. Findest du sie?'), taste('haus', 'Haustechnik dazuladen', technikLaden));
+    this.node.append(this.technik, el('div', 'paar', a, symbol('kollision'), b), el('div', 'leiste enge', art, el('label', 'mass', masstext, mass, 'cm'), this.los), this.stand, this.liste);
     u.bei(['modelle'], () => this.auswahl());
     this.auswahl();
   }
@@ -47,6 +54,8 @@ export class Kollisionen {
   leeren(): void {
     this.liste.replaceChildren();
     this.stand.textContent = '';
+    this.lage = null;
+    this.geaendert();
   }
 
   private auswahl(): void {
@@ -78,7 +87,7 @@ export class Kollisionen {
     const { u } = this;
     const schluessel = (t: ITeil) => `${t.modell.summe}/${t.id}`;
     const [a, b] = [this.menge(this.a.value), this.menge(this.b.value)], alle = [...new Set([...a, ...b])], je = new Map(alle.map(t => [schluessel(t), t]));
-    const mass = Math.max(0, Number(this.mass.value) || 0) / 100, hart = this.art.value === 'hard';
+    const mass = Math.max(0, Number(this.mass.value) || 0) / 100, hart = this.art === 'hard';
     const halt = (this.halt = new AbortController());
     this.leeren();
     this.beschriften('Abbrechen');
@@ -117,6 +126,8 @@ export class Kollisionen {
 
   private zeigen(funde: IFund[], hart: boolean, gekuerzt: boolean): void {
     this.stand.textContent = (funde.length ? `${menge(funde.length, 'Stelle', 'Stellen')} gefunden.` : 'Nichts gefunden. Hier passt alles.') + (gekuerzt ? ' Es gab zu viele Paare, die Suche ist nicht vollständig.' : '');
+    this.lage = { lage: funde.length ? 'schlecht' : 'gut', kurz: funde.length ? menge(funde.length, 'Stelle', 'Stellen') : 'nichts gefunden' };
+    this.geaendert();
     const name = (t: ITeil) => t.modell.nameVon(t.id) || einzahl(t.klasse);
     const text = (f: IFund) => (f.tief < 0 ? `${cm(f.tief)} ineinander` : f.tief === 0 && hart ? 'berühren sich' : `${cm(f.tief)} Abstand`);
     const hin = (f: IFund) => {
@@ -124,11 +135,12 @@ export class Kollisionen {
     };
     portionsweise(this.liste, funde.length, i => {
       const f = funde[i], k = knopf('', () => hin(f), 'fund');
-      k.append(symbol('kollision'), el('span', 'name', `${name(f.a)} und ${name(f.b)}`, el('small', '', text(f))));
-      return el('div', 'zeile', k, taste('notiz', 'Anmerken', async () => {
+      k.append(el('span', 'name', el('span', 'eins', name(f.a)), el('span', 'andere', name(f.b))), el('span', 'marke', cm(f.tief)));
+      k.dataset.tipp = text(f);
+      return el('div', 'zeile', k, bildknopf('notiz', 'Anmerken', async () => {
         hin(f);
         await this.anmerkungen.neu({ titel: `${name(f.a)} und ${name(f.b)}`, text: `Kollision: ${text(f)}.`, art: 'Issue', teile: [f.a, f.b] });
-        hinweis('Anmerkung angelegt, zu finden unter „Anmerkungen“.');
+        hinweis('Anmerkung angelegt.');
       }, 'Als Anmerkung festhalten'));
     }, 50);
   }

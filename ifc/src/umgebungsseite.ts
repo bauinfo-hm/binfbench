@@ -5,8 +5,9 @@ import { Aufbau } from './aufbau.ts';
 import { Details } from './details.ts';
 import type { LiveBereich } from './live.ts';
 import { Liste } from './liste.ts';
+import { mehrzahl } from './begriffe.ts';
 import type { Modell } from './lesen.ts';
-import { dateiWaehlen, el, fragen, gedrueckt, hinweis, satz, taste } from './oberflaeche.ts';
+import { bildtaste, dateiWaehlen, el, fragen, gedrueckt, griff, hinweis, langdruck, menue, satz } from './oberflaeche.ts';
 import { Pruefen } from './pruefen.ts';
 import { anwenden, standVon } from './stand.ts';
 import { adresse, dateiname, startseite } from './start.ts';
@@ -15,10 +16,10 @@ import { Werkzeuge } from './werkzeuge.ts';
 
 const adr = new URLSearchParams(location.search);
 
-type Bereich = 'aufbau' | 'pruefen' | 'anmerkungen' | 'liste' | 'live';
+type Bereich = 'aufbau' | 'pruefen' | 'anmerkungen' | 'live';
 const BEREICHE: [Bereich, string, string, string][] = [
   ['aufbau', 'Aufbau', 'aufbau', 'Woraus besteht das Modell?'], ['pruefen', 'Prüfen', 'pruefen', 'Stimmen die Angaben? Stoßen Bauteile zusammen? Was ist neu?'],
-  ['anmerkungen', 'Anmerkungen', 'notiz', 'Festhalten und weitergeben, was auffällt (BCF)'], ['liste', 'Liste', 'tabelle', 'Bauteile und Mengen als Tabelle'], ['live', 'Live', 'live', 'Gemeinsam dasselbe Modell ansehen']
+  ['anmerkungen', 'Anmerkungen', 'notiz', 'Festhalten und weitergeben, was auffällt'], ['live', 'Live', 'live', 'Gemeinsam dasselbe Modell ansehen']
 ];
 
 const buehne = el('div', 'buehne'), fortschritt = el('div', 'fortschritt');
@@ -83,12 +84,14 @@ async function schliessen(m: Modell): Promise<void> {
   }
 }
 
-const anmerkungen = new Anmerkungen(u), pruefen = new Pruefen(u, anmerkungen, { technik: () => void beispiel('beispielhaus-technik.ifc'), fassung: () => beispiel('beispielhaus-v02.ifc'), datei: dateiOeffnen }), liste = new Liste(u), werkzeuge = new Werkzeuge(u);
+const anmerkungen = new Anmerkungen(u), pruefen = new Pruefen(u, anmerkungen, { technik: () => void beispiel('beispielhaus-technik.ifc'), fassung: () => beispiel('beispielhaus-v02.ifc'), datei: dateiOeffnen }), liste = new Liste(u, () => zeigeUnten(false)), werkzeuge = new Werkzeuge(u, () => anmerken());
 const aufbau = new Aufbau(u, () => void dateiOeffnen(), m => void schliessen(m)), details = new Details(u, t => pruefen.vergleich.zu(t));
 
 // ---- Seite
 
-const schiene = el('nav', 'schiene'), tafel = el('div', 'seite');
+const schiene = el('nav', 'schiene'), tafel = el('div', 'seite'), unten = el('section', 'unten', liste.node);
+unten.setAttribute('aria-label', 'Liste');
+unten.hidden = true;
 schiene.setAttribute('aria-label', 'Bereiche');
 let bereich: Bereich | null = null;
 let live: Promise<LiveBereich> | null = null;
@@ -99,28 +102,59 @@ function liveGeaendert(punkt: boolean): void {
   document.body.classList.toggle('live-da', punkt);
 }
 
-const tasten = Object.fromEntries(BEREICHE.map(([id, wort, zeichen, hilfe]) => [id, taste(zeichen, wort, () => zeigeBereich(bereich === id && !verdeckt() ? null : id), hilfe)])) as Record<Bereich, HTMLButtonElement>;
-schiene.append(...Object.values(tasten));
+const handy = () => innerWidth <= 700;
+const tasten = Object.fromEntries(BEREICHE.map(([id, wort, zeichen, hilfe]) => [id, bildtaste(zeichen, wort, () => zeigeBereich(bereich === id && !verdeckt() ? null : id), hilfe)])) as Record<Bereich, HTMLButtonElement>;
+const listentaste = bildtaste('tabelle', 'Liste', () => zeigeUnten(unten.hidden), 'Bauteile, Mengen und Kosten als Tabelle unter dem Modell');
+/** Wer die Symbole noch nicht kennt, blendet die Wörter dazu ein. Auf dem Beamer hilft das auch. */
+const WORTE = 'binf-ifc-worte', worte = bildtaste('worte', 'Beschriftungen', () => {
+  const an = document.body.classList.toggle('mit-worten');
+  an ? localStorage.setItem(WORTE, 'an') : localStorage.removeItem(WORTE);
+  gedrueckt(worte, an);
+}, 'Zu jedem Symbol das Wort zeigen', 'worte');
+document.body.classList.toggle('mit-worten', localStorage.getItem(WORTE) === 'an');
+gedrueckt(worte, document.body.classList.contains('mit-worten'));
+schiene.append(tasten.aufbau, tasten.pruefen, tasten.anmerkungen, listentaste, tasten.live, el('span', 'dehnen'), worte);
 
 /** Am Handy ist unten nur Platz für eines: den Bereich oder die Eigenschaften. */
-const verdeckt = () => innerWidth <= 700 && document.body.matches('.mit-details.details-vorn');
+const verdeckt = () => handy() && document.body.matches('.mit-details.details-vorn');
 u.bei(['auswahl'], () => !u.gefuehrt && (!bereich || bereich === 'aufbau') && document.body.classList.add('details-vorn'));
 
 function zeigeBereich(b: Bereich | null): void {
   bereich = b;
   document.body.classList.remove('details-vorn');
   document.body.dataset.bereich = b ?? '';
+  if (b && handy()) {
+    zeigeUnten(false);
+  }
   BEREICHE.forEach(([id]) => gedrueckt(tasten[id], id === b));
   if (b === 'live') {
     tafel.replaceChildren(el('section', 'tafel', satz('Wird geladen …')));
     void liveLaden().then(l => bereich === 'live' && tafel.replaceChildren(l.node), () => hinweis('Die Live-Runde ließ sich nicht laden. Bist du online?'));
   } else {
-    tafel.replaceChildren(...(b ? [{ aufbau, pruefen, anmerkungen, liste }[b].node] : []));
+    tafel.replaceChildren(...(b ? [{ aufbau, pruefen, anmerkungen }[b].node] : []));
+    tafel.scrollTop = 0;
   }
-  if (b === 'liste') {
+  if (b === 'pruefen') {
+    pruefen.gezeigt();
+  }
+}
+/** Tabellen brauchen Breite. Sie liegen deshalb unter dem Modell und nicht daneben. */
+function zeigeUnten(an: boolean): void {
+  unten.hidden = !an;
+  document.body.classList.toggle('mit-unten', an);
+  gedrueckt(listentaste, an);
+  if (an) {
+    handy() && zeigeBereich(null);
     liste.zeigen();
   }
 }
+gedrueckt(listentaste, false);
+anmerkungen.nachVorn = () => bereich !== 'anmerkungen' && zeigeBereich('anmerkungen');
+function anmerken(teile = u.auswahl): void {
+  zeigeBereich('anmerkungen');
+  anmerkungen.schreiben(teile);
+}
+u.bei(['anmerkungen'], () => (tasten.anmerkungen.dataset.zahl = anmerkungen.anzahl ? String(anmerkungen.anzahl) : ''));
 
 const start = startseite({
   datei: () => void dateiOeffnen(), beispiel: () => void beispiel('beispielhaus.ifc'), link: a => {
@@ -145,7 +179,9 @@ async function fortsetzen(a: IArbeit): Promise<void> {
   }
 }
 
-document.body.append(el('main', '', schiene, tafel, el('div', 'mitte', buehne, werkzeuge.karten, fortschritt, werkzeuge.leiste), details.node, start));
+const halb = (teil: number) => (): [number, number] => [200, Math.max(220, innerWidth * teil)];
+document.body.append(el('main', '', schiene, tafel, griff('seite', 'Breite der linken Seite', false, 304, halb(0.5), 1), el('div', 'mitte', buehne, werkzeuge.wuerfel, werkzeuge.karten, fortschritt, werkzeuge.leiste),
+  griff('details', 'Breite der Eigenschaften', false, 304, halb(0.45), -1), details.node, griff('unten', 'Höhe der Liste', true, Math.round(innerHeight * 0.36), () => [120, Math.max(160, innerHeight * 0.75)], -1), unten, start));
 const leer = () => {
   const ohne = !u.modelle.length;
   document.body.classList.toggle('leer', ohne);
@@ -153,8 +189,9 @@ const leer = () => {
   if (!ohne && !bereich && innerWidth > 900) {
     zeigeBereich('aufbau');
   }
-  if (ohne && bereich && bereich !== 'live') {
-    zeigeBereich(null);
+  if (ohne) {
+    zeigeUnten(false);
+    bereich && bereich !== 'live' && zeigeBereich(null);
   }
 };
 u.bei(['modelle'], leer);
@@ -172,6 +209,10 @@ flaeche.addEventListener('pointerup', e => {
   if (werkzeuge.misst) {
     return werkzeuge.messpunkt(u.szene.punkt(e.clientX, e.clientY));
   }
+  if (anmerkungen.setzt) {
+    const t = u.szene.treffen(e.clientX, e.clientY), p = u.szene.punkt(e.clientX, e.clientY);
+    return t && p ? anmerkungen.stelle(t, p) : undefined;
+  }
   const t = u.szene.treffen(e.clientX, e.clientY), dazu = e.ctrlKey || e.metaKey || e.shiftKey;
   if (t || !dazu) {
     u.waehlen(t ? [t] : [], dazu);
@@ -184,11 +225,34 @@ flaeche.addEventListener('dblclick', e => {
     u.szene.auf([t]);
   }
 });
+// Die rechte Maustaste verschiebt. Nur wer damit klickt, ohne zu ziehen, bekommt das Menü.
+let rechts: [number, number] | null = null;
+flaeche.addEventListener('pointerdown', e => (rechts = e.button === 2 ? [e.clientX, e.clientY] : null));
+flaeche.addEventListener('contextmenu', e => e.preventDefault());
+flaeche.addEventListener('pointerup', e => {
+  if (e.button !== 2 || !rechts || Math.hypot(e.clientX - rechts[0], e.clientY - rechts[1]) > 4) {
+    return;
+  }
+  const t = u.szene.treffen(e.clientX, e.clientY);
+  if (!t) {
+    return;
+  }
+  if (!u.auswahl.includes(t)) {
+    u.waehlen([t]);
+  }
+  const gleiche = u.teile.filter(x => x.klasse === t.klasse);
+  menue(e.clientX, e.clientY, [
+    ['lupe', 'Hinzoomen', () => u.szene.auf(u.auswahl)], ['augezu', 'Ausblenden', () => u.zeigen(u.auswahl, false)], ['nurdas', 'Nur das zeigen', () => u.nurZeigen(u.auswahl)], ['durchsicht', 'Durchsicht', () => u.durchsehen(true)], null,
+    ['zeiger', `Alle ${gleiche.length.toLocaleString('de-DE')} ${mehrzahl(t.klasse)} wählen`, () => u.waehlen(gleiche)], ['notiz', 'Anmerken', () => anmerken()], ...(u.etwasVerborgen ? [null, ['auge', 'Alles zeigen', () => u.allesZeigen()] as [string, string, () => void]] : [])
+  ]);
+});
 addEventListener('keydown', e => {
   if (e.key === 'Escape' && !document.querySelector('dialog') && !(e.target as Element).matches('input, textarea, select')) {
-    werkzeuge.misst ? werkzeuge.karte(null) : u.waehlen([]);
+    werkzeuge.misst ? werkzeuge.karte(null) : anmerkungen.setzt ? anmerkungen.abbrechen() : u.waehlen([]);
   }
 });
+
+langdruck();
 
 let drueber = 0;
 addEventListener('dragenter', () => document.body.classList.toggle('zieht', ++drueber > 0));
