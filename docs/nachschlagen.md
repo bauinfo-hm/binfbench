@@ -6,6 +6,7 @@
 |---|---|
 | `index.html` | Startseite mit Kursauswahl |
 | `lab/index.html` | die Umgebung |
+| `ifc/` | die IFC-Modell-Umgebung |
 | `moodle.html` | Links für Moodle erzeugen |
 | `installieren.html` | Anleitung zum Installieren, je nach Gerät |
 | `impressum.html`, `datenschutz.html`, `lizenzen.html` | Rechtsseiten |
@@ -23,6 +24,16 @@ Sie gehören an `lab/index.html`, zum Beispiel `lab/index.html?kurs=crashkurs&an
 | `path=PFAD` | öffnet eine Datei, die schon in der Umgebung liegt |
 | `ansicht=einfach` oder `experte` | legt die Ansicht fest |
 | `modus=dozent` | schaltet in diesem Browser den Dozentenmodus ein |
+| `live=ID` | nimmt an einer Live-Runde teil |
+
+### Zusätze im Link der IFC-Modell-Umgebung
+
+Sie gehören an `ifc/`, zum Beispiel `ifc/?modell=https://raw.githubusercontent.com/name/repo/main/haus.ifc`.
+
+| Zusatz | Wirkung |
+|---|---|
+| `beispiel` | öffnet das Beispielhaus |
+| `modell=ADRESSE` | öffnet nach einer Rückfrage dieses Modell, mehrfach möglich. Der Server muss Zugriffe von anderen Seiten erlauben, GitHub tut das. |
 | `live=ID` | nimmt an einer Live-Runde teil |
 
 ## jupyter-lite.json

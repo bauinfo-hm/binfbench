@@ -18,6 +18,7 @@ Kein Server rechnet, keine Datenbank speichert Dateien von Studierenden. Zwei kl
 | `extensions/hilfe/` | geführte Fehlersuche, Erklärungen zu Python-Fehlern, Feedback |
 | `extensions/lektion/` | Lektionen, Vorführen mit Referentenansicht, Live-Runden |
 | `extensions/sql/` | SQL-Dokumente und Datenbankansicht (SQLite) |
+| `ifc/` | IFC-Modell-Umgebung, eine eigene Seite ohne JupyterLab. Teilt mit dem Rest nur Aussehen, Dozentenmodus und die Verbindung zur Live-Runde. |
 | `pakete/binf/` | macht übliche Notebooks im Browser lauffähig: `pip install`, `input()`, Dateien, Debugger, SQLite, Selbstcheck der Lektionen |
 | `pakete/tkinter/`, `pakete/open3d/` | Nachbauten, weil es die Originale für den Browser nicht gibt |
 | `pakete/*.txt` | Listen der mitgelieferten Pakete |
@@ -30,7 +31,7 @@ Kein Server rechnet, keine Datenbank speichert Dateien von Studierenden. Zwei kl
 `werkzeuge/bauen.py` erledigt alles nacheinander:
 
 1. `pyodide_holen.py` lädt Pyodide und die Pakete, vergleicht Prüfsummen und legt sie unter `static/pyodide` ab.
-2. Jede Erweiterung wird mit npm gebaut.
+2. Die IFC-Modell-Umgebung und jede Erweiterung werden mit npm gebaut.
 3. JupyterLite setzt daraus `dist/` zusammen, gesteuert von `jupyter_lite_config.json`, `jupyter-lite.json` und `overrides.json`.
 4. Die Seiten aus `seite/` kommen dazu, fehlende deutsche Texte werden ergänzt, `kurse.json` wird geprüft.
 5. `sprache.py` legt den Sprachdienst für die Vorschläge an, `lizenzen.py` die Lizenzseite, `version.py` die Versionskennung und die Dateiliste für die App.
@@ -52,6 +53,7 @@ Beim Start fragt die Seite nur die eigene Adresse an. Verbindungen nach außen e
 | KI-Anbieter | nur mit eigenem Schlüssel und nur, wenn jemand die KI fragt |
 | Dienst für Feedback | beim Abschicken von Feedback |
 | Dienst für Live-Runden | beim Starten einer Runde oder beim Teilnehmen |
+| Server eines IFC-Modells | wenn jemand einen Link zu einem Modell öffnet und bestätigt, in einer Live-Runde beim Holen |
 | Server des Kurses, PyPI, jsDelivr, Microsoft oder KI-Anbieter | je nach Thema, wenn jemand die Fehlersuche benutzt |
 
 Was eigener Code aufruft, zum Beispiel Karten mit folium, kommt hinzu. Die vollständige Beschreibung für Nutzende steht in `seite/datenschutz.html`.
@@ -66,6 +68,9 @@ Was eigener Code aufruft, zum Beispiel Karten mit folium, kommt hinzu. Die volls
 | eigener Debugger über `sys.settrace` | Der Debugger von JupyterLab läuft mit Python im Browser nicht. |
 | KI mit eigenem Schlüssel | Ein gemeinsamer Schlüssel wäre in einer statischen Seite für alle lesbar. |
 | Feedback und Live-Runden über eigene Dienste | Ein GitHub-Zugang darf nicht in die Seite, und Handys im Hörsaal brauchen eine Vermittlung. Beide sind abschaltbar und speichern selbst nichts dauerhaft. |
+| IFC-Modell-Umgebung als eigene Seite | Die Programmierumgebung startet genauso schnell wie vorher, und beide können sich nicht stören. |
+| ifc-lite liest, prüft und rechnet, Three.js zeichnet | ifc-lite liest IFC samt Geometrie, IDS, BCF und Kollisionen im Browser. Sein eigener Zeichner braucht WebGPU, das auf vielen Geräten fehlt. |
+| Modelle gehen nur für eine Live-Runde und nur auf Klick hinaus | Alle sollen dieselbe Datei haben, ohne dass sie dauerhaft auf einem Server liegt. |
 | Python 3.13 und JupyterLite 0.7 bleiben fest | IfcOpenShell gibt es für den Browser nur für Python 3.13. Neuere Pyodide-Kernel bringen 3.14 mit. |
 | Pakete unter Adressen mit Prüfsumme | Ein offener Tab kann nie eine alte Paketliste mit neuen Paketen mischen. |
 | Lektion als eigene Datei neben dem Notebook, nur für Lehrende | Ein Original genügt. Die Fassungen für Vorlesung und Selbststudium entstehen daraus auf Klick. |

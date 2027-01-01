@@ -7,6 +7,7 @@ extension/labextension/
 .jupyterlite.doit.db
 /dist/
 /static/
+/ifc/dist/
 /lite-config/
 test-results/
 __pycache__/
