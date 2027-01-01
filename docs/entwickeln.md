@@ -152,6 +152,7 @@ Sie liegt in `ifc/`, gebaut mit Vite und TypeScript, und landet in `dist/ifc/`. 
 | `zeilen.ts` | „So steht es in der Datei“ |
 | `programm.ts`, `text.ts` | Programmierfenster mit Zellen, Anzeige von Markdown und Tabellen |
 | `python/` | `rechner.ts` ist der Arbeiter mit Pyodide, `zellen.py` führt Zellen aus, `viewer.py` ist das Modul für den Code der Studierenden, `editor.ts` der Editor |
+| `ki/` | `ki.ts` ist das Fenster, `arbeit.ts` sagt, was die KI erfährt und tun darf (Anweisungen und Werkzeuge), `zugang.ts` der eigene Schlüssel |
 | `stand.ts` | die Ansicht als kleiner Text, für Folgen, Beamer und Weiterarbeiten. Prüft auch, was von außen kommt. |
 | `live.ts`, `vorn.ts`, `folgen.ts`, `beamer.ts`, `paket.ts` | Live-Runde: Einstieg, Lehrperson, Studierende, Beamerfenster, Modelle packen |
 | `ablage.ts` | letzte Arbeit im Browser (IndexedDB `binf-ifc`) |
@@ -161,6 +162,7 @@ Sie liegt in `ifc/`, gebaut mit Vite und TypeScript, und landet in `dist/ifc/`. 
 - Die Beispiele in `ifc/public/` erzeugen `beispielhaus.py`, `beispieltechnik.py` und `beispielfassung.py` mit IfcOpenShell. Nach `beispielhaus.py` muss auch `beispielfassung.py` laufen, sonst passen die GlobalIds nicht zusammen. Sie sind eingecheckt, der Bau braucht die Skripte nicht.
 - Knöpfe zeigen hier nur das Symbol. Das Wort gehört trotzdem hinein (`bildtaste`): Screenreader lesen es, der Tooltip zeigt es, und „Beschriftungen“ blendet es ein.
 - Das Programmierfenster benutzt dasselbe Pyodide unter `static/pyodide/` wie die Programmierumgebung. Eine neue Funktion in `viewer.py` schickt einen Befehl, `viewer()` in `programm.ts` führt ihn aus. Die Übungen in `ifc/public/uebungen/` sind gewöhnliche Notebooks, Titel und Reihenfolge stehen in `programm.ts`.
+- Das Gespräch mit der KI führt `extensions/ki-fragen/src/gespraech.ts`, derselbe Code wie in der Programmierumgebung. Der Dialog für den Schlüssel ist nachgebaut, weil der dortige JupyterLab braucht. Die Liste der Anbieter steht deshalb an zwei Stellen. Alles, was Angaben aus dem Modell enthält, hängt in `arbeit.ts` an `frei`. Ein neues Werkzeug zum Lesen gehört in `LESEN`, sonst umgeht es die Zustimmung. Antworten der KI zeigt `markdown()`, das nie HTML und Bilder durchlässt.
 - Die Versionen von ifc-lite sind fest. Das Projekt ändert seine Schnittstellen oft, nach dem Anheben alle Prüfungen laufen lassen.
 
 ## Regeln

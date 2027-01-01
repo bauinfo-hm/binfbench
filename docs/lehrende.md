@@ -161,6 +161,7 @@ In der [IFC-Modell-Umgebung](https://bauinfo-hm.github.io/binfbench/ifc/) zeigst
 | Koordination | Die Haustechnik dazuladen, die fünf Kollisionen suchen und als BCF abgeben. |
 | Änderungen | Unter „Prüfen“, „Fassungen“ die umgeplante Fassung dazuladen: Was ist anders, und welche Änderung hätte man im Bild übersehen? |
 | Programmieren | Unter „Programmieren“, „Übungen und Dateien“ liegen fünf Übungen: Bauteile finden, Eigenschaften lesen, Mengen auswerten, eine eigene Prüfregel schreiben, das Modell ändern. |
+| KI kritisch nutzen | Unter „KI fragen“ eine Frage zum Modell stellen und die Antwort von Hand nachprüfen, im Viewer oder mit der Liste. Im Modus „Bauen“ ein Skript schreiben lassen und jede Zeile erklären. Jede Person braucht dafür einen eigenen Schlüssel. |
 | Pläne lesen | Im Erdgeschoss schneiden, als „Zeichnung“ speichern und mit dem Modell vergleichen: Was zeigt der Plan, was nur das Modell? |
 | Mengen und Kosten | Unter „Liste“, „Mengen und Kosten“ Preise eintragen. Warum landet ein Bauteil in der falschen Kostengruppe, und welche Angabe im Modell ist schuld? |
 

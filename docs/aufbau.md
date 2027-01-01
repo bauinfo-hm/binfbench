@@ -54,7 +54,7 @@ Beim Start fragt die Seite nur die eigene Adresse an. Verbindungen nach außen e
 |---|---|
 | GitHub, GitLab, jsDelivr | beim Laden und Abgleichen eines Kurses oder Repos |
 | jsDelivr, PyPI | bei Paketen, die nicht mitgeliefert sind |
-| KI-Anbieter | nur mit eigenem Schlüssel und nur, wenn jemand die KI fragt |
+| KI-Anbieter | nur mit eigenem Schlüssel und nur, wenn jemand die KI fragt. Angaben aus IFC-Modellen nur nach Zustimmung |
 | Dienst für Feedback | beim Abschicken von Feedback |
 | Dienst für Live-Runden | beim Starten einer Runde oder beim Teilnehmen |
 | Server eines IFC-Modells | wenn jemand einen Link zu einem Modell öffnet und bestätigt, in einer Live-Runde beim Holen |

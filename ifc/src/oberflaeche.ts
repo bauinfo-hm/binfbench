@@ -44,6 +44,7 @@ const FORMEN = {
   vergleich: '<path d="M3 8h9v9H3z"/><path stroke-dasharray="3 2" d="M12 5h9v9h-6"/><path d="M15 21h6v-4M21 21l-5-4"/>',
   programm: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.500 4.500l-3 15"/>',
   link: '<path d="M10 14l4-4M9 8l3-3a4.200 4.200 0 0 1 6 6l-3 3M15 16l-3 3a4.200 4.200 0 0 1-6-6l3-3"/>',
+  schluessel: '<circle cx="8" cy="15.500" r="4.500"/><path d="M11.500 12L20 3.500M16.500 7l3 3M13.500 10l2 2"/>',
   haus: '<path d="M3 12l9-8 9 8M6 10v10h12V10M10 20v-6h4v6"/>',
   kamera: '<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>'
 };
