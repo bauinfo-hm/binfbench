@@ -44,13 +44,13 @@ Sie gehören an `ifc/`, zum Beispiel `ifc/?modell=https://raw.githubusercontent.
 
 ### Zusätze im Link von „KI erleben“
 
-Sie gehören an `ki/`.
+Sie gehören an `ki/bilder/` oder `ki/sprache/`. An `ki/` führen sie zu den Bildern, damit ältere Links weiter gehen.
 
 | Zusatz | Wirkung |
 |---|---|
-| `satz=ADRESSE` | lädt nach einer Rückfrage diesen Fotosatz. Nur mit `https`, und der Server muss Zugriffe von anderen Seiten erlauben, GitHub tut das. |
+| `satz=ADRESSE` | lädt nach einer Rückfrage diesen Foto- oder Textsatz. Nur mit `https`, und der Server muss Zugriffe von anderen Seiten erlauben, GitHub tut das. |
 | `modus=dozent` | schaltet in diesem Browser den Dozentenmodus ein |
-| `eingebettet` | als Fenster in einer anderen Seite von uns, siehe [Entwickeln](entwickeln.md#ki-erleben-in-eine-andere-seite-einbetten) |
+| `eingebettet` | nur `ki/bilder/`: als Fenster in einer anderen Seite von uns, siehe [Entwickeln](entwickeln.md#bilder-erkennen-in-eine-andere-seite-einbetten) |
 
 ## jupyter-lite.json
 
@@ -143,7 +143,7 @@ Vollständige Beispiele liegen in `tests/material/lektion`, `baustelle.sql` ist 
 
 ## Fotosätze für „KI erleben“ (.json)
 
-Ein Fotosatz legt fest, was die KI lernt. Zusammenstellen lässt er sich im Dozentenmodus ohne diese Tabelle. Das Beispiel steht in [ki/beispiele/risse.json](../ki/beispiele/risse.json).
+Ein Fotosatz legt fest, was die KI lernt. Zusammenstellen lässt er sich im Dozentenmodus ohne diese Tabelle. Das Beispiel steht in [ki/bilder/beispiele/risse.json](../ki/bilder/beispiele/risse.json).
 
 | Feld | Bedeutung |
 |---|---|
@@ -157,6 +157,23 @@ Ein Fotosatz legt fest, was die KI lernt. Zusammenstellen lässt er sich im Doze
 | `quelle`, `quelleLink` | Herkunft der Bilder |
 
 Bilder stehen als `data:`-Adresse (JPEG, PNG oder WebP) in der Datei. Die KI sieht sie mit 32 × 32 Bildpunkten in Grau.
+
+## Textsätze für „KI erleben“ (.json)
+
+Ein Textsatz legt alle Sätze und Fragen in „Sprache“ fest. Zusammenstellen lässt er sich im Dozentenmodus. Das Beispiel steht in [ki/sprache/beispiele/bau.json](../ki/sprache/beispiele/bau.json). Listen haben 1 bis 30 Einträge mit höchstens 300 Zeichen, alle Felder sind nötig.
+
+| Feld | Bedeutung |
+|---|---|
+| `format`, `version` | immer `"binf-ki-sprache"` und `1` |
+| `titel` | höchstens 80 Zeichen |
+| `raten` | Satzanfänge, das letzte Wort fehlt |
+| `schreiben` | Anfänge zum Weiterschreiben |
+| `ziele` | Wörter, zu denen man die KI bringen soll |
+| `lerntext` | Text, aus dem die kleine KI lernt, höchstens 20.000 Zeichen |
+| `saetze` | Sätze zum Hineinschauen |
+| `woerter` | Wörter für „Was liegt nah beieinander?“ |
+| `fragen` | je `anfang` und `wahr`, also was stimmt |
+| `vergleiche` | je zwei Anfänge `a` und `b` |
 
 ## Weitere Dateien in der Umgebung
 

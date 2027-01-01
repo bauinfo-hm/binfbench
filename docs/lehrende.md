@@ -171,7 +171,11 @@ Modell-Check und Vergleich ersetzen keine vollständige Prüfung. Eigene Fehlerm
 
 ## 10. KI erleben
 
-In [KI erleben](https://bauinfo-hm.github.io/binfbench/ki/) bringen die Studierenden einer winzigen KI selbst etwas bei. Sie raten zuerst, geben Beispiele, sehen beim Lernen zu, schauen ins Netz hinein und suchen Bilder, auf die es hereinfällt. Alles ist echt gerechnet, auf dem eigenen Gerät und in Sekunden.
+[KI erleben](https://bauinfo-hm.github.io/binfbench/ki/) hat zwei Werkzeuge: „Bilder erkennen“ und „Sprache“. Beide gehen denselben Weg, erst raten, dann ausprobieren, hineinschauen und Fehler suchen. Wer beide nacheinander benutzt, erkennt das gemeinsame Prinzip.
+
+### Bilder erkennen
+
+Hier bringen die Studierenden einer winzigen KI selbst etwas bei. Sie raten zuerst, geben Beispiele, sehen beim Lernen zu, schauen ins Netz hinein und suchen Bilder, auf die es hereinfällt. Alles ist echt gerechnet, auf dem eigenen Gerät und in Sekunden.
 
 **Zum Zeigen am Beamer:** Spiegele das Fenster und frag vor jedem Klick in die Runde, was passieren wird. Drei Momente tragen besonders weit:
 
@@ -189,6 +193,21 @@ In [KI erleben](https://bauinfo-hm.github.io/binfbench/ki/) bringen die Studiere
 4. Speichern und die Datei in Moodle stellen. Studierende öffnen sie über denselben Knopf. Liegt sie öffentlich auf GitHub, geht auch ein [Link](nachschlagen.md#zusätze-im-link-von-ki-erleben).
 
 Gut geht, was sich am Muster unterscheidet: Linien, Flecken, Kanten, Oberflächen. Farben sieht diese KI nicht. Nimm nur Bilder, die du weitergeben darfst und auf denen niemand zu erkennen ist.
+
+### Sprache
+
+Hier rechnet ein echtes, kleines deutsches Sprachmodell auf dem Gerät der Studierenden. Es lädt beim ersten Mal 87 MB. Lass es am besten schon vor der Stunde laden, nicht von allen zugleich im Hörsaal-WLAN.
+
+| Station | Frage vorher |
+|---|---|
+| Raten | Welches Wort kommt als Nächstes? Wie sicher bist du? |
+| Lenken | Wer bringt die KI mit dem kürzesten Satzanfang dazu, „Kaffee“ zu sagen? |
+| Hineinschauen | Ab welcher Schicht steht die Antwort fest? Was passiert, wenn eine fehlt? |
+| Ertappen | Kommt fünfmal dieselbe Antwort? Und wenn ja, stimmt sie dann? |
+
+**Eigene Texte:** Oben rechts auf den Namen der Texte klicken, „Dozentenmodus einschalten“, „Eigene Texte festlegen“. Dort stehen alle Sätze, Zielwörter und Fragen. „Ausprobieren“, speichern und die Datei in Moodle stellen. Für einen [Link](nachschlagen.md#zusätze-im-link-von-ki-erleben) gilt dasselbe wie bei den Bildern.
+
+Das Modell hat aus Texten im Internet gelernt und redet ungefiltert, auch mit Vorurteilen. Die Station „Ertappen“ macht das zum Thema. Probier eigene Sätze vorher aus.
 
 ## Wenn etwas hakt
 

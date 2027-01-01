@@ -4,162 +4,46 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>KI erleben · BINF Bench</title>
-  <meta name="description" content="Einer kleinen KI selbst beibringen, Bilder zu unterscheiden, hineinschauen und sie austricksen.">
+  <meta name="description" content="Werkzeuge, mit denen man KI selbst ausprobiert, in sie hineinschaut und ihre Fehler findet.">
   <meta name="referrer" content="no-referrer">
   <link rel="icon" href="../logo.svg">
+  <!-- Bis zum 1. Januar 2027 lag „Bilder“ unter dieser Adresse. Alte Links mit Zusatz führen weiter dorthin. -->
+  <script>if (/[?&](satz|modus|eingebettet)\b/.test(location.search)) location.replace('bilder/' + location.search);</script>
   <script src="../design.js"></script>
   <link rel="stylesheet" href="stil.css">
+  <link rel="stylesheet" href="auswahl.css">
 </head>
 <body>
-<header>
-  <a href="../index.html" title="Zur Startseite"><img src="../logo.svg" alt="" width="28" height="28"><span>BINF Bench</span></a><strong>KI erleben</strong>
-  <button type="button" id="satzknopf" class="still" title="Mit anderen Fotos arbeiten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h13v13H3zM8 7V4h13v13h-5M3 16l4-4 4 4 2-2 3 3"/></svg><span id="satzname">Fotos</span></button>
-</header>
-<p id="meldung" role="alert" hidden></p>
-<nav aria-label="Schritte"><ol id="schritte"></ol></nav>
+<header><a href="../index.html" title="Zur Startseite"><img src="../logo.svg" alt="" width="28" height="28"><span>BINF Bench</span></a><strong>KI erleben</strong></header>
 <main>
-  <noscript>Diese Seite braucht JavaScript.</noscript>
-
-  <section id="s1" hidden>
-    <div class="zwei">
-      <div class="platz" data-buehne></div>
-      <div>
-        <h1 tabindex="-1" id="malen">Male</h1>
-        <p class="gross">Eine KI rät mit. Sie ist ganz neu und hat so etwas noch nie gesehen.</p>
-        <div class="platz" data-urteil></div>
-        <div id="neuling" class="satz" aria-live="polite"></div>
-        <details><summary>Was heißt hier „KI“?</summary>
-          <p>Ein Programm, dem niemand eine Regel gegeben hat. Nirgends steht, woran man die beiden Gruppen erkennt. Es besteht aus 205 Zahlen, die im Moment zufällig sind. Deshalb rät es nur.</p>
-          <p>Alles läuft auf deinem Gerät. Kein Bild verlässt den Browser.</p></details>
-      </div>
-    </div>
-  </section>
-
-  <section id="s2" hidden>
-    <h1 tabindex="-1">Zeig ihr, was du siehst</h1>
-    <p class="gross">Sortiere acht Fotos. Mehr bekommt die KI nicht: nur Bilder und dein Wort dazu.</p>
-    <div class="sortieren">
-      <div class="stapel nein"><h2 data-g="0"></h2><div id="stapel0"></div></div>
-      <div class="mitte">
-        <div id="karte" role="img"></div>
-        <div class="paar" id="sortknoepfe">
-          <button type="button" class="wahl nein" data-marke="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6"/></svg><span data-g="0"></span></button>
-          <button type="button" class="wahl ja" data-marke="1"><span data-g="1"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></button>
-        </div>
-        <p id="sortstand" class="leise" aria-live="polite"></p>
-      </div>
-      <div class="stapel ja"><h2 data-g="1"></h2><div id="stapel1"></div></div>
-    </div>
-  </section>
-
-  <section id="s3" hidden>
-    <div class="lernen">
-      <div>
-        <h1 tabindex="-1">Sieh ihr beim Lernen zu</h1>
-        <fieldset id="vorrat"><legend>Womit soll sie lernen?</legend>
-          <label><input type="radio" name="vorrat" value="alle" checked><span id="nuralle"></span></label>
-          <label><input type="radio" name="vorrat" value="meine"><span id="nurmeine">Nur deine 8</span></label>
-          <label><input type="radio" name="vorrat" value="vertauscht"><span id="nurvertauscht"></span></label>
-        </fieldset>
-        <div class="reihe">
-          <button type="button" class="knopf" id="los">Lernen lassen</button>
-          <button type="button" class="knopf zweit" id="einer">Ein Schritt</button>
-        </div>
-        <div id="ablaufteil"><h2>So geht ein Schritt</h2>
-        <ol class="ablauf" id="ablauf">
-          <li><span id="a-bild" class="kachel"></span><div><b>Raten</b><span id="a-raten">Sie sieht ein Beispiel und sagt, was sie glaubt.</span></div></li>
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M5 8h14M5 8l-3 6h6zM19 8l-3 6h6z"/></svg><div><b>Vergleichen</b><span id="a-vergleich">Das Beispiel verrät die richtige Antwort.</span></div></li>
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M12 4v16M19 4v16M3 9h4M10 15h4M17 7h4"/></svg><div><b>Nachstellen</b><span id="a-stellen">Ihre 205 Zahlen rücken ein wenig in die bessere Richtung.</span></div></li>
-        </ol></div>
-        <div id="lernsatz" class="satz" aria-live="polite"></div>
-      </div>
-      <div>
-        <p class="zahl"><strong id="treffer"></strong> <span id="vonneuen"></span></p>
-        <div id="wand" aria-label="Prüffotos. Ein Klick öffnet das Foto beim Hineinschauen."></div>
-        <div class="unten">
-          <div><h2>Richtige im Lauf des Lernens</h2><svg id="kurve" role="img" aria-label="Kurve der richtigen Antworten"></svg></div>
-          <div><h2>Ihre vier Suchmuster</h2><div id="muster3" class="musterreihe"></div><p class="leise">Erst Rauschen, dann Formen. Dunkle Felder heißen: Hier sucht sie Dunkles.</p></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="s4" hidden>
-    <h1 tabindex="-1">Schau in sie hinein</h1>
-    <p class="breit">Zieh das blaue Fenster über das Bild. Schalte dann ein Muster aus: Was sagt sie jetzt?</p>
-    <div class="innen">
-      <div class="stufe"><h2>Dein Bild</h2><div class="platz" data-buehne></div></div>
-      <div class="stufe"><h2>Was sie bekommt: 1024 Zahlen</h2>
-        <canvas id="sicht" width="320" height="320" tabindex="0" role="application" aria-label="Bild als 32 mal 32 Helligkeiten. Mit den Pfeiltasten verschiebst du das Fenster."></canvas>
-        <button type="button" class="knopf zweit" id="abtasten" title="Zusehen, wie das Fenster Stelle für Stelle über das Bild wandert">Abtasten lassen</button>
-      </div>
-      <div class="stufe"><h2>Passt das Muster hier?</h2>
-        <div id="passt" class="passt"></div>
-        <div class="lupen"><figure><canvas id="lupe" width="196" height="196"></canvas><figcaption>Ausschnitt</figcaption></figure>
-        <figure><canvas id="lupenmuster" width="196" height="196"></canvas><figcaption id="musterwort">Suchmuster A</figcaption></figure></div>
-      </div>
-      <div class="stufe"><h2>Alle Treffer zusammen</h2>
-        <div id="detektoren"></div>
-        <div class="platz" data-urteil></div>
-      </div>
-    </div>
-    <details><summary>Genauer: Wie wird daraus eine Prozentzahl?</summary><div id="rechnung"></div></details>
-  </section>
-
-  <section id="s5" hidden>
-    <div class="zwei">
-      <div class="platz" data-buehne></div>
-      <div>
-        <h1 tabindex="-1">Trickse sie aus</h1>
-        <p class="gross">Zeig ihr etwas, das sie nicht kennt. Fällt sie darauf herein?</p>
-        <div class="reihe" id="fallen"></div>
-        <div class="platz" data-urteil></div>
-        <div id="warum"></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="s6" hidden>
-    <h1 tabindex="-1">Was du jetzt über KI weißt</h1>
-    <p class="gross">Deine KI hat 205 Zahlen. Sprachmodelle wie ChatGPT haben Milliarden davon. Diese vier Dinge gelten für beide.</p>
-    <ol class="merken">
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM15 16.500h5M17.500 14v5"/></svg><h2>Sie lernt aus Beispielen</h2><p>Du hast ihr keine Regel gegeben, nur sortierte Bilder.</p><p class="auch">Ein Sprachmodell lernt aus sehr vielen Texten, welches Wort wohl als nächstes kommt.</p></li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21M8 13l5-5"/></svg><h2>Sie erkennt Muster, keine Bedeutung</h2><p>Vertauscht beschriftet hätte sie das Gegenteil genauso eifrig gelernt.</p><p class="auch">Auch ein Text, der gut klingt, ist dadurch noch nicht wahr.</p></li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9.500 17h-19zM12 10v5M12 17v1"/></svg><h2>Sicher klingen heißt nicht richtig liegen</h2><p id="merk-sicher">Die Prozentzahl sagt, wie gut etwas zu ihren Mustern passt. Ob es stimmt, sagt sie nicht.</p><p class="auch">Sprachmodelle erfinden manchmal Normen und Quellen, im selben sicheren Ton.</p></li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-5 3.500-8 8-8s8 3 8 8M9 18l2 2 4-4"/></svg><h2>Prüfen musst du</h2><p id="merk-pruefen"></p><p class="auch" id="merk-verantworten"></p></li>
-    </ol>
-    <div class="reihe"><button type="button" class="knopf zweit" id="neu" title="Die KI vergisst alles und rät wieder">Noch einmal von vorn</button></div>
-    <p class="leise" id="quelle"></p>
-  </section>
+  <h1>Mach selbst, was eine KI macht</h1>
+  <p class="gross">Du rätst, probierst aus, schaust hinein und suchst die Fehler. Alles wird auf deinem Gerät gerechnet.</p>
+  <!-- Ein neues Werkzeug: eigener Ordner, hier eine Karte und unten eine Spalte -->
+  <ul class="karten">
+    <li>
+      <svg class="schau" viewBox="0 0 320 120" aria-hidden="true"><rect class="flaeche" x="8" y="10" width="100" height="100"/><path class="ja dick" d="M66 10l-10 24 9 16-16 20 7 18-10 22"/><path d="M122 60h34M146 50l10 10-10 10"/><rect class="flaeche" x="172" y="32" width="140" height="20"/><rect class="voll ja" x="172" y="32" width="122" height="20"/><rect class="flaeche" x="172" y="68" width="140" height="20"/><rect class="voll nein" x="172" y="68" width="18" height="20"/></svg>
+      <h2><a href="bilder/index.html">Bilder erkennen</a></h2>
+      <p>Bring einer winzigen KI bei, Risse im Beton zu finden. Sieh ihr beim Lernen zu, dann führ sie hinters Licht.</p>
+      <p class="leise">Startet sofort</p>
+    </li>
+    <li>
+      <svg class="schau" viewBox="0 0 320 120" aria-hidden="true"><path class="zeile" d="M10 40h46M66 40h28M10 64h30M50 64h44"/><rect class="luecke" x="10" y="78" width="84" height="26"/><path d="M122 60h34M146 50l10 10-10 10"/><rect class="flaeche" x="172" y="18" width="140" height="18"/><rect class="voll blau" x="172" y="18" width="112" height="18"/><rect class="flaeche" x="172" y="51" width="140" height="18"/><rect class="voll blau" x="172" y="51" width="38" height="18"/><rect class="flaeche" x="172" y="84" width="140" height="18"/><rect class="voll blau" x="172" y="84" width="20" height="18"/></svg>
+      <h2><a href="sprache/index.html">Sprache</a></h2>
+      <p>Schau einem echten Sprachmodell beim Schreiben zu. Würfle selbst, lenk es zu einem Wort und folge dem Satz durch zwölf Schichten.</p>
+      <p class="leise">Lädt beim ersten Mal 87 MB, am besten im WLAN</p>
+    </li>
+  </ul>
+  <h2 class="gleich-titel">Zwei KIs, ein Prinzip</h2>
+  <div class="breit"><table>
+    <thead><tr><td></td><th scope="col">Bilder erkennen</th><th scope="col">Sprache</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Was geht hinein?</th><td>ein Foto</td><td>der Anfang eines Textes</td></tr>
+      <tr><th scope="row">Was kommt heraus?</th><td>Prozente für Riss und kein Riss</td><td>Prozente für jedes mögliche nächste Stück</td></tr>
+      <tr><th scope="row">Woher kann sie das?</th><td>aus sortierten Fotos</td><td>aus sehr vielen Texten</td></tr>
+      <tr><th scope="row">Wie groß ist sie?</th><td>205 Zahlen</td><td>124 Millionen Zahlen</td></tr>
+      <tr><th scope="row">Worauf fällt sie herein?</th><td>Fugen und Bohrlöcher</td><td>Fragen, auf die sie keine Antwort gelernt hat</td></tr>
+    </tbody>
+  </table></div>
 </main>
-<footer><button type="button" class="knopf zweit" id="zurueck">Zurück</button><button type="button" class="knopf" id="weiter">Weiter</button></footer>
-
-<dialog id="satzfenster" aria-labelledby="satztitel">
-  <h2 id="satztitel">Fotos</h2>
-  <p>Gerade lernt die KI mit: <b id="satzjetzt"></b></p>
-  <div class="reihe"><label class="knopf zweit">Fotosatz öffnen …<input type="file" id="satzdatei" accept=".json,application/json"></label>
-  <button type="button" class="knopf zweit" id="satzbeispiel">Beispiel „Risse im Beton“</button></div>
-  <p class="leise">Einen Fotosatz bekommst du von deiner Lehrperson. Er bleibt auf deinem Gerät.</p>
-  <div id="satzlehrende"></div>
-  <div class="reihe ende"><button type="button" class="knopf" data-zu>Schließen</button></div>
-</dialog>
-<dialog id="erstellen" aria-labelledby="erstelltitel"></dialog>
-<template id="buehne">
-  <div class="buehne">
-    <div class="bild"><canvas class="foto" width="256" height="256" role="img" aria-label="Bild, das die KI gerade sieht. Du kannst darauf malen."></canvas><canvas class="spur" width="256" height="256" aria-hidden="true"></canvas><span class="malhinweis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg>Hier malen</span></div>
-    <label class="schalter"><input type="checkbox" id="spuren"><span>Zeigen, was für „<b data-g="1"></b>“ spricht</span></label>
-    <div class="reihe klein">
-      <button type="button" class="still" data-tun="muster"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg><span data-g="1"></span></button>
-      <button type="button" class="still" data-tun="leeren" title="Alles Gemalte entfernen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15l9-9 7 7-7 7H8zM12 20h9"/></svg>Leeren</button>
-      <button type="button" class="still" data-tun="beton" title="Ein anderes Bild nehmen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg><span id="anderes"></span></button>
-      <label class="still" title="Ein Foto von deinem Gerät nehmen. Es bleibt auf deinem Gerät."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>Eigenes Foto<input type="file" id="eigenes" accept="image/*"></label>
-    </div>
-  </div>
-</template>
-<template id="urteil">
-  <div class="urteil"><p class="spruch" aria-live="polite"><span>Die KI sagt:</span> <strong></strong> <em></em></p>
-    <div class="skala" aria-hidden="true"><i></i></div><div class="enden" aria-hidden="true"><span data-g="0"></span><span>50 : 50</span><span data-g="1"></span></div></div>
-</template>
-<script type="module" src="haupt.js"></script>
 </body>
 </html>

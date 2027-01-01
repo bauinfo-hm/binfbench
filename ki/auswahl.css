@@ -1,0 +1,10 @@
+.karten { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr)); gap:20px; margin:24px 0 36px; padding:0; list-style:none; }
+.karten li { position:relative; padding:24px 28px 16px; border:1px solid var(--linie); } .karten li:hover { border-color:var(--blau); background:var(--grau); }
+.karten h2 { font-size:24px; font-weight:400; } .karten a::after { content:''; position:absolute; inset:0; } .karten a:focus-visible { outline:none; } .karten li:has(a:focus-visible) { outline:3px solid var(--blau); outline-offset:2px; }
+.schau { display:block; width:100%; max-width:360px; height:auto; margin:0 0 18px; }
+.schau .flaeche { fill:var(--linie); stroke:none; opacity:.6; } .schau .voll { stroke:none; } .voll.ja { fill:var(--ja); } .voll.nein { fill:var(--nein); } .voll.blau { fill:var(--blau); }
+.schau .dick { stroke:var(--ja); stroke-width:5; } .schau .zeile { stroke:var(--rand); stroke-width:9; } .schau .luecke { stroke:var(--blau); stroke-dasharray:6 5; }
+.gleich-titel { font-size:22px; font-weight:400; }
+.breit { overflow-x:auto; margin-bottom:24px; } .breit table { width:100%; border-collapse:collapse; } .breit :is(th,td) { padding:10px 20px 10px 0; border-bottom:1px solid var(--linie); text-align:left; vertical-align:top; font-weight:400; white-space:normal; } .breit thead th { font-weight:600; } .breit tbody th { width:30%; }
+header .design { margin-left:auto; }
+@media (max-width:600px) { .breit table { table-layout:fixed; font-size:15px; } .breit :is(th,td) { padding-right:10px; hyphens:auto; } }

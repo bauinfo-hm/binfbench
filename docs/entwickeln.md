@@ -70,7 +70,7 @@ Die Warnung `MODULE_TYPELESS_PACKAGE_JSON` ist harmlos.
 | `node tests/open3d/ansicht.spec.mjs chromium dist` | Nachbau von Open3D |
 | `node tests/workshop.spec.mjs chromium dist` | Workshops, Robotik, getrennter Speicher |
 | `node tests/ifc.spec.mjs chromium dist` | IFC-Modell-Umgebung. Mit `PFAD/hosting/bench-live` am Ende auch deren Live-Runde, `NUR=Wort` wählt aus. |
-| `node tests/ki.spec.mjs chromium dist` | KI erleben, `NUR=Wort` davor wählt aus |
+| `node tests/ki.spec.mjs chromium dist` | KI erleben mit beiden Werkzeugen, `NUR=Wort` davor wählt aus |
 | `node tests/live.spec.mjs PFAD/hosting/bench-live` | Live-Runden, braucht den Dienst aus dem privaten Repo |
 
 Statt `chromium` geht auch `firefox` oder `webkit`. Ein Wort am Ende wählt Prüfungen nach ihrem Titel aus. Bei `editor.spec.mjs` und `bloecke.spec.mjs` steht es direkt hinter dem Browser, sie nehmen kein `dist`.
@@ -223,6 +223,10 @@ Beide Seiten sprechen über `postMessage`, nur unter derselben Adresse (`locatio
 
 Liegt in `ki/`, reines JavaScript ohne Bau und ohne npm. `bauen.py` kopiert den Ordner nach `dist/ki/`. Zum Ansehen reicht ein Ordner mit `seite/design.js`, `seite/logo.svg` und `ki/`.
 
+`index.html` ist die Auswahl, `stil.css` gilt für alle. Jedes Werkzeug hat einen eigenen Ordner. Ein neues bekommt dort eine Karte und in der Übersicht darunter eine Spalte.
+
+### Bilder erkennen (`ki/bilder/`)
+
 | Datei | Inhalt |
 |---|---|
 | `netz.js` | das Netz: vier Suchmuster mit 7 × 7 Feldern, Mittelwert, gewichtete Summe, Lernen, Rückverfolgung aufs Bild |
@@ -235,9 +239,24 @@ Liegt in `ki/`, reines JavaScript ohne Bau und ohne npm. `bauen.py` kopiert den 
 - Inhaltliches gehört in den Fotosatz, nicht in den Code. Namen und Texte daraus sind fremd und gehen nur durch `esc()` oder `textContent` auf die Seite.
 - Aussagen wie „fällt jetzt seltener herein“ hängen an gemessenen Werten. Wer am Netz dreht, prüft mit `tests/ki.spec.mjs`, ob sie noch stimmen.
 
-### KI erleben in eine andere Seite einbetten
+### Sprache (`ki/sprache/`)
 
-`ki/?eingebettet` arbeitet wie das [eingebettete Modell](#das-modell-in-eine-andere-seite-einbetten), mit `binfKi: 1` statt `binfIfc: 1`.
+| Datei | Inhalt |
+|---|---|
+| `haupt.js` | Oberfläche |
+| `satz.js` | liest, prüft und schreibt Textsätze |
+| `arbeiter.js` | eigener Worker: holt das Modell, merkt es sich im Browser, erledigt Aufträge der Oberfläche |
+| `rechnen.js`, `zerlegen.js` | Modell im Speicher, Text in Stücke zerlegen |
+| `kern/kern.c` | der Rechenkern. Nach einer Änderung `kern/bauen.sh`, das Ergebnis `kern.wasm` ist eingecheckt. |
+
+- Das Modell steht nicht im Repo. `node werkzeuge/sprachmodell.mjs` legt es unter `.cache/sprachmodell` ab, der Bau kopiert es nach `dist/ki/sprache/modell`. Zum Ansehen ohne Bau dort einen Verweis anlegen: `ln -s ../../.cache/sprachmodell ki/sprache/modell`.
+- Ein anderes Modell: Was zu ändern ist, steht oben in `werkzeuge/sprachmodell.mjs`.
+- Was die Seite übers Innere sagt, ist gemessen. `tests/ki-sprache.mjs` prüft es bei jedem Bau am echten Modell.
+- Zielwörter vorher ausprobieren. „Helm“ oder „Kaffee“ erreicht dieses Modell, „Beton“ kaum.
+
+### Bilder erkennen in eine andere Seite einbetten
+
+`ki/bilder/?eingebettet` arbeitet wie das [eingebettete Modell](#das-modell-in-eine-andere-seite-einbetten), mit `binfKi: 1` statt `binfIfc: 1`.
 
 | `tun` | dazu | Ergebnis |
 |---|---|---|

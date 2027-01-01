@@ -160,6 +160,7 @@ def seite_anpassen() -> None:
 def main() -> None:
     lauf(sys.executable, "werkzeuge/pyodide_holen.py", *sys.argv[1:])
     lauf(sys.executable, "werkzeuge/teile.py")
+    lauf("node", "werkzeuge/sprachmodell.mjs")
 
     shutil.rmtree(DIST, ignore_errors=True)
     (WURZEL / ".jupyterlite.doit.db").unlink(missing_ok=True)
@@ -168,7 +169,9 @@ def main() -> None:
     seite_anpassen()
     shutil.copytree(WURZEL / "ifc" / "dist", DIST / "ifc", ignore=shutil.ignore_patterns("stand"))
     lauf("node", "tests/ki-bilder.mjs")
-    shutil.copytree(WURZEL / "ki", DIST / "ki", ignore=shutil.ignore_patterns("README.md"))
+    lauf("node", "tests/ki-sprache.mjs")
+    shutil.copytree(WURZEL / "ki", DIST / "ki", ignore=shutil.ignore_patterns("README.md", "kern", "modell"))
+    shutil.copytree(WURZEL / ".cache" / "sprachmodell", DIST / "ki" / "sprache" / "modell", ignore=shutil.ignore_patterns("*.safetensors", "tokenizer.json"))
     workshops_bauen()
     startseite()
     lauf(sys.executable, "werkzeuge/sprache.py")

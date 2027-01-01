@@ -9,7 +9,7 @@ const wurzel = resolve(dist);
 const arten = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
 const server = createServer((a, o) => {
   const pfad = decodeURIComponent(new URL(a.url, 'http://x').pathname);
-  if (pfad === '/rahmen.html') return o.setHeader('Content-Type', 'text/html').end('<iframe src="ki/?eingebettet" style="width:1000px;height:640px"></iframe><iframe src="ki/?eingebettet" style="width:1000px;height:640px"></iframe>');
+  if (pfad === '/rahmen.html') return o.setHeader('Content-Type', 'text/html').end('<iframe src="ki/bilder/?eingebettet" style="width:1000px;height:640px"></iframe><iframe src="ki/bilder/?eingebettet" style="width:1000px;height:640px"></iframe>');
   const datei = normalize(join(wurzel, pfad.endsWith('/') ? `${pfad}index.html` : pfad));
   if (!datei.startsWith(wurzel) || !statSync(datei, { throwIfNoEntry: false })?.isFile()) return o.writeHead(404).end();
   o.setHeader('Content-Type', arten[extname(datei)] ?? 'application/octet-stream');
@@ -35,7 +35,7 @@ async function pruefe(was, tun, optionen = {}) {
   } catch (e) { schlecht++; console.log(`FEHLER  ${was}\n        ${e.message}`); await s.screenshot({ path: `/tmp/ki-${was.replace(/\W+/g, '_')}.png` }).catch(() => undefined); }
   await k.close();
 }
-const oeffnen = async (s, zusatz = '') => { await s.goto(`${basis}/ki/${zusatz}`); await s.locator('#schritte button').first().waitFor(); };
+const oeffnen = async (s, zusatz = '') => { await s.goto(`${basis}/ki/bilder/${zusatz}`); await s.locator('#schritte button').first().waitFor(); };
 const station = (s, n) => s.locator('nav').getByRole('button', { name: n }).click();
 const lernen = async s => { await s.locator('#los').click(); await s.waitForFunction(() => document.querySelector('#lernsatz').innerText, null, { timeout: 60000 }); return +(await s.locator('#treffer').innerText()); };
 const breit = async (s, wo) => gleich(await s.evaluate(() => document.documentElement.scrollWidth - innerWidth > 0), false, `${wo} läuft seitlich heraus`);
@@ -124,7 +124,7 @@ await Promise.all([
     gleich(await s.locator('main img, main b b').count(), 0, 'Namen wirken als HTML');
     await s.locator('#satzknopf').click();
     await s.locator('#satzdatei').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"a":1}') });
-    stimmt((await s.locator('#meldung').innerText()).includes('kein Fotosatz'), 'Falsche Datei nicht gemeldet');
+    await s.locator('#meldung').getByText('kein Fotosatz').waitFor();
     gleich(await s.locator('#satzname').innerText(), 'Streifen <b>', 'Der alte Fotosatz bleibt');
   }),
   pruefe('Eingebettet: zwei Fenster zeigen denselben Zustand', async s => {
@@ -137,7 +137,7 @@ await Promise.all([
     await s.frameLocator('iframe').nth(1).locator('#meldung').getByText('Hier erscheinen').waitFor();
     const auf = (i, a) => s.evaluate(([x, y]) => auftrag(x, y), [i, a]);
     gleich((await auf(0, { tun: 'zustand', zustand: {} })).text, 'Zuerst braucht es einen Fotosatz.', 'Ohne Fotosatz');
-    gleich(await s.evaluate(async () => { const daten = await (await fetch('ki/beispiele/risse.json')).blob(); return [(await auftrag(0, { tun: 'satz', daten })).art, (await auftrag(1, { tun: 'satz', daten })).art]; }), ['antwort', 'antwort'], 'Fotosatz');
+    gleich(await s.evaluate(async () => { const daten = await (await fetch('ki/bilder/beispiele/risse.json')).blob(); return [(await auftrag(0, { tun: 'satz', daten })).art, (await auftrag(1, { tun: 'satz', daten })).art]; }), ['antwort', 'antwort'], 'Fotosatz');
     gleich((await auf(0, { tun: 'zustand', zustand: { station: 'austricksen' } })).art, 'antwort', 'Station');
     const eins = s.frameLocator('iframe').nth(0), zwei = s.frameLocator('iframe').nth(1);
     await eins.getByRole('button', { name: 'Fuge' }).click();
@@ -155,6 +155,74 @@ await Promise.all([
     await s.getByRole('button', { name: 'Fotos laden' }).click();
     await s.locator('#meldung').waitFor({ state: 'hidden' });
     await oeffnen(s, '?satz=http://fremd.example/x.json');
+    stimmt((await s.locator('#meldung').innerText()).includes('stimmt nicht'), 'Unsichere Adresse angenommen');
+  }),
+  pruefe('Auswahl führt zu beiden Werkzeugen, alte Links zu den Bildern', async s => {
+    await s.goto(`${basis}/ki/`);
+    for (const [w, h] of [[360, 740], [1280, 720]]) { await s.setViewportSize({ width: w, height: h }); await breit(s, `Auswahl bei ${w}`); }
+    await s.evaluate(kontrast);
+    for (const d of ['hell', 'dunkel']) { await s.evaluate(x => (document.documentElement.dataset.design = x), d); gleich(await s.evaluate(() => window.kontrast().aus), {}, `Kontrast Auswahl, ${d}`); }
+    await s.getByRole('link', { name: 'Sprache' }).click();
+    await s.locator('#holen').waitFor();
+    await s.getByRole('link', { name: 'KI erleben' }).click();
+    await s.getByRole('link', { name: 'Bilder erkennen' }).click();
+    await s.locator('#malen').waitFor();
+    await s.goto(`${basis}/ki/?satz=http://fremd.example/x.json`);
+    await s.waitForURL(/ki\/bilder\/\?satz=/);
+  }),
+  pruefe('Sprache: raten, würfeln, lenken, hineinschauen, ertappen', async s => {
+    await s.goto(`${basis}/ki/sprache/`);
+    await s.locator('#holen').click();
+    await s.locator('#laden').waitFor({ state: 'hidden', timeout: 60000 });
+    await s.locator('#ratewort').fill('Brot');
+    await s.keyboard.press('Enter');
+    await s.locator('#rateergebnis .du').waitFor();
+    await station(s, 'Würfeln');
+    await s.locator('#chancen button').first().waitFor();
+    await s.locator('#eins').click();
+    await s.locator('#text button').first().waitFor();
+    await station(s, 'Lenken');
+    await s.locator('#wirkung .balkenliste').waitFor();
+    await s.locator('#ziele button', { hasText: 'Kaffee' }).click();
+    await s.locator('#lenktext').fill('Zum Frühstück gibt es Brötchen und eine Tasse');
+    await s.locator('#lenksatz').getByText('Geschafft').waitFor();
+    await station(s, 'Hineinschauen');
+    await s.locator('#turmsatz p').waitFor();
+    await s.locator('#innentext').fill('Die Hauptstadt von Bayern ist');
+    await s.keyboard.press('Enter');
+    await s.locator('#turmsatz').getByText('Erst ab Schicht 10 liegt „München“ vorn.').waitFor();
+    await s.getByLabel('Schicht 1 eingeschaltet').uncheck();
+    await s.locator('#turmsatz').getByText(/^Ohne Schicht 1 sagt sie/).waitFor();
+    await station(s, 'Ertappen');
+    await s.locator('#fragen button').first().click();
+    await s.locator('#wahrheit p').first().waitFor();
+    await s.evaluate(kontrast);
+    for (const [w, d] of [[360, 'dunkel'], [1280, 'hell']]) {
+      await s.setViewportSize({ width: w, height: 740 });
+      await s.evaluate(x => (document.documentElement.dataset.design = x), d);
+      for (const n of ['Raten', 'Würfeln', 'Lenken', 'Beibringen', 'Hineinschauen', 'Ertappen', 'Mitnehmen']) { await station(s, n); await breit(s, `${n} bei ${w}`); gleich(await s.evaluate(() => window.kontrast().aus), {}, `Kontrast ${n}, ${d}`); }
+    }
+    // Beim zweiten Besuch liegt das Modell schon da und startet ohne Klick.
+    await s.route('**/modell/*', r => r.abort());
+    await s.reload();
+    await s.locator('#laden').waitFor({ state: 'hidden', timeout: 60000 });
+  }),
+  pruefe('Sprache: eigene Texte im Dozentenmodus und über einen Link', async s => {
+    await s.goto(`${basis}/ki/sprache/`);
+    await s.locator('#satzknopf').click();
+    gleich(await s.getByRole('button', { name: 'Eigene Texte festlegen' }).count(), 0, 'Ohne Dozentenmodus');
+    await s.getByRole('button', { name: 'Dozentenmodus einschalten' }).click();
+    await s.getByRole('button', { name: 'Eigene Texte festlegen' }).click();
+    await s.locator('[data-k=titel]').fill('<img src=x onerror=alert(1)>');
+    await s.locator('[data-k=raten]').fill('Der Kran hebt');
+    const [laden] = await Promise.all([s.waitForEvent('download'), s.locator('[data-t=speichern]').click()]);
+    gleich(JSON.parse(readFileSync(await laden.path(), 'utf8')).raten, ['Der Kran hebt'], 'Gespeicherte Datei');
+    await s.locator('[data-t=zu]').click();
+    gleich([await s.locator('#ratesatz').innerText(), await s.locator('header button img').count()], ['Der Kran hebt', 0], 'Eigene Texte');
+    await s.goto(`${basis}/ki/sprache/?satz=beispiele/bau.json`);
+    await s.getByRole('button', { name: 'Texte laden' }).click();
+    await s.locator('#meldung').waitFor({ state: 'hidden' });
+    await s.goto(`${basis}/ki/sprache/?satz=http://fremd.example/x.json`);
     stimmt((await s.locator('#meldung').innerText()).includes('stimmt nicht'), 'Unsichere Adresse angenommen');
   })
 ]);

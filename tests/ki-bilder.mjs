@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 // Der Ordner hat absichtlich keine package.json, Node erkennt die Module am Inhalt.
-const { lesen, schreiben, zumPruefen, TEXTE } = await import('../ki/satz.js');
-const { Netz, drehen, zufall } = await import('../ki/netz.js');
+const { lesen, schreiben, zumPruefen, TEXTE } = await import('../ki/bilder/satz.js');
+const { Netz, drehen, zufall } = await import('../ki/bilder/netz.js');
 
-const text = readFileSync(new URL('../ki/beispiele/risse.json', import.meta.url), 'utf8');
+const text = readFileSync(new URL('../ki/bilder/beispiele/risse.json', import.meta.url), 'utf8');
 const s = lesen(text);
 assert.deepEqual(s.gruppen.map(g => g.bilder.length), [140, 140]);
 assert.ok(s.quelle && s.quelleLink, 'Die Herkunft der Fotos muss dabeistehen');
