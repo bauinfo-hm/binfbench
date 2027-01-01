@@ -19,7 +19,8 @@
       "extensions/hilfe/labextension/binfbench-hilfe",
       "extensions/editor/labextension/binfbench-editor",
       "extensions/lektion/labextension/binfbench-lektion",
-      "extensions/sql/labextension/binfbench-sql"
+      "extensions/sql/labextension/binfbench-sql",
+      "extensions/workshop/labextension/binfbench-workshop"
     ],
     "no_sourcemaps": true
   }

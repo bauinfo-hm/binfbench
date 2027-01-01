@@ -12,6 +12,7 @@ import { unzipSync, zipSync } from 'fflate';
 import { absturz } from './absturz';
 import { ansicht } from './ansicht';
 import { appPlugin, binfApp } from './app';
+import { eigenerName, WORKSHOP } from './bereich';
 import { design } from './design';
 import { rechtliches } from './rechtliches';
 import { symboleBereitstellen } from './symbole';
@@ -30,7 +31,7 @@ import { versionshinweis } from './version';
 import { vertrauen } from './vertrauen';
 import { Terminal, terminalOeffnen } from './terminal';
 
-const HINWEIS = 'binfbench-letzte-sicherung';
+const HINWEIS = eigenerName('binfbench-letzte-sicherung');
 const WOCHE = 7 * 24 * 60 * 60 * 1000;
 
 const plugin: JupyterFrontEndPlugin<void> = {
@@ -59,9 +60,9 @@ const plugin: JupyterFrontEndPlugin<void> = {
     marke.id = 'binf-marke';
     const link = marke.node as HTMLAnchorElement;
     link.href = PageConfig.getBaseUrl();
-    link.title = 'Zur Kursübersicht';
-    link.setAttribute('aria-label', 'BINF Bench, zur Kursübersicht');
-    link.innerHTML = `<img src="${PageConfig.getBaseUrl()}logo.svg" alt="">BINF&nbsp;Bench`;
+    link.title = WORKSHOP ? 'Zur Startseite' : 'Zur Kursübersicht';
+    link.setAttribute('aria-label', WORKSHOP ? 'BINF Workshops, zur Startseite' : 'BINF Bench, zur Kursübersicht');
+    link.innerHTML = `<img src="${PageConfig.getBaseUrl()}logo.svg" alt="">BINF&nbsp;${WORKSHOP ? 'Workshops' : 'Bench'}`;
     shell.add(marke, 'top', { rank: 0 });
 
     const leiste = new Widget();
@@ -138,7 +139,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
         Notification.info('Es gibt noch keine eigenen oder geänderten Dateien.', { autoClose: 5000 });
         return;
       }
-      const name = `BINF-Sicherung_${zeitstempel()}.zip`;
+      const name = `BINF-${WORKSHOP ? 'Workshop-' : ''}Sicherung_${zeitstempel()}.zip`;
       const zip = new File([zipSync(inhalt)], name, { type: 'application/zip' });
       // In der App auf iPhone und iPad gibt es keine Downloads. Dort bietet das System an, die Datei zu speichern oder zu schicken.
       if (binfApp?.installiert() && binfApp.eigenerSpeicher() && navigator.canShare?.({ files: [zip] })) {

@@ -1,0 +1,81 @@
+/* ---- Fenster „Parcours“ ---- */
+.binf-parcours { display: flex; flex-direction: column; min-width: 260px !important; overflow: auto; background: var(--jp-layout-color1); color: var(--jp-ui-font-color1); font: 14px/1.45 var(--binf-schrift); }
+.binf-parcours [hidden], .binf-parcours-bild [hidden] { display: none !important; }
+.binf-parcours :is(button, select, input:not([type='range'])) { min-height: 32px; padding: 0 10px; border: 1px solid var(--binf-rand); border-radius: 0; background: var(--jp-layout-color1); color: inherit; font: inherit; }
+.binf-parcours button, .binf-fahrt button { cursor: pointer; }
+.binf-parcours button:hover, .binf-fahrt button:hover { background: var(--jp-layout-color2); }
+.binf-parcours :is(button, select, input):focus-visible, .binf-fahrt button:focus-visible { outline: 2px solid var(--jp-brand-color1); outline-offset: 1px; }
+.binf-parcours button.binf-haupt { border-color: var(--binf-flaeche); background: var(--binf-flaeche); color: #fff; }
+.binf-parcours button.binf-haupt:hover { background: var(--binf-flaeche-dunkler); }
+.binf-p-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 12px; }
+.binf-p-kopf strong { font-size: 16px; }
+.binf-p-stand { color: var(--jp-ui-font-color2); }
+.binf-p-kopf > button { margin-left: auto; border-color: transparent !important; }
+.binf-p-nummer { padding: 12px; background: var(--jp-layout-color2); }
+.binf-p-nummer label { display: block; margin-bottom: 6px; font-weight: 600; }
+.binf-p-nummer div { display: flex; flex-wrap: wrap; gap: 8px; }
+.binf-p-nummer input { flex: 1; min-width: 120px; max-width: 220px; }
+.binf-p-nummer p { margin: 8px 0 0; }
+.binf-p-flaeche { display: flex; flex: 1 1 260px; min-height: 180px; padding: 0 12px; }
+.binf-p-leer { margin: auto; text-align: center; color: var(--jp-ui-font-color2); }
+.binf-p-bedienung { display: flex; align-items: center; gap: 6px; padding: 8px 12px; }
+.binf-p-bedienung input { flex: 1; min-width: 60px; height: 32px; margin: 0; accent-color: var(--binf-flaeche); }
+.binf-p-bedienung button { white-space: nowrap; }
+.binf-p-zeit { min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; }
+.binf-p-werte { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); margin: 0; border-block: 1px solid var(--jp-border-color1); }
+.binf-p-werte > div { padding: 6px 12px; }
+.binf-p-werte dt { font-size: 13px; color: var(--jp-ui-font-color2); }
+.binf-p-werte dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.binf-p-werte .binf-nah { background: var(--binf-gelb); }
+.binf-p-werte .binf-nah dt { color: inherit; }
+.binf-p-linie i { display: inline-block; width: 11px; height: 11px; margin-right: 3px; border: 1px solid var(--binf-rand); border-radius: 50%; }
+.binf-p-linie i.binf-an { border-color: var(--jp-ui-font-color1); background: var(--jp-ui-font-color1); }
+.binf-p-ausgaben { flex: 0 1 130px; min-height: 64px; margin: 0; padding: 6px 0; overflow: auto; list-style: none; font: 13px/1.5 var(--jp-code-font-family); }
+.binf-parcours .binf-p-ausgaben button { display: block; width: 100%; min-height: 0; padding: 1px 12px; border: 0; text-align: left; white-space: pre-wrap; font: inherit; }
+.binf-p-ausgaben span { display: inline-block; min-width: 58px; color: var(--jp-ui-font-color2); }
+.binf-klein .binf-parcours :is(button, select, input) { min-height: 44px; }
+.binf-klein .binf-parcours .binf-p-ausgaben button { min-height: 32px; }
+.binf-klein .binf-p-bedienung { flex-wrap: wrap; }
+.binf-klein .binf-p-bedienung input { order: -1; flex-basis: 70%; }
+
+/* ---- Strecke und Rover, Maße in Millimetern ---- */
+.binf-parcours-bild { width: 100%; height: 100%; min-height: 0; }
+.binf-p-band { fill: none; stroke: var(--jp-ui-font-color1); stroke-width: 26; stroke-linejoin: round; }
+.binf-p-ziel { fill: var(--jp-ui-font-color1); }
+.binf-p-hindernis { fill: var(--binf-rot); stroke: var(--binf-rot-kraeftig); stroke-width: 10; }
+.binf-p-spur { fill: none; stroke: var(--jp-brand-color1); stroke-width: 100; stroke-linejoin: round; stroke-linecap: round; opacity: .35; }
+.binf-p-ton { fill: none; stroke: var(--jp-brand-color1); stroke-width: 16; }
+.binf-p-stoss { fill: none; stroke: var(--binf-rot-kraeftig); stroke-width: 30; }
+.binf-p-rumpf { fill: var(--jp-layout-color1); stroke: var(--jp-brand-color1); stroke-width: 14; }
+.binf-p-rad { fill: var(--jp-ui-font-color1); }
+.binf-p-pfeil { fill: var(--jp-brand-color1); }
+.binf-p-ir { fill: var(--jp-layout-color1); stroke: var(--binf-rand); stroke-width: 5; }
+.binf-p-ir.binf-an { fill: var(--binf-rot-kraeftig); stroke: var(--binf-rot-kraeftig); }
+.binf-p-strahl { stroke: var(--binf-rand); stroke-width: 9; stroke-dasharray: 26 18; }
+.binf-p-strahl.binf-nah { stroke: var(--binf-rot-kraeftig); stroke-width: 16; }
+.binf-p-ring { fill: none; stroke: var(--jp-brand-color1); stroke-width: 18; }
+
+/* ---- Ergebnis unter der Zelle ---- */
+.binf-fahrt { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 20px; margin: 6px 0; padding: 14px 16px; border: 1px solid var(--jp-border-color1); background: var(--jp-layout-color1); color: var(--jp-ui-font-color1); font: 14px/1.5 var(--binf-schrift); }
+.binf-fahrt > div { flex: 1 1 260px; min-width: 0; }
+.binf-fahrt > .binf-f-bild { flex: 0 1 230px; }
+.binf-f-bild svg { max-height: 170px; }
+.binf-f-bild .binf-p-band { stroke-width: 40; }
+.binf-f-bild .binf-p-spur { stroke-width: 130; }
+.binf-fahrt p { margin: 0 0 8px; }
+.binf-f-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
+.binf-f-urteil, .binf-f-punkte li { display: flex; align-items: flex-start; gap: 7px; }
+.binf-fahrt .binf-symbol { position: relative; top: 2px; }
+.binf-ja .binf-symbol, .binf-f-urteil.binf-ja { color: var(--binf-gruen); }
+.binf-nein > .binf-symbol { color: var(--binf-rot-kraeftig); }
+.binf-f-urteil.binf-nein, .binf-f-urteil.binf-nein .binf-symbol { color: inherit; }
+.binf-f-punkte { margin: 0 0 8px; padding: 0; list-style: none; }
+.binf-f-offen { color: var(--jp-ui-font-color2); }
+.binf-f-ende { padding: 6px 10px; background: var(--jp-layout-color2); }
+.binf-f-vorlesen { position: absolute; overflow: hidden; width: 1px; height: 1px; clip-path: inset(50%); }
+.binf-fahrt button { display: inline-flex; align-items: center; min-height: 32px; margin-right: 8px; padding: 0 12px; border: 1px solid var(--binf-rand); background: var(--jp-layout-color1); color: inherit; font: inherit; white-space: nowrap; }
+.binf-fahrt button .binf-symbol { top: 0; }
+.binf-fahrt .binf-f-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.binf-fahrt .binf-f-rollen { flex-basis: 100%; overflow-x: auto; }
+.binf-fahrt table { width: 100%; border: 0; border-collapse: collapse; font: inherit; }
+.binf-fahrt :is(th, td) { padding: 6px 12px 6px 0; border: 0; border-bottom: 1px solid var(--jp-border-color1); background: none !important; text-align: left; vertical-align: middle; white-space: normal; }

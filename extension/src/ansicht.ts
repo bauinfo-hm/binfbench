@@ -1,6 +1,7 @@
 import { ILabShell, type JupyterFrontEnd, type JupyterFrontEndPlugin } from '@jupyterlab/application';
 import { binfApp } from './app';
-import { geladen, kurse } from './kurse';
+import { WORKSHOP } from './bereich';
+import { geladen, kurse, workshops } from './kurse';
 import { type Symbol, symbol } from './symbole';
 import { MainAreaWidget, Notification } from '@jupyterlab/apputils';
 import { INotebookTracker, NotebookPanel } from '@jupyterlab/notebook';
@@ -16,6 +17,8 @@ const MERKER = 'binfbench-ansicht';
 
 /** Knöpfe, die nur zum Notebook gehören. Sie erscheinen nur, wenn es den Befehl gibt. */
 const HELFER: { befehl: string; zeichen: Symbol; text: string; hilfe: string }[] = [
+  // Diesen Befehl gibt es nur in den Workshops.
+  { befehl: 'binfbench-workshop:parcours', zeichen: 'strecke', text: 'Parcours', hilfe: 'Zeigt das Fenster mit Strecke und Rover' },
   { befehl: 'binfbench:bloecke', zeichen: 'bloecke', text: 'Blöcke', hilfe: 'Mit Blöcken statt mit Text programmieren' },
   { befehl: 'binfbench-editor:debuggen', zeichen: 'schritt', text: 'Schrittweise', hilfe: 'Führt die gewählte Zelle Zeile für Zeile aus und zeigt, was sich ändert' }
 ];
@@ -109,7 +112,8 @@ class NotebookLeiste extends Widget {
       trenner()
     );
     for (const { befehl: id, zeichen, text, hilfe } of HELFER) {
-      if (app.commands.hasCommand(id)) {
+      // Neben dem Parcours ist wenig Platz, und für den Rover gibt es keine Blöcke.
+      if (app.commands.hasCommand(id) && !(WORKSHOP && id === 'binfbench:bloecke')) {
         this.node.append(knopf(text, hilfe, () => befehl(id), '', zeichen));
       }
     }
@@ -131,6 +135,21 @@ class NotebookLeiste extends Widget {
   }
 }
 
+/** Ergänzt eine Karte um Fach, Person, Zugang und die Zeile, die sagt, was der Klick tut. */
+function beschriften(k: HTMLElement, angaben: [klasse: string, text?: string][], weiter: string): void {
+  for (const [klasse, text] of angaben) {
+    if (text) {
+      const teil = document.createElement('span');
+      teil.className = klasse;
+      teil.textContent = text;
+      klasse === 'binf-fach' ? k.prepend(teil) : klasse === 'binf-von' ? k.querySelector('strong')!.after(teil) : k.append(teil);
+    }
+  }
+  const zeile = document.createElement('em');
+  zeile.textContent = weiter;
+  k.append(zeile);
+}
+
 /** Ersetzt in der einfachen Ansicht den Starter von Jupyter. */
 class Start extends Widget {
   private zeigen: () => Promise<void> = async () => undefined;
@@ -148,7 +167,7 @@ class Start extends Widget {
     const kursteil = document.createElement('section');
     kursteil.hidden = true;
     const kurstitel = document.createElement('h2');
-    kurstitel.textContent = 'Wähle deinen Kurs';
+    kurstitel.textContent = WORKSHOP ? 'Wähle einen Workshop' : 'Wähle deinen Kurs';
     const kursliste = document.createElement('div');
     kursteil.append(kurstitel, kursliste);
     const karte = (text: string, hilfe: string, id: string, args = {}, wohin = liste) => {
@@ -167,10 +186,14 @@ class Start extends Widget {
     karte('Mit HM-Konto weiterarbeiten', 'Holt deine Dateien aus dem OneDrive auf dieses Gerät.', 'binfbench:onedrive');
     karte('Einführung öffnen', 'Zeigt, wie ein Notebook funktioniert.', 'docmanager:open', { path: 'Willkommen.ipynb' });
     karte('Neues Notebook', 'Ein leeres Blatt für Code und Notizen.', 'notebook:create-new', { kernelName: 'python' });
-    karte('Mit Blöcken programmieren', 'Bausteine zusammenstecken und den Python-Code dazu sehen.', 'binfbench:bloecke');
-    karte('SQL und Datenbanken', 'Tabellen anlegen, ansehen und mit SQL abfragen.', 'binfbench-sql:neu');
+    if (!WORKSHOP) {
+      karte('Mit Blöcken programmieren', 'Bausteine zusammenstecken und den Python-Code dazu sehen.', 'binfbench:bloecke');
+      karte('SQL und Datenbanken', 'Tabellen anlegen, ansehen und mit SQL abfragen.', 'binfbench-sql:neu');
+    }
     karte('Datei öffnen', 'Notebook, Datenbank oder IFC-Modell von deinem Rechner.', 'binfbench:hochladen');
-    karte('Anderes Kursmaterial laden', 'Aus einem öffentlichen Git-Repo.', 'binfbench:git');
+    if (!WORKSHOP) {
+      karte('Anderes Kursmaterial laden', 'Aus einem öffentlichen Git-Repo.', 'binfbench:git');
+    }
     if (binfApp?.installiert() && binfApp.eigenerSpeicher()) {
       karte('Dateien aus Safari mitnehmen', 'Tippe in Safari auf „Sichern“ und wähle hier die ZIP-Datei aus.', 'binfbench:laden');
     } else if (binfApp && !binfApp.installiert() && !localStorage.getItem('binfbench-app')) {
@@ -179,23 +202,28 @@ class Start extends Widget {
     const hinweis = document.createElement('p');
     hinweis.innerHTML = '<span class="binf-gross">Deine Dateien findest du links. Ein Doppelklick öffnet sie.</span><span class="binf-nur-handy">Deine Dateien findest du unten bei „Dateien“.</span>';
     this.node.append(titel, kursteil, liste, hinweis);
-    const zeigen = async () => {
+    const zeigen = WORKSHOP ? async () => {
+      const alle = await workshops();
+      const da = await Promise.all(alle.map(w => app.serviceManager.contents.get(`${w.ordner}/${w.start}`, { content: false }).then(() => true, () => false)));
+      const dozent = localStorage.getItem('binfbench-dozent') === 'an';
+      kursliste.replaceChildren();
+      alle.forEach((w, i) => {
+        const k = karte(w.name, w.beschreibung, 'binfbench-workshop:oeffnen', { id: w.id }, kursliste);
+        k && beschriften(k, [['binf-fach', w.fach], ['binf-von', w.von], ['binf-zugang', w.hinweis]], da[i] ? 'Weiterarbeiten' : 'Workshop starten');
+        if (w.lehrende && dozent) {
+          const l = karte(`${w.name}: für Lehrende`, 'Abgaben auf eigenen Strecken prüfen. Diese Karte siehst du nur im Dozentenmodus.', 'binfbench-workshop:lehrende', { id: w.id }, kursliste);
+          l && beschriften(l, [], 'Öffnen');
+        }
+      });
+      kursteil.hidden = !alle.length;
+      this.toggleClass('binf-mit-kursen', !!alle.length);
+    } : async () => {
       const alle = await kurse();
       const stand = await Promise.all(alle.map(k => geladen(app.serviceManager.contents, k)));
       kursliste.replaceChildren();
       alle.forEach((kurs, i) => {
         const k = karte(kurs.name, kurs.beschreibung, 'binfbench:kurs', { id: kurs.id }, kursliste);
-        for (const [klasse, text] of [['binf-fach', kurs.fach], ['binf-von', kurs.von], ['binf-zugang', kurs.zugang]]) {
-          if (k && text) {
-            const teil = document.createElement('span');
-            teil.className = klasse!;
-            teil.textContent = text;
-            klasse === 'binf-fach' ? k.prepend(teil) : klasse === 'binf-von' ? k.querySelector('strong')!.after(teil) : k.append(teil);
-          }
-        }
-        const zeile = document.createElement('em');
-        zeile.textContent = stand[i] ? 'Weiterarbeiten' : 'Kurs laden';
-        k?.append(zeile);
+        k && beschriften(k, [['binf-fach', kurs.fach], ['binf-von', kurs.von], ['binf-zugang', kurs.zugang]], stand[i] ? 'Weiterarbeiten' : 'Kurs laden');
       });
       kursteil.hidden = !alle.length;
       this.toggleClass('binf-mit-kursen', !!alle.length);

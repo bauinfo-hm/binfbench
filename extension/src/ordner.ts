@@ -1,9 +1,10 @@
 import type { Contents } from '@jupyterlab/services';
 
+import { eigenerName, WORKSHOP } from './bereich';
 import { auflisten, Bytes, gleich, istEigen, lesen, mitZusatz, schreiben, zeitstempel } from './dateien';
 
-const UNTERORDNER = 'BINF-Bench';
-const DB = 'binfbench-ordner';
+const UNTERORDNER = WORKSHOP ? 'BINF-Workshops' : 'BINF-Bench';
+const DB = eigenerName('binfbench-ordner');
 
 /** Teile der File System Access API, die TypeScript noch nicht kennt. */
 export interface IOrdner extends FileSystemDirectoryHandle {

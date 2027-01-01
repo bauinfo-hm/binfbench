@@ -41,6 +41,50 @@ def kurse_pruefen() -> None:
         sys.exit("kurse.json: Jede „id“ darf nur einmal vorkommen.")
 
 
+def workshops_bauen() -> None:
+    """Die Workshops: dieselbe Umgebung unter workshop/, mit eigenem Speicher und einer Erweiterung mehr."""
+    ziel = DIST / "workshop"
+    shutil.copytree(DIST / "lab", ziel)
+    seite = ziel / "index.html"
+    text = ersetzen(seite.read_text("utf-8"), r"<title>.*?</title>", "<title>BINF Workshops</title>", seite)
+    seite.write_text(ersetzen(text, r"Programmierumgebung wird geladen", "Workshop-Umgebung wird geladen", seite), "utf-8")
+
+    # Nur hier eintragen, damit die Programmierumgebung die Erweiterung nie lädt.
+    wurzel = DIST / "jupyter-lite.json"
+    gemeinsam = json.loads(wurzel.read_text("utf-8"))
+    erweiterungen = gemeinsam["jupyter-config-data"]["federated_extensions"]
+    eigene = [e for e in erweiterungen if e["name"] == "binfbench-workshop"]
+    if len(eigene) != 1:
+        sys.exit("binfbench-workshop fehlt in jupyter-lite.json.")
+    gemeinsam["jupyter-config-data"]["federated_extensions"] = [e for e in erweiterungen if e not in eigene]
+    wurzel.write_text(json.dumps(gemeinsam, indent=2, ensure_ascii=False), "utf-8")
+
+    datei = ziel / "jupyter-lite.json"
+    inhalt = json.loads(datei.read_text("utf-8"))
+    inhalt["jupyter-config-data"] |= {
+        "appName": "BINF Workshops", "appUrl": "/workshop", "binfBereich": "workshop", "binfOnedriveApp": "", "federated_extensions": eigene,
+        "contentsStorageName": "binfbench-workshop-inhalte", "settingsStorageName": "binfbench-workshop-einstellungen",
+        "workspacesStorageName": "binfbench-workshop-arbeitsbereich",
+    }
+    datei.write_text(json.dumps(inhalt, indent=2, ensure_ascii=False), "utf-8")
+
+    quelle = WURZEL / "workshops"
+    liste = json.loads((quelle / "workshops.json").read_text("utf-8"))["workshops"]
+    for w in liste:
+        for name in [w["start"], *w["dateien"], *([w["lehrende"]] if "lehrende" in w else [])]:
+            if not (quelle / w["ordner"] / name).is_file():
+                sys.exit(f"workshops.json, {w['id']}: „{w['ordner']}/{name}“ fehlt.")
+    shutil.copy(quelle / "workshops.json", ziel)
+    shutil.copytree(quelle, ziel / "dateien", ignore=shutil.ignore_patterns("workshops.json", ".*"))
+
+
+def startseite() -> None:
+    """Der Eingang zur IFC-Modell-Umgebung steht nur da, wenn sie mitgebaut ist."""
+    if not (DIST / "ifc" / "index.html").exists():
+        seite = DIST / "index.html"
+        seite.write_text(ersetzen(seite.read_text("utf-8"), r"\n *<!-- ifc -->.*?<!-- /ifc -->", "", seite), "utf-8")
+
+
 def uebersetzen() -> None:
     """Ergänzt die deutsche Übersetzung von JupyterLab um werkzeuge/texte.json. Mehrzahl steht dort als Liste."""
     datei = DIST / "api" / "translations" / "de_DE.json"
@@ -125,6 +169,8 @@ def main() -> None:
     lauf(sys.executable, "-m", "jupyterlite_core", "build")
 
     seite_anpassen()
+    workshops_bauen()
+    startseite()
     lauf(sys.executable, "werkzeuge/sprache.py")
     lauf(sys.executable, "werkzeuge/lizenzen.py")
     lauf(sys.executable, "werkzeuge/version.py")

@@ -19,6 +19,22 @@ export interface IKurs {
   start?: string;
 }
 
+/** Ein Eintrag aus workshops/workshops.json, soweit ihn die Startansicht braucht */
+export interface IWorkshop {
+  id: string;
+  name: string;
+  beschreibung: string;
+  ordner: string;
+  start: string;
+  von?: string;
+  fach?: string;
+  hinweis?: string;
+  lehrende?: string;
+}
+
+export const workshops = (): Promise<IWorkshop[]> =>
+  fetch(URLExt.join(PageConfig.getBaseUrl(), 'workshop/workshops.json'), { cache: 'no-cache' }).then(a => a.json()).then(a => a.workshops).catch(() => []);
+
 let liste: Promise<IKurs[]> | null = null;
 
 export function kurse(): Promise<IKurs[]> {

@@ -16,7 +16,7 @@ from pathlib import Path
 WURZEL = Path(__file__).resolve().parent.parent
 DIST = WURZEL / "dist"
 TEXTE = WURZEL / "seite" / "lizenzen"
-EIGEN = {"binf", "open3d", "tkinter"}
+EIGEN = {"binf", "open3d", "raspbot", "tkinter"}
 # Bausteine, deren Paket keinen Lizenztext enthält: Lizenz und passende Texte
 AUSNAHMEN = {
     "ifcopenshell": ("LGPL-3.0-or-later, mit Teilen unter GPL-3.0-or-later und LGPL-2.1", ["LGPL-3", "GPL-3", "LGPL-2.1"]),
