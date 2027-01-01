@@ -175,6 +175,14 @@ Der Knopf „Hilfe“ fragt, was nicht klappt, prüft selbst, woran es liegen ka
 - Wer die Fehlersuche nicht möchte, schaltet sie unter „Mehr“ oder unten in der Hilfe aus, in der Expertenansicht im Menü „Hilfe“. Dann fehlen der Knopf „Hilfe“, der Knopf „Fehlersuche“ in Meldungen, die eigenen Hinweise bei Problemen und die Erklärungen unter Fehlern. Nur die Warnung vor vollem Speicher bleibt. Die Wahl gilt für den jeweiligen Browser. Der Befehl heißt `binfbench:fehlersuche-schalter`.
 - Startet die Umgebung gar nicht, hilft `seite/startpruefung.js` auf dem Ladebildschirm.
 
+## Feedback
+
+Der Knopf „Feedback“ öffnet ein Fenster: Problem, Idee oder Lob wählen, einen Satz schreiben, abschicken. Ein Bild der BINF Bench ist schon dabei, darin lässt sich eine Stelle markieren oder abdecken. Der Name ist freiwillig. Daraus entsteht ein Issue bei GitHub, ein Konto braucht dafür niemand.
+
+- GitHub nimmt Issues nur mit einem Zugang an, und der darf nicht in der öffentlichen Seite stehen. Deshalb nimmt ein kleiner Dienst auf dem Server des iabi e.V. das Feedback an und legt das Issue an. Er speichert selbst nichts. Code und Anleitung liegen im privaten Repo `iabi_server` unter `hosting/bench-feedback`. Fällt er aus, geht nur das Feedback nicht.
+- Seine Adresse steht in `jupyter-lite.json` unter `binfFeedback`. Ist sie leer, gibt es den Knopf nicht.
+- Das Bild zeichnet der Browser selbst nach (`extensions/hilfe/src/bild.ts`). Es zeigt nur die BINF Bench. 3D-Ansichten und eingebettete fremde Seiten können darin leer sein.
+
 ## Wo die Dateien der Studierenden liegen
 
 Im Speicher des jeweiligen Browsers. „Ordner verbinden“ gleicht sie mit einem Ordner auf dem Rechner ab (Chrome und Edge). „Sichern“ und „Laden“ gehen in jedem Browser über eine ZIP-Datei. An einem fremden Rechner sollte man vor dem Gehen sichern.
@@ -231,6 +239,7 @@ node tests/bloecke.mjs
 node tests/onedrive.spec.mjs chromium dist   # mit nachgebildetem Microsoft
 node tests/bloecke.spec.mjs
 node tests/design.spec.mjs chromium dist
+node tests/feedback.spec.mjs chromium dist   # mit nachgebildetem Dienst
 node tests/hilfe.mjs
 node tests/hilfe.spec.mjs chromium dist
 node tests/lektion.mjs
@@ -240,7 +249,7 @@ node tests/lektion.spec.mjs chromium dist Bildschirme   # mit drei nachgestellte
 
 - `pakete/`: mitgelieferte Pakete und eigene Pakete (`binf`, `tkinter`, `open3d`)
 - `extension/`: Hochschulstil, Sicherung, Terminal und Git
-- `extensions/`: Editor mit Debugger, Blöcke, KI fragen, SQL und Datenbanken, Hilfe
+- `extensions/`: Editor mit Debugger, Blöcke, KI fragen, SQL und Datenbanken, Hilfe und Feedback
 - `seite/`: Startseite, Linkgenerator, Installation als App und Rechtsseiten
 - `werkzeuge/texte.json`: deutsche Texte, die im Sprachpaket von JupyterLab fehlen
 - `inhalte/`: Notebooks, die alle beim ersten Öffnen sehen

@@ -3,6 +3,7 @@ import { ICommandPalette, Notification } from '@jupyterlab/apputils';
 import { INotebookTracker } from '@jupyterlab/notebook';
 
 import { erkennen } from './erkennen';
+import { feedback } from './feedback';
 import { kursdatenLaden } from './kursdaten';
 import { Leiste, symbol } from './leiste';
 import { anMeldungen, wache } from './melder';
@@ -79,6 +80,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
         }
       }
     });
+    feedback(app, notebooks, palette);
     palette?.addItem({ command: BEFEHL, category: 'BINF Bench' });
     palette?.addItem({ command: SCHALTER, category: 'BINF Bench' });
     zeigen();

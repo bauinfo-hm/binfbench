@@ -33,6 +33,7 @@ const LEISTEN: { befehl: string; leiste: string; zeichen: Symbol; text: string; 
 const MEHR: [string, string][] = [
   ['binfbench:app', 'Als App installieren …'],
   ['binfbench:fehlersuche', 'Hilfe bei Problemen'],
+  ['binfbench:feedback', 'Feedback geben …'],
   ['binfbench:fehlersuche-schalter', ''], // nennt sich je nach Stand selbst
   ['docmanager:download', 'Diese Datei herunterladen'],
   ...(kannAnmelden() ? [['binfbench:sichern', 'Sicherung als ZIP herunterladen'] as [string, string]] : []),
@@ -264,6 +265,13 @@ export const ansicht: JupyterFrontEndPlugin<void> = {
     const rechts = new Widget();
     rechts.id = 'binf-einfach-rechts';
     rechts.node.append(mehr, umschalter);
+    void app.restored.then(() => {
+      if (commands.hasCommand('binfbench:feedback')) {
+        const feedback = knopf('Feedback', 'Sag uns, was nicht klappt oder was du dir wünschst', () => commands.execute('binfbench:feedback'), '', 'feedback');
+        feedback.id = 'binf-feedback-knopf';
+        rechts.node.prepend(feedback);
+      }
+    });
     shell.add(rechts, 'top', { rank: 1001 });
 
     const seiten = new Widget();

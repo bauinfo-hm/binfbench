@@ -8,7 +8,7 @@ Hilfreich sind die Schritte zum Nachstellen, der Browser und was jemand damit an
 
 ## Was dazugehört
 
-Die BINF Bench läuft ganz im Browser und hat keinen eigenen Server. Als Lücke zählt zum Beispiel, wenn ein Link oder das bloße Öffnen einer Datei Code ausführt oder Zugänge preisgibt. Code, den jemand selbst ausführt, darf alles, was ein Notebook darf. Das ist keine Lücke.
+Die BINF Bench läuft im Browser. Nur das Feedback nimmt ein kleiner eigener Dienst an, Lücken dort gehören auch hierher. Als Lücke zählt zum Beispiel, wenn ein Link oder das bloße Öffnen einer Datei Code ausführt oder Zugänge preisgibt. Code, den jemand selbst ausführt, darf alles, was ein Notebook darf. Das ist keine Lücke.
 
 ---
 
