@@ -538,11 +538,7 @@ await pruefe('Eigene Änderungen überstehen das Neuladen', async () => {
   await zelle(seite, 1).locator('.cm-content', { hasText: /^mein_stand = 42$/ }).waitFor({ timeout: 10_000 });
   const [laden] = await Promise.all([
     seite.waitForEvent('download'),
-    (async () => {
-      await seite.click('#binf-leiste button:text-is("Sichern")');
-      // Wo der Browser Ordner öffnen kann, steht das OneDrive mit zur Wahl.
-      if (await seite.evaluate(() => 'showDirectoryPicker' in window)) await seite.getByRole('button', { name: 'Nur als ZIP' }).click();
-    })()
+    seite.click('#binf-leiste button:text-is("Sichern")')
   ]);
   sicherung = `test-results/${name}-sicherung.zip`;
   await laden.saveAs(sicherung);
@@ -649,7 +645,6 @@ if (name === 'chromium') {
       await s.close();
     });
     await mehr(seite, 'verbinden');
-    await seite.getByRole('button', { name: 'OneDrive-Ordner wählen' }).click();
     await seite.locator('#binf-leiste button:text-is("Ordner verbunden")').waitFor({ timeout: 20_000 });
     await tippen(seite, 1, 'im_ordner = 7');
     await seite.keyboard.press('ControlOrMeta+s');
@@ -679,7 +674,7 @@ if (name === 'chromium') {
     await frisch.close();
   });
 
-  await pruefe('Zweiter Computer mit demselben OneDrive-Ordner', async () => {
+  await pruefe('Zweiter Computer mit demselben Ordner', async () => {
     const computer = async () => {
       const k = await browser.newContext({ viewport: { width: 1360, height: 850 }, locale: 'de-DE' });
       await k.route(`${basis}${PFAD}jupyter-lite.json`, async r => {
@@ -689,13 +684,13 @@ if (name === 'chromium') {
       });
       const seite = await k.newPage();
       await seite.addInitScript(() => {
-        window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('OneDrive', { create: true });
+        window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('Abgleich', { create: true });
       });
       await seite.goto(`${basis}${PFAD}lab/index.html`);
       await seite.locator('.binf-start').waitFor({ timeout: 60_000 });
       return { k, seite };
     };
-    // Steht für das OneDrive-Programm: überträgt eine Datei von einem Computer auf den anderen.
+    // Steht für ein Abgleichprogramm: überträgt eine Datei von einem Computer auf den anderen.
     const aussen = (seite, pfad, text) => seite.evaluate(async ([p, t]) => {
       const o = await (await window.showDirectoryPicker()).getDirectoryHandle('BINF-Bench', { create: true });
       if (t !== undefined) {
@@ -720,15 +715,12 @@ if (name === 'chromium') {
     const a = await computer();
     const b = await computer();
     await innen(a.seite, 'meins.py', 'x = 1\n');
-    await a.seite.click('#binf-leiste button:text-is("Sichern")');
-    await a.seite.screenshot({ path: 'test-results/onedrive-ordner.png' });
-    await a.seite.getByRole('button', { name: 'OneDrive-Ordner wählen' }).click();
+    await mehr(a.seite, 'Ordner auf diesem Rechner verbinden');
     await verbunden(a.seite);
     await bis(() => aussen(a.seite, 'meins.py'), 'x = 1\n');
 
     await aussen(b.seite, 'meins.py', 'x = 1\n');
-    await b.seite.locator('.binf-start button', { hasText: 'Mit OneDrive weiterarbeiten' }).click();
-    await b.seite.getByRole('button', { name: 'OneDrive-Ordner wählen' }).click();
+    await mehr(b.seite, 'Ordner auf diesem Rechner verbinden');
     await verbunden(b.seite);
     gleich(await innen(b.seite, 'meins.py'), 'x = 1\n', 'zweiter Computer');
     await innen(b.seite, 'meins.py', 'x = 2\n');
@@ -738,13 +730,13 @@ if (name === 'chromium') {
     await a.seite.goto('about:blank');
     const hilfsseite = await a.k.newPage();
     await hilfsseite.goto(`${basis}${PFAD}impressum.html`);
-    await hilfsseite.evaluate(() => { window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('OneDrive'); });
+    await hilfsseite.evaluate(() => { window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('Abgleich'); });
     await aussen(hilfsseite, 'meins.py', 'x = 2\n');
     await a.seite.goto(`${basis}${PFAD}lab/index.html`);
     await verbunden(a.seite);
     gleich(await innen(a.seite, 'meins.py'), 'x = 2\n', 'erster Computer');
 
-    // OneDrive fasst nur den Zeitstempel an: keine zweite Fassung
+    // Das Programm fasst nur den Zeitstempel an: keine zweite Fassung
     await aussen(a.seite, 'meins.py', 'x = 2\n');
     await innen(a.seite, 'meins.py', 'x = 3\n');
     await bis(() => aussen(a.seite, 'meins.py'), 'x = 3\n');
@@ -752,8 +744,8 @@ if (name === 'chromium') {
     // Beide Seiten geändert, während die Bench offen ist: Der fremde Stand bleibt unberührt.
     await aussen(a.seite, 'meins.py', 'x = 4\n');
     await innen(a.seite, 'meins.py', 'x = 5\n');
-    await a.seite.click('#binf-leiste button:text-is("Sichern")');
-    await a.seite.locator('.Toastify__toast', { hasText: 'Alles liegt' }).waitFor();
+    await a.seite.waitForTimeout(4000);
+    if (await a.seite.evaluate(() => /onedrive/i.test(document.body.innerText))) throw new Error('OneDrive steht noch in der Oberfläche');
     gleich(await aussen(a.seite, 'meins.py'), 'x = 4\n', 'fremder Stand');
     const namen = await a.seite.evaluate(async () => {
       const o = await (await window.showDirectoryPicker()).getDirectoryHandle('BINF-Bench');

@@ -145,9 +145,11 @@ Der Knopf „Hilfe“ fragt, was nicht klappt, prüft selbst, woran es liegen ka
 
 ## Wo die Dateien der Studierenden liegen
 
-Im Speicher des jeweiligen Browsers. „Sichern“ bietet in Chrome und Edge am Computer an, sie laufend in einem Ordner mitzuspeichern, am besten im OneDrive-Ordner des Rechners. Das Hochladen übernimmt dann das OneDrive-Programm, eine Anmeldung in der Bench oder eine Freigabe der IT braucht es nicht. An einem anderen Computer wählt man denselben Ordner. Wurde nur eine Seite geändert, gilt der neuere Stand ohne Rückfrage, sonst fragt die Bench. In anderen Browsern und auf Handy und Tablet gehen „Sichern“ und „Laden“ über eine ZIP-Datei. An einem fremden Rechner sollte man vor dem Gehen sichern.
+Im Speicher des jeweiligen Browsers. „Ordner verbinden“ gleicht sie mit einem Ordner auf dem Rechner ab (Chrome und Edge). „Sichern“ und „Laden“ gehen in jedem Browser über eine ZIP-Datei. An einem fremden Rechner sollte man vor dem Gehen sichern.
 
-### Sicherung im OneDrive
+### Sicherung im OneDrive (ausgeschaltet)
+
+Nicht sichtbar, solange in `jupyter-lite.json` keine App-ID steht.
 
 Ist eine App-ID eingetragen, melden sich Studierende mit „OneDrive verbinden“ mit ihrem HM-Konto an. Danach liegen ihre Dateien laufend auch in ihrem OneDrive unter `Apps/BINF Bench`. Auf einem anderen Gerät genügt derselbe Klick.
 

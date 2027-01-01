@@ -92,11 +92,7 @@ body[data-ansicht='einfach'] #binf-leiste { margin-left: 0; }
 .binf-start button:first-child { background: var(--binf-flaeche); border-color: var(--binf-flaeche); color: #fff; }
 .binf-start button strong { font-size: 17px; }
 .binf-start button:hover, .binf-start button:focus-visible { outline: 2px solid var(--jp-brand-color1); outline-offset: 2px; }
-.binf-start button[hidden] { display: none; }
 .binf-start p { margin-top: 24px; }
-.binf-anleitung { max-width: 520px; }
-.binf-anleitung ol { margin: 12px 0; padding-left: 22px; }
-.binf-anleitung li { margin-bottom: 6px; }
 
 .binf-notebookleiste { container-type: inline-size; }
 .binf-rechts { position: sticky; right: -12px; padding-right: 4px; background: var(--jp-layout-color1); }
