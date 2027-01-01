@@ -71,19 +71,36 @@ let stuecke = [], fest = 0, laeuft = false, lauf = 0, auswahl = [];
 const MUT = [[0, 'keiner, immer das wahrscheinlichste'], [0.5, 'vorsichtig'], [1, 'ausgewogen'], [1.5, 'mutig'], [9, 'wild']];
 const mut = () => +$('#mut').value;
 const mutwort = () => ($('#mutwort').textContent = MUT.find(([g]) => mut() <= g)[1]);
-$('#mut').oninput = mutwort;
+$('#mut').oninput = sicher(async () => { mutwort(); halt(); await chancenZeigen(); });
 function textZeigen() {
   const t = $('#text');
   t.innerHTML = `<span>${esc(stuecke.slice(0, fest).map(s => s.text).join(''))}</span>${stuecke.slice(fest).map((s, i) => `${/^ \S/.test(s.text) ? ' ' : ''}<button type="button" data-i="${i + fest}" class="${s.p < 0.05 ? 'selten' : ''}" title="${s.p === undefined ? '' : `Wahrscheinlichkeit ${prozent(s.p)}. `}Hierher zurück">${esc(s.text.replace(/^ (?=\S)/, ''))}</button>`).join('')}`;
   t.scrollTop = t.scrollHeight;
 }
 const nummern = () => stuecke.map(s => s.id);
+const bandfarbe = i => `band${i % 2}`;
 async function chancenZeigen() {
-  const jetzt = nummern().join();
-  const l = await frag('naechste', { text: nummern(), n: 8 });
-  if (jetzt !== nummern().join()) return;
+  const jetzt = nummern().join(), wieviel = mut();
+  const l = await frag('band', { text: nummern(), mut: wieviel });
+  if (jetzt !== nummern().join() || wieviel !== mut()) return;
   auswahl = l;
-  $('#chancen').innerHTML = balken(l, { klick: true });
+  $('#band').innerHTML = `${l.map((x, i) => `<span class="${bandfarbe(i)}" style="flex-grow:${x.breit}" title="${esc(x.text.trim())}, ${prozent(x.breit)}">${x.breit > 0.07 ? esc(sicht(x.text.trim() || x.text)) : ''}</span>`).join('')}<i hidden></i>`;
+  $('#band').ariaLabel = `Band mit ${l.length} möglichen Stücken, das breiteste ist ${l[0].text}`;
+  $('#chancen').innerHTML = balken(l.slice(0, 8).map(x => ({ ...x, p: x.breit })), { klick: true });
+}
+/** Der Zeiger fällt irgendwo auf das Band. Breite Felder trifft er öfter, mehr ist am Würfeln nicht dran. */
+async function werfen(n, lang) {
+  const r = Math.random();
+  let s = 0;
+  const i = Math.max(0, auswahl.findIndex(x => (s += x.breit) >= r));
+  const z = $('#band i');
+  z.hidden = false;
+  if (!ruhig) await z.animate([{ left: '0%' }, { left: '100%', offset: 0.4 }, { left: '0%', offset: 0.7 }, { left: `${r * 100}%` }], { duration: lang ? 900 : 260, easing: 'ease-out' }).finished;
+  if (n !== lauf) return null;
+  z.style.left = `${r * 100}%`;
+  $$('#band span')[i].classList.add('getroffen');
+  await pause(lang ? 450 : 120);
+  return n === lauf ? auswahl[i] : null;
 }
 async function anfangen(t) {
   halt();
@@ -93,19 +110,19 @@ async function anfangen(t) {
   textZeigen(); await chancenZeigen();
 }
 const halt = () => { lauf++; laeuft = false; $('#lauf').textContent = 'Weiterschreiben'; };
-async function einStueck(n) {
+async function einStueck(n, lang) {
   if (stuecke.length >= 200) { halt(); $('#schreibsatz').innerHTML = '<p>Mehr merkt sich dieses kleine Modell nicht. Fang neu an.</p>'; return false; }
-  const s = await frag('wuerfeln', { text: nummern(), mut: mut() });
-  if (n !== lauf) return false;
+  const s = await werfen(n, lang);
+  if (!s) return false;
   stuecke.push(s); textZeigen(); await chancenZeigen();
   return n === lauf;
 }
-$('#eins').onclick = sicher(() => { halt(); return einStueck(lauf); });
+$('#eins').onclick = sicher(() => { halt(); return einStueck(lauf, true); });
 $('#lauf').onclick = sicher(async () => {
   if (laeuft) { halt(); return; }
   halt(); laeuft = true; $('#lauf').textContent = 'Anhalten';
   const n = lauf;
-  for (let i = 0; i < 40; i++) { if (!await einStueck(n)) return; await pause(ruhig ? 60 : 260); if (n !== lauf) return; }
+  for (let i = 0; i < 40; i++) { if (!await einStueck(n)) return; if (n !== lauf) return; }
   halt();
   $('#schreibsatz').innerHTML = mut() ? '<p>Drück „Noch einmal“. Derselbe Anfang, ein anderer Text: Dazwischen lag nur der Würfel.</p>' : '<p>Ohne Mut nimmt sie immer das wahrscheinlichste Stück. Oft dreht sie sich dann im Kreis.</p>';
 });
@@ -114,7 +131,7 @@ $('#text').onclick = sicher(async e => { const b = e.target.closest?.('button');
 $('#chancen').onclick = sicher(async e => { const b = e.target.closest?.('button'); if (!b) return; halt(); stuecke.push(auswahl[+b.dataset.i]); textZeigen(); await chancenZeigen(); $('#chancen button')?.focus({ preventScroll: true }); });
 $('#anfaenge').onclick = sicher(async e => { const b = e.target.closest?.('button'); if (b) await anfangen(satz.schreiben[+b.dataset.i]); });
 
-/* ---------- 3 Selbst beibringen ---------- */
+/* ---------- 4 Selbst beibringen ---------- */
 let klein = [], kleinlauf = 0;
 const teile = t => t.match(/[\p{L}\p{N}-]+|[.,!?:;]/gu) ?? [];
 const tiefe = () => +$('input[name=tiefe]:checked').value;
@@ -136,8 +153,18 @@ function kleinZeigen() {
   const f = folgen(klein);
   $('#kleintitel').textContent = f.liste.length ? `Nach „${fuegen(f.ende)}“ kam bisher` : 'Danach kam im Text nie etwas';
   $('#kleinchancen').innerHTML = f.liste.length ? balken(f.liste.slice(0, 6), { zahl: x => `${x.p}-mal` }) : '';
+  const q = $('#lerntext').value;
+  const o = [...q.matchAll(/[\p{L}\p{N}-]+|[.,!?:;]/gu)], n = f.ende.length;
+  const art = new Map();
+  if (n) for (let i = n; i < o.length; i++) if (f.ende.every((w, k) => o[i - n + k][0] === w)) { for (let k = 0; k < n; k++) if (!art.has(i - n + k)) art.set(i - n + k, 'vor'); art.set(i, 'nach'); }
+  let bis = 0, h = '';
+  o.forEach((x, i) => { h += esc(q.slice(bis, x.index)) + (art.has(i) ? `<mark class="${art.get(i)}">${esc(x[0])}</mark>` : esc(x[0])); bis = x.index + x[0].length; });
+  $('#fundstellen').innerHTML = h + esc(q.slice(bis));
   return f.liste;
 }
+/** Beim Schreiben sieht man im Lerntext, wo sie nachschaut. Zum Ändern kommt das Textfeld zurück. */
+function suchen(an) { $('#fundstellen').hidden = $('#lernaendern').hidden = !an; $('#lerntext').hidden = an; }
+$('#lernaendern').onclick = () => { suchen(false); $('#lerntext').focus(); };
 function kleinNeu() { kleinlauf++; const t = teile($('#lerntext').value); klein = t.length ? [t[0]] : []; $('#kleinsatz').innerHTML = ''; kleinZeigen(); }
 function kleinWort() {
   const l = kleinZeigen();
@@ -146,11 +173,12 @@ function kleinWort() {
   klein.push((l.find(x => (r -= x.p) < 0) ?? l[0]).text); kleinZeigen();
   return true;
 }
-$('#kleineins').onclick = () => { kleinlauf++; kleinWort(); };
+$('#kleineins').onclick = () => { kleinlauf++; suchen(true); kleinWort(); };
 $('#kleinneu').onclick = kleinNeu;
 $('#kleinlauf').onclick = async () => {
   const n = ++kleinlauf;
-  for (let i = 0; i < 24 || !/[.!?]/.test(klein.at(-1)); i++) { if (i > 45 || !kleinWort()) break; await pause(ruhig ? 30 : 130); if (n !== kleinlauf) return; }
+  suchen(true);
+  for (let i = 0; i < 24 || !/[.!?]/.test(klein.at(-1)); i++) { if (i > 45 || !kleinWort()) break; await pause(ruhig ? 30 : 320); if (n !== kleinlauf) return; }
   // Wie viele ganze Sätze stehen so schon im Lerntext?
   const s = fuegen(klein).match(/[^.!?]+[.!?]/g)?.map(x => x.trim()) ?? [];
   const quelle = fuegen(teile($('#lerntext').value));
@@ -160,7 +188,37 @@ $('#kleinlauf').onclick = async () => {
 $('#tiefe').onchange = kleinNeu;
 $('#lerntext').oninput = kleinNeu;
 
-/* ---------- 4 Hineinschauen ---------- */
+/* ---------- 3 Lenken ---------- */
+const ZIEL = 0.3;
+let ziel = '', messung = 0, rekord = 0, warten = 0;
+function zielSetzen(w) {
+  ziel = w.trim().split(/\s+/)[0];
+  if (!ziel) return Promise.resolve();
+  $('#zielwort').textContent = ziel; rekord = 0;
+  $$('#ziele button').forEach(b => b.setAttribute('aria-pressed', b.textContent === ziel));
+  return messen();
+}
+async function messen() {
+  const n = ++messung, text = $('#lenktext').value.trim();
+  const zeige = p => { $('.messband i').style.width = `${p * 100}%`; $('#messwert').textContent = prozent(p); $('.messer').classList.toggle('geschafft', p >= ZIEL); };
+  if (!text) { zeige(0); $('#messwert').textContent = '0 %'; $('#lenkliste').innerHTML = ''; $('#lenksatz').innerHTML = '<p>Beschreib eine Lage, in der fast nur noch dieses Wort passt. Das letzte Wort lässt du weg.</p>'; return; }
+  const w = await frag('wort', { text, wort: ziel });
+  const l = await frag('naechste', { text, n: 4, ganz: true });
+  if (n !== messung) return;
+  zeige(w.p);
+  const k = l.findIndex(x => (x.text + x.rest).trim() === ziel);
+  if (k >= 0) l[k].du = true;
+  $('#lenkliste').innerHTML = `<h2>Das würde sie gerade sagen</h2>${balken(l)}`;
+  const neu = w.p > rekord;
+  rekord = Math.max(rekord, w.p);
+  $('#lenksatz').innerHTML = w.p >= ZIEL ? '<p><b>Geschafft.</b> Du hast kein einziges Zeichen an der KI geändert, nur ihren Text davor. Genau das tut man beim Formulieren von Anfragen an ChatGPT und Co.</p>'
+    : `<p>${neu && w.p > 0.005 ? 'Besser. ' : ''}Dein bester Wert bisher: ${prozent(rekord)}. Ziel sind 30 %.</p>`;
+}
+$('#lenktext').oninput = () => { clearTimeout(warten); warten = setTimeout(sicher(messen), 200); };
+$('#ziele').onclick = sicher(async e => { const b = e.target.closest?.('button'); if (b) await zielSetzen(b.textContent); });
+$('#zielform').onsubmit = sicher(() => zielSetzen($('#zieleigen').value));
+$('#satzmein').onclick = sicher(async () => { const t = $('#lenktext').value.trim(); if (t) await satzSetzen(t); else $('#lenktext').focus(); });
+
 let worte = [], weg = new Set(), wo = 0, ganz = null, gewicht = null, dran = 0;
 async function satzSetzen(t) { worte = t.split(/\s+/); weg = new Set(); gewicht = null; ganz = null; $('#suchsatz').innerHTML = ''; worteZeigen(); await wirkungZeigen(); }
 function worteZeigen() {
@@ -187,6 +245,74 @@ $('#suche').onclick = sicher(async () => {
   const i = gewicht.indexOf(Math.max(...gewicht));
   $('#suchsatz').innerHTML = `<p>Ohne „${esc(alle[i])}“ fällt „${esc(sicht(o.wort.trim()))}“ von ${prozent(o.p)} auf ${prozent(Math.max(0, o.p - gewicht[i]))}. Unter jedem Wort steht, wie viele Prozentpunkte es ausmacht.</p>`;
 });
+/* ---------- 5 Hineinschauen ---------- */
+let innen = null, lage = 12, blick = 0, turmlauf = 0, innenNr = 0, anSchicht = Array(12).fill(true), vorherTipp = '';
+const alleAn = () => anSchicht.every(Boolean);
+async function durchlaufen(t, zeigen = true) {
+  const n = ++turmlauf;
+  const x = await frag('innen', { text: t, an: anSchicht });
+  if (n !== turmlauf) return;
+  innen = x; blick = x.stuecke.length - 1;
+  if (alleAn()) vorherTipp = x.schichten[12].liste[0].text.trim();
+  $('#turmsatz').innerHTML = '';
+  if (zeigen) for (let l = 0; l <= 12; l++) { turmZeigen(l); lageZeigen(l); await pause(ruhig ? 0 : l ? 420 : 900); if (n !== turmlauf) return; }
+  else { turmZeigen(12); lageZeigen(lage); }
+  const wort = x.schichten[12].liste[0].text.trim();
+  // Ab welcher Schicht liegt das endgültige Wort bis zum Schluss vorn?
+  let ab = 12;
+  while (ab > 0 && x.schichten[ab - 1].liste[0].text.trim() === wort) ab--;
+  const aus = anSchicht.flatMap((a, i) => (a ? [] : [i + 1]));
+  $('#turmsatz').innerHTML = aus.length
+    ? `<p>Ohne ${aus.length === 1 ? `Schicht ${aus[0]}` : `die Schichten ${aus.join(', ')}`} sagt sie „${esc(sicht(wort))}“${wort === vorherTipp ? ', wie vorher.' : `, vorher war es „${esc(sicht(vorherTipp))}“.`} Kein Teil weiß die Antwort allein, alle arbeiten am selben Zettel aus 768 Zahlen weiter.</p>`
+    : `<p><b>${ab > 1 ? `Erst ab Schicht ${ab} liegt „${esc(sicht(wort))}“ vorn.` : `„${esc(sicht(wort))}“ liegt von Anfang an vorn.`}</b> Davor sind es Zwischenstände. Schalte eine Schicht aus: Was bleibt von der Antwort?</p>`;
+}
+function turmZeigen(bis) {
+  $('#turm').innerHTML = innen.schichten.map((s, l) => {
+    const [x] = s.liste, aus = l > 0 && !anSchicht[l - 1];
+    return `<li class="${l === lage && l <= bis ? 'an' : ''} ${l > bis ? 'leer' : ''} ${aus ? 'aus' : ''}">${l ? `<input type="checkbox" data-l="${l}" ${aus ? '' : 'checked'} aria-label="Schicht ${l} eingeschaltet" title="Schicht ${l} aus- und einschalten">` : '<span></span>'}<button type="button" data-l="${l}"><span>${l ? `Schicht ${l}` : 'Anfang'}</span>${l > bis ? '<b></b><i></i>' : aus ? '<b>übersprungen</b><i></i>' : `<b>${esc(sicht(x.text.trim() || x.text))}</b><i style="--p:${x.p * 100}%"></i>`}<em>${l > bis || aus ? '' : prozent(x.p)}</em></button></li>`;
+  }).join('');
+}
+const LAGE = l => (l === 0 ? ['Anfang: nur das letzte Stück', 'Der Satz ist in Stücke zerlegt, jedes ist eine Nummer und eine Reihe aus 768 Zahlen. Die KI kennt hier nur das letzte Stück selbst, also „rät“ sie es einfach noch einmal.']
+  : [`Nach Schicht ${l}`, !alleAn() ? 'Weil etwas fehlt, kommt hier anderes an als sonst.' : l < 4 ? 'Die Stücke holen sich erste Angaben von den anderen. Der Tipp ist oft noch Unsinn.' : l < 9 ? 'Der Zettel füllt sich. Langsam passt, welche Art von Wort kommen muss.' : 'Jetzt zeigt sich, welches Wort gemeint ist.']);
+function lageZeigen(l) {
+  lage = l;
+  $$('#turm li').forEach((e, i) => e.classList.toggle('an', i === l));
+  const s = innen.schichten[l], [t, x] = LAGE(l);
+  $('#lagetitel').textContent = t; $('#lagetext').textContent = x;
+  blickeZeigen();
+  // Blau unter null, orange darüber. Je kräftiger, desto weiter weg von null.
+  const c = $('#zahlen').getContext('2d'), stil = getComputedStyle(document.documentElement);
+  c.clearRect(0, 0, 768, 96);
+  s.zahlen.forEach((v, i) => { c.globalAlpha = Math.min(1, Math.abs(v) / 2); c.fillStyle = stil.getPropertyValue(v < 0 ? '--nein' : '--ja'); c.fillRect((i % 96) * 8, Math.floor(i / 96) * 12, 7, 11); });
+  c.globalAlpha = 1;
+  $('#zahlentext').textContent = `Der Zettel des letzten Stücks: 768 Zahlen, blau unter null, orange darüber. ${l ? 'Jede Schicht schreibt etwas dazu.' : ''}`;
+  $('#lageliste').innerHTML = `<h2>${l === 12 ? 'Ihre Antwort' : 'Wenn hier Schluss wäre, würde sie sagen'}</h2>${balken(s.liste)}`;
+}
+function blickeZeigen() {
+  const d = $('#blicke div'), g = $('#blicke svg');
+  d.innerHTML = innen.stuecke.map((x, i) => `<button type="button" data-i="${i}" aria-pressed="${i === blick}">${esc(sicht(x.text.trim() || x.text))}<small>${x.id}</small></button>`).join('');
+  g.innerHTML = '';
+  $('#blicktext').textContent = '';
+  if (!lage) { $('#blicktext').textContent = 'Unter jedem Stück steht seine Nummer in der Wortliste.'; return; }
+  if (!anSchicht[lage - 1]) { $('#blicktext').textContent = 'Diese Schicht ist ausgeschaltet.'; return; }
+  const w = innen.wohin[lage - 1][blick], b = $$('button', d), o = g.getBoundingClientRect();
+  const mitte = e => { const r = e.getBoundingClientRect(); return [r.left - o.left + r.width / 2, r.top - o.top]; };
+  const [x2, y2] = mitte(b[blick]);
+  g.innerHTML = w.map((v, i) => { if (i === blick || v < 0.02) return ''; const [x1, y1] = mitte(b[i]); const h = Math.min(y1, y2) - Math.min(44, 14 + Math.abs(x2 - x1) * 0.25); return `<path d="M${x1} ${y1}C${x1} ${h} ${x2} ${h} ${x2} ${y2}" style="stroke-width:${1 + v * 14};opacity:${0.35 + v * 0.65}"/>`; }).join('');
+  w.forEach((v, i) => b[i].style.setProperty('--w', `${Math.min(70, v * 100)}%`));
+  const ohne = w.map((v, i) => (i && i !== blick ? v : 0)), k = ohne.indexOf(Math.max(...ohne));
+  const name = i => `„${sicht(innen.stuecke[i].text.trim())}“`;
+  $('#blicktext').textContent = blick < 2 ? 'Jedes Stück schaut nur zurück. Ganz vorn gibt es kaum etwas zu sehen.' : `${name(blick)} holt sich hier Angaben vor allem von ${name(k)} (${prozent(w[k])}). Das erste Stück bekommt fast immer viel, das ist eine Eigenheit solcher Modelle. Tipp ein anderes Stück an.`;
+}
+$('#turm').onclick = sicher(async e => {
+  const b = e.target.closest?.('button'), c = e.target.closest?.('input');
+  if (b && innen) { turmlauf++; turmZeigen(12); lageZeigen(+b.dataset.l); $(`#turm button[data-l="${b.dataset.l}"]`).focus({ preventScroll: true }); if (innerWidth <= 1000) $('.lage').scrollIntoView({ behavior: ruhig ? 'auto' : 'smooth' }); }
+  if (c) { const l = +c.dataset.l; anSchicht[l - 1] = c.checked; lage = 12; await durchlaufen($('#innentext').value.trim(), false); $(`#turm input[data-l="${l}"]`)?.focus(); }
+});
+$('#blicke').onclick = e => { const b = e.target.closest('button'); if (b) { blick = +b.dataset.i; blickeZeigen(); $(`#blicke [data-i="${blick}"]`).focus(); } };
+$('#innenform').onsubmit = sicher(async () => { anSchicht = Array(12).fill(true); await durchlaufen($('#innentext').value.trim()); });
+$('#innenneu').onclick = sicher(async () => { $('#innentext').value = satz.saetze[++innenNr % satz.saetze.length]; anSchicht = Array(12).fill(true); await durchlaufen($('#innentext').value); });
+addEventListener('resize', () => { if (schritt === 5 && innen) blickeZeigen(); });
 async function nachbarn(w) {
   const wort = w.trim().split(/\s+/)[0];
   if (!wort) return;
@@ -199,7 +325,7 @@ async function nachbarn(w) {
 $('#nahform').onsubmit = sicher(() => nachbarn($('#nahwort').value));
 $('#nachbarn').onclick = $('#nahknoepfe').onclick = sicher(async e => { const b = e.target.closest?.('button'); if (b) await nachbarn(b.textContent); });
 
-/* ---------- 5 Erfinden ---------- */
+/* ---------- 6 Erfinden ---------- */
 let gefragt = 0;
 async function fuenfmal(anfang, wahr) {
   const n = ++gefragt;
@@ -236,6 +362,7 @@ $('#vergleichwahl').onclick = sicher(async e => { const b = e.target.closest?.('
 const SCHRITT = [
   ['Raten', '<path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 17v1"/><circle cx="12" cy="12" r="9"/>'],
   ['Würfeln', '<path d="M4 4h16v16H4zM8.500 8.500h.01M15.500 15.500h.01M15.500 8.500h.01M8.500 15.500h.01"/>'],
+  ['Lenken', '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/>'],
   ['Beibringen', '<path d="M4 5h7v15H4zM13 5h7v15h-7z"/>'],
   ['Hineinschauen', '<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/>'],
   ['Ertappen', '<path d="M12 3l9.500 17h-19zM12 10v5M12 17v1"/>'],
@@ -245,11 +372,17 @@ let schritt = 1, weiteste = 1;
 const fertig = new Set(); // Stationen, die schon etwas zeigen
 $('#schritte').innerHTML = SCHRITT.map(([n, p], i) => `<li><button type="button" data-n="${i + 1}" title="${n}" aria-label="${n}"><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg><span>${n}</span></button></li>`).join('');
 $('#schritte').onclick = e => { const b = e.target.closest('button'); if (b) gehen(+b.dataset.n, true); };
-const ANFANG = { 2: () => anfangen(satz.schreiben[0]), 4: async () => { await satzSetzen(satz.saetze[wo = 0]); await nachbarn(satz.woerter[0]); }, 5: () => vergleichen(satz.vergleiche[0]) };
+const ANFANG = {
+  2: () => anfangen(satz.schreiben[0]),
+  3: async () => { $('#lenktext').value = ''; await zielSetzen(satz.ziele[0]); await satzSetzen(satz.saetze[wo = 0]); },
+  5: async () => { anSchicht = Array(12).fill(true); $('#innentext').value = satz.saetze[innenNr = 0]; await nachbarn(satz.woerter[0]); await durchlaufen($('#innentext').value); },
+  6: () => vergleichen(satz.vergleiche[0])
+};
 async function gehen(n, selbst) {
   halt(); kleinlauf++;
+  if (innen && schritt === 5) { turmlauf++; turmZeigen(12); }
   schritt = n; weiteste = Math.max(weiteste, n);
-  const braucht = !da && n !== 3 && n !== 6;
+  const braucht = !da && n !== 4 && n !== 7;
   $('#laden').hidden = !braucht;
   // Der erste Schritt zeigt seinen Satz auch ohne Modell, damit man gleich miträt.
   $$('main > section').forEach(s => { s.hidden = s.id !== `s${n}` || (braucht && n !== 1); });
@@ -257,8 +390,8 @@ async function gehen(n, selbst) {
   if (braucht && n === 1) $('#s1').after($('#laden')); else $('#s1').before($('#laden'));
   $$('#schritte button').forEach(b => { const k = +b.dataset.n; k === n ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); b.classList.toggle('fertig', k < weiteste); });
   $('#zurueck').style.visibility = n > 1 ? '' : 'hidden';
-  $('#weiter').style.visibility = n < 6 ? '' : 'hidden';
-  $('#weiter').textContent = n < 6 ? `Weiter: ${SCHRITT[n][0]}` : '';
+  $('#weiter').style.visibility = n < 7 ? '' : 'hidden';
+  $('#weiter').textContent = n < 7 ? `Weiter: ${SCHRITT[n][0]}` : '';
   if (selbst) { scrollTo(0, 0); $(`#s${n} h1`).focus({ preventScroll: true }); }
   if (da && ANFANG[n] && !fertig.has(n)) { fertig.add(n); await sicher(ANFANG[n])(); }
 }
@@ -274,7 +407,8 @@ function einsetzen(s) {
   $('#satzname').textContent = $('#satzjetzt').textContent = s.titel;
   rate = 0; ratenSetzen(s.raten[rate++]);
   $('#anfaenge').innerHTML = s.schreiben.map((t, i) => `<button type="button" class="knopf zweit" data-i="${i}">${esc(t)}</button>`).join('');
-  $('#lerntext').value = s.lerntext; kleinNeu();
+  $('#lerntext').value = s.lerntext; suchen(false); kleinNeu();
+  $('#ziele').innerHTML = s.ziele.map(w => `<button type="button" class="knopf zweit">${esc(w)}</button>`).join('');
   $('#nahknoepfe').innerHTML = s.woerter.map(w => `<button type="button" class="still">${esc(w)}</button>`).join('');
   $('#fragen').innerHTML = s.fragen.map((f, i) => `<button type="button" class="knopf zweit fragen-knopf" data-i="${i}">${esc(f.anfang)} …</button>`).join('');
   $('#vergleichwahl').innerHTML = s.vergleiche.map((v, i) => `<button type="button" class="knopf zweit fragen-knopf" data-i="${i}">${esc(v.a)} … / ${esc(v.b)} …</button>`).join('');

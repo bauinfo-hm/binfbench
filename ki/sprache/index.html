@@ -45,20 +45,46 @@
       <div>
         <div id="anfaenge" class="reihe" aria-label="Anfang wählen"></div>
         <div id="text" class="text" aria-live="off"></div>
-        <div class="reihe"><button type="button" class="knopf" id="lauf">Weiterschreiben</button><button type="button" class="knopf zweit" id="eins">Nur ein Stück</button><button type="button" class="knopf zweit" id="nochmal" title="Zurück zum Anfang, neu würfeln">Noch einmal</button></div>
-        <label class="mut" for="mut"><b>Mut beim Würfeln: <span id="mutwort"></span></b><input type="range" id="mut" min="0" max="2" step="0.25" value="0.75"></label>
+        <h2 class="wurftitel">Der Wurf</h2>
+        <div id="band" class="band" role="img"></div>
+        <div class="reihe"><button type="button" class="knopf" id="eins">Würfeln</button><button type="button" class="knopf zweit" id="lauf">Weiterschreiben</button><button type="button" class="knopf zweit" id="nochmal" title="Zurück zum Anfang, neu würfeln">Noch einmal</button></div>
+        <label class="mut" for="mut"><b>Mut: <span id="mutwort"></span></b><input type="range" id="mut" min="0" max="2" step="0.25" value="1"></label>
         <div id="schreibsatz" class="satz"></div>
       </div>
-      <div><h2>Was als Nächstes kommen könnte</h2><div id="chancen"></div><p class="leise">Tipp ein Stück an, um es selbst zu wählen. Tipp im Text auf ein Stück, um dorthin zurückzugehen.</p></div>
+      <div><h2>Was als Nächstes kommen könnte</h2><div id="chancen"></div><p class="leise">Die Breite auf dem Band ist die Chance. Tipp ein Stück an, um selbst zu wählen. Tipp im Text auf ein Stück, um dorthin zurückzugehen.</p></div>
     </div>
     <details><summary>Warum sind das manchmal halbe Wörter?</summary><p>Das Modell kennt 50.265 Stücke. Häufige Wörter sind ein Stück, seltene setzt es zusammen. So kann es auch Wörter schreiben, die es nie gesehen hat. Gewürfelt wird nur unter den 40 wahrscheinlichsten Stücken.</p><p>Es hat aus Texten aus dem Internet gelernt und redet ungefiltert. Es kann auch Unpassendes schreiben.</p></details>
   </section>
 
   <section id="s3" hidden>
+    <h1 tabindex="-1">Bring sie dazu, es zu sagen</h1>
+    <div class="schreiben gleich">
+      <div>
+        <h2>Welches Wort soll als Nächstes kommen?</h2>
+        <div id="ziele" class="reihe"></div>
+        <form id="zielform" class="reihe"><input type="text" id="zieleigen" maxlength="40" aria-label="Eigenes Zielwort" placeholder="oder eigenes Wort" autocomplete="off" spellcheck="false"><button class="knopf zweit">Nehmen</button></form>
+        <label for="lenktext"><b>Schreib einen Satzanfang, bis sie „<span id="zielwort"></span>“ sagt</b></label>
+        <textarea id="lenktext" maxlength="400" spellcheck="false"></textarea>
+        <div class="messer"><div class="messband"><i></i><em title="Ziel: 30 %"></em></div><output id="messwert" for="lenktext">0 %</output></div>
+        <div id="lenksatz" class="satz" aria-live="polite"></div>
+        <div id="lenkliste"></div>
+      </div>
+      <div>
+        <h2>Welches Wort gibt den Ausschlag?</h2>
+        <p>Tipp ein Wort an und nimm es heraus. Was rät sie dann?</p>
+        <div id="woerter" class="woerter" role="group" aria-label="Wörter des Satzes"></div>
+        <div id="wirkung"></div>
+        <div class="reihe"><button type="button" class="knopf zweit" id="satzneu">Nächster Satz</button><button type="button" class="knopf zweit" id="satzmein" title="Den Satzanfang von links hier untersuchen">Meinen Satz nehmen</button><button type="button" class="knopf zweit" id="suche" title="Nimmt jedes Wort einmal heraus und misst, wie viel sicherer oder unsicherer sie wird">Alle Wörter prüfen</button></div>
+        <div id="suchsatz" class="satz" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="s4" hidden>
     <h1 tabindex="-1">Bring einer KI das Schreiben bei</h1>
     <p class="gross">Diese hier ist winzig und weiß nur, was in diesem Kasten steht. Sie zählt, welches Wort auf welches folgt.</p>
     <div class="schreiben gleich">
-      <div><label for="lerntext"><b>Daraus lernt sie</b></label><textarea id="lerntext" maxlength="20000" spellcheck="false"></textarea><p class="leise" id="lernzahl"></p></div>
+      <div><label for="lerntext"><b>Daraus lernt sie</b></label><div id="fundstellen" class="text fund" hidden></div><textarea id="lerntext" maxlength="20000" spellcheck="false"></textarea><p class="leise" id="lernzahl"></p><button type="button" class="knopf zweit" id="lernaendern" hidden>Text ändern</button></div>
       <div>
         <fieldset id="tiefe"><legend>Wie weit schaut sie zurück?</legend><div class="reihe"><label><input type="radio" name="tiefe" value="1" checked><span>1 Wort</span></label><label><input type="radio" name="tiefe" value="2"><span>2 Wörter</span></label><label><input type="radio" name="tiefe" value="4"><span>4 Wörter</span></label></div></fieldset>
         <div id="kleintext" class="text"></div>
@@ -70,28 +96,34 @@
     <details><summary>Und das große Modell?</summary><p>Zählen reicht dort nicht. Fast jeder längere Satz ist neu, zu ihm gäbe es keine Strichliste. Deshalb hat es beim Lernen Milliarden Mal das nächste Stück geraten und nach jedem Irrtum seine 124 Millionen Zahlen ein wenig verstellt, genau wie die KI mit den Fotos. So kann es auch bei Sätzen raten, die nie jemand geschrieben hat.</p></details>
   </section>
 
-  <section id="s4" hidden>
-    <h1 tabindex="-1">Schau in sie hinein</h1>
-    <div class="schreiben gleich">
+  <section id="s5" hidden>
+    <h1 tabindex="-1">Folge dem Satz durch die KI</h1>
+    <form id="innenform" class="reihe"><input type="text" id="innentext" maxlength="200" aria-label="Satzanfang" autocomplete="off" spellcheck="false"><button class="knopf">Durchlaufen lassen</button><button type="button" class="knopf zweit" id="innenneu">Nächster Satz</button></form>
+    <div class="innenwelt">
       <div>
-        <h2>Welches Wort gibt den Ausschlag?</h2>
-        <p>Tipp ein Wort an und nimm es heraus. Was rät sie dann?</p>
-        <div id="woerter" class="woerter" role="group" aria-label="Wörter des Satzes"></div>
-        <div id="wirkung"></div>
-        <div class="reihe"><button type="button" class="knopf zweit" id="satzneu">Nächster Satz</button><button type="button" class="knopf zweit" id="suche" title="Nimmt jedes Wort einmal heraus und misst, wie viel sicherer oder unsicherer sie wird">Alle Wörter prüfen</button></div>
-        <div id="suchsatz" class="satz" aria-live="polite"></div>
+        <h2>Zwölf Schichten, eine nach der anderen</h2>
+        <ol id="turm" class="turm"></ol>
       </div>
-      <div>
-        <h2>Was liegt nah beieinander?</h2>
-        <p>Für die KI ist jedes Wort eine Reihe aus 768 Zahlen. Wörter, die ähnlich vorkommen, bekommen ähnliche Zahlen.</p>
-        <form id="nahform" class="reihe"><input type="text" id="nahwort" maxlength="40" aria-label="Wort" autocomplete="off" spellcheck="false"><button class="knopf zweit">Nachbarn zeigen</button></form>
-        <div id="nahknoepfe" class="reihe klein"></div>
-        <div id="nachbarn" aria-live="polite"></div>
+      <div class="lage">
+        <h2 id="lagetitel"></h2>
+        <p id="lagetext"></p>
+        <div id="blicke" class="blicke"><svg aria-hidden="true"></svg><div role="group" aria-label="Stücke des Satzes"></div></div>
+        <p class="leise" id="blicktext"></p>
+        <canvas id="zahlen" width="768" height="96" role="img" aria-label="768 Zahlen als Farbfelder"></canvas>
+        <p class="leise" id="zahlentext"></p>
+        <div id="lageliste"></div>
       </div>
     </div>
+    <div id="turmsatz" class="satz" aria-live="polite"></div>
+    <details><summary>Was liegt nah beieinander?</summary>
+      <p>Jedes Wort beginnt als Reihe aus 768 Zahlen. Wörter, die ähnlich vorkommen, bekommen ähnliche Zahlen.</p>
+      <form id="nahform" class="reihe"><input type="text" id="nahwort" maxlength="40" aria-label="Wort" autocomplete="off" spellcheck="false"><button class="knopf zweit">Nachbarn zeigen</button></form>
+      <div id="nahknoepfe" class="reihe klein"></div>
+      <div id="nachbarn" aria-live="polite"></div></details>
+    <details><summary>Wie ehrlich ist dieses Bild?</summary><p>Alle Werte sind echt und eben auf deinem Gerät gerechnet. Die Tipps der Zwischenschichten entstehen, indem wir so tun, als wäre dort schon Schluss. Die Linien zeigen das Mittel aus zwölf Blicken je Schicht. Was eine einzelne der 768 Zahlen bedeutet, weiß meist niemand, auch die Forschung nicht.</p></details>
   </section>
 
-  <section id="s5" hidden>
+  <section id="s6" hidden>
     <h1 tabindex="-1">Ertapp sie beim Erfinden</h1>
     <div class="schreiben gleich">
       <div>
@@ -109,7 +141,7 @@
     </div>
   </section>
 
-  <section id="s6" hidden>
+  <section id="s7" hidden>
     <h1 tabindex="-1">Was du jetzt über Sprachmodelle weißt</h1>
     <ol class="merken">
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8.500 8.500h.01M15.500 15.500h.01M12 12h.01"/></svg><h2>Sie rät das nächste Stück</h2><p>Aus vielen kleinen Würfen wird ein Text. Einen Plan für den ganzen Satz hast du nirgends gesehen.</p></li>

@@ -24,7 +24,9 @@ static float K[SCHICHTEN][LANG][N], V[SCHICHTEN][LANG][N];
 static float x[N], h[N], q[3 * N], o[N], t[INNEN];
 static i8 xq[INNEN] __attribute__((aligned(16)));
 static float xs[INNEN / G];
-static float achtung[LANG];
+static float achtung[SCHICHTEN * KOEPFE * LANG]; /* worauf jeder Kopf beim letzten Stück geachtet hat */
+static float stand[SCHICHTEN + 1][N];           /* das letzte Stück vor der ersten und nach jeder Schicht */
+static int an = (1 << SCHICHTEN) - 1;           /* je Schicht ein Bit, abgeschaltete werden übersprungen */
 static float ergebnis[60000];
 
 static inline float expf_(float v) {
@@ -102,16 +104,37 @@ __attribute__((export_name("einrichten"))) void einrichten(const float *kommas, 
   }
   NORM(ende);
 }
+/* Was würde das Modell raten, wenn nach Schicht l Schluss wäre? Werte für alle Stücke stehen danach in ergebnis. */
+__attribute__((export_name("raten"))) void raten(int l) {
+  norm(&ende, stand[l], h);
+  runden(h, N);
+  const i8 *w = woerter;
+  for (int r = 0; r < anzahl; r++) {
+    v128_t a = wasm_f32x4_splat(0);
+    for (int g = 0; g < N / G; g++, w += G) {
+      v128_t c = wasm_v128_load(w), d = wasm_v128_load(w + 16), e = wasm_v128_load(xq + g * G), f = wasm_v128_load(xq + g * G + 16);
+      v128_t i = wasm_i32x4_add(wasm_i32x4_add(wasm_i32x4_extadd_pairwise_i16x8(wasm_i16x8_extmul_low_i8x16(c, e)), wasm_i32x4_extadd_pairwise_i16x8(wasm_i16x8_extmul_high_i8x16(c, e))),
+                                wasm_i32x4_add(wasm_i32x4_extadd_pairwise_i16x8(wasm_i16x8_extmul_low_i8x16(d, f)), wasm_i32x4_extadd_pairwise_i16x8(wasm_i16x8_extmul_high_i8x16(d, f))));
+      a = wasm_f32x4_add(a, wasm_f32x4_mul(wasm_f32x4_convert_i32x4(i), wasm_f32x4_splat(xs[g])));
+    }
+    ergebnis[r] = summe(a) * wmass[r];
+  }
+}
+__attribute__((export_name("achtungOrt"))) float *achtungOrt(void) { return achtung; }
+__attribute__((export_name("standOrt"))) float *standOrt(void) { return stand[0]; }
+__attribute__((export_name("schalten"))) void schalten(int bits) { an = bits; }
 /* Rechnet ein Wortstück an Stelle p. Mit voll stehen danach die Werte für alle nächsten Stücke in ergebnis. */
 __attribute__((export_name("schritt"))) void schritt(int id, int p, int voll) {
   for (int i = 0; i < N; i++) x[i] = woerter[id * N + i] * wmass[id] + orte[p * N + i] * omass[p];
+  for (int i = 0; i < N; i++) stand[0][i] = x[i];
   for (int l = 0; l < SCHICHTEN; l++) {
     Schicht *c = &S[l];
+    if (!(an >> l & 1)) { for (int i = 0; i < N; i++) stand[l + 1][i] = x[i]; continue; }
     norm(&c->n1, x, h);
     mal(&c->frag, h, q);
     for (int i = 0; i < N; i++) { K[l][p][i] = q[N + i]; V[l][p][i] = q[2 * N + i]; }
     for (int k = 0; k < KOEPFE; k++) {
-      float *a = achtung, *f = q + k * KOPF, *z = o + k * KOPF, m = -1e30f, s = 0;
+      float *a = achtung + (l * KOEPFE + k) * LANG, *f = q + k * KOPF, *z = o + k * KOPF, m = -1e30f, s = 0;
       for (int j = 0; j <= p; j++) {
         v128_t d = wasm_f32x4_splat(0);
         const float *u = K[l][j] + k * KOPF;
@@ -133,20 +156,7 @@ __attribute__((export_name("schritt"))) void schritt(int id, int p, int voll) {
     mal(&c->auf, h, t);
     for (int i = 0; i < INNEN; i++) t[i] = gelu(t[i]);
     mal(&c->ab, t, h);
-    for (int i = 0; i < N; i++) x[i] += h[i];
+    for (int i = 0; i < N; i++) stand[l + 1][i] = x[i] += h[i];
   }
-  if (!voll) return;
-  norm(&ende, x, h);
-  runden(h, N);
-  const i8 *w = woerter;
-  for (int r = 0; r < anzahl; r++) {
-    v128_t a = wasm_f32x4_splat(0);
-    for (int g = 0; g < N / G; g++, w += G) {
-      v128_t c = wasm_v128_load(w), d = wasm_v128_load(w + 16), e = wasm_v128_load(xq + g * G), f = wasm_v128_load(xq + g * G + 16);
-      v128_t i = wasm_i32x4_add(wasm_i32x4_add(wasm_i32x4_extadd_pairwise_i16x8(wasm_i16x8_extmul_low_i8x16(c, e)), wasm_i32x4_extadd_pairwise_i16x8(wasm_i16x8_extmul_high_i8x16(c, e))),
-                                wasm_i32x4_add(wasm_i32x4_extadd_pairwise_i16x8(wasm_i16x8_extmul_low_i8x16(d, f)), wasm_i32x4_extadd_pairwise_i16x8(wasm_i16x8_extmul_high_i8x16(d, f))));
-      a = wasm_f32x4_add(a, wasm_f32x4_mul(wasm_f32x4_convert_i32x4(i), wasm_f32x4_splat(xs[g])));
-    }
-    ergebnis[r] = summe(a) * wmass[r];
-  }
+  if (voll) raten(SCHICHTEN);
 }

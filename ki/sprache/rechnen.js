@@ -50,5 +50,20 @@ export async function modellLaden(holen, fortschritt = () => {}) {
   }
   /** Die 768 Zahlen, mit denen das Modell ein Stück beschreibt */
   const reihen = new Int8Array(k.memory.buffer, start, art.zeilen * 768);
-  return { ...woerter, rechnen, reihen, LANG };
+  const achtung = new Float32Array(k.memory.buffer, k.achtungOrt(), 144 * LANG);
+  const stand = new Float32Array(k.memory.buffer, k.standOrt(), 13 * 768);
+  /** Rechnet den Text von vorn und hält fest, was innen passiert: je Stelle die Blicke aller 144 Köpfe, für die letzte alle Zwischenstände. */
+  function mitschreiben(ids) {
+    verlauf = [];
+    const blicke = ids.map((id, p) => {
+      k.schritt(id, p, 0);
+      const a = new Float32Array(144 * (p + 1));
+      for (let c = 0; c < 144; c++) a.set(achtung.subarray(c * LANG, c * LANG + p + 1), c * (p + 1));
+      return a;
+    });
+    return { blicke, stand: stand.slice() };
+  }
+  const nachSchicht = l => { k.raten(l); return ergebnis; };
+  const schalten = an => { verlauf = []; k.schalten(an.reduce((b, x, l) => b | (x ? 1 << l : 0), 0)); };
+  return { ...woerter, rechnen, mitschreiben, nachSchicht, schalten, reihen, LANG };
 }

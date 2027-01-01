@@ -23,8 +23,8 @@ async function holen(ort, name, melden) {
 }
 
 /** Aus den Werten des Modells Wahrscheinlichkeiten machen. Viel Mut ebnet sie ein, wenig Mut schärft sie. */
-function chancen(ids, mut = 1) {
-  const e = m.rechnen(ids);
+const chancen = (ids, mut) => anteile(m.rechnen(ids), mut);
+function anteile(e, mut = 1) {
   let h = -Infinity;
   for (const v of e) if (v > h) h = v;
   const p = new Float64Array(e.length);
@@ -70,6 +70,33 @@ const auftraege = {
       p *= c[id];
     });
     return { p, platz, stuecke: w.length };
+  },
+  /** Die 40 wahrscheinlichsten Stücke so breit, wie der Würfel sie trifft */
+  band({ text, mut }) {
+    const davor = ids(text), echt = chancen(davor);
+    if (!mut) return liste(echt, 1).map(x => ({ ...x, breit: 1 }));
+    const c = chancen(davor, mut), b = beste(c, 40), s = b.reduce((a, i) => a + c[i], 0);
+    return b.map(id => ({ id, text: m.text([id]), p: echt[id], breit: c[id] / s }));
+  },
+  /** Was im Inneren passiert: nach jeder Schicht der Zwischenstand, der Tipp und wohin jedes Stück geschaut hat */
+  innen({ text, an }) {
+    const i = ids(text);
+    if (!i.length || i.length > 40) throw new Error(i.length ? 'Nimm zum Hineinschauen einen kürzeren Satz.' : 'Schreib zuerst einen Satzanfang.');
+    m.schalten(an);
+    try {
+      const { blicke, stand } = m.mitschreiben(i);
+      const schichten = Array.from({ length: 13 }, (_, l) => {
+        const z = stand.subarray(l * 768, l * 768 + 768);
+        let h = 0;
+        for (const v of z) h += v * v;
+        h = Math.sqrt(h / 768) || 1;
+        // Jede Zahl im Verhältnis zur üblichen Größe in dieser Schicht
+        return { liste: liste(anteile(m.nachSchicht(l)), 5), zahlen: Array.from(z, v => +(v / h).toFixed(2)) };
+      });
+      // Mittel der 12 Köpfe je Schicht
+      const wohin = Array.from({ length: 12 }, (_, l) => blicke.map((b, p) => Array.from({ length: p + 1 }, (_, j) => { let s = 0; for (let k = 0; k < 12; k++) s += b[(l * 12 + k) * (p + 1) + j]; return s / 12; })));
+      return { stuecke: i.map(id => ({ id, text: m.text([id]) })), schichten, wohin };
+    } finally { m.schalten(Array(12).fill(true)); }
   },
   /** Ein Stück würfeln, nur unter den 40 wahrscheinlichsten */
   wuerfeln({ text, mut }) {

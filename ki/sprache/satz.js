@@ -6,6 +6,7 @@ export const FORMAT = 'binf-ki-sprache';
 export const FELDER = {
   raten: { name: 'Satzanfänge zum Raten', hilfe: 'Ein Satz je Zeile. Das letzte Wort fehlt.' },
   schreiben: { name: 'Anfänge zum Weiterschreiben', hilfe: 'Einer je Zeile.' },
+  ziele: { name: 'Zielwörter zum Lenken', hilfe: 'Eines je Zeile. Die Studierenden bringen die KI dazu, es zu sagen.' },
   lerntext: { name: 'Text, aus dem die kleine KI lernt', hilfe: 'Kurze Sätze, in denen sich Wörter wiederholen.', frei: true },
   saetze: { name: 'Sätze zum Hineinschauen', hilfe: 'Einer je Zeile, am besten mit klarer Fortsetzung.' },
   woerter: { name: 'Wörter für „Was liegt nah beieinander?“', hilfe: 'Eines je Zeile.' },
