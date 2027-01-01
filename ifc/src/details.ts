@@ -2,16 +2,19 @@
 import { deutsch, einzahl, erklaerung, mehrzahl, menge } from './begriffe.ts';
 import type { ISatz, Modell } from './lesen.ts';
 import { bildknopf, el, hinweis, knopf, satz } from './oberflaeche.ts';
+import type { ITeil } from './szene.ts';
 import type { Umgebung } from './umgebung.ts';
+import { dateizeilen } from './zeilen.ts';
 
 const ART: Record<ISatz['art'], string> = { eigenschaften: 'Eigenschaften', typ: 'Eigenschaften vom Typ', mengen: 'Mengen' };
 /** Zugeklappte Sätze bleiben beim nächsten Bauteil zu. */
 const zu = new Set<string>();
+let zeilenOffen = false;
 
 export class Details {
   readonly node = el('aside', 'details');
 
-  constructor(private u: Umgebung) {
+  constructor(private u: Umgebung, /** Was sich gegenüber der anderen Fassung geändert hat */ private geaendert: (t: ITeil) => string[] | null) {
     this.node.setAttribute('aria-label', 'Eigenschaften');
     this.node.tabIndex = -1;
     u.bei(['auswahl', 'modelle'], () => this.zeigen());
@@ -36,9 +39,27 @@ export class Details {
         satz('Längen, Flächen und Volumen dazu stehen unter „Liste“.'));
     } else {
       const { modell, id } = auswahl[0] ?? objekt!;
-      this.node.replaceChildren(kopf(modell.nameVon(id) || (id > 0 ? `${einzahl(modell.klasseVon(id))} ohne Namen` : modell.name)), ...(id > 0 ? this.eins(modell, id) : []));
+      this.node.replaceChildren(kopf(modell.nameVon(id) || (id > 0 ? `${einzahl(modell.klasseVon(id))} ohne Namen` : modell.name)), ...this.neues(auswahl[0]), ...(id > 0 ? this.eins(modell, id) : []));
     }
     this.node.scrollTop = 0;
+  }
+
+  /** Die Zeilen der Datei selbst. Gesucht wird erst beim Aufklappen. */
+  private datei(m: Modell, id: number): HTMLElement {
+    const d = el('details', 'datei', el('summary', '', el('span', 'name', 'So steht es in der Datei'), el('small', '', `#${id}`)));
+    d.addEventListener('toggle', () => {
+      zeilenOffen = d.open;
+      if (d.open && d.childElementCount < 2) {
+        d.append(dateizeilen(m, id));
+      }
+    });
+    d.open = zeilenOffen;
+    return d;
+  }
+
+  private neues(t?: ITeil): HTMLElement[] {
+    const was = t && this.geaendert(t);
+    return was ? [el('div', 'geaendert', el('strong', '', 'Im Vergleich der Fassungen'), ...was.map(x => el('p', '', x)))] : [];
   }
 
   private tabelle(zeilen: [name: string, original: string, wert: string, knopf?: HTMLElement][]): HTMLElement {
@@ -64,6 +85,6 @@ export class Details {
       d.addEventListener('toggle', () => (d.open ? zu.delete(s.name) : zu.add(s.name)));
       return d;
     }), ...(saetze.length || this.u.objekt ? [] : [satz('Zu diesem Bauteil stehen keine Eigenschaften in der Datei. Oft fehlt beim Exportieren der Haken bei den „Property Sets“.')]),
-    ...(saetze.length > 3 ? [knopf('Alle zuklappen', () => this.node.querySelectorAll('details').forEach(d => (d.open = false)), 'mehr')] : [])];
+    this.datei(m, id), ...(saetze.length > 3 ? [knopf('Alle zuklappen', () => this.node.querySelectorAll<HTMLDetailsElement>('details:not(.datei)').forEach(d => (d.open = false)), 'mehr')] : [])];
   }
 }

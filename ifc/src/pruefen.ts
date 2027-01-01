@@ -1,14 +1,19 @@
-/** Linke Seite „Prüfen“: Anforderungen aus einer IDS-Datei und Kollisionen zwischen Bauteilen */
+/** Linke Seite „Prüfen“: Modell-Check, Anforderungen aus einer IDS-Datei, Kollisionen und der Vergleich zweier Fassungen */
 import type { IDSDocument, IDSEntityResult, IDSSpecificationResult, TranslationService } from '@ifc-lite/ids';
 
 import type { Anmerkungen } from './anmerkungen.ts';
-import { einzahl, menge } from './begriffe.ts';
+import { alsCsv, befund, formen, rufname } from './befund.ts';
+import { menge } from './begriffe.ts';
+import { Check } from './check.ts';
+import { geprueft } from './farben.ts';
+import { Idsbau } from './idsbau.ts';
 import { Kollisionen } from './kollisionen.ts';
 import type { Modell } from './lesen.ts';
-import { dateiWaehlen, el, hinweis, knopf, portionsweise, reihe, satz, speichern, symbol, taste } from './oberflaeche.ts';
-import type { ITeil } from './szene.ts';
+import { dateiWaehlen, el, hinweis, reihe, satz, taste } from './oberflaeche.ts';
 import type { Umgebung } from './umgebung.ts';
+import { Vergleich } from './vergleich.ts';
 
+type Womit = 'check' | 'ids' | 'kollision' | 'vergleich';
 interface IErgebnis {
   spez: IDSSpecificationResult['specification'];
   teile: { modell: Modell; e: IDSEntityResult }[];
@@ -32,15 +37,25 @@ export class Pruefen {
   private stand = el('p', 'stand');
   private veraltet = false;
   private kollisionen: Kollisionen;
+  private check: Check;
+  readonly vergleich: Vergleich;
+  private womit: HTMLElement;
+  private bau: Idsbau;
+  private schreibt = false;
 
-  constructor(private u: Umgebung, private anmerkungen: Anmerkungen, technikLaden: () => void) {
-    this.kollisionen = new Kollisionen(u, anmerkungen, technikLaden);
-    this.kollisionen.node.hidden = true;
+  constructor(private u: Umgebung, private anmerkungen: Anmerkungen, wege: { technik(): void; fassung(): Promise<unknown>; datei(): Promise<unknown> }) {
+    this.kollisionen = new Kollisionen(u, anmerkungen, wege.technik);
+    this.check = new Check(u, anmerkungen);
+    this.bau = new Idsbau(u, { pruefen: (text, name) => this.laden(text, name), zurueck: () => ((this.schreibt = false), this.bauen()) });
+    this.vergleich = new Vergleich(u, anmerkungen, wege);
     this.stand.setAttribute('role', 'status');
-    this.node.append(el('h2', '', 'Prüfen'), reihe<'ids' | 'kollision'>('Womit?', [['ids', 'Anforderungen (IDS)'], ['kollision', 'Kollisionen']], 'ids', w => {
-      this.ids.hidden = w !== 'ids';
-      this.kollisionen.node.hidden = w === 'ids';
-    }), this.ids, this.kollisionen.node);
+    const teile: Record<Womit, HTMLElement> = { check: this.check.node, ids: this.ids, kollision: this.kollisionen.node, vergleich: this.vergleich.node };
+    this.womit = reihe<Womit>('Womit?', [['check', 'Modell-Check'], ['ids', 'Anforderungen (IDS)'], ['kollision', 'Kollisionen'], ['vergleich', 'Fassungen vergleichen']], 'check', w => {
+      Object.entries(teile).forEach(([x, n]) => (n.hidden = x !== w));
+    });
+    this.womit.classList.add('zwei');
+    Object.entries(teile).forEach(([x, n]) => (n.hidden = x !== 'check'));
+    this.node.append(el('h2', '', 'Prüfen'), this.womit, ...Object.values(teile));
     u.bei(['modelle'], () => {
       // Das alte Ergebnis passt nicht mehr zu den offenen Modellen.
       this.ergebnisse = [];
@@ -52,10 +67,12 @@ export class Pruefen {
   }
 
   async laden(text: string, name: string, gleich = true): Promise<void> {
+    this.womit.querySelectorAll('button')[1].click();
     try {
       const { parseIDS } = await import('@ifc-lite/ids');
       this.doc = parseIDS(text);
       this.datei = { name, text };
+      this.schreibt = false;
       this.ergebnisse = [];
       this.veraltet = false;
       if (gleich) {
@@ -71,9 +88,11 @@ export class Pruefen {
   }
   leeren(): void {
     this.doc = this.datei = null;
+    this.schreibt = false;
     this.ergebnisse = [];
     this.bauen();
     this.kollisionen.leeren();
+    this.check.leeren();
   }
 
   private async pruefen(): Promise<void> {
@@ -113,13 +132,21 @@ export class Pruefen {
     return !zaehlt.length ? 'Keine Anforderung passt zu diesem Modell.' : gut === zaehlt.length ? `Alle ${zaehlt.length} Anforderungen sind erfüllt.` : `${gut} von ${zaehlt.length} Anforderungen erfüllt.`;
   }
 
-  /** Mit Form gehört es ins Bild. Ein Projekt oder Geschoss hat keine. */
-  private form = (t: { modell: Modell; e: IDSEntityResult }): ITeil | undefined => this.u.szene.teil(t.modell, t.e.expressId);
   private durchgefallen = (r: IErgebnis) => (r.spez.maxOccurs === 0 ? r.teile : r.teile.filter(t => !t.e.passed));
-  private formen = (t: { modell: Modell; e: IDSEntityResult }[]): ITeil[] => t.map(this.form).filter(x => !!x);
+  private formen = (t: { modell: Modell; e: IDSEntityResult }[]) => formen(this.u, t.map(x => ({ modell: x.modell, id: x.e.expressId })));
   private gruende = (r: IErgebnis, e: IDSEntityResult): string => (r.spez.maxOccurs === 0 ? 'Davon darf es keine geben.' : e.requirementResults.filter(x => x.status === 'fail').map(x => `${schoen(this.wer.describeFailure(x))}.`).join(' '));
 
+  private async schreiben(doc: IDSDocument | null): Promise<void> {
+    if (await this.bau.oeffnen(doc)) {
+      this.schreibt = true;
+      this.ids.replaceChildren(this.bau.node);
+    }
+  }
+
   private bauen(): void {
+    if (this.schreibt) {
+      return;
+    }
     const waehlen = taste('dateien', this.doc ? 'Andere IDS-Datei' : 'IDS-Datei öffnen', async () => {
       const [d] = await dateiWaehlen('.ids,.xml', false);
       if (d) {
@@ -130,75 +157,48 @@ export class Pruefen {
     if (!doc) {
       this.stand.textContent = '';
       return this.ids.replaceChildren(satz('Eine IDS-Datei sagt, welche Angaben in einem Modell stehen müssen, zum Beispiel: Jede Wand braucht einen Feuerwiderstand. Hier siehst du, welche Bauteile das erfüllen.'), waehlen,
-        taste('haus', 'Beispielprüfung ausprobieren', async () => this.laden(await (await fetch('beispielpruefung.ids')).text(), 'beispielpruefung.ids'), 'Sechs Anforderungen an das Beispielhaus. Drei davon sind nicht erfüllt.'),
-        this.stand, el('small', '', 'IDS ist ein offenes Format von buildingSMART. Schreiben kannst du solche Dateien zum Beispiel mit dem IDS-Editor von buildingSMART oder mit einem Texteditor.'));
+        taste('notiz', 'Selbst schreiben', () => this.schreiben(null), 'Anforderungen in einem Formular zusammenstellen'), taste('haus', 'Beispielprüfung ausprobieren', async () => this.laden(await (await fetch('beispielpruefung.ids')).text(), 'beispielpruefung.ids'), 'Sechs Anforderungen an das Beispielhaus. Drei davon sind nicht erfüllt.'),
+        this.stand, el('small', '', 'IDS ist ein offenes Format von buildingSMART. Viele Programme können solche Dateien lesen und damit prüfen.'));
     }
+    const aendern = taste('notiz', 'Anforderungen bearbeiten', () => this.schreiben(doc), 'Öffnet die Anforderungen im Formular. Danach kannst du neu prüfen oder sie speichern.');
     const kopf = [el('h3', '', doc.info.title || this.datei?.name || 'Prüfung'), ...(doc.info.description ? [el('p', '', doc.info.description)] : [])];
     if (!this.ergebnisse.length) {
       this.stand.textContent = this.veraltet ? 'Die offenen Modelle haben sich geändert.' : '';
-      return this.ids.replaceChildren(...kopf, this.stand, taste('ausfuehren', this.veraltet ? 'Neu prüfen' : 'Prüfen', () => this.pruefen(), '', 'haupt'), waehlen);
+      return this.ids.replaceChildren(...kopf, this.stand, taste('ausfuehren', this.veraltet ? 'Neu prüfen' : 'Prüfen', () => this.pruefen(), '', 'haupt'), aendern, waehlen);
     }
     const schlecht = new Set(this.ergebnisse.flatMap(r => this.formen(this.durchgefallen(r)))), gut = [...new Set(this.ergebnisse.flatMap(r => this.formen(r.teile)))].filter(t => !schlecht.has(t));
     this.ids.replaceChildren(...kopf, this.stand, el('div', 'leiste',
-      taste('farbe', 'Ergebnis einfärben', () => this.u.ergebnisFaerben({ titel: `${doc.info.title}: alle Anforderungen`, gut, schlecht: [...schlecht] }), 'Blau: erfüllt alles. Orange: mindestens eine Anforderung nicht erfüllt. Zurück kommst du unter „Einfärben“.')),
+      taste('farbe', 'Ergebnis einfärben', () => this.u.ergebnisFaerben({ titel: `${doc.info.title}: alle Anforderungen`, gruppen: geprueft(gut, [...schlecht]) }), 'Blau: erfüllt alles. Orange: mindestens eine Anforderung nicht erfüllt. Zurück kommst du unter „Einfärben“.')),
       ...this.ergebnisse.map(r => this.eine(r)), el('div', 'leiste',
         taste('notiz', 'Fehler als Anmerkungen', () => this.uebernehmen(), 'Legt je nicht erfüllter Anforderung eine Anmerkung mit Blick und Bauteilen an. Du kannst sie als BCF weitergeben.'),
-        taste('sichern', 'Ergebnis als CSV', () => this.csv(), 'Alle geprüften Bauteile als Tabelle'), waehlen));
+        taste('sichern', 'Ergebnis als CSV', () => this.csv(), 'Alle geprüften Bauteile als Tabelle'), aendern, waehlen));
   }
 
   private eine(r: IErgebnis): HTMLElement {
     const ab = this.durchgefallen(r), wort = { gut: 'erfüllt', schlecht: 'nicht erfüllt', leer: 'kommt nicht vor', fehler: 'nicht prüfbar' }[r.lage];
-    const d = el('details', 'pruefung', el('summary', '', symbol(r.lage === 'gut' ? 'richtig' : r.lage === 'schlecht' ? 'beenden' : 'pause'),
-      el('span', 'name', r.spez.name, el('small', '', r.teile.length && r.spez.maxOccurs !== 0 ? `${wort}, ${(r.teile.length - ab.length).toLocaleString('de-DE')} von ${menge(r.teile.length, 'Bauteil', 'Bauteilen')}` : wort))));
-    d.dataset.lage = r.lage;
-    d.addEventListener('toggle', () => {
-      if (!d.open || d.childElementCount > 1) {
-        return;
-      }
-      const inhalt = el('div', 'darunter', ...(r.spez.description ? [el('p', '', r.spez.description)] : []), ...(r.spez.instructions ? [el('p', '', r.spez.instructions)] : []), ...(r.anzahl ? [el('p', 'warnung', r.anzahl)] : []),
+    return befund(this.u, r.lage, r.spez.name, r.teile.length && r.spez.maxOccurs !== 0 ? `${wort}, ${(r.teile.length - ab.length).toLocaleString('de-DE')} von ${menge(r.teile.length, 'Bauteil', 'Bauteilen')}` : wort, ab.map(t => ({ modell: t.modell, id: t.e.expressId, text: this.gruende(r, t.e) })), () => {
+      const schlecht = this.formen(ab), alle = this.formen(r.teile);
+      return [...(r.spez.description ? [el('p', '', r.spez.description)] : []), ...(r.spez.instructions ? [el('p', '', r.spez.instructions)] : []), ...(r.anzahl ? [el('p', 'warnung', r.anzahl)] : []),
         el('p', '', el('strong', '', 'Gilt für: '), schoen(r.spez.applicability.facets.map(f => this.wer.describeFacet(f, 'applicability')).join(' und ')) || 'alles'),
-        ...(r.spez.requirements.length ? [el('p', '', el('strong', '', 'Verlangt: '), schoen(r.spez.requirements.map(x => this.wer.describeRequirement(x)).join(', ')))] : []));
-      const formen = this.formen(ab), alle = this.formen(r.teile);
-      if (alle.length) {
-        inhalt.append(el('div', 'leiste', ...(formen.length ? [taste('zeiger', `${menge(formen.length, 'Fehler', 'Fehler')} auswählen`, () => {
-          this.u.hinsehen(formen);
-        })] : []), taste('farbe', 'Nur diese einfärben', () => this.u.ergebnisFaerben({ titel: r.spez.name, gut: alle.filter(t => !formen.includes(t)), schlecht: formen }))));
-      }
-      if (ab.length) {
-        const liste = el('ul');
-        portionsweise(liste, ab.length, i => {
-          const t = ab[i], k = knopf(t.modell.nameVon(t.e.expressId) || `${einzahl(t.modell.klasseVon(t.e.expressId))} ohne Namen`, () => {
-            const f = this.form(t);
-            if (f) {
-              this.u.hinsehen([f]);
-            } else {
-              this.u.ansehen(t.modell, t.e.expressId);
-            }
-          }, '', 'Im Modell zeigen');
-          return el('li', '', k, el('small', '', this.gruende(r, t.e)));
-        }, 50);
-        inhalt.append(liste);
-      }
-      d.append(inhalt);
+        ...(r.spez.requirements.length ? [el('p', '', el('strong', '', 'Verlangt: '), schoen(r.spez.requirements.map(x => this.wer.describeRequirement(x)).join(', ')))] : []),
+        ...(alle.length ? [el('div', 'leiste', ...(schlecht.length ? [taste('zeiger', `${menge(schlecht.length, 'Fehler', 'Fehler')} auswählen`, () => this.u.hinsehen(schlecht))] : []),
+          taste('farbe', 'Nur diese einfärben', () => this.u.ergebnisFaerben({ titel: r.spez.name, gruppen: geprueft(alle.filter(t => !schlecht.includes(t)), schlecht) })))] : [])];
     });
-    return d;
   }
 
   private async uebernehmen(): Promise<void> {
     const schlecht = this.ergebnisse.filter(r => r.lage === 'schlecht');
     for (const r of schlecht) {
-      const ab = this.durchgefallen(r), namen = ab.slice(0, 10).map(t => `${t.modell.nameVon(t.e.expressId)}: ${this.gruende(r, t.e)}`);
+      const ab = this.durchgefallen(r), namen = ab.slice(0, 10).map(t => `${rufname(t.modell, t.e.expressId)}: ${this.gruende(r, t.e)}`);
       await this.anmerkungen.neu({ titel: r.spez.name, text: [r.spez.description ?? '', r.anzahl, ...namen, ab.length > 10 ? `und ${ab.length - 10} weitere` : ''].filter(Boolean).join('\n'), art: 'Issue', teile: this.formen(ab).slice(0, 500) });
     }
     hinweis(schlecht.length ? `${schlecht.length === 1 ? 'Eine Anmerkung' : `${schlecht.length} Anmerkungen`} angelegt, zu finden unter „Anmerkungen“.` : 'Es gibt keine Fehler, also auch nichts anzumerken.');
   }
 
   private csv(): void {
-    const feld = (x: string) => `"${x.replace(/^[=+\-@\t\r]/, "'$&").replaceAll('"', '""')}"`;
-    const zeilen = [['Anforderung', 'erfüllt', 'Bauteil', 'Bauteilart', 'GlobalId', 'Modell', 'Grund'], ...this.ergebnisse.flatMap(r => r.teile.map(t => {
+    alsCsv('Prüfung.csv', [['Anforderung', 'erfüllt', 'Bauteil', 'Bauteilart', 'GlobalId', 'Modell', 'Grund'], ...this.ergebnisse.flatMap(r => r.teile.map(t => {
       const ab = this.durchgefallen(r).includes(t);
       return [r.spez.name, ab ? 'Nein' : 'Ja', t.modell.nameVon(t.e.expressId), t.modell.klasseVon(t.e.expressId), t.modell.guid(t.e.expressId), t.modell.name, ab ? this.gruende(r, t.e) : ''];
-    }))];
-    speichern('Prüfung.csv', new Blob([`\ufeff${zeilen.map(z => z.map(feld).join(';')).join('\r\n')}\r\n`], { type: 'text/csv' }));
+    }))]);
   }
 }

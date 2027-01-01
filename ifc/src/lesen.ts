@@ -36,10 +36,18 @@ export interface ISatz {
   art: 'eigenschaften' | 'mengen' | 'typ';
   werte: IWert[];
 }
+/** Eine Eigenschaft oder Menge, die im Modell vorkommt, mit Datentyp aus IFC und einigen Werten */
+export interface IAngabe {
+  satz: string;
+  name: string;
+  typ: string;
+  werte: Set<string>;
+}
 /** Text für die Oberfläche statt einer technischen Meldung */
 export class Lesefehler extends Error {}
 
 const EINHEIT = ['LENGTHUNIT', 'AREAUNIT', 'VOLUMEUNIT', '', 'MASSUNIT', 'TIMEUNIT', ''];
+const MENGENART = ['IFCLENGTHMEASURE', 'IFCAREAMEASURE', 'IFCVOLUMEMEASURE', 'IFCCOUNTMEASURE', 'IFCMASSMEASURE', 'IFCTIMEMEASURE'];
 const SI = ['m', 'm²', 'm³', '', 'kg', 's', ''];
 
 const text = (x: unknown): string =>
@@ -84,7 +92,8 @@ export class Modell {
     return [...r.getRelated(id, Aggregates, 'inverse'), ...r.getRelated(id, FillsElement, 'inverse').flatMap(o => r.getRelated(o, VoidsElement, 'inverse'))];
   }
   vordefiniert(id: number): string {
-    return this.store.entities.getPredefinedType?.(id) || '';
+    const w = this.p.extractAllEntityAttributes(this.store, id).find(a => a.name === 'PredefinedType')?.value, art = typeof w === 'string' ? w.replaceAll('.', '') : '';
+    return art === 'NOTDEFINED' ? '' : art;
   }
   typ(id: number): string {
     return this.p.extractTypePropertiesOnDemand(this.store, id)?.typeName || this.store.entities.getObjectType(id) || '';
@@ -120,6 +129,59 @@ export class Modell {
       ...(typ?.properties.map(s => aus(s.name, 'typ', s.properties as never)) ?? []),
       ...p.extractQuantitiesOnDemand(store, id).map(s => aus(s.name, 'mengen', s.quantities.map(q => ({ name: q.name, value: q.value, unit: (q as { unit?: string }).unit ?? this.einheit(q.type as number) }))))
     ];
+  }
+
+  /** Hat das Bauteil überhaupt Eigenschaften oder Mengen, selbst oder über seinen Typ? */
+  hatSaetze(id: number): boolean {
+    const { store } = this;
+    return !!store.onDemandPropertyMap?.get(id)?.length || !!store.onDemandQuantityMap?.get(id)?.length || !!this.saetze(id).length;
+  }
+  /** Nummern aus einem Klassifikationssystem, zum Beispiel Kostengruppen */
+  klassen(id: number): { system: string; nummer: string; name: string }[] {
+    return this.p.extractClassificationsOnDemand(this.store, id).map(k => ({ system: k.system ?? '', nummer: k.identification ?? '', name: k.name ?? '' }));
+  }
+  /** Welche Eigenschaften und Mengen kommen an diesen Bauteilen vor? */
+  angaben(ids: number[]): IAngabe[] {
+    const r = new Map<string, IAngabe>(), { p, store } = this;
+    const dazu = (satz: string, name: string, typ: string | undefined, wert: unknown) => {
+      const k = `${satz}|${name}`, a = r.get(k) ?? { satz, name, typ: (typ ?? 'IFCLABEL').toUpperCase(), werte: new Set<string>() };
+      r.set(k, a);
+      if (wert !== null && wert !== undefined && a.werte.size < 20) {
+        a.werte.add(text(wert));
+      }
+    };
+    for (const id of ids) {
+      [...p.extractPropertiesOnDemand(store, id), ...(p.extractTypePropertiesOnDemand(store, id)?.properties ?? [])].forEach(s => s.properties.forEach(x => dazu(s.name, x.name, (x as { dataType?: string }).dataType, x.value)));
+      p.extractQuantitiesOnDemand(store, id).forEach(s => s.quantities.forEach(q => dazu(s.name, q.name, MENGENART[q.type as number], q.value)));
+    }
+    return [...r.values()];
+  }
+  /** Namen der Werte einer Zeile, in der Reihenfolge der Datei */
+  attribute(klasse: string): string[] {
+    return this.p.getAttributeNames(klasse);
+  }
+  /** In der Datei steht IFCWALL, in der Norm IfcWall. */
+  klassenname(klasse: string): string {
+    return this.p.normalizeIfcTypeName(klasse);
+  }
+  /** Projekt, Grundstück, Gebäude und Geschosse, von oben nach unten */
+  get gliederung(): IKnoten[] {
+    const alle = (k: IKnoten): IKnoten[] => [k, ...k.kinder.flatMap(alle)];
+    return alle(this.baum).filter(k => k.id > 0);
+  }
+  /** Kennungen, die in der Datei mehrfach vorkommen, mit allen Objekten dazu */
+  doppelteKennungen(): number[][] {
+    const { expressId, globalId, count } = this.store.entities, je = new Map<number, number[]>();
+    for (let i = 0; i < count; i++) {
+      const g = globalId[i];
+      je.get(g)?.push(expressId[i]) ?? je.set(g, [expressId[i]]);
+    }
+    return [...je.values()].filter(ids => ids.length > 1 && this.guid(ids[0]));
+  }
+  /** Womit und wann die Datei geschrieben wurde */
+  get herkunft(): string {
+    const k = this.store.sourceHeader, zeit = k?.timeStamp && new Date(k.timeStamp);
+    return [this.store.schemaVersion, k?.originatingSystem && `aus ${k.originatingSystem}`, zeit && !Number.isNaN(+zeit) && `vom ${zeit.toLocaleDateString('de-DE')}`].filter(Boolean).join(', ');
   }
 
   /** Eine Eigenschaft, egal in welchem Satz und ob am Bauteil oder am Typ */

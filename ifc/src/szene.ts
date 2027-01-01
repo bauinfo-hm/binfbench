@@ -439,6 +439,20 @@ export class Szene {
     return { ecken, dreiecke };
   }
 
+  /** Oberfläche und Rauminhalt. Beide zusammen verraten auch eine andere Form in derselben Kiste. */
+  inhalt(t: ITeil): [flaeche: number, raum: number] {
+    const { ecken: e, dreiecke: d } = this.koerper(t), { x, y, z } = t.kiste.min;
+    let flaeche = 0, raum = 0;
+    for (let i = 0; i < d.length; i += 3) {
+      const a = 3 * d[i], b = 3 * d[i + 1], c = 3 * d[i + 2];
+      const ux = e[b] - e[a], uy = e[b + 1] - e[a + 1], uz = e[b + 2] - e[a + 2], vx = e[c] - e[a], vy = e[c + 1] - e[a + 1], vz = e[c + 2] - e[a + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      flaeche += Math.hypot(nx, ny, nz) / 2;
+      raum += (nx * (e[a] - x) + ny * (e[a + 1] - y) + nz * (e[a + 2] - z)) / 6;
+    }
+    return [flaeche, raum];
+  }
+
   /** Ausdehnung der Modelle entlang einer Achse, in IFC-Koordinaten */
   spannweite(achse: Achse): [von: number, bis: number] {
     const k = this.kiste(this.teile.filter(t => t?.modell.an && !ANFANGS_AUS.has(t.klasse)));

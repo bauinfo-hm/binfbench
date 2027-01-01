@@ -1,6 +1,6 @@
 /* Farben kommen aus ../stil.css, das die ganze Seite benutzt. Hier nur, was dort fehlt. */
-:root { --flaeche: #e9ebef; --blase: #161616; --fehler: #b3261e; --gut: #00684a; }
-:root[data-design='dunkel'] { --flaeche: #2b2c31; --blase: #ececf0; --fehler: #ff9d94; --gut: #6fd3ae; }
+:root { --flaeche: #e9ebef; --blase: #161616; --fehler: #b3261e; --warn: #7a5000; --gut: #00684a; }
+:root[data-design='dunkel'] { --flaeche: #2b2c31; --blase: #ececf0; --fehler: #ff9d94; --warn: #f0c060; --gut: #6fd3ae; }
 html, body { height: 100%; overflow: hidden; }
 body { display: grid; grid-template-rows: auto minmax(0, 1fr); font-size: 15px; line-height: 1.4; }
 [hidden] { display: none !important; }
@@ -21,7 +21,7 @@ textarea { font: inherit; }
 /* Knöpfe */
 .binf-symbol { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; }
 button { min-height: 34px; padding: 5px 11px; border: 1px solid var(--rand); background: var(--papier); color: inherit; text-align: left; cursor: pointer; }
-button:hover:not(:disabled, [aria-pressed=true]) { background: var(--grau); }
+button:hover:not(:disabled, [aria-pressed=true], [aria-current=true]) { background: var(--grau); }
 button:disabled { opacity: .45; cursor: default; }
 button[aria-pressed=true] { border-color: var(--knopf); background: var(--knopf); color: #fff; }
 .taste { display: inline-flex; align-items: center; gap: 8px; }
@@ -248,3 +248,39 @@ a.knopf { padding: 8px 14px; }
 .grossfrage > div { display: flex; gap: 14px; padding: 8px 12px; background: linear-gradient(var(--flaeche), var(--flaeche)) 0 / var(--anteil) 100% no-repeat, var(--grau); }
 .grossfrage > .stimmt { outline: 3px solid var(--gut); }
 .vollbild { position: fixed; left: 50%; top: 20px; padding: 8px 16px; background: #161616; color: #fff; font-size: 17px; transform: translateX(-50%); }
+
+/* Modell-Check und Vergleich */
+.zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; }
+.zwei button { margin: 0; }
+.stapel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.stapel > .taste { justify-self: start; }
+.pruefung[data-lage=hinweis] > summary .binf-symbol { color: var(--warn); }
+.pruefung > summary > i { flex: none; order: 3; width: 16px; height: 16px; border: 1px solid var(--rand); }
+.geaendert { display: grid; gap: 4px; padding: 8px 10px; border-left: 4px solid #0072b2; background: var(--grau); overflow-wrap: anywhere; }
+
+/* Zeilen der Datei */
+.zeilen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 4px 0 14px; }
+.zeilen code { display: block; max-height: 220px; padding: 8px 10px; overflow: auto; background: var(--grau); font: 13px/1.6 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.zeilen dl { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+.zeilen dd { font-weight: 400; }
+.zeilen dd small { display: block; }
+.verweis { min-height: 24px; padding: 0 4px; border-color: transparent; background: none; color: var(--blau); text-decoration: underline; overflow-wrap: anywhere; }
+.zeilen code .verweis { min-height: 0; padding: 0; font: inherit; }
+.verweise { display: grid; justify-items: start; }
+
+/* IDS schreiben */
+fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; margin: 0; padding: 8px 10px 10px; border: 1px solid var(--linie); }
+legend { padding: 0 6px; font-weight: 600; }
+fieldset > button, .pruefung .darunter > .taste { justify-self: start; }
+.tafel .haken { display: flex; align-items: flex-start; gap: 8px; }
+.haken input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; }
+.tafel select, .tafel input:not([type=checkbox]) { width: 100%; min-width: 0; }
+
+/* Mengen und Kosten */
+th.fest { padding: 6px 10px; font-weight: 600; }
+.kosten td:first-child { min-width: 170px; max-width: 320px; white-space: normal; }
+.kosten td small { display: block; }
+.kosten td select { width: auto; }
+.kosten td input { width: 90px; text-align: right; }
+.kosten input[aria-invalid=true] { outline: 2px solid var(--fehler); }
+.kosten .summe td:first-child { position: static; max-width: none; }

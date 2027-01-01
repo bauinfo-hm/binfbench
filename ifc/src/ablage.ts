@@ -40,7 +40,10 @@ export async function gemerkt(): Promise<IArbeit | undefined> {
   const daten = await Promise.all((a?.modelle ?? []).map(m => mit('readonly', s => s.get(m.summe) as IDBRequest<ArrayBuffer | undefined>)));
   return a && daten.every(d => d) ? { ...a, modelle: a.modelle.map((m, i) => ({ ...m, daten: new Blob([daten[i]!]) })) } : undefined;
 }
-export const vergessen = (): Promise<unknown> => mit('readwrite', s => s.clear());
+export const vergessen = (): Promise<unknown> => {
+  ['binf-ifc-ids-entwurf', 'binf-ifc-preise'].forEach(x => localStorage.removeItem(x));
+  return mit('readwrite', s => s.clear());
+};
 export async function merken(a: Omit<IArbeit, 'modelle'> & { modelle: (IArbeit['modelle'][number] & { summe: string })[] }): Promise<void> {
   if (a.modelle.reduce((n, m) => n + m.daten.size, 0) > HOECHSTENS) {
     return;

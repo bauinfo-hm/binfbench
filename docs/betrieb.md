@@ -3,14 +3,21 @@
 ## Eine Änderung veröffentlichen
 
 1. Änderung auf einem eigenen Zweig, dann Pull Request nach `main`. Der Lauf „bauen“ muss grün sein.
-2. Nach dem Zusammenführen baut GitHub Actions und veröffentlicht, das dauert etwa drei Minuten.
+2. Nach dem Zusammenführen baut GitHub Actions und veröffentlicht, das dauert ein bis zwei Minuten. Änderungen nur an `docs/`, `tests/` oder der README lösen nichts aus.
 3. Auf https://bauinfo-hm.github.io/binfbench/ kurz nachsehen. Der Browser kann bis zu zehn Minuten die alte Fassung zeigen.
 
 Kleine Änderungen an `kurse.json` gehen direkt auf GitHub mit dem Stift. Ein Tippfehler stoppt die Veröffentlichung, die alte Fassung bleibt online.
 
 **Zurücknehmen:** Im zusammengeführten Pull Request auf „Revert“, den neuen Pull Request zusammenführen. Ein anderer Weg ist nicht nötig, Dateien der Studierenden sind davon nicht betroffen.
 
-Der Workflow baut nur. Die Tests laufen nicht von selbst, man startet sie vor dem Zusammenführen auf dem eigenen Rechner, siehe [entwickeln.md](entwickeln.md#testen).
+### Was GitHub Actions tut
+
+Alles steht in einer Datei, `.github/workflows/seite.yml`, mit zwei Aufgaben: „bauen“ und, nur auf `main`, „veroeffentlichen“.
+
+- Gebaut werden nur Teile, die sich geändert haben, mehrere gleichzeitig. Der Rest kommt aus dem Zwischenspeicher. Ob ein Teil noch stimmt, entscheidet `werkzeuge/teile.py` anhand von Prüfsummen. Im Protokoll steht für jeden Teil „unverändert“ oder „neu gebaut“.
+- Die Tests ohne Browser laufen mit dem Teil, zu dem sie gehören. Danach startet die fertige Seite einmal in Chrome und rechnet eine Zelle. Scheitert etwas davon, wird nichts veröffentlicht.
+- Die ausführlichen Browsertests laufen nicht von selbst, weil sie lange dauern. Man startet die passenden vor dem Zusammenführen auf dem eigenen Rechner, siehe [entwickeln.md](entwickeln.md#testen).
+- Den Zwischenspeicher kann man auf GitHub unter „Actions“, „Caches“ jederzeit löschen. Der nächste Lauf dauert dann länger, das Ergebnis ist dasselbe.
 
 ## Einstellungen des Repos
 

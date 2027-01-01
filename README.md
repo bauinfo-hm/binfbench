@@ -36,7 +36,7 @@ Die BINF Bench lässt sich auf Windows, Mac, Linux, Android, iPhone und iPad als
 
 ## Kurse pflegen
 
-Die Kurse auf der Startseite stehen in [kurse.json](kurse.json). Du kannst die Datei direkt auf GitHub mit dem Stift bearbeiten. Nach etwa drei Minuten ist die Änderung online, ein Tippfehler stoppt die Veröffentlichung mit einer Fehlermeldung unter „Actions“.
+Die Kurse auf der Startseite stehen in [kurse.json](kurse.json). Du kannst die Datei direkt auf GitHub mit dem Stift bearbeiten. Nach ein bis zwei Minuten ist die Änderung online, ein Tippfehler stoppt die Veröffentlichung mit einer Fehlermeldung unter „Actions“.
 
 ```json
 {
@@ -202,18 +202,24 @@ Unter https://bauinfo-hm.github.io/binfbench/ifc/ lassen sich IFC-Modelle ansehe
 | Bereich | Was geht |
 |---|---|
 | Aufbau | ein oder mehrere Modelle öffnen (`.ifc`, `.ifczip`, IFC2x3 bis IFC4.3), nach Geschoss oder Bauteilart durchgehen, suchen, ein- und ausblenden |
-| Eigenschaften | alles, was die Datei über das gewählte Bauteil weiß, deutsch und mit dem Namen aus IFC |
+| Eigenschaften | alles, was die Datei über das gewählte Bauteil weiß, deutsch und mit dem Namen aus IFC. „So steht es in der Datei“ zeigt die Zeile selbst, mit Zeilennummer und anklickbaren Verweisen. |
 | Werkzeuge | Hinzoomen, Ausblenden, Nur das, Durchsicht, Schnitt, Messen, Einfärben nach Bauteilart, Geschoss, Material, Modell, Feuerwiderstand, tragend, außen |
-| Prüfen | Anforderungen aus einer IDS-Datei prüfen und das Ergebnis einfärben, Kollisionen zwischen Bauteilen oder Modellen suchen |
+| Prüfen: Modell-Check | acht häufige Fehler auf einen Klick, etwa doppelte Bauteile, fehlendes Geschoss, fehlende Eigenschaften, mit Erklärung und Abhilfe |
+| Prüfen: Anforderungen | eine IDS-Datei prüfen und das Ergebnis einfärben, Anforderungen im Formular selbst schreiben, bearbeiten und als `.ids` speichern |
+| Prüfen: Kollisionen | Bauteile finden, die ineinanderstecken oder zu eng stehen, auch zwischen zwei Modellen |
+| Prüfen: Fassungen vergleichen | was zwischen zwei Ständen eines Modells neu, geändert oder weg ist, mit Farben, Vorher und Nachher und einer Liste der Änderungen |
 | Anmerkungen | Blick, Bauteil und Text festhalten, als BCF speichern und laden. Fehler aus einer Prüfung werden auf Klick zu Anmerkungen. |
-| Liste | Bauteile und Mengen als Tabelle mit Summen, als CSV speichern |
+| Liste | Bauteile und Mengen als Tabelle mit Summen. „Mengen und Kosten“ fasst nach Kostengruppe (DIN 276), Material, Bauteilart, Typ oder Geschoss zusammen und rechnet mit eigenen Preisen. Beides als CSV. |
 | Live | gemeinsam dasselbe Modell aus demselben Blickwinkel ansehen |
 
-- Zum Üben gibt es ein Beispielhaus, dazu eine Haustechnik mit fünf absichtlichen Kollisionen und eine IDS-Datei, von deren sechs Anforderungen das Haus drei nicht erfüllt.
+- Zum Üben gibt es ein Beispielhaus, dazu eine umgeplante Fassung zum Vergleichen, eine Haustechnik mit fünf absichtlichen Kollisionen und eine IDS-Datei, von deren sechs Anforderungen das Haus drei nicht erfüllt.
 - Die letzte Arbeit merkt sich der Browser. „Weiterarbeiten“ auf der Anfangsseite holt sie zurück, „Vergessen“ löscht sie.
 - Ein Link kann ein Modell öffnen, zum Beispiel aus Moodle, siehe [Zusätze im Link](docs/nachschlagen.md#zusätze-im-link-der-ifc-modell-umgebung).
 - **Live-Runde:** Im Dozentenmodus startet man sie unter „Live“ mit demselben Dozentenschlüssel wie in der Programmierumgebung. Ein zweites Fenster für den Beamer zeigt nur das Modell, dazu ID und QR-Code. „Modelle verteilen“ gibt eigene Dateien an alle in der Runde, gepackt höchstens 5 MB. Modelle mit öffentlicher Adresse holt sich jeder selbst dort. Studierende sehen Blick, Auswahl, Schnitt, Farben und Anmerkung von vorn. Wer selbst dreht, schaut allein weiter und kommt mit einem Klick zurück. Abstimmen, Rückmeldungen und Kommentare gehen wie in der Programmierumgebung.
-- Grenzen: Es gibt kein Bearbeiten, keine Pläne und keinen Vergleich zweier Fassungen. Modelle ab etwa 400 MB nimmt die Seite nicht an. Der Browser braucht WebGL 2.
+- Der Vergleich ordnet Bauteile über die GlobalId zu. Vergibt ein Programm beim Exportieren neue, geht er nicht, und die Seite sagt das.
+- Die Kostengruppe ist abgeleitet aus Bauteilart, `IsExternal`, `LoadBearing` und dem vordefinierten Typ, außer die Datei enthält eine Klassifikation nach DIN 276. Fehlt ein Volumen in der Datei, rechnet die Seite es aus dem Körper und schreibt das dazu.
+- Das IDS-Formular kennt Bauteilart, eine Einschränkung und Angaben wie Eigenschaft, Attribut, Material und Klassifikation. Aufwendigere Anforderungen einer geladenen Datei bleiben unverändert erhalten.
+- Grenzen: Es gibt kein Bearbeiten der Modelle und keine Pläne. Modelle ab etwa 400 MB nimmt die Seite nicht an. Der Browser braucht WebGL 2.
 
 Code und Hinweise zur Entwicklung: [docs/entwickeln.md](docs/entwickeln.md#die-ifc-modell-umgebung).
 
@@ -286,7 +292,7 @@ Gut zu wissen:
 
 ## Aktualisieren
 
-Jede Änderung im Zweig `main` baut GitHub Actions und veröffentlicht sie nach etwa drei Minuten. Studierende bekommen sie beim nächsten Öffnen, spätestens zehn Minuten danach. In offenen Tabs erscheint oben rechts der Knopf „Neue Version laden“. Er speichert die Arbeit und lädt neu, von selbst lädt nichts neu. Bis dahin laufen offene Tabs weiter, weil frühere Fassungen 14 Tage online bleiben.
+Jede Änderung im Zweig `main` baut GitHub Actions und veröffentlicht sie nach ein bis zwei Minuten. Studierende bekommen sie beim nächsten Öffnen, spätestens zehn Minuten danach. In offenen Tabs erscheint oben rechts der Knopf „Neue Version laden“. Er speichert die Arbeit und lädt neu, von selbst lädt nichts neu. Bis dahin laufen offene Tabs weiter, weil frühere Fassungen 14 Tage online bleiben.
 
 ## Entwickeln
 

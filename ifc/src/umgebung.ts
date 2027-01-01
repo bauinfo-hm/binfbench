@@ -1,6 +1,6 @@
 /** Der gemeinsame Zustand: welche Modelle offen sind, was gewählt, verborgen, geschnitten und eingefärbt ist. */
 import { ANFANGS_AUS } from './begriffe.ts';
-import { farbe, type Farbmodus, GUT, type ILegende, legende, SCHLECHT } from './farben.ts';
+import { farbe, type Farbmodus, GRAU, type ILegende, legende } from './farben.ts';
 import { lesen, Lesefehler, Modell, pruefsumme } from './lesen.ts';
 import { type ISchnitt, type ITeil, Szene } from './szene.ts';
 
@@ -13,7 +13,7 @@ export class Umgebung {
   farbmodus: Farbmodus = '';
   legende: ILegende[] = [];
   /** Ergebnis einer Prüfung, das gerade eingefärbt ist */
-  ergebnis: { titel: string; gut: ITeil[]; schlecht: ITeil[] } | null = null;
+  ergebnis: { titel: string; gruppen: ILegende[] } | null = null;
   /** Ein Geschoss, Gebäude oder Projekt, das im Aufbau angeklickt wurde */
   objekt: { modell: Modell; id: number } | null = null;
   /** Was sich gerade ändert, kommt von vorn oder vom Öffnen eines Modells, nicht von der Person hier. */
@@ -196,8 +196,8 @@ export class Umgebung {
   private neuFaerben(): void {
     const je = new Map<ITeil, string>();
     if (this.ergebnis) {
-      const { gut, schlecht } = this.ergebnis, betroffen = new Set([...gut, ...schlecht]);
-      this.legende = [{ name: 'erfüllt', farbe: GUT, teile: gut }, { name: 'nicht erfüllt', farbe: SCHLECHT, teile: schlecht }, { name: 'nicht betroffen', farbe: '#c4c4cb', teile: this.teile.filter(t => !betroffen.has(t)) }].filter(l => l.teile.length);
+      const { gruppen } = this.ergebnis, betroffen = new Set(gruppen.flatMap(g => g.teile));
+      this.legende = [...gruppen, { name: 'nicht betroffen', farbe: GRAU, teile: this.teile.filter(t => !betroffen.has(t) && !this.szene.verborgen.has(t)) }].filter(l => l.teile.length);
     } else {
       this.legende = this.farbmodus ? legende(this.teile, this.farbmodus) : [];
     }

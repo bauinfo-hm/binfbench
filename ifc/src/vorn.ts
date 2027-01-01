@@ -184,7 +184,7 @@ export class Vorn {
     }
     const text = JSON.stringify(stand);
     // Bei sehr großen Modellen mit vielen einzeln verborgenen Teilen wird es zu viel für eine Nachricht.
-    const kurz = text.length > 60_000 ? JSON.stringify({ ...stand, m: stand.m.map(({ p, ...m }) => ({ ...m, v: '' })), e: undefined } satisfies IStand) : text;
+    const kurz = text.length > 60_000 ? JSON.stringify({ ...stand, m: stand.m.map(({ p, ...m }) => ({ ...m, v: '' })), e: undefined, g: undefined } satisfies IStand) : text;
     if (kurz !== this.gesendet && this.leitung?.senden({ art: 'vorn', vorn: kurz })) {
       this.gesendet = kurz;
     }

@@ -34,7 +34,7 @@ Kein Server rechnet, keine Datenbank speichert Dateien von Studierenden. Zwei kl
 `werkzeuge/bauen.py` erledigt alles nacheinander:
 
 1. `pyodide_holen.py` lädt Pyodide und die Pakete, vergleicht Prüfsummen und legt sie unter `static/pyodide` ab.
-2. Die IFC-Modell-Umgebung und jede Erweiterung werden mit npm gebaut.
+2. `teile.py` baut die IFC-Modell-Umgebung und die Erweiterungen mit npm, aber nur die, an denen sich etwas geändert hat.
 3. JupyterLite setzt daraus `dist/` zusammen, gesteuert von `jupyter_lite_config.json`, `jupyter-lite.json` und `overrides.json`.
 4. Die Seiten aus `seite/` kommen dazu, fehlende deutsche Texte werden ergänzt, `kurse.json` wird geprüft.
 5. `workshops_bauen()` legt aus `dist/lab` die Workshops unter `dist/workshop` an, siehe [unten](#workshops-neben-der-programmierumgebung).

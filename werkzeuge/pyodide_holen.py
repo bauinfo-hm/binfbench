@@ -155,16 +155,24 @@ def main() -> None:
             pakete[schluessel]["file_name"] = CDN + pakete[schluessel]["file_name"]
 
     # 2. Pakete von PyPI, einzelne Wheels von anderen Stellen und das eigene Hilfspaket
-    raeder = cache / "pypi"
-    shutil.rmtree(raeder, ignore_errors=True)
     pip = [sys.executable, "-m", "pip", "--disable-pip-version-check"]
-    subprocess.run([*pip, "download", "-q", "--no-deps", "--only-binary=:all:", "--python-version", "3.13",
-                    "--platform", "any", "-d", raeder, "-r", WURZEL / "pakete" / "pypi.txt"], check=True)
     # Fester Zeitstempel: Gleicher Quelltext ergibt das gleiche Paket und bleibt im Browser zwischengespeichert.
     os.environ["SOURCE_DATE_EPOCH"] = "1767225600"
+    # Von PyPI nur laden, wenn sich die Listen geändert haben.
+    listen = [WURZEL / "pakete" / "pypi.txt", WURZEL / "pakete" / "quellen.txt"]
+    pypi = cache / f"pypi-{hashlib.sha256(b''.join(p.read_bytes() for p in listen)).hexdigest()[:10]}"
+    if not pypi.exists():
+        for alt in cache.glob("pypi*"):
+            shutil.rmtree(alt)
+        halb = cache / "pypi-halb"  # erst am Ende umbenennen, damit ein Abbruch nichts Unvollständiges hinterlässt
+        subprocess.run([*pip, "download", "-q", "--no-deps", "--only-binary=:all:", "--python-version", "3.13",
+                        "--platform", "any", "-d", halb, "-r", listen[0]], check=True)
+        subprocess.run([*pip, "wheel", "-q", "--no-deps", "-w", halb, "-r", listen[1]], check=True)
+        halb.rename(pypi)
+    raeder = cache / "eigene"
+    shutil.rmtree(raeder, ignore_errors=True)
     subprocess.run([*pip, "wheel", "-q", "--no-deps", "--no-build-isolation", "-w", raeder,
                     *[p.parent for p in sorted((WURZEL / "pakete").glob("*/pyproject.toml"))]], check=True)
-    subprocess.run([*pip, "wheel", "-q", "--no-deps", "-w", raeder, "-r", WURZEL / "pakete" / "quellen.txt"], check=True)
     for zeile in liste(WURZEL / "pakete" / "wheels.txt"):
         url, pruefsumme = zeile.split()
         ablage = cache / url.rsplit("/", 1)[1]
@@ -173,7 +181,7 @@ def main() -> None:
         if hashlib.sha256(ablage.read_bytes()).hexdigest() != pruefsumme:
             sys.exit(f"Prüfsumme von {ablage.name} stimmt nicht")
         shutil.copy(ablage, raeder)
-    alle = sorted(raeder.glob("*.whl"))
+    alle = sorted([*pypi.glob("*.whl"), *raeder.glob("*.whl")], key=lambda p: p.name)
     bekannt = set(nach_name) | {canonicalize_name(p.name.split("-")[0]) for p in alle}
     for pfad in alle:
         eintrag = rad_eintrag(pfad, bekannt)

@@ -6,7 +6,8 @@ import { extname, join, normalize, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import * as playwright from 'playwright';
 
-const { strToU8, zipSync } = createRequire(new URL('../extension/package.json', import.meta.url))('fflate');
+// erst bei Bedarf: Auf GitHub sind die Pakete der Erweiterung nur da, wenn sie neu gebaut wurde
+const fflate = () => createRequire(new URL('../extension/package.json', import.meta.url))('fflate');
 
 const [name = 'chromium', dist = 'dist', nur = ''] = process.argv.slice(2);
 const wurzel = resolve(dist);
@@ -36,7 +37,7 @@ const server = createServer((anfrage, antwort) => {
 await new Promise(r => server.once('listening', r));
 const basis = `http://localhost:${server.address().port}`;
 
-const browser = await playwright[name].launch();
+const browser = await playwright[name].launch({ channel: process.env.BROWSER_KANAL });
 const kontext = await browser.newContext({ acceptDownloads: true, viewport: { width: 1360, height: 850 }, locale: 'de-DE' });
 const fremd = new Set();
 kontext.on('request', r => {
@@ -44,8 +45,10 @@ kontext.on('request', r => {
   if (h.protocol.startsWith('http') && h.host !== new URL(basis).host) fremd.add(h.host);
 });
 let fehler = 0;
+let gelaufen = 0;
 const pruefe = async (titel, tun) => {
   if (nur && !titel.includes(nur)) return;
+  gelaufen++;
   const start = Date.now();
   try {
     await tun();
@@ -430,6 +433,7 @@ await pruefe('Kurs lädt nicht: Meldung statt endlosem Warten, weiter mit ZIP', 
   await seite.locator('.binf-start button', { hasText: 'Kurs laden' }).click();
   await dialog.locator('p', { hasText: 'eduVPN' }).waitFor({ timeout: 20_000 });
   // Fremdes ZIP wird abgelehnt, das richtige landet im Kursordner
+  const { strToU8, zipSync } = fflate();
   const zip = dateien => Buffer.from(zipSync(Object.fromEntries(Object.entries(dateien).map(([p, t]) => [p, strToU8(t)]))));
   const oeffne = async (dateiname, dateien) => {
     const [wahl] = await Promise.all([seite.waitForEvent('filechooser'), dialog.locator('button', { hasText: 'ZIP öffnen' }).click()]);
@@ -771,4 +775,5 @@ await pruefe('Notebook-Ansicht läuft', async () => {
 console.log(`Fremde Server: ${[...fremd].join(', ') || 'keine'}`);
 await browser.close();
 server.close();
-process.exit(fehler ? 1 : 0);
+if (!gelaufen) console.log(`Keine Prüfung heißt „${nur}“.`);
+process.exit(fehler || !gelaufen ? 1 : 0);
