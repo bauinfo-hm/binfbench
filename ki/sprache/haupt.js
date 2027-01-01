@@ -263,7 +263,7 @@ async function durchlaufen(t, zeigen = true) {
   while (ab > 0 && x.schichten[ab - 1].liste[0].text.trim() === wort) ab--;
   const aus = anSchicht.flatMap((a, i) => (a ? [] : [i + 1]));
   $('#turmsatz').innerHTML = aus.length
-    ? `<p>Ohne ${aus.length === 1 ? `Schicht ${aus[0]}` : `die Schichten ${aus.join(', ')}`} sagt sie „${esc(sicht(wort))}“${wort === vorherTipp ? ', wie vorher.' : `, vorher war es „${esc(sicht(vorherTipp))}“.`} Kein Teil weiß die Antwort allein, alle arbeiten am selben Zettel aus 768 Zahlen weiter.</p>`
+    ? `<p>Ohne ${aus.length === 1 ? `Schicht ${aus[0]}` : `die Schichten ${aus.join(', ')}`} sagt sie „${esc(sicht(wort))}“${wort === vorherTipp ? ', wie vorher. Hier gleichen die anderen Schichten das aus. Schalte noch eine ab.' : `, vorher war es „${esc(sicht(vorherTipp))}“. Die Antwort steckt nicht an einer Stelle, alle Schichten arbeiten nacheinander am selben Zettel aus 768 Zahlen.`}</p>`
     : `<p><b>${ab > 1 ? `Erst ab Schicht ${ab} liegt „${esc(sicht(wort))}“ vorn.` : `„${esc(sicht(wort))}“ liegt von Anfang an vorn.`}</b> Davor sind es Zwischenstände. Schalte eine Schicht aus: Was bleibt von der Antwort?</p>`;
 }
 function turmZeigen(bis) {
