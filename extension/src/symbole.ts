@@ -29,6 +29,9 @@ const FORMEN = {
   vorhersagen: '<path d="M2 12q4.500-7 10-7t10 7q-4.500 7-10 7T2 12z"/><circle cx="12" cy="12" r="3"/>',
   ordnen: '<path d="M10 6h11M10 12h11M10 18h11M5 20V5M2 8l3-3 3 3"/>',
   fehler: '<path d="M8 9h8v6a4 4 0 0 1-8 0zM9 9a3 3 0 0 1 6 0M8 12H3M21 12h-5M8 16l-4 3M16 16l4 3M8 9L5 6M16 9l3-3"/>',
+  gemeinsam: '<circle cx="8" cy="8" r="3.500"/><path d="M2 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M15.500 5a3.500 3.500 0 0 1 0 6.500M18 14.500a4 4 0 0 1 4 4V20"/>',
+  einsetzen: '<path d="M4 4h16M4 20h16M12 7v9M8 12.500l4 4 4-4"/>',
+  trennen: '<path d="M3 12h4M10 12h4M17 12h4M12 3v5M9.500 5.500L12 8l2.500-2.500M12 21v-5M9.500 18.500L12 16l2.500 2.500"/>',
   veraendern: '<path d="M4 20l1-5L16 4l4 4L9 19zM13.500 6.500l4 4"/>',
   loesen: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
   // Lektionen: Vorführen

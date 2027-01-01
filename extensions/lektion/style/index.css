@@ -104,6 +104,8 @@ body.binf-vorfuehren {
   .binf-lektion-kopf > strong, .binf-lektion-balken { display: none; }
   .binf-lektion-innen { padding: 8px 10px; }
   .binf-lektion-seite { padding: 16px; }
+  /* „Weiter“ bleibt erreichbar, auch wenn die Übung länger ist als der Platz. */
+  .binf-lektion-innen > .binf-lektion-leiste { position: sticky; bottom: 0; margin: 0 -10px -8px; padding: 8px 10px; background: var(--jp-layout-color1); }
 }
 
 /* Referentenansicht */
@@ -181,6 +183,23 @@ body.binf-vorfuehren {
 .binf-lektion-uhr[data-um] { background: var(--binf-gelb); }
 .binf-lektion-uhr[data-um] span { display: none; }
 .binf-lektion-dauer { margin-left: 12px; color: var(--jp-ui-font-color2); font-weight: 400; }
+
+.binf-luecken button[aria-current] { border-color: var(--jp-brand-color1); background: var(--jp-brand-color4); font-weight: 600; }
+.binf-regie-luecke { display: grid; grid-template-columns: minmax(0, 1fr) 40px; gap: 4px 8px; align-items: start; padding: 6px 0 6px 10px; border-left: 4px solid var(--jp-border-color2); }
+.binf-regie-luecke p { grid-column: 1 / -1; }
+.binf-regie .binf-regie-erklaerung { padding: 4px 8px; background: var(--binf-gelb); }
+.binf-regie-luecke[aria-current] .binf-regie-erklaerung { font-size: 17px; }
+.binf-regie-luecke[aria-current] { border-color: var(--jp-brand-color1); background: var(--jp-brand-color4); }
+.binf-regie-luecke[aria-current] pre { background: var(--jp-layout-color1); font-size: 16px; }
+.binf-lektion-zeilenwahl { display: grid; margin: 8px 0; }
+.binf-luecken-namen { display: grid; gap: 10px; }
+.binf-lektion-seite .binf-lektion-zeilenwahl > div { display: flex; align-items: stretch; }
+.binf-lektion-seite .binf-lektion-zeilenwahl button:first-child { flex: 1; min-width: 0; padding: 3px 10px; overflow: hidden; border-color: transparent; text-align: left; font: 14px/1.5 var(--jp-code-font-family); white-space: pre; }
+.binf-lektion-seite .binf-lektion-zeilenwahl button:first-child:hover { border-color: var(--jp-brand-color1); }
+.binf-lektion-seite .binf-lektion-zeilenwahl button[aria-pressed=true] { background: var(--jp-brand-color4); box-shadow: inset 4px 0 0 var(--jp-brand-color1); }
+.binf-lektion-zeilenwahl .binf-anfang { margin-top: 4px; }
+.binf-lektion-zeilenwahl button small { float: right; font-family: var(--jp-ui-font-family); }
+.binf-lektion-seite .binf-lektion-zeilenwahl .binf-bildknopf { width: 30px; height: 28px; }
 
 /* Übungen */
 .binf-uebung { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }

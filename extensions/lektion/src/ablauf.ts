@@ -10,12 +10,13 @@ import { el, knopf, satz, symbol } from './bau.ts';
 import { beiWechsel, istDozent } from './dozent.ts';
 import { type Art, ARTEN, type IArbeit, type IArbeitsschritt, MERKMAL, type Stufe, stufen } from './format.ts';
 import { zeileAn, zeileZeigen } from './marke.ts';
+import { ersetzen, fuellen, istLeer, lueckeFinden } from './luecken.ts';
 import { fehlerzeile, type IUebung, ordnen, werte } from './uebungen.ts';
 
 const MARKE = '\u2063binf-pruefung:';
 /** Piktogramm zu jeder Art von Schritt */
 export const SYMBOLE: Record<Art, string> = {
-  erklaeren: 'erklaeren', vorhersagen: 'vorhersagen', nachvollziehen: 'schritt', werte: 'tabelle', ordnen: 'ordnen', fehler: 'fehler', veraendern: 'veraendern', loesen: 'loesen'
+  erklaeren: 'erklaeren', vorhersagen: 'vorhersagen', nachvollziehen: 'schritt', werte: 'tabelle', ordnen: 'ordnen', fehler: 'fehler', gemeinsam: 'gemeinsam', veraendern: 'veraendern', loesen: 'loesen'
 };
 const FRAGEN: Partial<Record<Art, string>> = {
   vorhersagen: 'Was gibt dieser Code aus?',
@@ -131,6 +132,14 @@ export class Ablauf {
         this.erlaubt ? this.nachholen() : this.fragen();
       }
     }, this);
+    // Wer eine Lücke füllt, sieht in der Referentenansicht gleich, dass sie gefüllt ist.
+    let tippt = 0;
+    content.model?.contentChanged.connect(() => {
+      clearTimeout(tippt);
+      if (this.vorfuehren && this.lueckeJetzt >= 0) {
+        tippt = window.setTimeout(() => panel.isDisposed || this.beiWechsel?.(), 400);
+      }
+    }, this);
     content.model?.cells.changed.connect(() => setTimeout(() => panel.isDisposed || this.verdecken()), this);
     panel.disposed.connect(() => {
       messen.disconnect();
@@ -224,6 +233,17 @@ export class Ablauf {
   get stufeJetzt(): number {
     return this.stufe;
   }
+  /** Eine Lücke, die ihr selbst gefüllt habt, muss niemand mehr füllen. */
+  private get zielstufe(): number {
+    let i = this.stufe + 1;
+    for (let s = this.stufen[i]; s?.art === 'gefuellt' && !this.lueckeLeer(s.nr); s = this.stufen[i]) {
+      i++;
+    }
+    return i;
+  }
+  get naechste(): Stufe | undefined {
+    return this.stufen[this.zielstufe];
+  }
   private get stufen(): Stufe[] {
     return this.schritt ? stufen(this.schritt, this.vorfuehren) : [{ art: 'anfang' }];
   }
@@ -282,7 +302,8 @@ export class Ablauf {
     if (this.beschaeftigt || this.aus) {
       return;
     }
-    const naechste = this.stufen[this.stufe + 1];
+    const ziel = this.zielstufe;
+    const naechste = this.stufen[ziel];
     if (!naechste) {
       if (this.schritt) {
         this.gehe(this.arbeit.schritt + 1);
@@ -290,7 +311,10 @@ export class Ablauf {
       return;
     }
     this.arbeitBeenden();
-    this.stufe++;
+    this.stufe = ziel;
+    if (naechste.art === 'gefuellt') {
+      this.lueckeFuellen(naechste.nr);
+    }
     if (naechste.art === 'loesung') {
       this.loesungZeigen();
     }
@@ -298,7 +322,13 @@ export class Ablauf {
       this.bis = 0;
     }
     naechste.art === 'arbeit' ? this.arbeiten(Date.now() + this.schritt!.arbeitszeit! * 60_000) : this.zeigen();
+    if (naechste.art === 'luecke') {
+      this.zurLuecke(naechste.nr);
+    }
     if (naechste.art === 'ergebnis') {
+      if (this.schritt?.art === 'gemeinsam') {
+        this.schaffen(this.arbeit.schritt); // Ab hier gilt der gemeinsam geschriebene Code.
+      }
       const loesung = this.zellen().filter((z): z is CodeCell => z instanceof CodeCell && (z.model.getMetadata(MERKMAL) as any)?.rolle === 'loesung');
       await this.ausfuehren(this.vorfuehren && loesung.length ? loesung : this.code());
     }
@@ -567,6 +597,88 @@ export class Ablauf {
     }
   }
 
+  // ---- Lücken -----------------------------------------------------------------------------
+
+  private lueckeLeer(nr: number): boolean {
+    const luecke = this.schritt?.luecken?.[nr];
+    const code = this.probe()?.model.sharedModel.getSource();
+    return !!luecke && code !== undefined && istLeer(code, nr + 1, luecke);
+  }
+  /** Die Lücke, an der ihr gerade arbeitet */
+  get lueckeJetzt(): number {
+    const jetzt = this.stufen[this.stufe];
+    return jetzt?.art === 'luecke' || jetzt?.art === 'gefuellt' ? jetzt.nr : -1;
+  }
+  /** „Weiter“ füllt nur leere Lücken. Mit dem Knopf ersetzt die Musterlösung auch, was schon dasteht. */
+  lueckeFuellen(nr: number, ganz = false): void {
+    const zelle = this.probe();
+    const luecke = this.schritt?.luecken?.[nr];
+    if (zelle && luecke) {
+      const { sharedModel } = zelle.model;
+      sharedModel.setSource((ganz ? ersetzen : fuellen)(sharedModel.getSource(), nr + 1, luecke));
+      this.zeigen();
+    }
+  }
+  /** Für den Fall, dass die Zeit knapp wird: alles, was noch leer ist, auf einmal */
+  alleFuellen(): void {
+    const letzte = this.schritt!.luecken!.length - 1;
+    for (let i = 0; i <= letzte; i++) {
+      this.lueckeFuellen(i);
+    }
+    this.stufe = this.stufen.findIndex(x => x.art === 'gefuellt' && x.nr === letzte);
+    this.zeigen();
+  }
+  get leereLuecken(): number {
+    return this.schritt?.luecken?.filter((_, i) => this.lueckeLeer(i)).length ?? 0;
+  }
+  /** Springt zur Lücke und markiert den Platzhalter. Was man tippt, ersetzt ihn. */
+  private zurLuecke(nr: number): void {
+    const { content } = this.panel;
+    const zelle = this.probe();
+    const zeile = zelle ? lueckeFinden(zelle.model.sharedModel.getSource(), nr + 1) : 0;
+    if (!zelle || !zeile) {
+      return;
+    }
+    if (!zelle.editor) {
+      // Der Editor einer Zelle entsteht erst, wenn sie zu sehen ist.
+      void content.scrollToCell(zelle).then(() => zelle.ready).then(() => zelle.editor && this.probe() === zelle && this.zurLuecke(nr), () => undefined);
+      return;
+    }
+    zeileZeigen(zelle, zeile);
+    content.activeCellIndex = content.widgets.indexOf(zelle);
+    content.mode = 'edit';
+    const text = zelle.editor.getLine(zeile) ?? '';
+    const spalte = text.length - text.trimStart().length;
+    zelle.editor.setSelection({ start: { line: zeile, column: text.trim() === '...' ? spalte : text.length }, end: { line: zeile, column: text.length } });
+    zelle.editor.focus();
+  }
+  private lueckenZeigen(s: IArbeitsschritt): HTMLElement[] {
+    const jetzt = this.lueckeJetzt;
+    const reihe = el('div', 'binf-lektion-auswahl binf-luecken', ...s.luecken!.map((l, i) => {
+      const k = knopf(`Lücke ${i + 1}`, () => {
+        if (this.vorfuehren) {
+          this.stufe = this.stufen.findIndex(x => x.art === 'luecke' && x.nr === i);
+          this.zeigen();
+        }
+        this.zurLuecke(i);
+      }, '', l.text ?? '');
+      if (!this.lueckeLeer(i)) {
+        k.append(' ✓');
+      }
+      if (i === jetzt) {
+        k.setAttribute('aria-current', 'step');
+        this.zeileZeigen(lueckeFinden(this.probe()?.model.sharedModel.getSource() ?? '', i + 1));
+      }
+      return k;
+    }));
+    const text = jetzt < 0 ? satz(this.vorfuehren ? 'Diese Lücken füllen wir gemeinsam.' : 'In den Lücken fehlt noch Code. Ein Klick springt zur Stelle.', 'binf-lektion-frage')
+      : satz(s.luecken![jetzt].text || 'Was kommt hier hinein?', 'binf-lektion-frage');
+    if (jetzt >= 0) {
+      text.prepend(el('span', 'binf-lektion-ort', `Schritt ${this.arbeit.schritt + 1}, Lücke ${jetzt + 1}`));
+    }
+    return [text, reihe];
+  }
+
   // ---- Anzeige ----------------------------------------------------------------------------
 
   schalten(aus: boolean): void {
@@ -642,7 +754,7 @@ export class Ablauf {
 
     const zurueck = knopf('Zurück', () => this.zurueck());
     zurueck.disabled = this.beschaeftigt || (!this.arbeit.schritt && !this.stufe);
-    const naechste = this.stufen[this.stufe + 1];
+    const { naechste } = this;
     const text = naechste?.art === 'ergebnis' ? (s?.art === 'vorhersagen' ? 'Ausführen und vergleichen' : 'Code ausführen') : naechste?.art === 'loesung' ? 'Lösung zeigen'
       : naechste?.art === 'zeile' ? 'Nächste Zeile' : naechste?.art === 'arbeit' ? 'Eigenarbeit starten' : naechste?.art === 'aufloesung' && !this.gefunden ? 'Auflösen'
       : naechste ? 'Weiter' : this.arbeit.schritt === this.arbeit.schritte.length - 1 ? 'Zum Rückblick' : 'Nächster Schritt';
@@ -717,6 +829,9 @@ export class Ablauf {
       } else {
         teile.push(satz('Vergleiche die Ausgabe oben mit deiner Vorhersage.'));
       }
+    }
+    if (s.art === 'gemeinsam' && s.luecken && ['anfang', 'arbeit', 'luecke', 'gefuellt'].includes(jetzt.art)) {
+      teile.push(...this.lueckenZeigen(s));
     }
     if (jetzt.art === 'erklaerung') {
       const { zeile, text } = s.erklaerungen![jetzt.nr];
@@ -832,7 +947,7 @@ export class Ablauf {
 
   private werkzeuge(s: IArbeitsschritt, jetzt: Stufe): HTMLElement[] {
     const teile: HTMLElement[] = [];
-    const eigene = ['veraendern', 'loesen', 'fehler'].includes(s.art);
+    const eigene = ['veraendern', 'loesen', 'fehler', 'gemeinsam'].includes(s.art);
     const raten = s.art === 'werte' && ['anfang', 'arbeit', 'zeile'].includes(jetzt.art); // Die Ausgabe würde Werte verraten.
     if (this.uebung?.pruefen) {
       const { pruefen } = this.uebung;

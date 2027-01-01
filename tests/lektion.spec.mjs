@@ -58,7 +58,8 @@ const pruefe = async (titel, tun, { leer = false, ohneLektion = false, dozent = 
     }, leer ? [] : [[NOTEBOOK, material(NOTEBOOK)], ...(ohneLektion ? [] : [[LEKTION, material(LEKTION)]])]);
     // JupyterLab selbst meldet beim Start Fehler ohne Text, WebKit dort manchmal auch ein fehlendes Element.
     await seite.waitForFunction(() => window.jupyterapp.restored.then(() => true));
-    seite.on('pageerror', e => !/^\[?undefined\]?$/.test(e?.message) && (kaputt.push(String(e?.message)), process.env.LAUT && console.log(titel.slice(0, 12), Date.now() - start, e)));
+    // Schließt man ein Notebook, das JupyterLab gerade noch aufbaut, meldet JupyterLab selbst „insertWidget“.
+    seite.on('pageerror', e => !/^\[?undefined\]?$/.test(e?.message) && !(/insertWidget/.test(e?.message) && /_updateForDeferMode/.test(e?.stack)) && (kaputt.push(String(e?.message)), process.env.LAUT && console.log(titel.slice(0, 12), Date.now() - start, e)));
     await tun(seite, kontext);
     wahr(!kaputt.length, `Fehler auf der Seite: ${kaputt.join(' | ')}`);
     console.log(`ok      ${titel} (${((Date.now() - start) / 1000).toFixed(1)} s)`);
@@ -122,7 +123,7 @@ await Promise.all([
     await bild(seite, 'erklaerung');
 
     // Sprung zur Aufgabe: Vorheriges ist nachgeholt, die Lösung bleibt verborgen.
-    await springe(seite, 13);
+    await springe(seite, 14);
     wahr(!(await sichtbar(seite)).includes('0.3 * volumen'), 'Lösung ist zu sehen');
     await schreibe(seite, 'def beton_mischung(volumen):\n    return 0,3 * volumen, 0.5 * volumen, 0.2 * volumen');
     await fuss(seite).getByRole('button', { name: 'Prüfen', exact: true }).click();
@@ -136,15 +137,15 @@ await Promise.all([
     await fuss(seite).getByRole('button', { name: 'Lösung zeigen' }).click();
     wahr((await sichtbar(seite)).includes('Eine mögliche Lösung'), 'Lösung fehlt');
 
-    await springe(seite, 14);
+    await springe(seite, 15);
     await fuss(seite).getByRole('button', { name: 'Prüfen', exact: true }).click();
     await fuss(seite).getByText('Kommazahlen schreibt man in Python mit Punkt').first().waitFor({ timeout: 60_000 });
 
     // Der Schritt nutzt nichts aus früheren Zellen, aber eigene Einträge bleiben nach dem Neuladen.
     await seite.getByLabel('Zu einem Schritt springen').selectOption({ label: 'Rückblick' });
     await fuss(seite).getByText('Das nimmst du mit').waitFor();
-    await fuss(seite).getByRole('button', { name: /Schritt 14/ }).waitFor();
-    wahr(!(await fuss(seite).innerText()).includes('Schritt 13:'), 'Gelöste Aufgabe steht noch offen');
+    await fuss(seite).getByRole('button', { name: /Schritt 15/ }).waitFor();
+    wahr(!(await fuss(seite).innerText()).includes('Schritt 14:'), 'Gelöste Aufgabe steht noch offen');
     await bild(seite, 'rueckblick');
     await seite.evaluate(() => window.jupyterapp.commands.execute('docmanager:save'));
     await seite.reload();
@@ -205,7 +206,7 @@ await Promise.all([
     await bild(seite, 'geordnet');
 
     // Fehler finden: mit dem Knopf daneben, mit einem Klick in den Code getroffen, dann verbessern
-    await springe(seite, 14);
+    await springe(seite, 15);
     await fuss(seite).getByRole('button', { name: 'Zeile 1' }).click();
     await fuss(seite).getByText('In Zeile 1 steckt er nicht').waitFor();
     await seite.locator('.jp-NotebookPanel:visible .jp-CodeCell:visible .cm-line').nth(1).click();
@@ -216,13 +217,98 @@ await Promise.all([
     await pruefen.click();
     await fuss(seite).getByText('Alle Prüfungen stimmen').waitFor({ timeout: 60_000 });
     await seite.getByLabel('Zu einem Schritt springen').selectOption({ label: 'Rückblick' });
-    wahr(!/Schritt (6|12|14):/.test(await fuss(seite).innerText()), 'Geschaffte Übung steht noch offen');
+    wahr(!/Schritt (6|12|15):/.test(await fuss(seite).innerText()), 'Geschaffte Übung steht noch offen');
   }),
+
+  pruefe('Lücken: gemeinsam füllen, leeres Skript findet dieselbe Stelle', async (seite, kontext) => {
+    await oeffnen(seite, LEKTION);
+    const geheim = ['1.25 * volumen', 'locker / ladung', 'return fahrten', 'print(lkw_fahrten'];
+    const [weg] = await Promise.all([seite.waitForEvent('download'), seite.getByRole('button', { name: 'Leeres Skript' }).click()]);
+    wahr(weg.suggestedFilename() === '04_python_funktionen_skript.ipynb', weg.suggestedFilename());
+    const skript = readFileSync(await weg.path(), 'utf8');
+    wahr(!geheim.some(g => skript.includes(g)) && !skript.includes('"notiz"') && skript.split('"loesungCode"').length === 2, `Im Skript steht: ${geheim.filter(g => skript.includes(g))}`);
+
+    const beamer = await vorfuehren(seite, kontext, seite.getByRole('button', { name: 'Vorführen', exact: true }));
+    await beamer.setViewportSize({ width: 1600, height: 900 });
+    const regie = seite.locator('#binf-regie');
+    await regie.getByRole('button', { name: /^13\. / }).click();
+    await beamer.getByText('Diese Lücken füllen wir gemeinsam').waitFor();
+    await regie.getByText('locker = 1.25 * volumen').waitFor();
+    const amBeamer = () => beamer.locator('body').innerText();
+    let text = await amBeamer();
+    wahr(!geheim.some(g => text.includes(g)), 'Lösung ist auf dem Beamer');
+
+    // Lücke 1 tippt die Lehrperson selbst: Das Getippte ersetzt den Platzhalter.
+    await seite.keyboard.press('PageDown');
+    await beamer.getByText('Schritt 13, Lücke 1').waitFor();
+    await beamer.locator('.binf-lektion-zeile', { hasText: '# Lücke 1' }).waitFor();
+    await seite.keyboard.insertText('locker = volumen * 1.25');
+    await beamer.locator('.cm-content', { hasText: 'locker = volumen * 1.25' }).waitFor();
+    await bild(seite, 'regie-luecke');
+    await bild(beamer, 'beamer-luecke');
+    await lesbar(seite, 'Lücken');
+    // Lücke 2 ohne Umweg, „Weiter“ füllt sie.
+    await seite.keyboard.press('PageDown');
+    await beamer.getByText('Schritt 13, Lücke 2').waitFor();
+    text = await amBeamer();
+    wahr(!text.includes('locker / ladung') && !text.includes('1.25 * volumen'), 'Code der Lücke ist zu früh auf dem Beamer');
+    await seite.keyboard.press('PageDown');
+    await beamer.locator('.cm-content', { hasText: 'fahrten = locker / ladung' }).waitFor();
+    wahr(!text.includes('mal 0.25'), 'Erklärung ist auf dem Beamer');
+    await regie.getByText('Viele rechnen mal 0.25').waitFor();
+    // Lücke 3 angefangen, dann wird die Zeit knapp: Der Knopf ersetzt den Versuch.
+    for (const nr of [3, 4]) {
+      await seite.keyboard.press('PageDown');
+      await beamer.getByText(`Schritt 13, Lücke ${nr}`).waitFor();
+      if (nr === 3) await seite.keyboard.insertText('return lad');
+      await regie.getByRole('button', { name: `Lücke ${nr} füllen` }).click();
+    }
+    wahr(!(await amBeamer()).includes('return lad'), 'Der Versuch steht noch da');
+    await seite.keyboard.press('PageDown');
+    await beamer.locator('.jp-OutputArea-output', { hasText: '36.0' }).waitFor({ timeout: 90_000 });
+    await regie.getByRole('button', { name: 'Beenden' }).click();
+
+    // Noch einmal, diesmal ganz ohne Zeit: alle auf einmal
+    await seite.locator('.lm-TabBar-tab', { hasText: LEKTION }).click();
+    await seite.locator('.binf-lektion-seite').getByRole('button', { name: 'Vorführen', exact: true }).click();
+    const neuer = kontext.waitForEvent('page');
+    await seite.getByRole('button', { name: 'Neu beginnen' }).click();
+    if (name === 'chromium') await seite.locator('.binf-bildschirme-dialog').getByRole('button', { name: 'Vorführung starten' }).click();
+    const zweiter = await neuer;
+    await regie.getByRole('button', { name: /^13\. / }).click();
+    await regie.getByRole('button', { name: 'Alle füllen' }).click();
+    await zweiter.locator('.cm-content', { hasText: 'print(lkw_fahrten(grube))' }).waitFor();
+    await seite.keyboard.press('PageDown');
+    await zweiter.locator('.jp-OutputArea-output', { hasText: '36.0' }).waitFor({ timeout: 90_000 });
+    await regie.getByRole('button', { name: 'Beenden' }).click();
+
+    // Studierende: nur die eine Datei, andere Umgebung ohne Dozentenmodus
+    const andere = await browser.newContext({ locale: 'de-DE', viewport: { width: 1360, height: 850 }, deviceScaleFactor: process.env.BILDER ? 2 : 1, serviceWorkers: 'block' });
+    const studi = await andere.newPage();
+    await studi.goto(`${basis}/lab/index.html`);
+    await studi.waitForFunction(() => window.jupyterapp?.restored.then(() => true), null, { timeout: 60_000 });
+    const [wahl] = await Promise.all([studi.waitForEvent('filechooser'), studi.locator('.jp-FileBrowser jp-button:has(svg[data-icon="ui-components:file-upload"])').first().click()]);
+    await wahl.setFiles({ name: '04_python_funktionen_skript.ipynb', mimeType: 'application/json', buffer: Buffer.from(skript) });
+    await studi.locator('.jp-DirListing-item', { hasText: '_skript' }).dblclick();
+    await fuss(studi).waitFor({ timeout: 30_000 });
+    await springe(studi, 13);
+    await fuss(studi).getByRole('button', { name: 'Lücke 2' }).click();
+    await studi.locator('.binf-lektion-zeile', { hasText: '# Lücke 2: Wie viele Ladungen' }).waitFor();
+    await studi.keyboard.insertText('fahrten = locker / ladung');
+    wahr(/# Lücke 2.*\n\s*fahrten = locker \/ ladung\n/.test((await studi.locator('.jp-CodeCell:visible .cm-line').allInnerTexts()).join('\n')), 'Getipptes ersetzt den Platzhalter nicht');
+    wahr(!(await fuss(studi).getByRole('button', { name: 'Lösung zeigen' }).count()), 'Skript bietet eine Lösung an, die es nicht hat');
+    await bild(studi, 'skript');
+    await andere.close();
+  }, { dozent: true }),
 
   pruefe('Hochgeladen: Lektion starten, wieder öffnen und vorführen', async (seite, kontext) => {
     // Hochgeladene Dateien liegen anders im Speicher als gespeicherte.
     const [wahl] = await Promise.all([seite.waitForEvent('filechooser'), seite.locator('.jp-FileBrowser jp-button:has(svg[data-icon="ui-components:file-upload"])').first().click()]);
     await wahl.setFiles([NOTEBOOK, LEKTION].map(d => fileURLToPath(new URL(`material/lektion/${d}`, import.meta.url))));
+    // Die Liste ordnet sich neu, wenn die zweite Datei ankommt.
+    await seite.locator('.jp-DirListing-item', { hasText: LEKTION }).waitFor();
+    await seite.locator('.jp-DirListing-item', { hasText: NOTEBOOK }).waitFor();
+    await seite.waitForTimeout(500);
     await seite.locator('.jp-DirListing-item', { hasText: LEKTION }).dblclick();
     await seite.getByRole('button', { name: 'Lektion starten' }).click();
     await fuss(seite).getByText('Das kannst du danach').waitFor({ timeout: 30_000 });
@@ -239,7 +325,7 @@ await Promise.all([
     await oeffnen(seite, LEKTION);
     await seite.getByRole('button', { name: 'Lektion starten' }).click();
     await fuss(seite).waitFor({ timeout: 30_000 });
-    await springe(seite, 15);
+    await springe(seite, 16);
     await schreibe(seite, 'print(plusThree(1), beton_mischung(2))');
     await seite.keyboard.press('Shift+Enter');
     await seite.locator('.jp-OutputArea-output', { hasText: 'input: 1' }).first().waitFor({ timeout: 90_000 });
@@ -257,13 +343,13 @@ await Promise.all([
     const regie = seite.locator('#binf-regie');
     await regie.getByText('Wo rechnet ihr im Studium').waitFor();
     wahr(/\d\d:\d\d/.test(await regie.locator('.binf-regie-zeit strong').innerText()), 'Uhrzeit fehlt');
-    wahr(/\/ 60 min/.test(await regie.locator('.binf-regie-zeit').innerText()), await regie.locator('.binf-regie-zeit').innerText());
+    wahr(/\/ 67 min/.test(await regie.locator('.binf-regie-zeit').innerText()), await regie.locator('.binf-regie-zeit').innerText());
     await beamer.getByText('Was ist eine Funktion?').first().waitFor();
     wahr(!(await beamer.locator('body').innerText()).includes('Wo rechnet ihr'), 'Notiz ist auf dem Beamer');
 
     // Auflösen, erklären, eine Variante zeigen, einen Hinweis einblenden
     await regie.getByRole('button', { name: /^4\. / }).click();
-    await beamer.getByText('Schritt 4 von 15').waitFor();
+    await beamer.getByText('Schritt 4 von 16').waitFor();
     await seite.keyboard.press('PageDown');
     await beamer.locator('.jp-OutputArea-output', { hasText: '6' }).waitFor({ timeout: 90_000 });
     await beamer.keyboard.press('PageDown'); // auch wenn das Fenster auf dem Beamer vorn liegt
@@ -301,7 +387,7 @@ await Promise.all([
     await bild(seite, 'regie-tipp');
 
     // Live programmieren, Zeiger, schwarzer Bildschirm, Variablen
-    await regie.getByRole('button', { name: /^13\. / }).click();
+    await regie.getByRole('button', { name: /^14\. / }).click();
     wahr((await regie.innerText()).includes('0.3 * volumen'), 'Lösung fehlt in der Referentenansicht');
     wahr(!(await beamer.locator('body').innerText()).includes('0.3 * volumen'), 'Lösung ist auf dem Beamer');
     await schreibe(seite, 'x = 41 + 1');
@@ -350,14 +436,14 @@ await Promise.all([
         wahr(y > 40 && y < unten.y, `Lösung ist auf dem Beamer nicht im Bild: ${y}`);
         gezeigt = true;
       }
-      gesehen.add(text.match(/Schritt \d+ von 15|Rückblick/)[0]);
+      gesehen.add(text.match(/Schritt \d+ von 16|Rückblick/)[0]);
       wahr(!notizen.some(n => text.includes(n)), 'Notiz ist auf dem Beamer');
       if (process.env.BILDER) await beamer.screenshot({ path: `${process.env.BILDER}/gang-${String(i).padStart(2, '0')}.png` });
       if (!gesehen.has('Rückblick')) await seite.keyboard.press('PageDown');
     }
     wahr(gezeigt, 'Lösung kam nicht');
     wahr(arbeit === schritte.filter(s => s.arbeitszeit).length, `Eigenarbeit lief ${arbeit} mal`);
-    wahr(gesehen.size === 16, `Nicht alle Schritte: ${[...gesehen].join(', ')}`);
+    wahr(gesehen.size === 17, `Nicht alle Schritte: ${[...gesehen].join(', ')}`);
 
     // Endlosschleife beim Vorprogrammieren: Neustart, danach läuft auch der nächste Schritt wieder.
     await regie.getByRole('button', { name: /^11\. / }).click();
@@ -470,7 +556,7 @@ await Promise.all([
     await bild(seite, 'ein-bildschirm');
     await seite.keyboard.press('PageUp');
     await fuss(seite).getByText('Merke:').waitFor();
-    await springe(seite, 13);
+    await springe(seite, 14);
     for (let i = 0; i < 6; i++) await seite.keyboard.press('PageDown');
     await seite.locator('.jp-CodeCell:visible', { hasText: '0.3 * volumen' }).waitFor({ timeout: 15_000 });
     await seite.getByRole('button', { name: 'Beenden' }).click();
@@ -503,14 +589,24 @@ await Promise.all([
     await s.getByLabel(/Nummer der richtigen/).fill('2');
     await s.getByLabel(/^Notiz für dich/).fill('Nur für mich');
     await bild(seite, 'bearbeiten');
-    const [weg] = await Promise.all([seite.waitForEvent('download'), s.getByRole('button', { name: 'Für Studierende herunterladen' }).click()]);
+    const [weg] = await Promise.all([seite.waitForEvent('download'), s.getByRole('button', { name: 'Fürs Selbststudium' }).click()]);
     const ohne = readFileSync(await weg.path(), 'utf8');
     wahr(ohne.includes('Mein Satz') && !ohne.includes('Nur für mich'), 'Notiz in der Fassung für Studierende');
+    // Lücken: Zeilen anklicken, benachbarte trennen, beschreiben
+    await s.locator('.binf-lektion-titel').nth(3).click();
+    await s.getByLabel(/^Was passiert/).selectOption('gemeinsam');
+    await s.getByLabel(/^Oder eigener Code/).fill('def f(x):\n    y = 2 * x\n    return y\n\nprint(f(3))');
+    await s.getByRole('button', { name: 'y = 2 * x' }).click();
+    await s.getByRole('button', { name: 'return y' }).click();
+    await s.getByRole('button', { name: 'Ab Zeile 3 eigene Lücke' }).click();
+    await s.getByLabel(/^Lücke 2: Was kommt/).fill('Ergebnis zurückgeben');
+    await bild(seite, 'luecken-bearbeiten');
     await s.getByRole('button', { name: 'Fertig' }).click();
     await s.getByRole('button', { name: 'Lektion starten' }).click();
     await fuss(seite).waitFor({ timeout: 30_000 });
     const datei = JSON.parse(await seite.evaluate(async p => (await window.jupyterapp.serviceManager.contents.get(p, { content: true, type: 'file', format: 'text' })).content, LEKTION));
     wahr(datei.schritte[1].merke === 'Mein Satz' && datei.schritte[1].richtig === 2, JSON.stringify(datei.schritte[1]));
+    wahr(JSON.stringify(datei.schritte[3].luecken.map(l => [l.von, l.bis, l.text ?? ''])) === '[[2,2,""],[3,3,"Ergebnis zurückgeben"]]', JSON.stringify(datei.schritte[3]));
     // Noch einmal starten: fortsetzen oder neu, der alte Stand bleibt.
     await oeffnen(seite, LEKTION);
     await s.getByRole('button', { name: 'Lektion starten' }).click();

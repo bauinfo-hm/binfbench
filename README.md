@@ -103,6 +103,7 @@ Jeder Schritt hat eine Art:
 | Werte eintragen | selbst festhalten, was nach jeder Zeile in den Variablen steht |
 | Zeilen ordnen | gemischte Zeilen in die richtige Reihenfolge bringen |
 | Fehler finden | die falsche Zeile suchen, verbessern und prüfen |
+| Gemeinsam programmieren | Lücken im Code zusammen mit der Lehrperson füllen |
 | Verändern | vorhandenen Code anpassen |
 | Selbst lösen | Aufgabe zerlegen und selbst programmieren |
 
@@ -120,11 +121,16 @@ Alles zum Erstellen und Vorführen erscheint erst im Dozentenmodus: „Mehr“, 
 
 Weiter und zurück geht es mit Bild ab und Bild auf, also auch mit einem Presenter. B schaltet den Beamer schwarz.
 
-Lösungen und Notizen stehen lesbar in den Dateien. „Für Studierende herunterladen“ liefert die Lektion ohne Notizen, Hinweise und Zeitplan, die Lösungen bleiben darin. In einen Kurs gehört diese Fassung.
+**Gemeinsam programmieren:** Im Formular klickt man die Zeilen an, die erst in der Vorlesung entstehen, und beschreibt, was dort hineinkommt. Auf dem Beamer und im Skript der Studierenden steht an der Stelle „# Lücke 2: …“, den Code sieht nur die Referentenansicht. „Weiter“ springt zur nächsten Lücke und markiert sie. Dort stehen die Musterlösung und die eigene Erklärung dazu. Ob man selbst tippt oder die Lösung einsetzt, entscheidet man in dem Moment: Das nächste „Weiter“ füllt eine leere Lücke, der Knopf daneben ersetzt auch einen angefangenen Versuch, „Alle füllen“ erledigt den Rest auf einmal.
+
+Lösungen und Notizen stehen lesbar in der Lektion und im Original-Notebook. Zum Weitergeben gibt es zwei Fassungen:
+
+- „Leeres Skript“ für die Vorlesung: ein einziges Notebook mit denselben Schritten und Lücken wie auf dem Beamer. Lösungen, Inhalte der Lücken und Notizen fehlen auch im Text der Datei. Nur „Zeilen ordnen“ und „Werte eintragen“ enthalten, womit sie prüfen.
+- „Fürs Selbststudium“: die Lektion ohne Notizen, Hinweise und Zeitplan. Lösungen lassen sich darin aufdecken. Sie gehört zusammen mit dem Notebook in einen Kurs.
 
 ### Aufbau
 
-`extensions/lektion/src/format.ts` beschreibt das Format und baut daraus das Arbeits-Notebook, `ablauf.ts` geht die Schritte durch, `uebungen.ts` enthält die Übungen zum Anfassen, `publikum.ts` spiegelt sie in das Fenster für den Beamer, `regie.ts` ist die Referentenansicht, `bildschirme.ts` die Auswahl der Bildschirme. Der Selbstcheck liegt in `pakete/binf/src/binf/lektion.py`. Eine Zelle wird über ihre Nummer und ihren Anfang gefunden, kleine Änderungen am Notebook stören also nicht. Ein Beispiel liegt in `tests/material/lektion`.
+`extensions/lektion/src/format.ts` beschreibt das Format und baut daraus das Arbeits-Notebook, `ablauf.ts` geht die Schritte durch, `uebungen.ts` enthält die Übungen zum Anfassen, `luecken.ts` das Leeren und Füllen von Lücken, `publikum.ts` spiegelt sie in das Fenster für den Beamer, `regie.ts` ist die Referentenansicht, `bildschirme.ts` die Auswahl der Bildschirme. Der Selbstcheck liegt in `pakete/binf/src/binf/lektion.py`. Eine Zelle wird über ihre Nummer und ihren Anfang gefunden, kleine Änderungen am Notebook stören also nicht. Ein Beispiel liegt in `tests/material/lektion`.
 
 ## SQL und Datenbanken
 

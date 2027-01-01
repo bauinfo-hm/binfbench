@@ -6,9 +6,10 @@ import { PathExt } from '@jupyterlab/coreutils';
 import { Widget } from '@lumino/widgets';
 
 import { SYMBOLE } from './ablauf.ts';
-import { el, herunterladen, knopf, satz, symbol } from './bau.ts';
+import { el, herunterladen, knopf, satz, symbol, bildknopf } from './bau.ts';
 import { beiWechsel, istDozent } from './dozent.ts';
-import { ARTEN, type Art, type ILektion, type ISchritt, type ITabelle, type IVerweis, finden, lesen, notebookAus, ohneNotizen, quelltext, schreiben, verloren, verweis } from './format.ts';
+import { ARTEN, type Art, type ILektion, type ISchritt, type ITabelle, type IVerweis, fertigerCode, finden, leeresSkript, lesen, notebookAus, ohneNotizen, quelltext, schreiben, verloren, verweis, zusammenbauen } from './format.ts';
+import { teilen, umschalten } from './luecken.ts';
 import { LEER } from './uebungen.ts';
 
 const tabelleText = (t?: ITabelle): string => (t ? [t.namen.join(' | '), ...t.zeilen.map(z => `${z.zeile}: ${z.werte.join(' | ')}`)].join('\n') : '');
@@ -69,6 +70,12 @@ export class LektionSeite extends Widget {
     }
   }
 
+  /** Eine Datei genügt: Das Skript bringt Schritte und Zellen schon mit. */
+  private skript(): void {
+    const fertig = zusammenbauen(this.lektion!, this.notebook!, () => crypto.randomUUID().slice(0, 13));
+    herunterladen(PathExt.basename(this.context.path).replace(/\.lektion$/, '_skript.ipynb'), JSON.stringify(leeresSkript(fertig), null, 1));
+  }
+
   private speichern(): void {
     this.eigen = true;
     this.context.model.fromString(schreiben(this.lektion!));
@@ -98,7 +105,8 @@ export class LektionSeite extends Widget {
     teile.push(el('div', 'binf-lektion-leiste', start, ...(dozent ? [zwei, eins, knopf(bearbeiten ? 'Fertig' : 'Bearbeiten', () => {
       this.bearbeiten = !bearbeiten;
       this.malen();
-    }), knopf('Für Studierende herunterladen', () => herunterladen(PathExt.basename(this.context.path), schreiben(ohneNotizen(l))), '', 'Die Lektion ohne deine Notizen, Hinweise und den Zeitplan')] : [])));
+    }), knopf('Leeres Skript', () => this.skript(), '', 'Für die Vorlesung: ein Notebook mit allen Schritten und Lücken, ohne Lösungen und Notizen'),
+      knopf('Fürs Selbststudium', () => herunterladen(PathExt.basename(this.context.path), schreiben(ohneNotizen(l))), '', 'Die Lektion ohne deine Notizen, Hinweise und den Zeitplan. Lösungen lassen sich darin aufdecken.')] : [])));
     if (bearbeiten) {
       teile.push(...this.formular());
     } else {
@@ -209,9 +217,23 @@ export class LektionSeite extends Widget {
     if (['veraendern', 'loesen', 'fehler', 'werte'].includes(s.art)) {
       teile.push(this.feld(s.art === 'loesen' ? 'Code zum Anfangen' : 'Eigener Code', s.start ?? '', t => (s.start = t), 3, s.art === 'loesen' ? '' : 'Nur wenn er nicht schon im Notebook steht.'));
     }
-    if (s.art === 'ordnen') {
+    if (s.art === 'ordnen' || s.art === 'gemeinsam') {
+      const wahl = this.lueckenWahl(s);
       teile.push(
-        this.feld('Code in der richtigen Reihenfolge', s.code ?? '', t => (s.code = t), 6, 'Studierende bekommen die Zeilen gemischt. Nimm Code, bei dem nur eine Reihenfolge stimmt.'),
+        this.zellenWahl('Fertiger Code aus dem Notebook', s.loesung ?? [], v => {
+          s.loesung = v;
+          wahl.malen();
+        }, true),
+        this.feld('Oder eigener Code', s.code ?? '', t => {
+          s.code = t;
+          wahl.malen();
+        }, 4, s.art === 'ordnen' ? 'Studierende bekommen die Zeilen gemischt. Nimm Code, bei dem nur eine Reihenfolge stimmt.' : 'Gilt nur, wenn oben keine Zelle gewählt ist.'));
+      if (s.art === 'gemeinsam') {
+        teile.push(wahl.knoten);
+      }
+    }
+    if (s.art === 'ordnen' || s.art === 'gemeinsam') {
+      teile.push(
         this.feld('Tipps', (s.tipps ?? []).join('\n'), t => (s.tipps = zeilen(t)), 2, 'Eine Zeile je Tipp. Sie erscheinen einzeln.'));
     }
     if (s.art === 'werte') {
@@ -231,7 +253,7 @@ export class LektionSeite extends Widget {
           3, 'Eine Zeile je Prüfung: beton(2) => (0.6, 1.0, 0.4). Dahinter geht mit => noch ein eigener Hinweis.')
       );
     }
-    if (!['veraendern', 'loesen', 'ordnen'].includes(s.art)) {
+    if (!['veraendern', 'loesen', 'ordnen', 'gemeinsam'].includes(s.art)) {
       teile.push(this.feld('Erklärungen', (s.erklaerungen ?? []).map(e => (e.zeile ? `${e.zeile}: ` : '') + e.text).join('\n'),
         t => (s.erklaerungen = zeilen(t).map(z => {
           const m = z.match(/^(\d+)\s*:\s*(.+)$/);
@@ -253,6 +275,43 @@ export class LektionSeite extends Widget {
     );
     box.append(el('div', 'binf-lektion-felder', ...teile));
     return box;
+  }
+
+  /** Der fertige Code Zeile für Zeile. Ein Klick macht eine Zeile zur Lücke. */
+  private lueckenWahl(s: ISchritt): { knoten: HTMLElement; malen: () => void } {
+    const liste = el('div', 'binf-lektion-zeilenwahl');
+    const namen = el('div', 'binf-luecken-namen');
+    const malen = () => {
+      const zeilen = fertigerCode(s, this.notebook?.cells ?? []).split('\n');
+      const luecken = s.luecken ?? [];
+      const setzen = (neu: typeof luecken) => {
+        s.luecken = neu.map(l => ({ ...l, beginnt: zeilen[l.von - 1].trim() }));
+        this.speichern();
+        malen();
+      };
+      liste.replaceChildren(...(zeilen.join('') ? zeilen : []).map((text, i) => {
+        const nr = luecken.findIndex(l => i + 1 >= l.von && i + 1 <= l.bis);
+        const beginnt = luecken[nr]?.von === i + 1;
+        const k = knopf(text || ' ', () => {
+          setzen(umschalten(luecken, i + 1));
+          (liste.children[i]?.firstElementChild as HTMLElement | null)?.focus();
+        }, '', nr < 0 ? 'Zur Lücke machen' : 'Doch zeigen');
+        k.setAttribute('aria-pressed', String(nr >= 0));
+        if (beginnt) {
+          k.append(el('small', '', `Lücke ${nr + 1}`));
+        }
+        return el('div', beginnt ? 'binf-anfang' : '', k, ...(nr >= 0 && !beginnt ? [bildknopf('trennen', `Ab Zeile ${i + 1} eigene Lücke`, () => setzen(teilen(luecken, i + 1)))] : []));
+      }));
+      liste.querySelectorAll<HTMLElement>('[data-tipp]').forEach(k => (k.title = k.dataset.tipp!));
+      namen.replaceChildren(...luecken.flatMap((l, i) => [
+        this.feld(`Lücke ${i + 1}: Was kommt hier hinein?`, l.text ?? '', t => (l.text = t.replace(/\s+/g, ' ')), 1, 'Das sehen alle.'),
+        this.feld(`Lücke ${i + 1}: Was willst du dazu erklären?`, l.notiz ?? '', t => (l.notiz = t), 2, 'Das siehst nur du in der Referentenansicht.')]));
+    };
+    malen();
+    return {
+      malen,
+      knoten: el('fieldset', '', el('legend', '', 'Lücken'), el('small', '', 'Klick auf die Zeilen, die ihr erst in der Vorlesung schreibt. Nur du siehst dann, was hineinkommt.'), liste, namen)
+    };
   }
 
   private varianten(s: ISchritt): HTMLElement {

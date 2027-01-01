@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { ersetzen, fuellen, istLeer, leeren, teilen, umschalten } from '../extensions/lektion/src/luecken.ts';
 import { codezeilen, gleich, mischen, richtigeZeilen } from '../extensions/lektion/src/uebungen.ts';
-import { entwurf, finden, lesen, MERKMAL, schreiben, stufen, verloren, verweis, zusammenbauen } from '../extensions/lektion/src/format.ts';
+import { entwurf, finden, leeresSkript, lesen, MERKMAL, schreiben, stufen, verloren, verweis, zusammenbauen } from '../extensions/lektion/src/format.ts';
 
 const zelle = (cell_type, source) => ({ cell_type, source, metadata: {} });
 const nb = {
@@ -69,6 +70,33 @@ assert.equal(richtigeZeilen(['a', 'a', 'b'], [1, 0, 2]), 3);
 for (const [a, b, gut] of [['8', '8.0', true], ["'Wand'", 'Wand', true], ['(1,2)', '(1, 2)', true], ['', '0', false], ['3,4', '3.4', false], ['True', 'False', false]]) {
   assert.equal(gleich(a, b), gut, `${a} und ${b}`);
 }
+
+// ---- Lücken ------------------------------------------------------------------------------------------
+const fertig = 'def f(x):\n    y = 2 * x\n    return y\n\nprint(f(3))';
+const { leer, offen } = leeren(fertig, [{ von: 2, bis: 2, text: 'Verdoppeln' }, { von: 3, bis: 3 }, { von: 5, bis: 5 }]);
+assert.equal(leer, 'def f(x):\n    # Lücke 1: Verdoppeln\n    ...\n    # Lücke 2\n    ...\n\n# Lücke 3\n...');
+let voll = leer;
+offen.forEach((o, i) => {
+  assert.ok(istLeer(voll, i + 1, o));
+  voll = fuellen(voll, i + 1, o);
+  assert.ok(!istLeer(voll, i + 1, o));
+});
+assert.equal(voll.split('\n').filter(z => !z.includes('# Lücke')).join('\n'), fertig);
+const eigenes = leer.replace('...', '...\n    y = x + x');
+assert.equal(fuellen(eigenes, 1, offen[0]), eigenes, 'Selbst Geschriebenes wurde überschrieben');
+assert.equal(leeren(`# neu\n${fertig}`, [{ von: 2, bis: 2, beginnt: 'y = 2 * x' }]).offen[0].code, '    y = 2 * x', 'Die Lücke ist nicht mitgerückt');
+const falsch = leer.replace('...', 'y = x * x\n    y = y + 1');
+assert.equal(ersetzen(falsch, 1, offen[0]), fuellen(leer, 1, offen[0]), 'Musterlösung ersetzt den eigenen Versuch nicht sauber');
+assert.equal(ersetzen(leer.replace(/\.\.\.$/, 'print(1)\nprint(2)'), 3, offen[2]), fuellen(leer, 3, offen[2]));
+const nur = l => l.map(({ von, bis }) => [von, bis]);
+assert.deepEqual(nur(umschalten(umschalten([], 2), 3)), [[2, 3]]);
+assert.deepEqual(nur(umschalten([{ von: 3, bis: 3 }], 2)), [[2, 3]]);
+assert.deepEqual(nur(teilen([{ von: 2, bis: 4 }], 3)), [[2, 2], [3, 4]]);
+assert.deepEqual(nur(umschalten([{ von: 2, bis: 4 }], 3)), [[2, 2], [4, 4]]);
+assert.deepEqual(umschalten([{ von: 2, bis: 2 }], 2), []);
+const gemeinsam = zusammenbauen(lesen(uebung({ art: 'gemeinsam', code: fertig, luecken: [{ von: 2, bis: 2, notiz: 'geheim' }], notiz: 'geheim' })), nb, () => 'z');
+assert.ok(JSON.stringify(gemeinsam).includes('2 * x') && !JSON.stringify(gemeinsam.cells).includes('2 * x'));
+assert.ok(!/2 \* x|geheim/.test(JSON.stringify(leeresSkript(gemeinsam))), 'Die Lösung steht im leeren Skript');
 
 // Die Lösungen der Probe-Lektion stimmen mit dem überein, was Python wirklich tut.
 const probe = lesen(readFileSync(new URL('material/lektion/04_python_funktionen.lektion', import.meta.url), 'utf8'));

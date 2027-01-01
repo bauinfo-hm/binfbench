@@ -4,10 +4,15 @@ import { Widget } from '@lumino/widgets';
 import type { Ablauf } from './ablauf.ts';
 import { bildknopf, el, herunterladen, knopf, satz, symbol, tooltips } from './bau.ts';
 import { SYMBOLE } from './ablauf.ts';
-import { ARTEN, mitschrift, stufen } from './format.ts';
+import { ARTEN, mitschrift } from './format.ts';
 import type { Publikum } from './publikum.ts';
 import { LEER } from './uebungen.ts';
 
+/** Ohne die Einrückung, die alle Zeilen gemeinsam haben */
+const buendig = (code: string) => {
+  const weg = Math.min(...code.split('\n').filter(z => z.trim()).map(z => z.match(/^\s*/)![0].length));
+  return code.split('\n').map(z => z.slice(weg)).join('\n');
+};
 const minuten = (n: number) => `${n} min`;
 
 export class Regie extends Widget {
@@ -136,13 +141,14 @@ export class Regie extends Widget {
 
   /** Was das Publikum nach dem nächsten „Weiter“ sieht */
   private danach(): HTMLElement[] {
-    const { lektion, schritt: s, stufeJetzt } = this.ablauf;
+    const { lektion, schritt: s, naechste: n } = this.ablauf;
     if (!s) {
       return [el('p', '', 'Das war der letzte Schritt.')];
     }
-    const n = stufen(s, true)[stufeJetzt + 1];
     if (n) {
       switch (n.art) {
+        case 'luecke': return [satz(`**Lücke ${n.nr + 1}:** ${s.luecken![n.nr].text ?? ''}`)];
+        case 'gefuellt': return [el('p', '', `Musterlösung in Lücke ${n.nr + 1}, wenn ihr nicht selbst tippt`)];
         case 'arbeit': return [el('p', '', `${minuten(s.arbeitszeit!)} Eigenarbeit, die Uhr läuft auf dem Beamer`)];
         case 'aufloesung': return [el('p', '', `Auflösung: Zeile ${s.fehlerzeile}`)];
         case 'zeile': {
@@ -202,6 +208,10 @@ export class Regie extends Widget {
         return k;
       });
 
+    const alle = knopf('', () => ablauf.alleFuellen());
+    alle.append(symbol('einsetzen'), el('span', '', 'Alle füllen'));
+    alle.dataset.tipp = 'Keine Zeit mehr? Setzt in alle leeren Lücken die Musterlösung ein.';
+
     const liste = el('ol', 'binf-regie-ablauf', ...lektion.schritte.map((x, i) => {
       const k = knopf('', () => ablauf.gehe(i));
       k.append(symbol(i < lektion.schritt ? 'richtig' : SYMBOLE[x.art]), el('span', '', `${i + 1}. ${x.titel}`), ...(x.minuten ? [el('small', '', minuten(x.minuten))] : []));
@@ -217,7 +227,15 @@ export class Regie extends Widget {
       !!s?.notiz && this.teil('notiz', 'Deine Notiz', 'Deine Notiz, nur hier zu sehen', [satz(s.notiz)], 'binf-regie-notiz'),
       gleich,
       !!antwort && this.teil('richtig', 'Richtig ist', 'Die richtige Antwort, nur für dich', [satz(antwort)]),
-      !!s?.loesungCode && this.teil('loesung', 'Lösung', 'Die Lösung, nur für dich', [el('pre', '', s.loesungCode)]),
+      !!s?.luecken && this.teil('loesung', 'Das kommt in die Lücken', 'Das kommt in die Lücken, nur für dich', [...s.luecken.map((l, i) => {
+        const k = bildknopf('einsetzen', `Lücke ${i + 1} füllen`, () => ablauf.lueckeFuellen(i, true), 'Musterlösung einsetzen. Sie ersetzt, was in der Lücke steht.');
+        const teil = el('div', 'binf-regie-luecke', el('p', '', el('strong', '', `Lücke ${i + 1}`), ` ${l.text ?? ''}`), ...(l.notiz ? [satz(l.notiz, 'binf-regie-erklaerung')] : []), el('pre', '', buendig(l.code ?? '')), k);
+        if (i === ablauf.lueckeJetzt) {
+          teil.setAttribute('aria-current', 'step');
+        }
+        return teil;
+      }), ...(ablauf.leereLuecken > 1 ? [el('div', 'binf-lektion-leiste', alle)] : [])]),
+      !!s?.loesungCode && !s.luecken && this.teil('loesung', 'Lösung', 'Die Lösung, nur für dich', [el('pre', '', s.loesungCode)]),
       !!s?.varianten?.length && this.teil('varianten', 'Varianten', 'Was wäre, wenn: Ein Klick setzt diesen Code in die Zelle', knoepfe(...ablauf.varianten())),
       !!s?.hinweise?.length && this.teil('einblenden', 'Hinweise', 'Hinweise: Ein Klick blendet sie auf dem Beamer ein und wieder aus', s.hinweise.map((h, i) => {
         const k = knopf('', () => {

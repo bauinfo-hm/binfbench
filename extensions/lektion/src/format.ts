@@ -4,6 +4,8 @@
  */
 import type { ICell, INotebookContent } from '@jupyterlab/nbformat';
 
+import { type ILuecke, type IOffen, leeren } from './luecken.ts';
+
 export const FORMAT = 'binf-lektion';
 export const MERKMAL = 'binf_lektion';
 
@@ -14,6 +16,7 @@ export const ARTEN = {
   werte: { name: 'Werte eintragen', zweck: 'In einer Tabelle festhalten, was nach jeder Zeile in den Variablen steht' },
   ordnen: { name: 'Zeilen ordnen', zweck: 'Durcheinandergewürfelte Zeilen in die richtige Reihenfolge bringen' },
   fehler: { name: 'Fehler finden', zweck: 'Die fehlerhafte Zeile suchen, dann verbessern und prüfen' },
+  gemeinsam: { name: 'Gemeinsam programmieren', zweck: 'Code mit Lücken, die ihr zusammen füllt. Was hineinkommt, siehst beim Vorführen nur du' },
   veraendern: { name: 'Verändern', zweck: 'Vorhandenen Code an eine neue Aufgabe anpassen' },
   loesen: { name: 'Selbst lösen', zweck: 'Aufgabe zerlegen, selbst programmieren, prüfen. Die Lösung bleibt verdeckt' }
 } as const;
@@ -62,8 +65,9 @@ export interface ISchritt {
   tipps?: string[];
   /** Code, mit dem man beginnt */
   start?: string;
-  /** Zeilen ordnen: der Code in der richtigen Reihenfolge */
+  /** Zeilen ordnen und Gemeinsam programmieren: der fertige Code, wenn er nicht im Notebook steht */
   code?: string;
+  luecken?: ILuecke[];
   /** Werte eintragen */
   tabelle?: ITabelle;
   /** Fehler finden: die Zeile, in der er steckt */
@@ -94,8 +98,9 @@ export interface ILektion {
 }
 
 /** So steht die Lektion im Arbeits-Notebook. Die Lösung ist schon eingesetzt, damit es ohne die anderen Dateien läuft. */
-export interface IArbeitsschritt extends Omit<ISchritt, 'zellen' | 'loesung'> {
+export interface IArbeitsschritt extends Omit<ISchritt, 'zellen' | 'loesung' | 'luecken'> {
   loesungCode?: string;
+  luecken?: IOffen[];
   /** Hat Code, der nach dem Erklären laufen soll */
   laeuft?: boolean;
 }
@@ -167,6 +172,7 @@ export function lesen(text: string): ILektion {
     if (typeof (s.code ?? '') !== 'string') falsch('„code“ ist ein Text.');
     if (!Number.isInteger(s.fehlerzeile ?? 1)) falsch('„fehlerzeile“ ist die Nummer einer Zeile.');
     if (typeof (s.arbeitszeit ?? 1) !== 'number') falsch('„arbeitszeit“ ist eine Zahl in Minuten.');
+    if (!(s.luecken ?? []).every?.((x: any) => Number.isInteger(x?.von) && Number.isInteger(x.bis) && typeof (x.text ?? '') === 'string')) falsch('Zu jeder Lücke gehören „von“ und „bis“, die Nummern ihrer ersten und letzten Zeile.');
     const t = s.tabelle;
     if (t && !(texte(t.namen) && Array.isArray(t.zeilen) && t.zeilen.every((z: any) => Number.isInteger(z?.zeile) && texte(z.werte) && z.werte.length === t.namen.length))) {
       falsch('In der Tabelle braucht jede Zeile „zeile“ und für jede Variable einen Wert.');
@@ -194,6 +200,12 @@ function pruefsumme(text: string): string {
   return h.toString(36);
 }
 
+/** Der fertige Code zu einem Schritt, aus dem Notebook oder aus der Lektion selbst */
+export function fertigerCode(s: ISchritt, zellen: ICell[]): string {
+  const code = (s.loesung ?? []).map(v => zellen[finden(zellen, v)]).filter(z => z?.cell_type === 'code').map(z => quelltext(z)).join('\n\n');
+  return (code || (['ordnen', 'gemeinsam'].includes(s.art) && s.code) || '').trimEnd();
+}
+
 /** Baut aus Lektion und Notebook das Arbeits-Notebook. Das Original bleibt, wie es ist. */
 export function zusammenbauen(lektion: ILektion, notebook: INotebookContent, kennung: () => string): INotebookContent {
   const zellen: ICell[] = [];
@@ -206,7 +218,7 @@ export function zusammenbauen(lektion: ILektion, notebook: INotebookContent, ken
   };
   const holen = (v: IVerweis) => notebook.cells[finden(notebook.cells, v)] as ICell | undefined;
   const schritte = lektion.schritte.map((s, i): IArbeitsschritt => {
-    const { zellen: gezeigt, loesung, ...rest } = s;
+    const { zellen: gezeigt, loesung: _, code: __, luecken: geplant, ...rest } = s;
     for (const v of gezeigt) {
       const z = holen(v);
       if (z) {
@@ -216,6 +228,13 @@ export function zusammenbauen(lektion: ILektion, notebook: INotebookContent, ken
     if (s.auftrag) {
       neu(i, 'markdown', s.auftrag, 'zelle');
     }
+    const loesungCode = fertigerCode(s, notebook.cells);
+    let luecken: IOffen[] | undefined;
+    if (s.art === 'gemeinsam' && loesungCode) {
+      const { leer, offen } = leeren(loesungCode, geplant ?? []);
+      luecken = offen;
+      neu(i, 'code', leer, 'aufgabe');
+    }
     const selbst = s.art === 'loesen' || !!s.start;
     if (selbst) {
       neu(i, 'code', s.start || '# Dein Code\n', 'aufgabe');
@@ -223,9 +242,8 @@ export function zusammenbauen(lektion: ILektion, notebook: INotebookContent, ken
     if (!zellen.some(z => (z.metadata as any)[MERKMAL].schritt === i)) {
       neu(i, 'markdown', `## ${s.titel}`, 'zelle'); // Ein Schritt ohne Zelle wäre eine leere Seite.
     }
-    const loesungCode = (loesung ?? []).map(holen).filter(z => z?.cell_type === 'code').map(z => quelltext(z!)).join('\n\n') || (s.art === 'ordnen' ? s.code : '');
     const laeuft = ['erklaeren', 'nachvollziehen', 'werte'].includes(s.art) && zellen.some(z => z.cell_type === 'code' && (z.metadata as any)[MERKMAL].schritt === i);
-    return { ...rest, ...(loesungCode ? { loesungCode } : {}), ...(laeuft ? { laeuft } : {}) };
+    return { ...rest, ...(loesungCode ? { loesungCode } : {}), ...(luecken?.length ? { luecken } : {}), ...(laeuft ? { laeuft } : {}) };
   });
   const arbeit: IArbeit = {
     titel: lektion.titel, ziele: lektion.ziele ?? [], quelle: lektion.notebook,
@@ -285,7 +303,7 @@ export function entwurf(notebook: INotebookContent, pfad: string): ILektion {
   return { format: FORMAT, version: 1, titel: erste || datei.replace(/\.ipynb$/, ''), notebook: datei, ziele: [], schritte };
 }
 
-export type Stufe = { art: 'anfang' | 'arbeit' | 'aufloesung' | 'ergebnis' | 'loesung' | 'merke' } | { art: 'zeile' | 'erklaerung' | 'tipp'; nr: number };
+export type Stufe = { art: 'anfang' | 'arbeit' | 'aufloesung' | 'ergebnis' | 'loesung' | 'merke' } | { art: 'luecke' | 'gefuellt' | 'zeile' | 'erklaerung' | 'tipp'; nr: number };
 
 /** Was „Weiter“ innerhalb eines Schritts nacheinander zeigt */
 export function stufen(s: IArbeitsschritt, vorfuehren: boolean): Stufe[] {
@@ -303,6 +321,10 @@ export function stufen(s: IArbeitsschritt, vorfuehren: boolean): Stufe[] {
   if (s.art === 'fehler' && s.fehlerzeile) {
     liste.push({ art: 'aufloesung' });
   }
+  if (s.art === 'gemeinsam' && vorfuehren) {
+    s.luecken?.forEach((_, nr) => liste.push({ art: 'luecke', nr }, { art: 'gefuellt', nr }));
+    liste.push({ art: 'ergebnis' });
+  }
   s.erklaerungen?.forEach((_, nr) => liste.push({ art: 'erklaerung', nr }));
   if (s.laeuft) {
     liste.push({ art: 'ergebnis' });
@@ -310,7 +332,7 @@ export function stufen(s: IArbeitsschritt, vorfuehren: boolean): Stufe[] {
   // Im Selbststudium holt man Tipps und Lösung mit eigenen Knöpfen, damit niemand sie beim Weiterklicken sieht.
   if (vorfuehren) {
     s.tipps?.forEach((_, nr) => liste.push({ art: 'tipp', nr }));
-    if (s.loesungCode) {
+    if (s.loesungCode && s.art !== 'gemeinsam') {
       liste.push({ art: 'loesung' }, { art: 'ergebnis' });
     }
   }
@@ -322,7 +344,22 @@ export function stufen(s: IArbeitsschritt, vorfuehren: boolean): Stufe[] {
 
 /** Fassung zum Weitergeben. Was nur der Lehrperson hilft, bleibt draußen. */
 export function ohneNotizen(lektion: ILektion): ILektion {
-  return { ...lektion, schritte: lektion.schritte.map(({ notiz, hinweise, minuten, ...rest }) => rest) };
+  return { ...lektion, schritte: lektion.schritte.map(({ notiz, hinweise, minuten, ...rest }) => ({ ...rest, ...(rest.luecken ? { luecken: rest.luecken.map(({ notiz, ...l }) => l) } : {}) })) };
+}
+
+/**
+ * Das leere Skript für die Vorlesung: ein Notebook mit denselben Schritten und Lücken wie auf dem Beamer.
+ * Was hineinkommt, Lösungen und Notizen stehen auch im Text der Datei nicht. Nur beim Ordnen braucht die Prüfung die Zeilen.
+ */
+export function leeresSkript(notebook: INotebookContent): INotebookContent {
+  const arbeit = (notebook.metadata as any)[MERKMAL] as IArbeit;
+  const schritte = arbeit.schritte.map(({ notiz, hinweise, minuten, loesungCode, luecken, varianten, ...rest }): IArbeitsschritt => ({
+    ...rest,
+    ...(rest.art === 'ordnen' ? { loesungCode } : {}),
+    ...(varianten && !['gemeinsam', 'loesen'].includes(rest.art) ? { varianten } : {}),
+    ...(luecken ? { luecken: luecken.map(({ code, notiz, ...l }) => l) } : {})
+  }));
+  return { ...notebook, metadata: { ...notebook.metadata, [MERKMAL]: { ...arbeit, schritte } as any } };
 }
 
 /** Was in der Vorführung zu sehen war, als gewöhnliches Notebook: mit dem live geschriebenen Code und den Merksätzen */
