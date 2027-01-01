@@ -10,7 +10,7 @@ import { Widget } from '@lumino/widgets';
 import { Ablauf } from './ablauf.ts';
 import { el, knopf } from './bau.ts';
 import { LektionSeite } from './bearbeiten.ts';
-import { entwurf, type IArbeit, lesen, MERKMAL, schreiben, verloren, zusammenbauen } from './format.ts';
+import { entwurf, type IArbeit, lesen, MERKMAL, notebookAus, schreiben, textAus, verloren, zusammenbauen } from './format.ts';
 import { beiWechsel, istDozent, schalten } from './dozent.ts';
 import { Vorfuehrung } from './vorfuehren.ts';
 
@@ -65,18 +65,18 @@ const plugin: JupyterFrontEndPlugin<void> = {
 
     /** Öffnet das Arbeits-Notebook zur Lektion und legt es beim ersten Mal an. */
     const starten = async (pfad: string, beamer: false | 'eins' | 'zwei'): Promise<void> => {
-      const lektion = lesen(String((await contents.get(pfad, { content: true, type: 'file', format: 'text' })).content));
-      const quelle = await contents.get(PathExt.join(PathExt.dirname(pfad), lektion.notebook), { content: true, type: 'notebook' });
-      const weg = verloren(lektion, quelle.content);
+      const lektion = lesen(textAus(await contents.get(pfad, { content: true, type: 'file', format: 'text' })));
+      const quelle = notebookAus(await contents.get(PathExt.join(PathExt.dirname(pfad), lektion.notebook), { content: true, type: 'notebook' }));
+      const weg = verloren(lektion, quelle);
       if (weg.length) {
         Notification.warning(`${weg.length === 1 ? 'Eine Zelle' : `${weg.length} Zellen`} der Lektion gibt es im Notebook nicht mehr (Schritt ${[...new Set(weg.map(w => w.schritt))].join(', ')}). Unter „Bearbeiten“ wählst du sie neu.`, { autoClose: 12000 });
       }
-      const neu = zusammenbauen(lektion, quelle.content, () => crypto.randomUUID().slice(0, 13));
+      const neu = zusammenbauen(lektion, quelle, () => crypto.randomUUID().slice(0, 13));
       // Eigene Datei für die Vorführung, damit sie den eigenen Lernstand nicht überschreibt.
       const ziel = pfad.replace(/\.lektion$/, beamer ? '_vorfuehrung.ipynb' : '_meine_lektion.ipynb');
       let anlegen = true;
       if (await gibtEs(ziel)) {
-        const alt = (await contents.get(ziel, { content: true, type: 'notebook' })).content.metadata?.[MERKMAL] as IArbeit | undefined;
+        const alt = notebookAus(await contents.get(ziel, { content: true, type: 'notebook' })).metadata?.[MERKMAL] as IArbeit | undefined;
         const veraltet = !!alt && alt.fassung !== (neu.metadata[MERKMAL] as unknown as IArbeit).fassung;
         const { button } = await showDialog({
           title: beamer ? 'Vorführung fortsetzen?' : 'Lektion fortsetzen?',

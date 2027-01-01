@@ -7,7 +7,7 @@ import { Widget } from '@lumino/widgets';
 
 import { el, herunterladen, knopf, satz } from './bau.ts';
 import { beiWechsel, istDozent } from './dozent.ts';
-import { ARTEN, type Art, type ILektion, type ISchritt, type IVerweis, finden, lesen, ohneNotizen, quelltext, schreiben, verloren, verweis } from './format.ts';
+import { ARTEN, type Art, type ILektion, type ISchritt, type IVerweis, finden, lesen, notebookAus, ohneNotizen, quelltext, schreiben, verloren, verweis } from './format.ts';
 
 export class LektionSeite extends Widget {
   private lektion: ILektion | null = null;
@@ -43,7 +43,7 @@ export class LektionSeite extends Widget {
   private async laden(): Promise<void> {
     try {
       this.lektion = lesen(this.context.model.toString());
-      this.notebook = (await this.contents.get(this.notebookPfad, { content: true, type: 'notebook' }).catch(() => null))?.content ?? null;
+      this.notebook = await this.contents.get(this.notebookPfad, { content: true, type: 'notebook' }).then(notebookAus).catch(() => null);
       if (!this.isDisposed) {
         this.malen();
       }
@@ -67,7 +67,7 @@ export class LektionSeite extends Widget {
     const bearbeiten = this.bearbeiten && dozent;
     const teile: HTMLElement[] = [el('h1', '', l.titel || 'Lektion')];
     if (!this.notebook) {
-      teile.push(el('p', 'binf-lektion-meldung', `Das Notebook „${l.notebook}“ fehlt. Es gehört in denselben Ordner wie die Lektion.`));
+      teile.push(el('p', 'binf-lektion-meldung', `Das Notebook „${l.notebook}“ fehlt oder lässt sich nicht lesen. Es gehört in denselben Ordner wie die Lektion.`));
     }
     if (l.ziele?.length && !bearbeiten) {
       teile.push(el('p', '', 'Das kannst du danach:'), el('ul', '', ...l.ziele.map(z => el('li', '', ...satz(z).childNodes))));

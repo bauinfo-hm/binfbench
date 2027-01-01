@@ -1,6 +1,7 @@
 // Prüft Lektionen im Browser: node tests/lektion.spec.mjs [chromium|firefox|webkit] [dist] [Titel]
 import { createServer } from 'node:http';
 import { readFileSync, createReadStream, mkdirSync, statSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { extname, join, normalize, resolve } from 'node:path';
 import * as playwright from 'playwright';
 
@@ -40,7 +41,7 @@ const wahr = (bedingung, was) => {
   if (!bedingung) throw new Error(was);
 };
 
-const pruefe = async (titel, tun, { ohneLektion = false, dozent = false, ...optionen } = {}) => {
+const pruefe = async (titel, tun, { leer = false, ohneLektion = false, dozent = false, ...optionen } = {}) => {
   if (!titel.includes(nur) || mehrere !== titel.startsWith('Bildschirme')) return;
   const kontext = await browser.newContext({ locale: 'de-DE', viewport: { width: 1360, height: 850 }, deviceScaleFactor: process.env.BILDER ? 2 : 1, serviceWorkers: 'block', ...optionen, ...(mehrere ? { viewport: null, deviceScaleFactor: undefined } : {}) });
   const seite = await kontext.newPage();
@@ -54,7 +55,7 @@ const pruefe = async (titel, tun, { ohneLektion = false, dozent = false, ...opti
       for (const [path, content] of dateien) {
         await c.save(path, path.endsWith('.ipynb') ? { type: 'notebook', format: 'json', content: JSON.parse(content), path, name: path } : { type: 'file', format: 'text', content, path, name: path });
       }
-    }, [[NOTEBOOK, material(NOTEBOOK)], ...(ohneLektion ? [] : [[LEKTION, material(LEKTION)]])]);
+    }, leer ? [] : [[NOTEBOOK, material(NOTEBOOK)], ...(ohneLektion ? [] : [[LEKTION, material(LEKTION)]])]);
     // JupyterLab selbst meldet beim Start Fehler ohne Text, WebKit dort manchmal auch ein fehlendes Element.
     await seite.waitForFunction(() => window.jupyterapp.restored.then(() => true));
     seite.on('pageerror', e => !/^\[?undefined\]?$/.test(e?.message) && (kaputt.push(String(e?.message)), process.env.LAUT && console.log(titel.slice(0, 12), Date.now() - start, e)));
@@ -144,6 +145,22 @@ await Promise.all([
     const original = await seite.evaluate(async p => JSON.stringify((await window.jupyterapp.serviceManager.contents.get(p, { content: true })).content), NOTEBOOK);
     wahr(!original.includes('binf_lektion'), 'Das Original wurde verändert');
   }),
+
+  pruefe('Hochgeladen: Lektion starten, wieder öffnen und vorführen', async (seite, kontext) => {
+    // Hochgeladene Dateien liegen anders im Speicher als gespeicherte.
+    const [wahl] = await Promise.all([seite.waitForEvent('filechooser'), seite.locator('.jp-FileBrowser jp-button:has(svg[data-icon="ui-components:file-upload"])').first().click()]);
+    await wahl.setFiles([NOTEBOOK, LEKTION].map(d => fileURLToPath(new URL(`material/lektion/${d}`, import.meta.url))));
+    await seite.locator('.jp-DirListing-item', { hasText: LEKTION }).dblclick();
+    await seite.getByRole('button', { name: 'Lektion starten' }).click();
+    await fuss(seite).getByText('Das kannst du danach').waitFor({ timeout: 30_000 });
+    await seite.locator('.lm-TabBar-tab', { hasText: LEKTION }).click();
+    await seite.locator('.binf-lektion-seite').getByRole('button', { name: 'Bearbeiten' }).click();
+    await seite.locator('.binf-lektion-seite .binf-lektion-titel').nth(1).click();
+    await seite.locator('.binf-lektion-zellen label', { hasText: 'printHello' }).first().waitFor();
+    await seite.locator('.binf-lektion-seite').getByRole('button', { name: 'Fertig' }).click();
+    await vorfuehren(seite, kontext, seite.locator('.binf-lektion-seite').getByRole('button', { name: 'Vorführen', exact: true }));
+    await seite.locator('#binf-regie').getByText('Wo rechnet ihr im Studium').waitFor({ timeout: 30_000 });
+  }, { dozent: true, leer: true }),
 
   pruefe('Nach dem Sprung kennt Python die früheren Schritte', async seite => {
     await oeffnen(seite, LEKTION);
