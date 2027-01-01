@@ -452,6 +452,80 @@ const ki = () => pruefe('KI fragen: Zustimmung, Antworten zeigen ins Modell, Skr
   await k(s, 'Ohne Schlüssel fragen').click();
   gleich(/# Meine Frage\nOhne Schlüssel$/.test(await s.getByLabel('Dieser Text wird kopiert').inputValue()), true, 'Text zum Kopieren');
 });
+/** So spricht eine Lektion mit dem eingebetteten Modell. */
+const einbetten = () => pruefe('Eingebettet in eine Lektion: Modelle, Ansicht, Auswahl, Werkzeuge, IDS, nichts merken', async mit => {
+  const s = mit(await neu()), rahmen = `<!doctype html><html lang="de"><title>Rahmen</title><body style="margin:0"><iframe title="Modell" src="ifc/?eingebettet" style="width:100%;height:700px;border:0"></iframe><script>
+    const f = document.querySelector('iframe'), offen = new Map(); let n = 0; window.ereignisse = [];
+    window.bereit = new Promise(r => addEventListener('message', e => { const d = e.data; if (e.source !== f.contentWindow) return;
+      if (d.art === 'bereit') r(d); else if (offen.has(d.nr)) { offen.get(d.nr)(d.art === 'fehler' ? { fehler: d.text } : d.ergebnis); offen.delete(d.nr); } else ereignisse.push(d); }));
+    window.tun = (tun, x = {}) => new Promise(r => { offen.set(++n, r); f.contentWindow.postMessage({ binfIfc: 1, nr: n, tun, ...x }, location.origin); });
+  </script>`;
+  await s.route(`${basis}/rahmen.html`, r => r.fulfill({ contentType: 'text/html', body: rahmen }));
+  await s.goto(`${basis}/rahmen.html`);
+  const tun = (was, x) => s.evaluate(([a, b]) => window.tun(a, b), [was, x]), i = s.frameLocator('iframe'), zahl = async o => o.count();
+  await s.evaluate(() => window.bereit);
+  const laden = (...namen) => s.evaluate(async l => window.tun('modelle', { modelle: await Promise.all(l.map(async name => ({ name, daten: await (await fetch(`ifc/${name}`)).blob() }))) }), namen);
+  gleich((await laden('beispielhaus.ifc')).modelle, [{ name: 'beispielhaus.ifc', bauteile: 70 }], 'geladen');
+  gleich([await zahl(i.locator('#kopf:visible')), await zahl(i.locator('.werkzeugleiste button:visible')), await zahl(i.locator('canvas.modellbild'))], [0, 0, 1], 'ohne Werkzeuge');
+
+  // Ohne das Werkzeug „waehlen“ tut ein Klick nichts, mit ihm erfährt die Lektion, was gewählt ist.
+  const mitte = { position: { x: 640, y: 380 } };
+  await i.locator('canvas.modellbild').click(mitte);
+  gleich(await s.evaluate(() => ereignisse.filter(e => e.art === 'auswahl').length), 0, 'Auswahl ohne Erlaubnis');
+  await tun('werkzeuge', { werkzeuge: ['waehlen', 'eigenschaften', 'schnitt'] });
+  await i.locator('canvas.modellbild').click(mitte);
+  await s.waitForFunction(() => ereignisse.some(e => e.art === 'auswahl' && e.auswahl.length === 1 && /^[\w$]{22}$/.test(e.auswahl[0].guid)));
+  await i.locator('.details h2').waitFor();
+  gleich(await zahl(i.locator('.werkzeugleiste button:visible')), 1, 'nur Schnitt');
+  gleich(/„fliegen“ gibt es nicht/.test((await tun('werkzeuge', { werkzeuge: ['fliegen'] })).fehler), true, 'unbekanntes Werkzeug');
+
+  // Eine Ansicht geht hinaus und kommt genauso wieder herein, auch nach einem anderen Modell dazwischen.
+  const wand = '0vusBcb2z8FgdHq2ZzEmb8', text = readFileSync(new URL('../ifc/public/beispielhaus.ifc', import.meta.url), 'utf8');
+  const ids = art => [...text.matchAll(new RegExp(`=${art}\\('([^']{22})'`, 'g'))].map(x => x[1]);
+  const ansicht = { ifcAnsicht: 1, kamera: { ort: [20, -15, 12], ziel: [5, 4, 2], format: 1.95 }, schnitt: { achse: 'hoehe', lage: 1.2, umgekehrt: false }, gruppen: { titel: 'Zwei Gruppen', liste: [{ name: 'Wände', farbe: '#0072b2', bauteile: ids('IFCWALL') }] }, auswahl: [wand], verborgen: ids('IFCDOOR').sort(), mass: [[0, 0, 0], [5, 0, 0]] };
+  gleich(await tun('ansicht', { ansicht }), { fehlen: 0 }, 'Ansicht gesetzt');
+  const sortiert = a => ({ ...a, kamera: { ...a.kamera, format: 0 }, verborgen: a.verborgen?.sort(), gruppen: a.gruppen && { ...a.gruppen, liste: a.gruppen.liste.map(g => ({ ...g, bauteile: g.bauteile.sort() })) } });
+  const lesen = async () => sortiert((await tun('ansichtLesen')).ansicht);
+  const erste = await lesen();
+  gleich(Object.fromEntries(Object.entries(erste).sort()), Object.fromEntries(Object.entries(sortiert(ansicht)).sort()), 'Ansicht gelesen');
+  await i.locator('.legende').getByText('Wände').waitFor();
+  await bild(s, 'eingebettet');
+  await laden('beispielhaus-technik.ifc');
+  gleich(Object.entries(await lesen()).filter(x => x[1]).map(x => x[0]), ['ifcAnsicht', 'kamera'], 'neues Modell ohne Schnitt, Maß und Farben vom alten');
+  // Eine neue Fassung derselben Planung hat andere Prüfsummen und Nummern, aber dieselben GlobalIds.
+  await laden('beispielhaus-v02.ifc');
+  const neuer = await tun('ansicht', { ansicht: { ...ansicht, auswahl: [wand, 'gibtesnichtgibtesnicht'] } });
+  gleich([neuer.fehlen >= 1 && neuer.fehlen < 6, (await lesen()).auswahl], [true, [wand]], 'Ansicht in der neuen Fassung');
+  gleich(await Promise.all([{ ifcAnsicht: 2 }, { ifcAnsicht: 1, auswahl: 'x' }, { ifcAnsicht: 1, kamera: { ort: [1], ziel: [] } }].map(async a => !!(await tun('ansicht', { ansicht: a })).fehler)), [true, true, true], 'falsche Ansichten');
+
+  // Prüfen
+  await laden('beispielhaus.ifc');
+  const r = await tun('pruefen', { ids: readFileSync(new URL('../ifc/public/beispielpruefung.ids', import.meta.url), 'utf8') });
+  gleich([r.erfuellt, r.anforderungen.some(a => a.lage === 'schlecht' && a.durchgefallen[0].guid && a.durchgefallen[0].grund), r.anforderungen.some(a => a.lage === 'gut')], [false, true, true], 'Ergebnis der Prüfung');
+  gleich(/nicht als IDS/.test((await tun('pruefen', { ids: '<quatsch' })).fehler), true, 'kaputte IDS');
+  await tun('design', { design: 'dunkel' });
+  await i.locator('html[data-design=dunkel]').waitFor();
+  await bild(s, 'eingebettet-dunkel');
+
+  // Der Beamer spiegelt das Bild, ohne das Modell ein zweites Mal zu laden.
+  if (name !== 'webkit') {
+    gleich(await s.evaluate(async () => {
+      const v = document.createElement('video');
+      v.muted = true;
+      v.srcObject = document.querySelector('iframe').contentDocument.querySelector('canvas.modellbild').captureStream();
+      await window.tun('neuZeichnen');
+      await v.play();
+      return v.videoWidth > 300;
+    }), true, 'gespiegeltes Bild');
+  }
+  // Nachrichten von anderswo zählen nicht, und die eigene Arbeit bleibt unberührt.
+  gleich(await s.evaluate(async () => {
+    const w = document.querySelector('iframe').contentWindow, vorher = ereignisse.length;
+    w.eval("postMessage({ binfIfc: 1, nr: 999, tun: 'ansichtLesen' }, location.origin)");
+    await new Promise(r => setTimeout(r, 400));
+    return [ereignisse.slice(vorher).some(e => e.nr === 999), (await indexedDB.databases()).some(d => d.name === 'binf-ifc')];
+  }), [false, false], 'fremde Nachricht, gemerkte Arbeit');
+});
 const tasten = () => pruefe('Mit der Tastatur drehen, Auswahl aufheben', async mit => {
   const s = mit(await haus());
   await s.locator('canvas').focus();
@@ -469,7 +543,7 @@ await zugleich([ansehen, pruefen, liste, vergleich, anmerken, ausschalten]);
 await zugleich([check, schreiben, kosten, weiter, tasten]);
 await zugleich([lesen]);
 await zugleich([programmieren]);
-await zugleich([ki]);
+await zugleich([ki, einbetten]);
 
 if (dienstordner) {
   const hash = createHash('sha256').update(KEY).digest('hex'), SCHLUESSEL = join(mkdtempSync(join(tmpdir(), 'bench-ifc-')), 'liste');
