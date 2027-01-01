@@ -133,6 +133,8 @@ Alles für Lehrende erscheint erst im Dozentenmodus, auch der Hinweis, dass es z
 4. Die Knöpfe der Referentenansicht sind Piktogramme, beim Zeigen mit der Maus erscheint, was sie tun.
 5. Am Ende „Mitschrift herunterladen“: ein gewöhnliches Notebook mit allem, was zu sehen war, auch dem live geschriebenen Code.
 
+Dein Notebook gibt vor, was die Studierenden sehen: Rollst du, rollt der Beamer mit, die oberste Zeile ist in beiden Fenstern dieselbe. Passt wegen der größeren Schrift weniger auf den Beamer, zeigt eine gestrichelte Linie in deinem Notebook, wo das Bild dort endet. Fragen und Antworten werden so weit verkleinert, bis sie ganz auf den Beamer passen.
+
 Weiter und zurück geht es mit Bild ab und Bild auf, also auch mit einem Presenter. B schaltet den Beamer schwarz.
 
 **Gemeinsam programmieren:** Im Formular klickt man die Zeilen an, die erst in der Vorlesung entstehen, und beschreibt, was dort hineinkommt. Auf dem Beamer und im Skript der Studierenden steht an der Stelle „# Lücke 2: …“, den Code sieht nur die Referentenansicht. „Weiter“ springt zur nächsten Lücke und markiert sie. Dort stehen die Musterlösung und die eigene Erklärung dazu. Ob man selbst tippt oder die Lösung einsetzt, entscheidet man in dem Moment: Das nächste „Weiter“ füllt eine leere Lücke, der Knopf daneben ersetzt auch einen angefangenen Versuch, „Alle füllen“ erledigt den Rest auf einmal.
@@ -158,7 +160,7 @@ Der Dienst dazu läuft auf einem Server des iabi e.V. Seine Adresse steht in der
 
 ### Aufbau
 
-`extensions/lektion/src/format.ts` beschreibt das Format und baut daraus das Arbeits-Notebook, `ablauf.ts` geht die Schritte durch, `uebungen.ts` enthält die Übungen zum Anfassen, `luecken.ts` das Leeren und Füllen von Lücken, `publikum.ts` spiegelt sie in das Fenster für den Beamer, `regie.ts` ist die Referentenansicht, `bildschirme.ts` die Auswahl der Bildschirme. Der Selbstcheck liegt in `pakete/binf/src/binf/lektion.py`. Eine Zelle wird über ihre Nummer und ihren Anfang gefunden, kleine Änderungen am Notebook stören also nicht. Ein Beispiel liegt in `tests/material/lektion`.
+`extensions/lektion/src/format.ts` beschreibt das Format und baut daraus das Arbeits-Notebook, `ablauf.ts` geht die Schritte durch, `uebungen.ts` enthält die Übungen zum Anfassen, `luecken.ts` das Leeren und Füllen von Lücken, `publikum.ts` spiegelt sie in das Fenster für den Beamer, `gleichlauf.ts` ordnet die Stellen beider Fenster einander zu, `regie.ts` ist die Referentenansicht, `bildschirme.ts` die Auswahl der Bildschirme. Der Selbstcheck liegt in `pakete/binf/src/binf/lektion.py`. Eine Zelle wird über ihre Nummer und ihren Anfang gefunden, kleine Änderungen am Notebook stören also nicht. Ein Beispiel liegt in `tests/material/lektion`.
 
 ## SQL und Datenbanken
 

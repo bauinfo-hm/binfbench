@@ -72,6 +72,7 @@ Geht nur ein gespiegelter Bildschirm, nimm „Vorführen auf einem Bildschirm“
 | Du möchtest … | So geht es |
 |---|---|
 | weiter oder zurück | Bild ab, Bild auf, auch mit einem Presenter |
+| eine andere Stelle zeigen | im Notebook rollen, der Beamer geht mit. Was unter der gestrichelten Linie steht, sehen die Studierenden noch nicht. |
 | dass alle zu dir schauen | Taste B, der Beamer wird schwarz |
 | eine Lücke füllen | selbst tippen, oder „Weiter“ setzt die Musterlösung ein |
 | mehr Zeit für die Eigenarbeit | „+1 min“ |

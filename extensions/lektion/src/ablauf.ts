@@ -9,7 +9,7 @@ import { BoxLayout, Widget } from '@lumino/widgets';
 import { el, knopf, satz, symbol } from './bau.ts';
 import { beiWechsel, istDozent } from './dozent.ts';
 import { type Art, ARTEN, type IArbeit, type IArbeitsschritt, MERKMAL, type Stufe, stufen } from './format.ts';
-import { zeileAn, zeileZeigen } from './marke.ts';
+import { zeileAn, zeileHolen, zeileZeigen } from './marke.ts';
 import { ersetzen, fuellen, istLeer, lueckeFinden } from './luecken.ts';
 import { fehlerzeile, type IUebung, ordnen, werte } from './uebungen.ts';
 
@@ -82,7 +82,12 @@ export class Ablauf {
 
     // Das Layout kennt nur feste Höhen, der Text darin ist mal lang und mal kurz.
     const messen = new ResizeObserver(() => requestAnimationFrame(() => {
-      const hoehe = `${Math.ceil(Math.min(this.innen.scrollHeight + 1, panel.node.clientHeight * 0.55))}px`;
+      // Eine große Übung bekommt den Platz, den kurzer Code darüber nicht braucht.
+      const zellen = this.zellen().map(z => z.node.getBoundingClientRect());
+      const code = zellen.length ? Math.max(70, zellen.at(-1)!.bottom - zellen[0].top + 24) : 70;
+      const ganz = panel.node.clientHeight;
+      const grenze = Math.max(ganz * 0.55, Math.min(ganz * 0.8, panel.content.node.clientHeight + this.fuss.node.clientHeight - code));
+      const hoehe = `${Math.ceil(Math.min(this.innen.scrollHeight + 1, grenze))}px`;
       if (this.fuss.node.style.minHeight !== hoehe) {
         this.fuss.node.style.minHeight = this.fuss.node.style.maxHeight = hoehe;
         panel.fit();
@@ -649,6 +654,7 @@ export class Ablauf {
       return;
     }
     zeileZeigen(zelle, zeile);
+    zeileHolen(zelle, zeile);
     content.activeCellIndex = content.widgets.indexOf(zelle);
     content.mode = 'edit';
     const text = zelle.editor.getLine(zeile) ?? '';
@@ -912,12 +918,19 @@ export class Ablauf {
     return null;
   }
 
+  private stelle = '';
   /** Zeilen zählen über alle Codezellen des Schritts, wenn es mehrere sind. */
   private zeileZeigen(zeile: number): Cell | null {
     for (const zelle of this.code()) {
       const anzahl = zelle.model.sharedModel.getSource().split('\n').length;
       if (zeile <= anzahl) {
         zeileZeigen(zelle, zeile);
+        const stelle = [this.arbeit.schritt, this.stufe, zeile, zelle.id].join();
+        if (stelle !== this.stelle) {
+          // Nur beim Wechsel, sonst ließe sich nicht mehr wegrollen.
+          this.stelle = stelle;
+          zeileHolen(zelle, zeile);
+        }
         return zelle;
       }
       zeile -= anzahl;
