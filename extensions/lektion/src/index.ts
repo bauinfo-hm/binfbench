@@ -11,7 +11,7 @@ import { Ablauf } from './ablauf.ts';
 import { el, knopf } from './bau.ts';
 import { LektionSeite } from './bearbeiten.ts';
 import { entwurf, type IArbeit, lesen, MERKMAL, notebookAus, schreiben, textAus, verloren, zusammenbauen } from './format.ts';
-import { beiWechsel, istDozent, schalten } from './dozent.ts';
+import { adresse, ausschalten, beiWechsel, istDozent } from './dozent.ts';
 import { Vorfuehrung } from './vorfuehren.ts';
 
 const ID = 'binfbench-lektion';
@@ -68,7 +68,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
       const lektion = lesen(textAus(await contents.get(pfad, { content: true, type: 'file', format: 'text' })));
       const quelle = notebookAus(await contents.get(PathExt.join(PathExt.dirname(pfad), lektion.notebook), { content: true, type: 'notebook' }));
       const weg = verloren(lektion, quelle);
-      if (weg.length) {
+      if (weg.length && istDozent()) {
         Notification.warning(`${weg.length === 1 ? 'Eine Zelle' : `${weg.length} Zellen`} der Lektion gibt es im Notebook nicht mehr (Schritt ${[...new Set(weg.map(w => w.schritt))].join(', ')}). Unter „Bearbeiten“ wählst du sie neu.`, { autoClose: 12000 });
       }
       const neu = zusammenbauen(lektion, quelle, () => crypto.randomUUID().slice(0, 13));
@@ -129,10 +129,10 @@ const plugin: JupyterFrontEndPlugin<void> = {
     void restorer?.restore(offene, { command: 'docmanager:open', args: w => ({ path: w.context.path, factory: 'Lektion' }), name: w => w.context.path });
 
     // ---- Notebooks -----------------------------------------------------------------------
-    /** Gibt es zu einem Notebook eine Lektion, steht das darüber. */
+    /** Gibt es zu einem Notebook eine Lektion, sehen Lehrende das darüber. */
     const hinweis = async (panel: NotebookPanel) => {
       const pfad = panel.context.path.replace(/\.ipynb$/, '.lektion');
-      if (!(await gibtEs(pfad).catch(() => false)) || panel.isDisposed || [...panel.contentHeader.children()].some(w => w.hasClass('binf-lektion-hinweis'))) {
+      if (!istDozent() || !(await gibtEs(pfad).catch(() => false)) || !istDozent() || panel.isDisposed || Ablauf.von(panel) || [...panel.contentHeader.children()].some(w => w.hasClass('binf-lektion-hinweis'))) {
         return;
       }
       const zeile = new Widget();
@@ -188,17 +188,28 @@ const plugin: JupyterFrontEndPlugin<void> = {
       }
     });
     commands.addCommand(`${ID}:dozent`, {
-      label: () => (istDozent() ? 'Dozentenmodus ausschalten' : 'Dozentenmodus einschalten'),
-      caption: 'Lektionen erstellen, bearbeiten und mit Referentenansicht vorführen',
+      label: 'Dozentenmodus ausschalten',
+      caption: 'Zeigt die BINF Bench so, wie Studierende sie sehen',
       describedBy: { args: { type: 'object', properties: {} } },
+      isVisible: istDozent,
+      isEnabled: istDozent,
       execute: () => {
-        schalten();
-        if (istDozent()) {
-          Notification.success('Dozentenmodus ist an. Lektionen kannst du jetzt vorführen und bearbeiten. Neue legst du im geöffneten Notebook unter „Mehr“ an.', { autoClose: 9000 });
-        }
+        ausschalten();
+        Notification.info(`Dozentenmodus ist aus. Du siehst jetzt, was Studierende sehen. Wieder einschalten: ${adresse()} öffnen.`, {
+          autoClose: false, actions: [{ label: 'Link kopieren', callback: () => void navigator.clipboard?.writeText(adresse()) }]
+        });
       }
     });
-    beiWechsel(() => [`${ID}:erstellen`, `${ID}:dozent`].forEach(id => commands.notifyCommandChanged(id)));
+    beiWechsel(() => {
+      [`${ID}:erstellen`, `${ID}:dozent`].forEach(id => commands.notifyCommandChanged(id));
+      if (!istDozent()) {
+        Vorfuehrung.beenden();
+      }
+      notebooks.forEach(panel => {
+        [...panel.contentHeader.children()].filter(w => w.hasClass('binf-lektion-hinweis')).forEach(w => w.dispose());
+        void hinweis(panel);
+      });
+    });
     palette?.addItem({ command: `${ID}:dozent`, category: 'BINF Bench' });
     palette?.addItem({ command: `${ID}:erstellen`, category: 'BINF Bench' });
     shell.currentChanged?.connect(() => commands.notifyCommandChanged(`${ID}:erstellen`));
