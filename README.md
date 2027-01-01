@@ -217,23 +217,26 @@ Unter https://bauinfo-hm.github.io/binfbench/ifc/ lassen sich IFC-Modelle ansehe
 |---|---|
 | Aufbau | ein oder mehrere Modelle öffnen (`.ifc`, `.ifczip`, IFC2x3 bis IFC4.3), nach Geschoss oder Bauteilart durchgehen, suchen, ein- und ausblenden |
 | Eigenschaften | alles, was die Datei über das gewählte Bauteil weiß, deutsch und mit dem Namen aus IFC. „So steht es in der Datei“ zeigt die Zeile selbst, mit Zeilennummer und anklickbaren Verweisen. |
-| Werkzeuge | Hinzoomen, Ausblenden, Nur das, Durchsicht, Schnitt, Messen, Einfärben nach Bauteilart, Geschoss, Material, Modell, Feuerwiderstand, tragend, außen |
-| Prüfen: Modell-Check | acht häufige Fehler auf einen Klick, etwa doppelte Bauteile, fehlendes Geschoss, fehlende Eigenschaften, mit Erklärung und Abhilfe |
+| Werkzeuge | Hinzoomen, Ausblenden, Nur das, Durchsicht, Messen, Einfärben nach Bauteilart, Geschoss, Material, Modell, Feuerwiderstand, tragend, außen. Der Würfel oben rechts und die Tasten 1 bis 6 zeigen das Modell von einer Seite. |
+| Schnitt | waagrecht, längs oder quer, mit schraffierten Schnittflächen. Verschieben geht am Griff im Modell, am Regler oder mit einem Klick auf ein Geschoss. „Zeichnung“ macht daraus einen Grundriss oder Schnitt im Maßstab als SVG auf A3. |
+| Prüfen: Modell-Check | acht häufige Fehler, gleich beim Öffnen von „Prüfen“, etwa doppelte Bauteile, fehlendes Geschoss, fehlende Eigenschaften, mit Erklärung und Abhilfe |
 | Prüfen: Anforderungen | eine IDS-Datei prüfen und das Ergebnis einfärben, Anforderungen im Formular selbst schreiben, bearbeiten und als `.ids` speichern |
 | Prüfen: Kollisionen | Bauteile finden, die ineinanderstecken oder zu eng stehen, auch zwischen zwei Modellen |
-| Prüfen: Fassungen vergleichen | was zwischen zwei Ständen eines Modells neu, geändert oder weg ist, mit Farben, Vorher und Nachher und einer Liste der Änderungen |
-| Anmerkungen | Blick, Bauteil und Text festhalten, als BCF speichern und laden. Fehler aus einer Prüfung werden auf Klick zu Anmerkungen. |
-| Liste | Bauteile und Mengen als Tabelle mit Summen. „Mengen und Kosten“ fasst nach Kostengruppe (DIN 276), Material, Bauteilart, Typ oder Geschoss zusammen und rechnet mit eigenen Preisen. Beides als CSV. |
+| Prüfen: Fassungen | was zwischen zwei Ständen eines Modells neu, geändert oder weg ist, mit Farben, Vorher und Nachher und einer Liste der Änderungen |
+| Anmerkungen | auf eine Stelle klicken und aufschreiben, was auffällt. Im Modell sitzt dort eine nummerierte Nadel, Blick und Bild sind dabei. Antworten, Status, als BCF speichern und laden. Fehler aus einer Prüfung werden auf Klick zu Anmerkungen. |
+| Liste | Bauteile und Mengen als Tabelle unter dem Modell: filtern (auch „Material: Beton“), gruppieren mit Zwischensummen, Spalten wählen, sortieren, das Modell nach einer Spalte einfärben. „Mengen und Kosten“ fasst nach Kostengruppe (DIN 276), Material, Bauteilart, Typ oder Geschoss zusammen und rechnet mit eigenen Preisen. Beides als CSV. |
 | Live | gemeinsam dasselbe Modell aus demselben Blickwinkel ansehen |
 
 - Zum Üben gibt es ein Beispielhaus, dazu eine umgeplante Fassung zum Vergleichen, eine Haustechnik mit fünf absichtlichen Kollisionen und eine IDS-Datei, von deren sechs Anforderungen das Haus drei nicht erfüllt.
+- Die Ränder zwischen den Fenstern lassen sich ziehen, auch mit den Pfeiltasten. Ein Doppelklick stellt die übliche Größe wieder her.
+- Die Knöpfe zeigen Symbole. Was sie tun, steht im Tooltip, am Handy bei langem Drücken. „Beschriftungen“ unten links blendet die Wörter dauerhaft ein.
 - Die letzte Arbeit merkt sich der Browser. „Weiterarbeiten“ auf der Anfangsseite holt sie zurück, „Vergessen“ löscht sie.
 - Ein Link kann ein Modell öffnen, zum Beispiel aus Moodle, siehe [Zusätze im Link](docs/nachschlagen.md#zusätze-im-link-der-ifc-modell-umgebung).
 - **Live-Runde:** Im Dozentenmodus startet man sie unter „Live“ mit demselben Dozentenschlüssel wie in der Programmierumgebung. Ein zweites Fenster für den Beamer zeigt nur das Modell, dazu ID und QR-Code. „Modelle verteilen“ gibt eigene Dateien an alle in der Runde, gepackt höchstens 5 MB. Modelle mit öffentlicher Adresse holt sich jeder selbst dort. Studierende sehen Blick, Auswahl, Schnitt, Farben und Anmerkung von vorn. Wer selbst dreht, schaut allein weiter und kommt mit einem Klick zurück. Abstimmen, Rückmeldungen und Kommentare gehen wie in der Programmierumgebung.
 - Der Vergleich ordnet Bauteile über die GlobalId zu. Vergibt ein Programm beim Exportieren neue, geht er nicht, und die Seite sagt das.
 - Die Kostengruppe ist abgeleitet aus Bauteilart, `IsExternal`, `LoadBearing` und dem vordefinierten Typ, außer die Datei enthält eine Klassifikation nach DIN 276. Fehlt ein Volumen in der Datei, rechnet die Seite es aus dem Körper und schreibt das dazu.
 - Das IDS-Formular kennt Bauteilart, eine Einschränkung und Angaben wie Eigenschaft, Attribut, Material und Klassifikation. Aufwendigere Anforderungen einer geladenen Datei bleiben unverändert erhalten.
-- Grenzen: Es gibt kein Bearbeiten der Modelle und keine Pläne. Modelle ab etwa 400 MB nimmt die Seite nicht an. Der Browser braucht WebGL 2.
+- Grenzen: Es gibt kein Bearbeiten der Modelle. Zeichnungen zeigen nur die Linien, ohne Maße und Beschriftung, und gehen bis 4000 geschnittene oder sichtbare Bauteile. Modelle ab etwa 400 MB nimmt die Seite nicht an. Der Browser braucht WebGL 2.
 
 Code und Hinweise zur Entwicklung: [docs/entwickeln.md](docs/entwickeln.md#die-ifc-modell-umgebung).
 

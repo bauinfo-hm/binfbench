@@ -1,10 +1,10 @@
 /** Modell-Check: häufige Fehler, die man ohne Anforderungen findet. Ein Klick, keine Einstellungen. */
 import type { Anmerkungen } from './anmerkungen.ts';
-import { alsCsv, befund, formen, type IFund, type Lage, rufname } from './befund.ts';
-import { ANFANGS_AUS, einzahl, menge } from './begriffe.ts';
-import { geprueft } from './farben.ts';
+import { alsCsv, befund, bilanz, formen, type IFund, type Lage, rufname } from './befund.ts';
+import { ANFANGS_AUS, einzahl } from './begriffe.ts';
 import type { Modell } from './lesen.ts';
-import { el, hinweis, satz, taste } from './oberflaeche.ts';
+import { bildtaste, el, hinweis, satz, symbol } from './oberflaeche.ts';
+import type { IWerkzeug } from './pruefen.ts';
 import type { ITeil } from './szene.ts';
 import type { Umgebung } from './umgebung.ts';
 
@@ -38,13 +38,13 @@ const geschossVon = (m: Modell, id: number, tiefe = 0): string => m.geschoss(id)
 
 const regeln = (u: Umgebung): IRegel[] => [
   {
-    titel: 'Kennungen sind eindeutig', sonst: 'schlecht', gut: 'Jede GlobalId kommt nur einmal vor.',
+    titel: 'Doppelte Kennungen', sonst: 'schlecht', gut: 'Jede GlobalId kommt nur einmal vor.',
     warum: 'Über die GlobalId finden Anmerkungen, Prüfungen und der Vergleich zweier Fassungen ihr Bauteil. Kommt sie doppelt vor, ist unklar, welches gemeint ist.',
     tun: 'Meist wurde ein Bauteil samt Kennung kopiert oder Modelle wurden zusammengeführt. Im Zeichenprogramm das Bauteil neu anlegen und noch einmal exportieren.',
     finden: m => m.doppelteKennungen().flatMap(ids => ids.map(id => ({ modell: m, id, text: `${einzahl(m.klasseVon(id))}, ${m.guid(id)}` })))
   },
   {
-    titel: 'Nichts liegt doppelt übereinander', sonst: 'schlecht', gut: 'Kein Bauteil steckt genau in einem zweiten.',
+    titel: 'Doppelte Bauteile', sonst: 'schlecht', gut: 'Kein Bauteil steckt genau in einem zweiten.',
     warum: 'Zwei gleiche Bauteile am selben Ort sieht man im Bild nicht. In den Mengen zählen sie aber doppelt.',
     tun: 'Eines der beiden im Zeichenprogramm löschen. Oft entstehen sie beim Kopieren zwischen Geschossen.',
     finden: async (m, teile) => {
@@ -60,35 +60,35 @@ const regeln = (u: Umgebung): IRegel[] => [
     }
   },
   {
-    titel: 'Jedes Bauteil hat ein Geschoss', sonst: 'schlecht', gut: 'Alle Bauteile sind einem Geschoss zugeordnet.',
+    titel: 'Ohne Geschoss', sonst: 'schlecht', gut: 'Alle Bauteile sind einem Geschoss zugeordnet.',
     warum: 'Ohne Geschoss fehlt das Bauteil, sobald jemand Mengen je Geschoss auswertet oder ein Geschoss einzeln ansieht.',
     tun: 'Im Zeichenprogramm die Ebene oder das Referenzgeschoss des Bauteils prüfen. Gelände und Außenanlagen dürfen ohne Geschoss sein.',
     finden: je((m, t) => !geschossVon(m, t.id) && einzahl(t.klasse))
   },
   {
-    titel: 'Jedes Bauteil hat eine Klasse', sonst: 'hinweis', gut: 'Kein Bauteil ist nur ein Platzhalter.',
+    titel: 'Ohne Klasse', sonst: 'hinweis', gut: 'Kein Bauteil ist nur ein Platzhalter.',
     warum: 'IfcBuildingElementProxy heißt: Das Programm wusste nicht, was das ist. Wer später alle Wände oder Stützen sucht, findet es nicht.',
     tun: 'Beim Exportieren die Zuordnung der Kategorien zu IFC-Klassen anpassen, in Revit zum Beispiel über „IfcExportAs“.',
     finden: je((_, t) => t.klasse === 'IfcBuildingElementProxy' && 'IfcBuildingElementProxy')
   },
   {
-    titel: 'Jedes Bauteil hat einen Namen', sonst: 'hinweis', gut: 'Alle Bauteile haben einen Namen.',
+    titel: 'Ohne Namen', sonst: 'hinweis', gut: 'Alle Bauteile haben einen Namen.',
     warum: 'In Listen und Anmerkungen ist ein Bauteil ohne Namen kaum wiederzufinden.', tun: 'Im Zeichenprogramm einen Namen oder Typnamen vergeben.',
     finden: je((m, t) => !m.nameVon(t.id).trim() && m.guid(t.id))
   },
   {
-    titel: 'Jedes Bauteil hat Eigenschaften', sonst: 'hinweis', gut: 'Zu allen Bauteilen stehen Eigenschaften oder Mengen in der Datei.',
+    titel: 'Ohne Eigenschaften', sonst: 'hinweis', gut: 'Zu allen Bauteilen stehen Eigenschaften oder Mengen in der Datei.',
     warum: 'Ohne Eigenschaften ist das Modell nur ein Bild. Tragfähigkeit, Brandschutz oder Mengen lassen sich nicht auswerten.',
     tun: 'Beim Exportieren die „Property Sets“ und „Base Quantities“ einschalten.',
     finden: je((m, t) => !m.hatSaetze(t.id) && einzahl(t.klasse))
   },
   {
-    titel: 'Jedes Bauteil hat ein Material', sonst: 'hinweis', gut: 'Zu allen Bauteilen steht ein Material in der Datei.',
+    titel: 'Ohne Material', sonst: 'hinweis', gut: 'Zu allen Bauteilen steht ein Material in der Datei.',
     warum: 'Für Mengen, Kosten und Ökobilanz muss klar sein, woraus ein Bauteil besteht.', tun: 'Im Zeichenprogramm ein Material zuweisen. Bei Türen, Fenstern und Technik fehlt es oft, das kann in Ordnung sein.',
     finden: je((m, t) => !m.material(t.id) && einzahl(t.klasse))
   },
   {
-    titel: 'Kein Geschoss ist leer', sonst: 'hinweis', gut: 'In jedem Geschoss stehen Bauteile.',
+    titel: 'Leere Geschosse', sonst: 'hinweis', gut: 'In jedem Geschoss stehen Bauteile.',
     warum: 'Leere Geschosse sind meist Hilfsebenen, die beim Exportieren mitkamen. Sie stören bei Auswertungen nach Geschoss.',
     tun: 'In Revit bei Hilfsebenen „Gebäudegeschoss“ ausschalten.',
     finden: m => {
@@ -98,27 +98,47 @@ const regeln = (u: Umgebung): IRegel[] => [
   }
 ];
 
-export class Check {
-  readonly node = el('div');
+export class Check implements IWerkzeug {
+  readonly titel = 'Modell-Check';
+  readonly hilfe = 'Sucht nach Fehlern, die in vielen Modellen vorkommen: doppelte Bauteile, fehlende Geschosse, fehlende Angaben.';
+  readonly node = el('div', 'stapel');
+  readonly aktionen = el('span', 'aktionen');
+  lage: IWerkzeug['lage'] = null;
   private stand = el('p', 'stand');
-  private inhalt = el('div');
+  private inhalt = el('div', 'stapel');
   private funde: { r: IRegel; funde: IFund[] }[] = [];
   private lauf = 0;
+  private fuer = '';
 
-  constructor(private u: Umgebung, private anmerkungen: Anmerkungen) {
+  constructor(private u: Umgebung, private anmerkungen: Anmerkungen, private geaendert: () => void) {
     this.stand.setAttribute('role', 'status');
-    this.node.append(satz('Sucht nach Fehlern, die in vielen Modellen vorkommen: doppelte Bauteile, fehlende Geschosse, fehlende Angaben.'), taste('ausfuehren', 'Modell prüfen', () => this.pruefen(), '', 'haupt'), this.stand, this.inhalt);
-    u.bei(['modelle'], () => this.leeren());
+    this.node.append(this.stand, this.inhalt);
+    u.bei(['modelle'], () => this.modelle !== this.fuer && this.leeren());
+  }
+  private get modelle(): string {
+    return this.u.modelle.filter(m => m.an).map(m => m.summe).join();
   }
   leeren(): void {
     this.lauf++;
     this.funde = [];
+    this.fuer = '';
+    this.lage = null;
     this.stand.textContent = '';
     this.inhalt.replaceChildren();
+    this.aktionen.replaceChildren();
+    this.geaendert();
+  }
+
+  /** Läuft von selbst, sobald jemand „Prüfen“ öffnet. Das Ergebnis gilt, bis sich die Modelle ändern. */
+  async gezeigt(): Promise<void> {
+    if (this.fuer !== this.modelle) {
+      await this.pruefen();
+    }
   }
 
   private async pruefen(): Promise<void> {
     this.leeren();
+    this.fuer = this.modelle;
     const { u, lauf } = this, modelle = u.modelle.filter(m => m.an), funde: typeof this.funde = [];
     try {
       for (const r of regeln(u)) {
@@ -139,29 +159,32 @@ export class Check {
       return;
     }
     this.funde = funde;
-    this.zeigen(modelle);
+    this.zeigen();
   }
 
-  private zeigen(modelle: Modell[]): void {
-    const { u } = this, offen = this.funde.filter(x => x.funde.length), zaehle = (l: Lage) => offen.filter(x => x.r.sonst === l).length;
+  private zeigen(): void {
+    const { u } = this, offen = this.funde.filter(x => x.funde.length), gut = this.funde.filter(x => !x.funde.length), zaehle = (l: Lage) => offen.filter(x => x.r.sonst === l).length;
     const fehler = zaehle('schlecht'), hinweise = zaehle('hinweis');
-    this.stand.textContent = fehler || hinweise ? `${fehler ? menge(fehler, 'Fehler', 'Fehler') : 'Keine Fehler'}, ${hinweise ? menge(hinweise, 'Hinweis', 'Hinweise') : 'keine Hinweise'}.` : 'Alles in Ordnung.';
-    const betroffen = formen(u, offen.flatMap(x => x.funde));
-    this.inhalt.replaceChildren(...modelle.map(m => el('p', '', el('strong', '', m.name), el('small', '', ` ${m.herkunft}, ${menge(u.szene.von(m).filter(t => !ANFANGS_AUS.has(t.klasse)).length, 'Bauteil', 'Bauteile')}`))),
-      el('div', '', ...this.funde.map(({ r, funde }) => befund(u, funde.length ? r.sonst : 'gut', r.titel, funde.length ? `${r.sonst === 'schlecht' ? 'Fehler' : 'Hinweis'}, ${menge(funde.length, 'Stelle', 'Stellen')}` : r.gut, funde, () => {
+    this.stand.textContent = '';
+    this.lage = { lage: fehler ? 'schlecht' : hinweise ? 'hinweis' : 'gut', kurz: fehler || hinweise ? [fehler && `${fehler} Fehler`, hinweise && `${hinweise} ${hinweise === 1 ? 'Hinweis' : 'Hinweise'}`].filter(Boolean).join(', ') : 'in Ordnung' };
+    const gruppe = el('details', 'bestanden', el('summary', '', symbol('richtig'), el('span', 'name', 'In Ordnung'), el('span', 'marke', String(gut.length))), el('ul', 'darunter', ...gut.map(({ r }) => el('li', '', r.gut))));
+    this.inhalt.replaceChildren(bilanz([['schlecht', fehler, 'Fehler'], ['hinweis', hinweise, hinweise === 1 ? 'Hinweis' : 'Hinweise'], ['gut', gut.length, 'in Ordnung']]),
+      el('div', '', ...offen.sort((a, b) => Number(a.r.sonst === 'hinweis') - Number(b.r.sonst === 'hinweis')).map(({ r, funde }) => {
         const teile = formen(u, funde);
-        return [satz(`**Warum?** ${r.warum}`), ...(funde.length ? [satz(`**Was tun?** ${r.tun}`)] : []), ...(teile.length ? [el('div', 'leiste', taste('zeiger', 'Alle auswählen', () => u.hinsehen(teile)),
-          taste('farbe', 'Einfärben', () => u.ergebnisFaerben({ titel: r.titel, gruppen: geprueft([], teile) })))] : [])];
-      }))),
-      ...(offen.length ? [el('div', 'leiste', ...(betroffen.length ? [taste('notiz', 'Als Anmerkungen', () => this.anmerken(), 'Je Punkt eine Anmerkung mit Blick und Bauteilen. Du kannst sie als BCF weitergeben.')] : []),
-        taste('sichern', 'Ergebnis als CSV', () => alsCsv('Modell-Check.csv', [['Prüfung', 'Bauteil', 'Bauteilart', 'GlobalId', 'Modell', 'Befund'], ...offen.flatMap(({ r, funde }) => funde.map(f => [r.titel, rufname(f.modell, f.id), f.modell.klasseVon(f.id), f.modell.guid(f.id), f.modell.name, f.text]))])))] : []));
+        return befund(u, r.sonst, r.titel, funde.length.toLocaleString('de-DE'), funde, () => [satz(`**Warum?** ${r.warum}`), satz(`**Was tun?** ${r.tun}`)],
+          () => teile.length && u.ergebnisFaerben({ titel: r.titel, gruppen: [{ name: r.titel, farbe: '#d55e00', teile }] }));
+      }), ...(gut.length ? [gruppe] : [])));
+    this.aktionen.replaceChildren(...(offen.length ? [
+      bildtaste('notiz', 'Als Anmerkungen', () => this.anmerken(), 'Je Punkt eine Anmerkung mit Blick und Bauteilen'),
+      bildtaste('sichern', 'Als CSV speichern', () => alsCsv('Modell-Check.csv', [['Prüfung', 'Bauteil', 'Bauteilart', 'GlobalId', 'Modell', 'Befund'], ...offen.flatMap(({ r, funde }) => funde.map(f => [r.titel, rufname(f.modell, f.id), f.modell.klasseVon(f.id), f.modell.guid(f.id), f.modell.name, f.text]))]), 'Alle Stellen als Tabelle')] : []));
+    this.geaendert();
   }
 
   private async anmerken(): Promise<void> {
     const offen = this.funde.filter(x => x.funde.length);
     for (const { r, funde } of offen) {
-      await this.anmerkungen.neu({ titel: `Nicht erfüllt: ${r.titel}`, text: [r.tun, ...funde.slice(0, 10).map(f => `${rufname(f.modell, f.id)}: ${f.text}`), funde.length > 10 ? `und ${funde.length - 10} weitere` : ''].filter(Boolean).join('\n'), art: 'Issue', teile: formen(this.u, funde).slice(0, 500) });
+      await this.anmerkungen.neu({ titel: r.titel, text: [r.tun, ...funde.slice(0, 10).map(f => `${rufname(f.modell, f.id)}: ${f.text}`), funde.length > 10 ? `und ${funde.length - 10} weitere` : ''].filter(Boolean).join('\n'), art: 'Issue', teile: formen(this.u, funde).slice(0, 500) });
     }
-    hinweis(`${offen.length === 1 ? 'Eine Anmerkung' : `${offen.length} Anmerkungen`} angelegt, zu finden unter „Anmerkungen“.`);
+    hinweis(`${offen.length === 1 ? 'Eine Anmerkung' : `${offen.length} Anmerkungen`} angelegt.`);
   }
 }

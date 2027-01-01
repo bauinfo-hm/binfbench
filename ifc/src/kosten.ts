@@ -3,7 +3,7 @@ import { alsCsv } from './befund.ts';
 import { ANFANGS_AUS, mehrzahl, menge, zahl } from './begriffe.ts';
 import { FARBEN } from './farben.ts';
 import type { Modell } from './lesen.ts';
-import { el, knopf, satz, taste } from './oberflaeche.ts';
+import { bildtaste, el, knopf, satz } from './oberflaeche.ts';
 import type { ITeil } from './szene.ts';
 import type { Umgebung } from './umgebung.ts';
 
@@ -64,6 +64,9 @@ const euro = (x: number) => x.toLocaleString('de-DE', { style: 'currency', curre
 
 export class Kosten {
   readonly node = el('div', 'stapel');
+  /** Auswahl und Knöpfe, sie stehen in der Kopfzeile der Liste */
+  readonly leiste = el('span', 'aktionen breit');
+  static readonly hilfe = 'Fasst die Mengen zusammen. Trag einen Preis je Einheit ein, dann steht daneben, was die Gruppe kostet. Die Kostengruppe steht selten in der Datei. Sie wird aus Bauteilart, „außen liegend“ und „tragend“ abgeleitet. Preise bleiben in diesem Browser und sind deine Annahme.';
   private nach = el('select');
   private stand = el('p', 'stand');
   private inhalt = el('div', 'tabelle');
@@ -83,9 +86,9 @@ export class Kosten {
     this.stand.setAttribute('role', 'status');
     this.nach.append(new Option('Kostengruppe (DIN 276)', 'din'), new Option('Material', 'material'), new Option('Bauteilart', 'art'), new Option('Typ', 'typ'), new Option('Geschoss', 'geschoss'));
     this.nach.addEventListener('change', () => (this.arbeit = this.rechnen()));
-    this.node.append(satz('Fasst die Mengen aller Bauteile zusammen. Trag einen Preis je Einheit ein, dann steht daneben, was die Gruppe kostet.'), el('div', 'leiste', el('label', '', 'Zusammenfassen nach', this.nach),
-      taste('farbe', 'Gruppen einfärben', () => this.faerben(), 'Zeigt im Modell, welches Bauteil in welcher Gruppe steckt'), taste('sichern', 'Als CSV speichern', () => this.csv(), 'Eine Tabelle für Excel')), this.warnung, this.stand, this.inhalt,
-    satz('Die Kostengruppe steht selten in der Datei. Sie wird hier aus Bauteilart, „außen liegend“ und „tragend“ abgeleitet. Was nicht stimmt oder fehlt, liegt meist an den Angaben im Modell. Preise bleiben in diesem Browser und sind deine Annahme.'));
+    this.nach.setAttribute('aria-label', 'Zusammenfassen nach');
+    this.leiste.append(this.nach, el('span', 'dehnen'), bildtaste('farbe', 'Gruppen einfärben', () => this.faerben(), 'Zeigt im Modell, welches Bauteil in welcher Gruppe steckt'), bildtaste('sichern', 'Als CSV speichern', () => this.csv(), 'Eine Tabelle für Excel'));
+    this.node.append(this.warnung, this.stand, this.inhalt);
   }
 
   zeigen(): void {
@@ -191,7 +194,7 @@ export class Kosten {
           localStorage.setItem(PREISE, JSON.stringify(this.preise));
           rechnen();
         };
-        tr.replaceChildren(el('td', '', knopf(g.name, () => this.u.hinsehen(g.masse.map(x => x.teil)), '', 'Im Modell zeigen')), el('td', 'zahl', zahl(g.masse.length)),
+        tr.replaceChildren(el('td', '', knopf(g.name, () => this.u.hinsehen(g.masse.map(x => x.teil)), 'blatt', 'Im Modell zeigen')), el('td', 'zahl', zahl(g.masse.length)),
           el('td', 'zahl', zahl(m), ...(fehlt ? [el('small', 'warnung', `fehlt bei ${fehlt}`)] : []), ...(gerechnet ? [el('small', '', gerechnet === g.masse.length ? 'aus der Form' : `${gerechnet} aus der Form`)] : [])), el('td', '', wahl), el('td', '', feld), betrag);
         rechnen();
       };

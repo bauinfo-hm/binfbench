@@ -102,7 +102,7 @@ export function anwenden(u: Umgebung, s: IStand, weich: boolean | number = true,
   const { szene } = u;
   // Ein schmaleres Fenster geht etwas zurück, damit links und rechts nichts fehlt.
   const zurueck = Math.min(3, Math.max(1, s.b / szene.seitenverhaeltnis)), k = s.k.map((x, i) => (i < 3 ? s.k[i + 3] + (x - s.k[i + 3]) * zurueck : x)) as Blick;
-  const blicken = () => szene.blick.some((x, i) => Math.abs(x - k[i]) > 0.002) && szene.blicken(k, weich, true);
+  const blicken = () => (szene.unterwegs || szene.blick.some((x, i) => Math.abs(x - k[i]) > 0.002)) && szene.blicken(k, weich, true);
   // Meist bewegt sich vorn nur die Kamera. Dann bleibt alles andere, wie es ist.
   if (alt && JSON.stringify({ ...alt, k: 0 }) === JSON.stringify({ ...s, k: 0 })) {
     return void blicken();

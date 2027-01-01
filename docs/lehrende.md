@@ -135,6 +135,8 @@ In der [IFC-Modell-Umgebung](https://bauinfo-hm.github.io/binfbench/ifc/) zeigst
 
 **Vorher:** Öffne dein Modell einmal und sieh nach, ob alles da ist. Ist es gepackt größer als 5 MB, kannst du es in der Runde nicht verteilen. Stell es dann in Moodle. Die Studierenden öffnen es selbst und folgen dir trotzdem. Interessante Stellen kannst du vorab unter „Anmerkungen“ festhalten und der Reihe nach durchgehen.
 
+**Symbole mit Wörtern:** „Beschriftungen“ unten links zeigt zu jedem Symbol das Wort. Das hilft in der ersten Stunde, am Beamer und auf den Geräten der Studierenden jeweils für sich.
+
 **In der Vorlesung:**
 
 1. „Live“ öffnen. Beim ersten Mal unter „Für Lehrende“ den Dozentenmodus einschalten, er gilt auch für die Programmierumgebung.
@@ -157,7 +159,8 @@ In der [IFC-Modell-Umgebung](https://bauinfo-hm.github.io/binfbench/ifc/) zeigst
 | Guter Export | Das eigene Modell durch „Prüfen“, „Modell-Check“ schicken, Einstellungen beim Exportieren ändern, noch einmal prüfen. |
 | IDS | Mit der Beispielprüfung herausfinden, warum das Haus drei Anforderungen nicht erfüllt. Danach unter „Selbst schreiben“ eine eigene Anforderung aufstellen und die Datei mit anderen tauschen. |
 | Koordination | Die Haustechnik dazuladen, die fünf Kollisionen suchen und als BCF abgeben. |
-| Änderungen | Unter „Fassungen vergleichen“ die umgeplante Fassung dazuladen: Was ist anders, und welche Änderung hätte man im Bild übersehen? |
+| Änderungen | Unter „Prüfen“, „Fassungen“ die umgeplante Fassung dazuladen: Was ist anders, und welche Änderung hätte man im Bild übersehen? |
+| Pläne lesen | Im Erdgeschoss schneiden, als „Zeichnung“ speichern und mit dem Modell vergleichen: Was zeigt der Plan, was nur das Modell? |
 | Mengen und Kosten | Unter „Liste“, „Mengen und Kosten“ Preise eintragen. Warum landet ein Bauteil in der falschen Kostengruppe, und welche Angabe im Modell ist schuld? |
 
 Modell-Check und Vergleich ersetzen keine vollständige Prüfung. Eigene Fehlermodelle öffnest du als Datei, sie bleiben auf deinem Gerät.

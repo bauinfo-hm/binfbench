@@ -4,7 +4,8 @@ import { alsCsv, befund, formen, type IFund, rufname } from './befund.ts';
 import { ANFANGS_AUS, deutsch, einzahl, menge, zahl } from './begriffe.ts';
 import { GRAU } from './farben.ts';
 import type { Modell } from './lesen.ts';
-import { el, hinweis, reihe, satz, taste } from './oberflaeche.ts';
+import { bildreihe, bildtaste, el, hinweis, satz, taste } from './oberflaeche.ts';
+import type { IWerkzeug } from './pruefen.ts';
 import type { ITeil, Szene } from './szene.ts';
 import type { Umgebung } from './umgebung.ts';
 
@@ -62,8 +63,12 @@ function angabenGeaendert(a: [Modell, number], b: [Modell, number]): string[] {
   });
 }
 
-export class Vergleich {
+export class Vergleich implements IWerkzeug {
+  readonly titel = 'Fassungen';
+  readonly hilfe = 'Zeigt, was zwischen zwei Fassungen desselben Modells neu, geändert oder weg ist. Bauteile erkennt der Vergleich an ihrer eindeutigen Kennung (GlobalId).';
   readonly node = el('div');
+  readonly aktionen = el('span', 'aktionen');
+  lage: IWerkzeug['lage'] = null;
   private alt = el('select');
   private neu = el('select');
   private stand = el('p', 'stand');
@@ -75,21 +80,21 @@ export class Vergleich {
   private lauf = 0;
   private beispiel: HTMLElement;
 
-  constructor(private u: Umgebung, private anmerkungen: Anmerkungen, wege: { fassung(): Promise<unknown>; datei(): Promise<unknown> }) {
+  constructor(private u: Umgebung, private anmerkungen: Anmerkungen, wege: { fassung(): Promise<unknown>; datei(): Promise<unknown> }, private geaendert: () => void) {
     this.stand.setAttribute('role', 'status');
     const { alt, neu } = this;
-    this.beispiel = el('div', '', satz('Vom Beispielhaus gibt es eine umgeplante Fassung. Was haben die Planer geändert?'), taste('haus', 'Umgeplante Fassung dazuladen', async () => {
+    this.beispiel = el('div', 'angebot', satz('Vom Beispielhaus gibt es eine umgeplante Fassung. Was ist anders?'), taste('haus', 'Umgeplante Fassung dazuladen', async () => {
       if (await wege.fassung()) {
         await this.vergleichen();
       }
     }));
-    this.zuwenig.append(satz('Öffne dazu beide Fassungen.'), taste('dateien', 'Zweite Fassung öffnen', () => wege.datei(), '', 'haupt'));
-    this.wahl.append(el('label', '', 'Vorher', alt), el('label', '', 'Nachher', neu), el('div', 'leiste', taste('ausfuehren', 'Vergleichen', () => this.vergleichen(), '', 'haupt'), taste('neustart', 'Tauschen', () => {
+    this.zuwenig.append(taste('dateien', 'Zweite Fassung öffnen', () => wege.datei(), '', 'haupt'));
+    this.wahl.append(el('label', '', 'Vorher', alt), el('label', '', 'Nachher', neu), el('div', 'leiste', taste('ausfuehren', 'Vergleichen', () => this.vergleichen(), '', 'haupt'), bildtaste('seitewechseln', 'Tauschen', () => {
       [alt.value, neu.value] = [neu.value, alt.value];
       this.leeren();
     })));
     [alt, neu].forEach(s => s.addEventListener('change', () => this.leeren()));
-    this.node.append(satz('Zeigt, was zwischen zwei Fassungen desselben Modells neu, geändert oder weg ist. Bauteile erkennt der Vergleich an ihrer eindeutigen Kennung (GlobalId).'), this.beispiel, this.zuwenig, this.wahl, this.stand, this.inhalt);
+    this.node.append(this.beispiel, this.zuwenig, this.wahl, this.stand, this.inhalt);
     [this.node, this.wahl, this.zuwenig, this.inhalt, this.beispiel].forEach(x => x.classList.add('stapel'));
     u.bei(['modelle'], () => this.auswahl());
     this.auswahl();
@@ -107,6 +112,9 @@ export class Vergleich {
     this.paar = null;
     this.stand.textContent = '';
     this.inhalt.replaceChildren();
+    this.aktionen.replaceChildren();
+    this.lage = null;
+    this.geaendert();
   }
 
   private auswahl(): void {
@@ -173,7 +181,8 @@ export class Vergleich {
       return;
     }
     const unterschiede = funde.length - je('gleich').length;
-    this.stand.textContent = unterschiede ? `${ARTEN.slice(0, 3).map(([a, wort]) => `${zahl(je(a).length)} ${wort}`).join(', ')}, ${zahl(je('gleich').length)} unverändert.` : 'Die beiden Fassungen sind gleich.';
+    this.stand.textContent = unterschiede ? '' : 'Die beiden Fassungen sind gleich.';
+    this.lage = { lage: unterschiede ? 'hinweis' : 'gut', kurz: unterschiede ? `${zahl(unterschiede)} ${unterschiede === 1 ? 'Änderung' : 'Änderungen'}` : 'gleich' };
     const sicht = (was: 'vergleich' | 'vorher' | 'nachher') => {
       const teile = (m: Modell) => u.szene.von(m).filter(t => !ANFANGS_AUS.has(t.klasse));
       [alt, neu].forEach(m => !m.an && u.schalten(m, true));
@@ -181,19 +190,20 @@ export class Vergleich {
       u.nurZeigen(was === 'vorher' ? teile(alt) : [...teile(neu), ...(was === 'vergleich' ? formen(u, je('entfernt')).filter(t => !ANFANGS_AUS.has(t.klasse)) : [])]);
       was === 'vergleich' ? u.ergebnisFaerben({ titel: `${alt.name} und ${neu.name} im Vergleich`, gruppen: ARTEN.map(([a, name, farbe]) => ({ name, farbe, teile: formen(u, je(a)).filter(t => !ANFANGS_AUS.has(t.klasse)) })) }) : u.einfaerben('');
     };
-    this.inhalt.append(reihe('Ansicht', [['vergleich', 'Unterschiede'], ['vorher', 'Vorher'], ['nachher', 'Nachher']], 'vergleich', sicht),
+    this.inhalt.append(bildreihe('Ansicht', [['vergleich', 'vergleich', 'Unterschiede', 'Beide übereinander, Änderungen in Farbe'], ['vorher', 'links', 'Vorher'], ['nachher', 'weiter', 'Nachher']], 'vergleich', sicht),
       el('div', '', ...ARTEN.slice(0, 3).map(([a, wort, farbe]) => {
-        const f = je(a), d = befund(u, f.length ? 'hinweis' : 'leer', wort[0].toUpperCase() + wort.slice(1), menge(f.length, 'Objekt', 'Objekte'), f, () => {
+        const f = je(a), d = befund(u, f.length ? 'hinweis' : 'leer', wort[0].toUpperCase() + wort.slice(1), zahl(f.length), f, () => [], () => {
           const t = formen(u, f);
-          return t.length ? [el('div', 'leiste', taste('zeiger', 'Alle auswählen', () => u.hinsehen(t)))] : [];
+          t.length && u.waehlen(t.length > 200 ? [] : t);
         });
         const punkt = el('i');
         punkt.style.background = farbe;
         d.querySelector('summary .binf-symbol')!.replaceWith(punkt);
         return d;
-      })),
-      ...(unterschiede ? [el('div', 'leiste', taste('notiz', 'Als Anmerkungen', () => this.anmerken(), 'Je Bauteil eine Anmerkung mit Blick und Text, höchstens 50. Du kannst sie als BCF weitergeben.'),
-        taste('sichern', 'Änderungen als CSV', () => alsCsv('Änderungen.csv', [['Änderung', 'Bauteil', 'Bauteilart', 'GlobalId', 'Was'], ...funde.filter(f => f.art !== 'gleich').flatMap(f => (f.was.length ? f.was : ['']).map(w => [ARTEN.find(x => x[0] === f.art)![1], rufname(f.modell, f.id), f.modell.klasseVon(f.id), f.modell.guid(f.id), w]))])))] : []));
+      })), el('small', '', `${zahl(je('gleich').length)} unverändert`));
+    this.aktionen.replaceChildren(...(unterschiede ? [bildtaste('notiz', 'Als Anmerkungen', () => this.anmerken(), 'Je Bauteil eine Anmerkung mit Blick und Text, höchstens 50'),
+      bildtaste('sichern', 'Als CSV speichern', () => alsCsv('Änderungen.csv', [['Änderung', 'Bauteil', 'Bauteilart', 'GlobalId', 'Was'], ...funde.filter(f => f.art !== 'gleich').flatMap(f => (f.was.length ? f.was : ['']).map(w => [ARTEN.find(x => x[0] === f.art)![1], rufname(f.modell, f.id), f.modell.klasseVon(f.id), f.modell.guid(f.id), w]))]), 'Alle Änderungen als Tabelle')] : []));
+    this.geaendert();
     sicht('vergleich');
   }
 
@@ -203,6 +213,6 @@ export class Vergleich {
       const wort = ARTEN.find(x => x[0] === f.art)![1];
       await this.anmerkungen.neu({ titel: `${rufname(f.modell, f.id)}: ${wort}`, text: f.was.join('\n') || `Dieses Bauteil ist ${wort}.`, art: 'Remark', teile: formen(this.u, [f]) });
     }
-    hinweis(`${menge(nimm.length, 'Anmerkung', 'Anmerkungen')} angelegt, zu finden unter „Anmerkungen“.${alle.length > 50 ? ` ${alle.length - 50} weitere passen nicht, nimm dafür die CSV-Tabelle.` : ''}`);
+    hinweis(`${menge(nimm.length, 'Anmerkung', 'Anmerkungen')} angelegt.${alle.length > 50 ? ` ${alle.length - 50} weitere passen nicht, nimm dafür die CSV-Tabelle.` : ''}`);
   }
 }
