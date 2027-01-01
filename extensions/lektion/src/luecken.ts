@@ -94,6 +94,15 @@ export function ersetzen(code: string, nr: number, luecke: IOffen): string {
   return zeilen.join('\n');
 }
 
+/** Was in der Lücke steht. null heißt: Ihr Anfang oder ihr Ende ist nicht mehr zu finden. */
+export function inhalt(code: string, nr: number, luecke: IOffen): string | null {
+  const zeilen = code.split('\n');
+  const wo = lueckeFinden(code, nr);
+  const { danach } = luecke;
+  const ende = danach === undefined ? zeilen.length : zeilen.findIndex((z, i) => i >= wo && z.trim() === danach.trim());
+  return wo && ende >= wo ? zeilen.slice(wo, ende).join('\n') : null;
+}
+
 // ---- Auswählen im Formular ------------------------------------------------------------------
 
 /** Ein Klick auf eine Zeile macht sie zur Lücke oder nimmt sie wieder heraus. Nachbarzeilen gehören zusammen. */

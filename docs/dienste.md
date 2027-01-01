@@ -48,11 +48,11 @@ Der vorhandene Dienst legt daraus ein GitHub-Issue an. Dafür hat sich bewährt:
 
 ## Live-Runden
 
-Einstellung: `binfLive`, zum Beispiel `https://dienst.example/live`. Aufrufende Seiten: `extensions/lektion/src/live.ts` für die Lehrperson, `teilnehmen.ts` für Studierende, `leitung.ts` für die Verbindung, `umfrage.ts` für Fragen und Antworten. Beschrieben ist Fassung 2. Pfade unten gelten ab dieser Adresse.
+Einstellung: `binfLive`, zum Beispiel `https://dienst.example/live`. Aufrufende Seiten: `extensions/lektion/src/live.ts` für die Lehrperson, `teilnehmen.ts` für Studierende, `leitung.ts` für die Verbindung, `umfrage.ts` für Fragen und Antworten. Beschrieben ist Fassung 3. Pfade unten gelten ab dieser Adresse.
 
 ### Bereitschaft
 
-`GET /gesund` antwortet mit dem Text `bench-live 2`. Die Umgebung vergleicht ihn mit `FASSUNG` in `leitung.ts` und zeigt Lehrenden danach einen grünen oder roten Punkt. Ändert sich, was beide einander schicken, zählt die Nummer auf beiden Seiten gemeinsam hoch. Zusätzlich öffnet die Umgebung zur Probe `/r/222222` und erwartet den Code 4004.
+`GET /gesund` antwortet mit dem Text `bench-live 3`. Die Umgebung vergleicht ihn mit `FASSUNG` in `leitung.ts` und zeigt Lehrenden danach einen grünen oder roten Punkt. Ändert sich, was beide einander schicken, zählt die Nummer auf beiden Seiten gemeinsam hoch. Zusätzlich öffnet die Umgebung zur Probe `/r/222222` und erwartet den Code 4004.
 
 ### Runde starten
 
@@ -70,18 +70,25 @@ Der QR-Code führt zu `/#ID`. Dort liefert der Dienst die Seite fürs Handy selb
 
 ### Verbindung
 
-WebSocket auf `/r/ID`. Die erste Nachricht sagt, wer da ist: `D` und der Zutritt für die Lehrperson, `G` und 16 Hex-Zeichen Zufallsnummer für ein Gerät.
+WebSocket auf `/d/ID` für die Lehrperson, auf `/r/ID` für Geräte. Die erste Nachricht sagt, wer da ist: `D` und der Zutritt für die Lehrperson, 16 Hex-Zeichen Zufallsnummer für ein Gerät, davor `G` für die BINF Bench oder `H` für die Handyseite. Je Runde sind höchstens 50 `G` und 50 `H` zugleich dabei.
 
 | Richtung | Nachricht |
 |---|---|
 | Lehrperson an Dienst | `{"art":"lage","neu":true,"lage":{…}}` stellt oder ändert die Frage. `lage: null` nimmt sie weg, `neu` löscht die Antworten. |
 | | `{"art":"tuer","zu":true}` sperrt den Beitritt |
 | | `{"art":"ende"}` beendet die Runde |
-| Dienst an Lehrperson | `{"art":"runde","lage","zu"}` nach dem Anmelden |
+| | `{"art":"vorn","vorn":"…"}` der Code, der vorn zu sehen ist, als JSON-Text (`IStand` in `stand.ts`), höchstens 60 000 Zeichen |
+| | `{"art":"ort","ort":[13,"gemeinsam",0,3]}` Schritt, Rolle, Nummer der Zelle und Zeile, in der der Cursor steht |
+| | `{"art":"kommentare","an":false}` schaltet Kommentare für alle aus oder ein |
+| | `{"art":"material-weg"}` verteilt kein Material mehr |
+| Dienst an Lehrperson | `{"art":"runde","lage","zu","material"}` nach dem Anmelden |
 | | `{"art":"stand","da":12,"stimmen":{"A":5},"signale":{"panik":1}}`, höchstens viermal je Sekunde |
+| | `{"art":"kommentar","text":"…"}` ohne Hinweis auf das Gerät |
 | Gerät an Dienst | eine Antwort wie unten, `-` nimmt sie zurück. Dazu `panik`, `schnell`, `beispiel`, `begriff`, mit `-aus` zurückgenommen. |
-| Dienst an Gerät | `{"art":"da","lage","wahl","signale"}` nach dem Anmelden |
-| | `{"art":"lage","neu","lage"}` bei jeder Änderung |
+| | `K:` und ein Kommentar, höchstens 200 Zeichen, einer in 10 Sekunden |
+| Dienst an Gerät | `{"art":"da","lage","wahl","signale","material","vorn","ort","kommentare"}` nach dem Anmelden |
+| | `{"art":"lage","neu","lage"}` bei jeder Änderung, ebenso `vorn`, `ort`, `kommentare` und `material` |
+| | `{"art":"kommentar","ok":false,"grund":"…"}` ob der Kommentar durchging, sonst ein Satz zum Anzeigen |
 
 Eine `lage` enthält `art`, `frage`, `offen` und je nach Art weitere Felder:
 
@@ -109,6 +116,10 @@ Endet die Verbindung mit einem dieser Codes, versucht die Umgebung es nicht von 
 
 Bei 4004, Runde unbekannt, gibt ein neues Gerät sofort auf. Wer schon dabei war, versucht es noch einige Male, falls der Dienst gerade neu startet. Nach jedem anderen Ende verbindet sich die Umgebung selbst wieder.
 
+### Material
+
+`POST /material/ID` mit `Authorization: D` und Zutritt verteilt Notebook und Dateien als JSON (`IPaket` in `material.ts`), höchstens 5 MB. Jedes Gerät bekommt danach `{"nr","karte","groesse"}` und lädt mit `GET /material/ID/KARTE`, höchstens zehnmal. Bei 503 versucht es die Umgebung gleich noch einmal. Die Umgebung behandelt das Material wie jede fremde Datei: Namen werden gesäubert, nichts wird von selbst ausgeführt.
+
 ### Datenschutz
 
-Der Dienst soll von Geräten nur die festen Zeichen oben annehmen. Passt eine Antwort nicht zur laufenden Frage, zählt sie nicht, alles andere trennt die Verbindung. Dann können weder Namen noch freie Texte ankommen. Alles bleibt im Arbeitsspeicher und verschwindet mit der Runde. Für Prüfungen oder Noten taugt das Ergebnis nicht, denn mit mehreren Fenstern kann man mehrfach abstimmen.
+Der Dienst soll von Geräten nur die festen Zeichen oben und Kommentare annehmen. Passt eine Antwort nicht zur laufenden Frage, zählt sie nicht, alles andere trennt die Verbindung. Kommentare prüft er auf Beleidigungen, Links und Nummern, reicht sie an die Lehrperson durch und behält sie nicht. Alles Übrige bleibt im Arbeitsspeicher und verschwindet mit der Runde. Für Prüfungen oder Noten taugt das Ergebnis nicht, denn mit mehreren Fenstern kann man mehrfach abstimmen.

@@ -9,8 +9,9 @@ import { BoxLayout, Widget } from '@lumino/widgets';
 import { el, knopf, satz, symbol } from './bau.ts';
 import { beiWechsel, istDozent } from './dozent.ts';
 import { type Art, ARTEN, type IArbeit, type IArbeitsschritt, MERKMAL, type Stufe, stufen } from './format.ts';
-import { zeileAn, zeileHolen, zeileZeigen } from './marke.ts';
-import { ersetzen, fuellen, istLeer, lueckeFinden } from './luecken.ts';
+import { vornMarkieren, zeileAn, zeileHolen, zeileInsBild, zeileZeigen } from './marke.ts';
+import { ersetzen, fuellen, inhalt, type IOffen, istLeer, lueckeFinden } from './luecken.ts';
+import { gefuellte, auskommentieren, type ICode, type IOrt, type IStand, type IVorn, type Basis, einkommentieren, ginge, mischen, nummerieren, schluessel } from './stand.ts';
 import { fehlerzeile, type IUebung, ordnen, werte } from './uebungen.ts';
 
 const MARKE = '\u2063binf-pruefung:';
@@ -44,6 +45,8 @@ export class Ablauf {
   /** Wird nach jeder Änderung gerufen, zum Beispiel für das Notizfenster */
   beiWechsel: (() => void) | null = null;
   vorfuehren = false;
+  /** Wird nach jeder Änderung in irgendeiner Lektion gerufen */
+  static beiJedem: (() => void) | null = null;
   private arbeit: IArbeit;
   private stufe = 0;
   private nachgeholt: Promise<unknown> = Promise.resolve();
@@ -141,7 +144,9 @@ export class Ablauf {
     let tippt = 0;
     content.model?.contentChanged.connect(() => {
       clearTimeout(tippt);
-      if (this.vorfuehren && this.lueckeJetzt >= 0) {
+      if (!this.vorfuehren && Ablauf.vorn) {
+        tippt = window.setTimeout(() => panel.isDisposed || this.vornZeigen(), 400);
+      } else if (this.vorfuehren && this.lueckeJetzt >= 0) {
         tippt = window.setTimeout(() => panel.isDisposed || this.beiWechsel?.(), 400);
       }
     }, this);
@@ -279,7 +284,7 @@ export class Ablauf {
     return this.panel.content.widgets.filter(z => this.an(z));
   }
   private code(): CodeCell[] {
-    return this.zellen().filter((z): z is CodeCell => z instanceof CodeCell && !!z.model.sharedModel.getSource().trim());
+    return this.zellen().filter((z): z is CodeCell => z instanceof CodeCell && !!z.model.sharedModel.getSource().trim() && (z.model.getMetadata(MERKMAL) as any)?.rolle !== 'eigen');
   }
 
   private verdecken(): void {
@@ -290,7 +295,7 @@ export class Ablauf {
 
   // ---- Gehen --------------------------------------------------------------------------
 
-  gehe(schritt: number, stufe = 0): void {
+  gehe(schritt: number, stufe = 0, ausfuehren = true): void {
     this.arbeitBeenden();
     this.arbeit.schritt = Math.max(0, Math.min(schritt, this.arbeit.schritte.length));
     this.stufe = Math.max(0, stufe < 0 ? this.stufen.length + stufe : stufe);
@@ -299,12 +304,16 @@ export class Ablauf {
     this.ergebnisse = null;
     this.meldung = '';
     this.arbeit.weiteste = Math.max(this.arbeit.weiteste ?? 0, this.arbeit.schritt);
-    this.erlauben();
+    if (ausfuehren) {
+      this.erlauben();
+    }
     this.merken();
     this.zeigen();
     this.panel.content.node.querySelector('.jp-WindowedPanel-outer')?.scrollTo(0, 0);
     this.panel.content.node.scrollTo(0, 0);
-    this.nachholen();
+    if (ausfuehren) {
+      this.nachholen();
+    }
   }
 
   async weiter(): Promise<void> {
@@ -406,6 +415,7 @@ export class Ablauf {
         ausfuehren(s.loesungCode);
       }
     });
+    Ablauf.beiJedem?.();
   }
 
   // ---- Rechnen und prüfen ----------------------------------------------------------------
@@ -540,7 +550,7 @@ export class Ablauf {
 
   /** Die Zelle, in der Varianten landen: die letzte mit Code, aber nicht die aufgedeckte Lösung */
   private probe(): CodeCell | undefined {
-    return this.zellen().filter((z): z is CodeCell => z instanceof CodeCell && (z.model.getMetadata(MERKMAL) as any)?.rolle !== 'loesung').at(-1);
+    return this.zellen().filter((z): z is CodeCell => z instanceof CodeCell && !['loesung', 'eigen', 'vorn'].includes((z.model.getMetadata(MERKMAL) as any)?.rolle)).at(-1);
   }
   get varianteJetzt(): number {
     return (this.probe()?.model.getMetadata(MERKMAL) as any)?.variante ?? -1;
@@ -689,6 +699,209 @@ export class Ablauf {
     return [text, reihe];
   }
 
+  // ---- Mit vorn mitgehen --------------------------------------------------------------------
+
+  get contents() {
+    return this.app.serviceManager.contents;
+  }
+  /** Alle Codezellen mit ihrem Schritt, damit Studierende sie übernehmen können */
+  codeStand(): ICode[] {
+    return this.panel.content.widgets.flatMap((z, i) => (z.model.type === 'code'
+      ? [{ schritt: this.schrittVon(i), rolle: (z.model.getMetadata(MERKMAL) as any)?.rolle, code: z.model.sharedModel.getSource() }] : []));
+  }
+  private zelleZu([schritt, rolle, nr]: IVorn): Cell | undefined {
+    return this.panel.content.widgets.filter(z => {
+      const m = z.model.getMetadata(MERKMAL) as any;
+      return z.model.type === 'code' && m?.schritt === schritt && m.rolle === rolle;
+    })[nr];
+  }
+  private lueckenVon([schritt, rolle, nr]: IVorn): IOffen[] {
+    return rolle === 'aufgabe' && !nr ? this.arbeit.schritte[schritt]?.luecken ?? [] : [];
+  }
+  /** Hat jemand hier selbst geschrieben, seit das Notebook kam oder zuletzt etwas übernommen wurde? */
+  private selbst(zelle: Cell, v: IVorn): boolean {
+    const code = zelle.model.sharedModel.getSource();
+    return !!code.trim() && code !== (zelle.model.getMetadata(MERKMAL) as any).vorn && code !== Ablauf.vorn?.(this)?.basis.get(schluessel(v));
+  }
+  /**
+   * Setzt Code von vorn in eine Zelle. Maßgeblich ist immer, was vorn steht. Weicht der eigene Code ab, bleibt er als
+   * auskommentierte Kopie in einer Zelle darunter. Es läuft dabei nichts.
+   */
+  private uebernehmen(v: IVorn, neu = v[3]): void {
+    const [schritt, rolle] = v;
+    const { content } = this.panel;
+    const notebook = content.model!.sharedModel;
+    const zelle = this.zelleZu(v);
+    if (!zelle) {
+      const letzte = content.widgets.reduce((l, _, i) => (this.schrittVon(i) === schritt ? i : l), -1);
+      if (letzte >= 0) {
+        notebook.insertCell(letzte + 1, { cell_type: 'code', source: neu, metadata: { [MERKMAL]: { schritt, rolle, vorn: neu } } } as any);
+      }
+      return;
+    }
+    const alt = zelle.model.sharedModel.getSource();
+    if (neu === alt) {
+      return;
+    }
+    if (this.selbst(zelle, v) && ginge(alt, neu, this.lueckenVon(v))) {
+      notebook.insertCell(content.widgets.indexOf(zelle) + 1, { cell_type: 'code', source: auskommentieren(alt), metadata: { [MERKMAL]: { schritt, rolle: 'eigen' } } } as any);
+    }
+    // Steht in einer Lücke noch Eigenes, gilt die Zelle weiter als selbst geschrieben.
+    const gemischt = this.lueckenVon(v).some((l, i) => !istLeer(neu, i + 1, l) && inhalt(neu, i + 1, l) !== inhalt(v[3], i + 1, l));
+    const { vorn: _, ...m } = zelle.model.getMetadata(MERKMAL) as any;
+    this.einsetzen(zelle, neu, gemischt ? m : { ...m, vorn: neu });
+  }
+  /** In wie vielen Zellen eigener Code einer Fassung von vorn weichen müsste */
+  eigeneZellen(zellen: IVorn[]): number {
+    return zellen.filter(v => {
+      const zelle = this.zelleZu(v);
+      return !!zelle && this.selbst(zelle, v) && ginge(zelle.model.sharedModel.getSource(), v[3], this.lueckenVon(v));
+    }).length;
+  }
+  /** Alles so wie vorn, an derselben Stelle. Wer das anklickt, führt den früheren Code mit aus. */
+  aufStand(zellen: IVorn[], schritt: number): void {
+    zellen.forEach(v => this.uebernehmen(v));
+    this.gehe(schritt);
+    void this.panel.context.save();
+  }
+  /** Folgen: Neues von vorn kommt von selbst, außer in Zellen, in denen jemand selbst schreibt. Ausgeführt wird dabei nichts. */
+  folgen(stand: IStand, springen: boolean): void {
+    for (const v of stand.zellen) {
+      const zelle = this.zelleZu(v);
+      if (!zelle || !this.selbst(zelle, v)) {
+        this.uebernehmen(v);
+      }
+    }
+    if (springen && this.arbeit.schritt !== stand.schritt) {
+      this.gehe(stand.schritt, 0, false);
+    } else {
+      this.zeigen();
+    }
+    void this.panel.context.save();
+  }
+  /** Folgen: dorthin, wo vorn gerade gearbeitet wird. Der eigene Cursor bleibt, wo er ist. */
+  ortZeigen(ort: IOrt | null): void {
+    const ziel = ort?.[0] === this.arbeit.schritt ? this.zelleZu([ort[0], ort[1], ort[2], '']) : undefined;
+    for (const z of this.panel.content.widgets) {
+      if (z !== ziel) {
+        vornMarkieren(z, null);
+      }
+    }
+    if (ziel && ort) {
+      // In einer Zelle mit eigenem Code stimmen die Zeilen nicht überein.
+      const zeile = this.selbst(ziel, [ort[0], ort[1], ort[2], '']) ? null : ort[3];
+      void this.panel.content.scrollToCell(ziel).then(() => ziel.ready).then(() => {
+        if (!ziel.isDisposed) {
+          vornMarkieren(ziel, zeile);
+          zeileInsBild(ziel, zeile ?? 1);
+        }
+      }, () => undefined);
+    }
+  }
+  /** Zelle und Zeile, in der hier gerade der Cursor steht */
+  get cursor(): IOrt | null {
+    const { widgets, activeCellIndex, activeCell } = this.panel.content;
+    if (activeCell?.model.type !== 'code') {
+      return null;
+    }
+    const davor = widgets.slice(0, activeCellIndex + 1).filter(z => z.model.type === 'code').length;
+    const [schritt, rolle, nr] = nummerieren(this.codeStand())[davor - 1];
+    return [schritt, rolle, nr, (activeCell.editor?.getCursorPosition().line ?? 0) + 1];
+  }
+  /** Gibt es davor Code, den das laufende Python noch nicht kennt? */
+  get etwasOffen(): boolean {
+    return this.panel.content.widgets.some((z, i) => z.model.type === 'code' && this.schrittVon(i) < this.arbeit.schritt && !!z.model.sharedModel.getSource().trim() && !this.gelaufen.has(z.model.id));
+  }
+  /** Startet Python noch, läuft der Code, sobald es bereit ist. */
+  async bisHierAusfuehren(): Promise<void> {
+    this.erlauben();
+    const { sessionContext } = this.panel;
+    for (let i = 0; i < 300 && !this.panel.isDisposed && !['idle', 'busy'].includes(sessionContext.session?.kernel?.status ?? ''); i++) {
+      await new Promise(weiter => setTimeout(weiter, 200));
+    }
+    if (!this.panel.isDisposed) {
+      this.nachholen();
+    }
+  }
+
+  /** Stand von vorn und das verteilte Notebook. Ohne Live-Runde gibt es beides nicht. */
+  static vorn: ((ablauf: Ablauf) => { stand: IStand; basis: Basis } | null) | null = null;
+  /** Zeigt an jeder Zelle, was vorn anders ist. Jede Zelle entscheidet man für sich. */
+  private vornZeigen(): void {
+    const { widgets } = this.panel.content;
+    const stand = this.vorfuehren || this.aus ? null : Ablauf.vorn?.(this)?.stand;
+    const letzte = this.zellen().at(-1);
+    // Solange eine Lücke vorn leer ist, gibt es dort nichts zu übernehmen.
+    const neues = (stand?.zellen ?? []).flatMap((v): { v: IVorn; zelle: Cell; neu: string }[] => {
+      const zelle = v[0] === this.arbeit.schritt ? this.zelleZu(v) ?? letzte : undefined;
+      const alt = this.zelleZu(v)?.model.sharedModel.getSource();
+      const neu = alt === undefined ? v[3] : mischen(v[3], alt, this.lueckenVon(v));
+      return zelle && neu !== alt ? [{ v, zelle, neu }] : [];
+    });
+    for (const zelle of widgets) {
+      const alt = zelle.node.querySelector<HTMLElement>(':scope > .binf-vorn');
+      const kopie = !this.vorfuehren && (zelle.model.getMetadata(MERKMAL) as any)?.rolle === 'eigen' && this.an(zelle);
+      const hier = neues.filter(n => n.zelle === zelle);
+      const code = zelle.model.sharedModel.getSource();
+      const bloecke = hier.map(({ v, neu }) => {
+        const da = !!this.zelleZu(v);
+        const luecken = this.lueckenVon(v);
+        const einzeln = luecken.length > 1 ? gefuellte(v[3], luecken).filter(([nr, text]) => inhalt(code, nr + 1, luecken[nr]) !== text) : [];
+        return { v, neu, da, einzeln, luecken };
+      });
+      const merkmal = JSON.stringify([kopie, bloecke]);
+      if (!bloecke.length && !kopie) {
+        alt?.remove();
+        continue;
+      }
+      if (alt?.dataset.stand === merkmal) {
+        continue;
+      }
+      const tun = (aendern: () => void) => () => {
+        aendern();
+        this.zeigen();
+        void this.panel.context.save();
+      };
+      const leiste = el('div', 'binf-vorn', ...bloecke.map(({ v, neu, da, einzeln, luecken }) => el('div', '',
+        el('details', '', el('summary', '', da ? 'Vorn steht hier jetzt anderer Code' : 'Vorn ist eine Zelle dazugekommen'), el('pre', '', v[3])),
+        el('div', 'binf-lektion-leiste', knopf('Von vorn übernehmen', tun(() => this.uebernehmen(v, neu)), 'binf-lektion-haupt', 'Dein eigener Code bleibt als Kopie darunter'),
+          ...(einzeln.length ? einzeln.map(([nr, text]) => knopf(`Nur Lücke ${nr + 1}`, tun(() => this.uebernehmen(v, ersetzen(code, nr + 1, { ...luecken[nr], code: text }))))) : [])))),
+      ...(kopie ? [el('div', 'binf-lektion-leiste', knopf('Wieder einsetzen', tun(() => this.kopieZurueck(zelle)), '', 'Setzt deinen Code wieder in die Zelle darüber'),
+        knopf('Kopie löschen', tun(() => this.loeschen(zelle))))] : []));
+      leiste.dataset.stand = merkmal;
+      // Wer hier klickt oder tippt, meint nicht den Editor der Zelle.
+      for (const art of ['mousedown', 'keydown', 'dblclick'] as const) {
+        leiste.addEventListener(art, e => e.stopPropagation());
+      }
+      alt?.remove();
+      zelle.node.append(leiste);
+    }
+  }
+  private loeschen(zelle: Cell): void {
+    const { content } = this.panel;
+    content.model!.sharedModel.deleteCell(content.widgets.indexOf(zelle));
+  }
+  private kopieZurueck(kopie: Cell): void {
+    const { widgets } = this.panel.content;
+    let i = widgets.indexOf(kopie) - 1;
+    while (i >= 0 && (widgets[i].model.type !== 'code' || (widgets[i].model.getMetadata(MERKMAL) as any)?.rolle === 'eigen')) {
+      i--;
+    }
+    if (i >= 0 && this.schrittVon(i) === this.arbeit.schritt) {
+      const { vorn: _, ...m } = (widgets[i].model.getMetadata(MERKMAL) as any) ?? {};
+      this.einsetzen(widgets[i], einkommentieren(kopie.model.sharedModel.getSource()), m);
+      this.loeschen(kopie);
+    }
+  }
+  private einsetzen(zelle: Cell, code: string, merkmal: object): void {
+    zelle.model.sharedModel.setSource(code);
+    if (zelle instanceof CodeCell) {
+      zelle.model.outputs.clear();
+    }
+    zelle.model.setMetadata(MERKMAL, merkmal as any);
+    this.gelaufen.delete(zelle.model.id);
+    this.ergebnisse = null;
+  }
   // ---- Anzeige ----------------------------------------------------------------------------
 
   schalten(aus: boolean): void {
@@ -706,7 +919,9 @@ export class Ablauf {
     if (!this.aus) {
       this.fussZeigen();
     }
+    this.vornZeigen();
     this.beiWechsel?.();
+    Ablauf.beiJedem?.();
   }
 
   private kopfZeigen(): void {

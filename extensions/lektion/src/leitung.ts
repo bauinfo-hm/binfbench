@@ -17,7 +17,7 @@ const ENDGUELTIG = new Set(Object.values(ENDE).filter(c => c !== ENDE.keineRunde
 
 export type Zustand = 'prueft' | 'bereit' | 'netz' | 'alt' | 'seite' | 'weg';
 /** Diese Fassung des Dienstes braucht die Bench */
-const FASSUNG = 2;
+const FASSUNG = 3;
 
 /** Antwortet der Dienst, und lässt das Netz die Live-Verbindung durch? Eine Runde entsteht dabei nicht. */
 export async function pruefen(): Promise<Zustand> {
@@ -76,7 +76,7 @@ export class Leitung {
     if (this.aus) {
       return;
     }
-    const w = (this.w = new WebSocket(`${DIENST.replace(/^http/, 'ws')}/r/${this.id}`));
+    const w = (this.w = new WebSocket(`${DIENST.replace(/^http/, 'ws')}/${this.erste[0] === 'D' ? 'd' : 'r'}/${this.id}`));
     // Manche Netze lassen die Verbindung einfach hängen.
     const frist = setTimeout(() => w.close(), 8000);
     w.onopen = () => w.send(this.erste);

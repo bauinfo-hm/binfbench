@@ -46,7 +46,7 @@ Hilfreich beim Vorführen: „Notiz für dich“ steht nur auf deinem Bildschirm
 
 ## 3. Das Notebook an die Studierenden geben
 
-Klick auf der Seite der Lektion auf eines der beiden Notebooks und stell die Datei in Moodle:
+Startest du in der Vorlesung eine [Live-Runde](#5-live-runde-wenn-du-magst), bekommen alle das leere Skript dort. Für vorher, nachher oder ohne Live-Runde: Klick auf der Seite der Lektion auf eines der beiden Notebooks und stell die Datei in Moodle.
 
 | Knopf | Wann | Lösungen |
 |---|---|---|
@@ -84,13 +84,23 @@ Studierende stimmen ab, lösen Übungen mit und melden „Ich komme nicht mit“
 
 1. In der Referentenansicht auf „Live-Runde starten“. Der Punkt am Piktogramm zeigt vorher, ob der Dienst bereit ist: grün ist gut, bei Rot sagt der Tooltip, woran es liegt.
 2. Beim ersten Mal den Dozentenschlüssel eingeben. Der Browser merkt ihn sich. Arbeite an einem fremden Rechner deshalb von Anfang an in einem privaten Fenster: Dozentenmodus einschalten, dein Material mit „Sicherung laden …“ holen, vorführen. Mit dem Schließen ist alles wieder weg.
-3. QR-Code und ID erscheinen auf dem Beamer. Studierende scannen den Code mit dem Handy oder geben die ID in der BINF Bench unter „An einer Live-Runde teilnehmen …“ ein.
+3. QR-Code und ID erscheinen auf dem Beamer. Studierende scannen den Code mit dem Handy oder klicken in der BINF Bench oben auf „Live“ und geben die ID ein. Bis zu 50 Personen können dabei sein.
 4. Bei einem Schritt mit Antworten auf „Abstimmen lassen“. Das Ergebnis erscheint auf dem Beamer erst, wenn du die Frage schließt.
-5. Die Rückmeldungen siehst nur du, als Anzahl. Die „Live-Ansicht“ zeigt alle Fragen und Ergebnisse der Runde.
+5. Rückmeldungen und Kommentare siehst nur du, ohne Namen. Wird es zu viel, klick auf „Kommentare sind an“, dann kann niemand mehr schreiben, bis du sie wieder einschaltest. Die „Live-Ansicht“ zeigt alle Fragen und Ergebnisse der Runde.
 
 Fällt das Netz aus, geht deine Vorführung normal weiter. Mit ihrem Ende ist die Runde samt Ergebnissen gelöscht. Für Noten oder Anwesenheit taugt sie nicht.
 
-Die Live-Runde überträgt Fragen und Antworten, aber kein Notebook. Das bekommen Studierende über Moodle oder den Kurs.
+**Das Notebook kommt mit.** In der BINF Bench werden Studierende beim Beitreten gefragt, ob sie es laden möchten. Sie bekommen nur das leere Skript, nie deine Lektion, Lösungen oder Notizen. Brauchen sie dazu eine Datei, zum Beispiel eine CSV, wähl sie in der Referentenansicht neben „Notebook verteilt“ unter „Ändern“ aus.
+
+**Was du vorn programmierst, können alle mitnehmen.** Studierende entscheiden selbst, wie:
+
+| Sie wählen … | Dann passiert |
+|---|---|
+| Folgen | Dein Code, dein Schritt und die Zeile, in der du gerade bist, erscheinen von selbst in ihrem Notebook |
+| Selbst programmieren | Nichts ändert sich von selbst. Unter jeder Zelle können sie deinen Code ansehen und übernehmen. |
+| Auf Stand bringen | Ihr Notebook wird deinem angeglichen. Eigener Code bleibt als auskommentierte Kopie darunter. |
+
+Die Lösung einer Lücke geht erst hinaus, wenn du sie vorn gefüllt hast.
 
 ## 6. Nach der Vorlesung
 
