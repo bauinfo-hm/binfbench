@@ -43,8 +43,8 @@ export interface IStand {
   a?: { titel: string; text: string };
 }
 
-const GRUPPEN = 14;
-const bits = (teile: ITeil[], ja: (t: ITeil) => boolean): string => {
+export const GRUPPEN = 14;
+export const bits = (teile: ITeil[], ja: (t: ITeil) => boolean): string => {
   const b = new Uint8Array(Math.ceil(teile.length / 8));
   teile.forEach((t, i) => ja(t) && (b[i >> 3] |= 1 << (i & 7)));
   return b.some(Boolean) ? btoa(String.fromCharCode(...deflateSync(b))) : '';

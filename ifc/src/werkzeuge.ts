@@ -38,6 +38,8 @@ export class Werkzeuge {
   private erster: Punkt | null = null;
   private tasten: Record<string, HTMLButtonElement>;
   private alterSchnitt: ISchnitt | null = null;
+  /** In Lektionen bestimmt die Lehrperson, was geht. null heißt: alles. */
+  private erlaubt: Set<string> | null = null;
   private griff = el('button', 'schnittgriff', symbol('ziehen'));
 
   constructor(private u: Umgebung, anmerken: () => void) {
@@ -107,6 +109,17 @@ export class Werkzeuge {
     });
   }
 
+  /** Namen: uebersicht, schnitt, messen, farben, ausblenden */
+  begrenzen(erlaubt: string[]): void {
+    this.erlaubt = new Set(erlaubt);
+    this.offen && !this.darf(this.offen) && this.karte(null);
+    this.gebaut = '';
+    this.stand();
+  }
+  private darf(k: string): boolean {
+    return !this.erlaubt || this.erlaubt.has({ ganz: 'uebersicht', farbe: 'farben', notiz: 'anmerken' }[k] ?? k);
+  }
+
   /** Nimmt ein Klick im Modell gerade einen Messpunkt auf? */
   get misst(): boolean {
     return this.offen === 'messen';
@@ -145,7 +158,7 @@ export class Werkzeuge {
   }
   /** Für die Escape-Taste. Gibt false zurück, wenn nichts mehr an ist. */
   letztesAus(): boolean {
-    const k = (['schnitt', 'farbe'] as const).find(x => this.an(x)) ?? this.offen;
+    const k = (['schnitt', 'farbe'] as const).find(x => this.an(x) && this.darf(x)) ?? this.offen;
     k && this.aus(k);
     return !!k;
   }
@@ -176,7 +189,11 @@ export class Werkzeuge {
   private bauen(): void {
     const { u } = this;
     this.gebaut = this.zuSehen;
-    this.karten.replaceChildren(...KARTEN.filter(([k]) => this.an(k) || this.offen === k).map(([k, titel, aus]) => {
+    this.karten.replaceChildren(...KARTEN.filter(([k]) => (this.an(k) || this.offen === k) && (this.darf(k) || k === 'farbe')).map(([k, titel, aus]) => {
+      if (!this.darf(k)) {
+        // Die Farben kommen aus der Lektion. Was sie heißen, muss trotzdem dastehen.
+        return el('section', 'karte', el('div', 'legende'));
+      }
       const offen = this.offen === k;
       const kopf = knopf('', () => this.karte(offen && k !== 'messen' ? null : k), 'kartenkopf');
       kopf.append(symbol(offen ? 'auf' : 'ab'), el('h2', '', titel));
@@ -228,8 +245,10 @@ export class Werkzeuge {
     const { u, tasten: t } = this, { szene } = u;
     this.leiste.hidden = this.karten.hidden = this.wuerfel.hidden = !u.modelle.length;
     // Was nur mit einer Auswahl geht, ist sonst gar nicht da. So bleibt die Leiste kurz.
-    this.gruppeAuswahl.hidden = !u.auswahl.length;
-    t.alles.hidden = !u.etwasVerborgen;
+    this.gruppeAuswahl.hidden = !u.auswahl.length || !this.darf('ausblenden');
+    t.alles.hidden = !u.etwasVerborgen || !this.darf('ausblenden');
+    (['ganz', 'schnitt', 'messen', 'farbe', 'notiz'] as const).forEach(k => (t[k].hidden = !this.darf(k)));
+    this.leiste.hidden ||= ![...this.leiste.querySelectorAll('button')].some(k => !k.hidden && !k.parentElement!.hidden);
     if (!u.modelle.length || (this.offen === 'schnitt' && !szene.schnitt)) {
       this.offen = null;
     }
@@ -237,7 +256,7 @@ export class Werkzeuge {
       this.bauen();
     }
     const s = szene.schnitt, regler = this.karten.querySelector<HTMLInputElement>('.lage');
-    szene.anheften('schnitt', s && u.modelle.length ? [{ knoten: this.griff, punkt: szene.schnittmitte! }] : []);
+    szene.anheften('schnitt', s && u.modelle.length && this.darf('schnitt') ? [{ knoten: this.griff, punkt: szene.schnittmitte! }] : []);
     if (s && regler) {
       regler.value = String(s.lage);
       this.karten.querySelector('output')!.value = `${zahl(Number(s.lage.toFixed(2)))} m`;
@@ -258,11 +277,13 @@ export class Werkzeuge {
     }
     const leg = this.karten.querySelector('.legende');
     if (leg) {
-      this.karten.querySelector('select')!.value = u.farbmodus;
+      const wahl = this.karten.querySelector('select');
+      wahl && (wahl.value = u.farbmodus);
       leg.replaceChildren(...(u.ergebnis ? [el('p', '', u.ergebnis.titel)] : []), ...u.legende.map(l => {
         const k = knopf('', () => u.waehlen(l.teile), '', 'Diese Bauteile auswählen');
         const punkt = el('i');
         punkt.style.background = l.farbe;
+        k.disabled = !!this.erlaubt && !this.erlaubt.has('waehlen');
         k.append(punkt, el('span', 'name', l.name), el('small', '', l.teile.length.toLocaleString('de-DE')));
         return k;
       }));

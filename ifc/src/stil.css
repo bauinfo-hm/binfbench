@@ -451,6 +451,17 @@ body.zieht::after { content: 'Hier loslassen'; position: fixed; z-index: 40; ins
 .zelle textarea { width: 100%; font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace; }
 .schild { translate: -50% -50%; padding: 1px 6px; background: #161616; color: #fff; font-size: 12px; white-space: nowrap; }
 
+/* Eingebettet in eine Lektion: nur Modell und erlaubte Werkzeuge, Eigenschaften als Blatt darunter */
+.eingebettet { grid-template-rows: minmax(0, 1fr); }
+.eingebettet #kopf { display: none; }
+.eingebettet main { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+.eingebettet .mitte { grid-area: 1 / 1; }
+.eingebettet .details { grid-area: 2 / 1; width: auto; max-height: 42vh; border-top: 2px solid var(--schwarz); }
+body.eingebettet:not(.mit-details) .details { display: none; }
+.eingebettet .wuerfel { scale: .8; transform-origin: top right; }
+.eingebettet .fortschritt { white-space: pre-line; }
+.eingebettet .legende button:disabled { opacity: 1; }
+
 /* KI-Fenster, rechts anstelle der Eigenschaften */
 .kihalter, [data-fuer=ki] { grid-row: 1; }
 [data-fuer=ki] { grid-column: 5; }
