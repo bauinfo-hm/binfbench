@@ -213,19 +213,21 @@ Unter https://bauinfo-hm.github.io/binfbench/ifc/ lassen sich IFC-Modelle ansehe
 | Prüfen: Fassungen | was zwischen zwei Ständen eines Modells neu, geändert oder weg ist, mit Farben, Vorher und Nachher und einer Liste der Änderungen |
 | Anmerkungen | auf eine Stelle klicken und aufschreiben, was auffällt. Im Modell sitzt dort eine nummerierte Nadel, Blick und Bild sind dabei. Antworten, Status, als BCF speichern und laden. Fehler aus einer Prüfung werden auf Klick zu Anmerkungen. |
 | Liste | Bauteile und Mengen als Tabelle unter dem Modell: filtern (auch „Material: Beton“), gruppieren mit Zwischensummen, Spalten wählen, sortieren, das Modell nach einer Spalte einfärben. „Mengen und Kosten“ fasst nach Kostengruppe (DIN 276), Material, Bauteilart, Typ oder Geschoss zusammen und rechnet mit eigenen Preisen. Beides als CSV. |
+| Programmieren | Python mit IfcOpenShell direkt am geöffneten Modell, in Zellen wie in Jupyter. Das Modul `viewer` zeigt Ergebnisse im Bild: einfärben, auswählen, ausblenden, beschriften. Fünf Übungen sind dabei, Notebooks (`.ipynb`) lassen sich öffnen und speichern. |
 | Live | gemeinsam dasselbe Modell aus demselben Blickwinkel ansehen |
 
 - Zum Üben gibt es ein Beispielhaus, dazu eine umgeplante Fassung zum Vergleichen, eine Haustechnik mit fünf absichtlichen Kollisionen und eine IDS-Datei, von deren sechs Anforderungen das Haus drei nicht erfüllt.
 - Die Ränder zwischen den Fenstern lassen sich ziehen, auch mit den Pfeiltasten. Ein Doppelklick stellt die übliche Größe wieder her.
 - Die Knöpfe zeigen Symbole. Was sie tun, steht im Tooltip, am Handy bei langem Drücken. „Beschriftungen“ unten links blendet die Wörter dauerhaft ein.
 - Schnitt, Messen und Farben schaltet derselbe Knopf ein und wieder aus. Was an ist, steht oben links im Bild und lässt sich dort schließen, auch Escape schaltet es aus.
+- **Programmieren:** Python lädt erst beim Öffnen des Bereichs (rund 30 MB, danach aus dem Zwischenspeicher). `ifcopenshell.open("name.ifc")` findet jedes offene Modell. Schreibt der Code eine neue IFC-Datei, lässt sie sich mit einem Klick im Bild öffnen, unter „Fassungen“ mit der alten vergleichen und speichern. „Anhalten“ startet Python neu. Öffnen führt nie etwas aus, und gemerkt werden nur Code und Text, keine Ausgaben.
 - Die letzte Arbeit merkt sich der Browser. „Weiterarbeiten“ auf der Anfangsseite holt sie zurück, „Vergessen“ löscht sie.
 - Ein Link kann ein Modell öffnen, zum Beispiel aus Moodle, siehe [Zusätze im Link](docs/nachschlagen.md#zusätze-im-link-der-ifc-modell-umgebung).
 - **Live-Runde:** Im Dozentenmodus startet man sie unter „Live“ mit demselben Dozentenschlüssel wie in der Programmierumgebung. Ein zweites Fenster für den Beamer zeigt nur das Modell, dazu ID und QR-Code. „Modelle verteilen“ gibt eigene Dateien an alle in der Runde, gepackt höchstens 5 MB. Modelle mit öffentlicher Adresse holt sich jeder selbst dort. Studierende sehen Blick, Auswahl, Schnitt, Farben und Anmerkung von vorn. Wer selbst dreht, schaut allein weiter und kommt mit einem Klick zurück. Abstimmen, Rückmeldungen und Kommentare gehen wie in der Programmierumgebung.
 - Der Vergleich ordnet Bauteile über die GlobalId zu. Vergibt ein Programm beim Exportieren neue, geht er nicht, und die Seite sagt das.
 - Die Kostengruppe ist abgeleitet aus Bauteilart, `IsExternal`, `LoadBearing` und dem vordefinierten Typ, außer die Datei enthält eine Klassifikation nach DIN 276. Fehlt ein Volumen in der Datei, rechnet die Seite es aus dem Körper und schreibt das dazu.
 - Das IDS-Formular kennt Bauteilart, eine Einschränkung und Angaben wie Eigenschaft, Attribut, Material und Klassifikation. Aufwendigere Anforderungen einer geladenen Datei bleiben unverändert erhalten.
-- Grenzen: Es gibt kein Bearbeiten der Modelle. Zeichnungen zeigen nur die Linien, ohne Maße und Beschriftung, und gehen bis 4000 geschnittene oder sichtbare Bauteile. Modelle ab etwa 400 MB nimmt die Seite nicht an. Der Browser braucht WebGL 2.
+- Grenzen: Ändern lassen sich Modelle nur mit Python. Zeichnungen zeigen nur die Linien, ohne Maße und Beschriftung, und gehen bis 4000 geschnittene oder sichtbare Bauteile. Modelle ab etwa 400 MB nimmt die Seite nicht an. Der Browser braucht WebGL 2.
 
 Code und Hinweise zur Entwicklung: [docs/entwickeln.md](docs/entwickeln.md#die-ifc-modell-umgebung).
 
