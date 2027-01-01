@@ -140,7 +140,7 @@ body.binf-vorfuehren {
 .binf-bildknopf .binf-symbol { width: 22px; height: 22px; }
 .binf-regie-stand button.binf-bildknopf { width: 28px; height: 28px; }
 .binf-regie-stand .binf-bildknopf .binf-symbol { width: 16px; height: 16px; }
-.binf-lektion-seite.binf-regie button[aria-pressed=true] { background: var(--binf-flaeche); color: #fff; border-color: transparent; }
+.binf-lektion-seite.binf-regie button[aria-pressed=true], .binf-lektion-seite.binf-regie button[aria-pressed=true]:hover:not(:disabled) { background: var(--binf-flaeche); color: #fff; border-color: transparent; }
 .binf-regie-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; padding: 4px 10px; border-block: 1px solid var(--jp-border-color2); }
 .binf-regie-leiste > div { display: flex; gap: 2px; padding: 0 8px; border-left: 1px solid var(--jp-border-color2); }
 .binf-regie-leiste > div:first-child { padding-left: 0; border: 0; }
@@ -204,15 +204,15 @@ body.binf-vorfuehren {
 /* Übungen */
 .binf-uebung { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .binf-uebung-meldung:empty { display: none; }
-.binf-lektion-inhalt .binf-uebung-zeilen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; max-width: 640px; padding: 0; list-style: none; }
+:is(.binf-lektion-inhalt, .binf-live-frage) .binf-uebung-zeilen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; max-width: 640px; padding: 0; list-style: none; }
 .binf-uebung-zeilen li { display: flex; align-items: center; gap: 4px; padding-right: 4px; border: 1px solid var(--binf-rand, var(--jp-border-color1)); background: var(--jp-layout-color1); cursor: grab; user-select: none; -webkit-user-select: none; }
 .binf-uebung-zeilen li.binf-gezogen { position: relative; z-index: 1; cursor: grabbing; background: var(--jp-brand-color4); border-color: var(--jp-brand-color1); box-shadow: 0 3px 10px rgb(0 0 0 / 25%); }
 .binf-uebung-zeilen li[data-gut=true] { border-color: var(--binf-gruen); box-shadow: inset 4px 0 0 var(--binf-gruen); }
 .binf-uebung-zeilen li[data-gut=false] { border-color: var(--binf-rot-kraeftig); box-shadow: inset 4px 0 0 var(--binf-rot-kraeftig); }
 .binf-uebung-griff { display: grid; place-items: center; align-self: stretch; width: 34px; color: var(--jp-ui-font-color2); touch-action: none; }
 .binf-uebung-zeilen code { flex: 1; min-width: 0; overflow: auto hidden; white-space: pre; }
-.binf-lektion-fuss .binf-uebung-zeilen button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border-color: transparent; background: none; }
-.binf-lektion-fuss .binf-uebung-zeilen button[aria-disabled=true] { opacity: 0.3; cursor: default; }
+:is(.binf-lektion-fuss, .binf-lektion-seite) .binf-uebung-zeilen button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border-color: transparent; background: none; }
+:is(.binf-lektion-fuss, .binf-lektion-seite) .binf-uebung-zeilen button[aria-disabled=true] { opacity: 0.3; cursor: default; }
 .binf-uebung-rollen { overflow-x: auto; }
 .binf-uebung-werte { border-collapse: collapse; }
 .binf-uebung-werte :is(th, td) { min-width: 84px; height: 36px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--jp-border-color1); text-align: left; font-weight: 400; white-space: nowrap; }
@@ -220,7 +220,7 @@ body.binf-vorfuehren {
 .binf-uebung-werte td:has(input) { padding: 0; }
 .binf-uebung-werte .binf-leer { color: var(--jp-ui-font-color2); text-align: center; }
 .binf-uebung-werte .binf-jetzt > * { background: var(--binf-gelb); }
-.binf-lektion-fuss .binf-uebung-werte input[type=text] { width: 100%; min-width: 82px; max-width: 120px; height: 34px; border: 0; font-family: var(--jp-code-font-family); }
+:is(.binf-lektion-fuss, .binf-lektion-seite) .binf-uebung-werte input[type=text] { width: 100%; min-width: 82px; max-width: 120px; height: 34px; border: 0; font-family: var(--jp-code-font-family); }
 .binf-uebung-werte :is(td, input)[data-gut=true] { box-shadow: inset 4px 0 0 var(--binf-gruen); }
 .binf-uebung-werte :is(td, input)[data-gut=false] { background: var(--binf-rosa) !important; box-shadow: inset 4px 0 0 var(--binf-rot-kraeftig); }
 .binf-publikum .binf-uebung-zeilen :is(button, .binf-uebung-griff) { display: none !important; }
@@ -228,7 +228,7 @@ body.binf-vorfuehren {
 
 @media (max-width: 700px) {
   .binf-uebung-werte :is(th, td) { min-width: 48px; padding: 0 6px; }
-  .binf-lektion-fuss .binf-uebung-werte input[type=text] { min-width: 46px; padding: 0 6px; }
+  :is(.binf-lektion-fuss, .binf-lektion-seite) .binf-uebung-werte input[type=text] { min-width: 46px; padding: 0 6px; }
   .binf-uebung-griff { width: 30px; }
 }
 
@@ -288,13 +288,47 @@ body.binf-publikum { position: fixed; inset: 0; display: flex; flex-direction: c
 .binf-bildschirme-zeile button { padding: 6px 12px; }
 
 /* Live-Runde: Leiste für Studierende am unteren Rand */
-#binf-live-leiste { display: block; max-width: none; margin: 0; padding: 0; overflow: auto; box-sizing: border-box; border-top: 3px solid var(--jp-brand-color1); }
-#binf-live-leiste > .binf-live-innen { max-width: none; margin: 0; display: flex; align-items: center; gap: 8px 16px; padding: 6px 12px; }
+#binf-live-leiste { display: block; max-width: none; margin: 0; padding: 0; overflow: auto; box-sizing: border-box; }
+#binf-live-leiste.lm-mod-hidden { display: none; }
+#binf-live-leiste:not(.binf-live-seitlich) { border-top: 3px solid var(--jp-brand-color1); }
+#binf-live-leiste:not(.binf-live-seitlich) > .binf-live-innen { max-width: none; margin: 0; display: flex; align-items: center; gap: 8px 16px; padding: 6px 12px; }
 .binf-live-frage { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-width: 0; }
 .binf-live-frage p { margin: 0; font-weight: 600; }
 .binf-live-frage p .binf-symbol { margin-right: 8px; vertical-align: -5px; color: var(--jp-brand-color1); }
 .binf-live-frage small { color: var(--jp-ui-font-color2); font-size: 13px; }
 .binf-live-signale { display: flex; flex: none; gap: 4px; }
+.binf-live-frage > div { min-width: 0; }
+.binf-live-seitlich { min-width: 280px !important; }
+.binf-live-seitlich > .binf-live-innen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; max-width: none; margin: 0; padding: 12px; }
+.binf-live-seitlich header { display: flex; align-items: center; gap: 8px; }
+.binf-live-seitlich header .binf-symbol:first-child { color: var(--jp-brand-color1); }
+.binf-live-seitlich header strong { flex: 1; font-size: 17px; }
+.binf-live-seitlich h3 { margin: 6px 0 -4px; padding-top: 12px; border-top: 1px solid var(--jp-border-color2); font-size: 15px; }
+.binf-live-seitlich .binf-live-frage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.binf-live-seitlich .binf-live-frage > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.binf-live-seitlich .binf-live-frage .binf-lektion-auswahl button { display: flex; align-items: baseline; gap: 10px; text-align: left; }
+.binf-live-seitlich .binf-live-titel { font-size: 17px; }
+.binf-live-seitlich .binf-live-signale { display: grid; gap: 6px; }
+.binf-live-seitlich .binf-live-frage :is(ol, p) { margin: 0; }
+.binf-live-seitlich :is(.binf-uebung-zeilen, .binf-live-code) code { padding: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+.binf-live-seitlich .binf-uebung-zeilen li { gap: 0; }
+.binf-live-seitlich .binf-uebung-zeilen li button { width: 28px; }
+.binf-live-seitlich .binf-uebung-werte :is(th, td) { min-width: 48px; padding: 0 6px; font-size: 13px; }
+.binf-live-seitlich .binf-uebung-werte td:has(input) { padding: 0; }
+#binf-live-leiste .binf-uebung-werte input[type=text] { min-width: 46px; padding: 0 6px; font-size: 13px; }
+.binf-live-seitlich .binf-uebung-griff { width: 26px; }
+.binf-live-signale button { display: flex; align-items: center; gap: 8px; text-align: left; }
+#binf-live-leiste:not(.binf-live-seitlich) .binf-live-signale span { display: none; }
+.binf-live-seitlich small { color: var(--jp-ui-font-color2); font-size: 13px; }
+.binf-live-frage .binf-live-stand { font-weight: 400; color: var(--jp-ui-font-color2); }
+.binf-live-stand:empty { display: none; }
+.binf-lektion-seite .binf-live-code { display: grid; gap: 2px; }
+.binf-lektion-seite .binf-live-code button { display: flex; gap: 10px; min-height: 32px; padding: 3px 10px; text-align: left; }
+.binf-live-code code { flex: 1; min-width: 0; overflow: auto hidden; white-space: pre; }
+.binf-live-code button b { min-width: 1.4em; color: var(--jp-ui-font-color2); font-weight: 400; }
+.binf-live-code button[data-richtig], .binf-live-frage .binf-lektion-auswahl button[data-richtig] { border-color: var(--binf-gruen); box-shadow: inset 4px 0 0 var(--binf-gruen); }
+#binf-live-leiste .binf-live-frage button[aria-pressed=true] { background: var(--jp-brand-color4); border-color: var(--jp-brand-color1); }
+.binf-lektion-seite .binf-live-fertig { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; font-weight: 600; }
 #binf-live-leiste .binf-live-signale button[aria-pressed=true] { background: var(--binf-rot); color: var(--binf-schwarz); }
 
 /* Live-Runde: Referentenansicht */
@@ -307,6 +341,15 @@ body.binf-publikum { position: fixed; inset: 0; display: flex; flex-direction: c
 .binf-lektion-seite .binf-live-tun { display: inline-flex; align-items: center; gap: 8px; }
 .binf-live-zeichen { display: flex; flex-wrap: wrap; gap: 6px; }
 .binf-live-zeichen > span { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; background: var(--binf-rot); color: var(--binf-schwarz); font-size: 14px; }
+.binf-live-balken small { min-width: 3.2em; text-align: right; }
+.binf-live-schritt { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin-bottom: 14px; }
+.binf-live-schritt p { margin: 0; }
+.binf-live-punkt { display: inline-grid; place-items: center; width: 11px; height: 11px; border-radius: 50%; font: 700 11px/1 var(--jp-ui-font-family); }
+.binf-live-punkt[data-lage=gut] { background: var(--binf-gruen); }
+.binf-live-punkt[data-lage=wartet] { box-sizing: border-box; border: 2px solid var(--jp-ui-font-color2); }
+.binf-live-punkt[data-lage=schlecht] { width: 15px; height: 15px; background: var(--binf-rot-kraeftig); color: var(--jp-layout-color1); }
+.binf-regie-leiste button:has(.binf-live-punkt) { position: relative; }
+.binf-regie-leiste button .binf-live-punkt { position: absolute; top: 1px; right: 1px; box-shadow: 0 0 0 2px var(--jp-layout-color1); }
 .binf-live-zeichen .binf-symbol { width: 18px; height: 18px; }
 
 /* Live-Runde: Beamer. Der QR-Code bleibt auch im dunklen Design schwarz auf weiß, sonst lesen ihn manche Handys nicht. */

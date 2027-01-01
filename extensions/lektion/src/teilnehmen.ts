@@ -1,14 +1,18 @@
 /**
- * An einer Live-Runde teilnehmen: eine schmale Leiste am unteren Rand mit der Frage und vier Rückmeldungen. Das eigene
- * Notebook bleibt offen und bedienbar. Verschickt werden nur A bis F und die festen Signale, nie Code oder Dateinamen.
+ * An einer Live-Runde teilnehmen: Die Seitenleiste rechts zeigt, was vorn gerade dran ist, zum Mitmachen. Auf dem Handy liegt
+ * sie unten. Das eigene Notebook bleibt offen und bedienbar. Verschickt werden nur kurze feste Zeichen (siehe umfrage.ts),
+ * nie Code, Dateinamen oder etwas Eingetipptes.
  */
 import type { ILabShell, JupyterFrontEnd } from '@jupyterlab/application';
 import { InputDialog, Notification } from '@jupyterlab/apputils';
 import { BoxLayout, Widget } from '@lumino/widgets';
 
 import { bildknopf, el, knopf, satz, symbol, tooltips } from './bau.ts';
-import { DIENST, ENDE, type ILage, Leitung, SIGNALE } from './leitung.ts';
+import { DIENST, ENDE, Leitung, SIGNALE } from './leitung.ts';
+import { codezeilen, ordnen, werte } from './uebungen.ts';
+import { buchstabe, type ILage, lageLesen, stimmtBis, werteAls01 } from './umfrage.ts';
 
+const ID = 'binf-live-leiste';
 const RUNDE = 'binfbench-live-teilnahme';
 const NUMMER = 'binfbench-live-nummer';
 /** So lange gilt ein Signal beim Dienst */
@@ -31,6 +35,16 @@ export class Teilnahme extends Widget {
   private static laufende: Teilnahme | null = null;
   static get laeuft(): boolean {
     return !!Teilnahme.laufende;
+  }
+
+  /** Seitenleiste zeigen. Auf dem Handy ist sie immer zu sehen. */
+  static oeffnen(app: JupyterFrontEnd): void {
+    if (Teilnahme.laufende?.seitlich) {
+      app.shell.activateById(ID);
+    }
+  }
+  static get seitlich(): boolean {
+    return !!Teilnahme.laufende?.seitlich;
   }
 
   static verlassen(): void {
@@ -70,6 +84,9 @@ export class Teilnahme extends Widget {
   private lage: ILage | null = null;
   private wahl: string | null = null;
   private signale = new Map<string, number>();
+  /** Was in der laufenden Übung eingetragen ist. Bleibt in diesem Fenster. */
+  private eingabe: string[] | undefined;
+  private seitlich = innerWidth > 700;
   private frage = el('div', 'binf-live-frage');
   private knoepfe = new Map<string, HTMLButtonElement>();
   private tipp = tooltips(this.node);
@@ -80,9 +97,11 @@ export class Teilnahme extends Widget {
     this.parent?.fit();
   });
 
-  private constructor(app: JupyterFrontEnd, id: string, private geaendert: () => void) {
+  private constructor(private app: JupyterFrontEnd, id: string, private geaendert: () => void) {
     super();
-    this.id = 'binf-live-leiste';
+    this.id = ID;
+    this.title.label = 'Live';
+    this.title.caption = 'Live-Runde';
     this.addClass('binf-lektion-seite');
     this.node.setAttribute('role', 'region');
     this.node.setAttribute('aria-label', 'Live-Runde');
@@ -91,24 +110,38 @@ export class Teilnahme extends Widget {
     signale.setAttribute('role', 'group');
     signale.setAttribute('aria-label', 'Rückmeldung geben');
     for (const [s, text, zeichen] of SIGNALE) {
-      const k = bildknopf(zeichen, text, () => {
+      const k = knopf('', () => {
         const an = !this.signale.has(s);
         if (this.leitung.senden(an ? s : `${s}-aus`)) {
           this.signalSetzen(s, an);
         }
-      }, `${text}. Vorn kommt nur die Anzahl an.`);
+      });
+      k.append(symbol(zeichen), el('span', '', text));
+      k.setAttribute('aria-label', text);
+      k.dataset.tipp = `${text}. Vorn kommt nur die Anzahl an.`;
       k.setAttribute('aria-pressed', 'false');
       this.knoepfe.set(s, k);
       signale.append(k);
     }
-    this.innen.append(this.frage, signale, bildknopf('beenden', 'Live-Runde verlassen', () => this.dispose()));
+    const verlassen = bildknopf('beenden', 'Live-Runde verlassen', () => this.dispose());
+    if (this.seitlich) {
+      this.addClass('binf-live-seitlich');
+      this.innen.append(el('header', '', symbol('live'), el('strong', '', `Live ${id.slice(0, 3)} ${id.slice(3)}`), verlassen), this.frage,
+        el('h3', '', 'Rückmeldung nach vorn'), signale, el('small', '', 'Ohne Namen. Vorn kommen nur Anzahlen an, nie dein Code.'));
+    } else {
+      this.innen.append(this.frage, signale, verlassen);
+    }
     this.node.append(this.innen);
     // Wer gerade programmiert, tippt nach einem Klick hier gleich weiter.
     this.node.addEventListener('mousedown', e => (e.target as Element).closest('button') && e.preventDefault());
-    const rahmen = (app.shell as ILabShell).layout as BoxLayout;
-    BoxLayout.setStretch(this, 0);
-    rahmen.addWidget(this);
-    this.hoehe.observe(this.innen);
+    if (this.seitlich) {
+      app.shell.add(this, 'right', { rank: 50 });
+      app.shell.activateById(ID);
+    } else {
+      BoxLayout.setStretch(this, 0);
+      ((app.shell as ILabShell).layout as BoxLayout).addWidget(this);
+      this.hoehe.observe(this.innen);
+    }
     sessionStorage[RUNDE] = id;
     this.melden('Verbindet …');
     this.leitung = new Leitung(id, `G${nummer()}`, {
@@ -118,9 +151,13 @@ export class Teilnahme extends Widget {
           SIGNALE.forEach(([s]) => this.signalSetzen(s, m.signale.includes(s)));
         } else if (m.neu) {
           this.wahl = null;
+          this.eingabe = undefined;
         }
-        this.lage = m.lage;
+        this.lage = lageLesen(m.lage);
         this.zeigen();
+        if (this.lage?.offen && this.seitlich && (m.neu || m.art === 'da')) {
+          this.app.shell.activateById(ID);
+        }
       },
       getrennt: (versuch, warOffen) => this.melden(!warOffen && versuch > 2 ? 'Keine Verbindung. Dein Netz lässt sie offenbar nicht durch, am Handy geht es auch über mobile Daten.' : 'Verbindet …'),
       ende: code => {
@@ -163,30 +200,92 @@ export class Teilnahme extends Widget {
       return this.melden('Du bist dabei. Sobald vorn eine Frage läuft, antwortest du hier.');
     }
     const fokus = this.frage.contains(document.activeElement);
-    const antworten = el('div', 'binf-lektion-auswahl', ...lage.antworten.map((a, i) => {
-      const b = 'ABCDEF'[i];
-      const k = knopf('', () => {
-        if (this.leitung.senden(b)) {
-          this.wahl = b;
-          this.zeigen();
-        }
-      });
-      k.append(el('b', '', b), ...satz(a).childNodes);
+    const titel = satz(lage.frage, 'binf-live-titel');
+    if (!this.seitlich) {
+      titel.prepend(symbol('live'));
+    }
+    const uebung = this.uebung(lage);
+    this.frage.replaceChildren(titel, uebung, satz(this.stand(lage), 'binf-live-stand'));
+    if (fokus) {
+      uebung.querySelector<HTMLElement>('[aria-pressed=true], .binf-lektion-haupt')?.focus();
+    }
+  }
+
+  private antworten(zeichen: string | null): void {
+    if (this.leitung.senden(zeichen ?? '-')) {
+      this.wahl = zeichen;
+      this.zeigen();
+    }
+  }
+
+  private uebung(lage: ILage): HTMLElement {
+    const merken = (stand: string[]) => {
+      this.eingabe = stand;
+    };
+    const auswahl = (zeichen: string, marke: string, inhalt: Iterable<Node>) => {
+      const k = knopf('', () => this.antworten(zeichen));
+      k.append(el('b', '', marke), ...inhalt);
       k.disabled = !lage.offen;
-      k.setAttribute('aria-pressed', String(this.wahl === b));
-      if (lage.richtig === i + 1) {
+      k.setAttribute('aria-pressed', String(this.wahl === zeichen));
+      if (lage.richtig === zeichen) {
         k.dataset.richtig = 'true';
         k.append(el('span', '', ' ✓'));
       }
       return k;
-    }));
-    const stand = lage.offen ? (this.wahl ? 'Gezählt. Du kannst dich noch umentscheiden.' : '') : lage.richtig && this.wahl ? (this.wahl === 'ABCDEF'[lage.richtig - 1] ? 'Richtig.' : 'Das kam anders heraus.') : 'Die Abstimmung ist geschlossen.';
-    const titel = satz(lage.frage);
-    titel.prepend(symbol('live'));
-    this.frage.replaceChildren(titel, antworten, el('small', '', stand));
-    if (fokus) {
-      antworten.querySelector<HTMLElement>('[aria-pressed=true]')?.focus();
+    };
+    const abgeben = (text: () => string) => knopf(this.wahl ? 'Noch einmal abgeben' : 'Abgeben', () => this.antworten(text()), 'binf-lektion-haupt');
+    switch (lage.art) {
+      case 'wahl':
+        return el('div', 'binf-lektion-auswahl', ...lage.antworten!.map((a, i) => auswahl(buchstabe(i), buchstabe(i), satz(a).childNodes)));
+      case 'zeile':
+        return el('div', 'binf-live-code', ...lage.zeilen!.map((z, i) => (z.trim() ? auswahl(String(i + 1), String(i + 1), [el('code', '', z)]) : el('br'))));
+      case 'ordnen': {
+        // Die Zeilen kommen gemischt an. Ihre Reihenfolge beim Ankommen ist zugleich ihr Buchstabe.
+        const code = lage.zeilen!.join('\n');
+        const start = lage.zeilen!.map((_, i) => String(i));
+        if (codezeilen(code).length !== start.length) {
+          return el('p', '', 'Diese Übung lässt sich hier nicht zeigen.');
+        }
+        const folge = lage.richtig ?? this.wahl;
+        this.eingabe ??= folge && folge.length === start.length ? [...folge].map(b => String(b.charCodeAt(0) - 65)) : start;
+        const { knoten } = ordnen(code, lage.richtig ? [...lage.richtig].map(b => String(b.charCodeAt(0) - 65)) : this.eingabe, merken, () => undefined);
+        knoten.inert = !lage.offen;
+        return el('div', '', knoten, ...(lage.offen ? [abgeben(() => this.eingabe!.map(i => buchstabe(Number(i))).join(''))] : []));
+      }
+      case 'werte': {
+        const t = lage.tabelle!;
+        const { knoten } = werte(t, lage.richtig ? t.zeilen.length : 0, this.eingabe, merken, () => undefined);
+        knoten.inert = !lage.offen && !lage.richtig;
+        return el('div', '', knoten, ...(lage.offen ? [abgeben(() => werteAls01(t, this.eingabe ?? []))] : []));
+      }
+      default: {
+        const k = knopf('', () => this.antworten(this.wahl ? null : 'J'), 'binf-live-fertig');
+        k.append(symbol('richtig'), el('span', '', 'Ich bin fertig'));
+        k.disabled = !lage.offen;
+        k.setAttribute('aria-pressed', String(!!this.wahl));
+        return k;
+      }
     }
+  }
+
+  private stand(lage: ILage): string {
+    const { wahl } = this;
+    const uebung = lage.art === 'ordnen' || lage.art === 'werte';
+    if (lage.offen) {
+      return lage.art === 'fertig' ? (wahl ? 'Gemeldet. Ein zweiter Klick nimmt es zurück.' : 'Arbeite im Notebook und melde dich hier, wenn du so weit bist.')
+        : !wahl ? '' : uebung ? 'Abgegeben. Du kannst noch ändern und neu abgeben.' : 'Gezählt. Du kannst dich noch umentscheiden.';
+    }
+    if (lage.art === 'werte' && lage.richtig && wahl) {
+      return wahl.includes('0') ? `${[...wahl].filter(x => x === '1').length} von ${wahl.length} Werten stimmten.` : 'Alle Werte stimmten.';
+    }
+    if (!lage.richtig || !wahl) {
+      return lage.art === 'fertig' ? 'Weiter geht es vorn.' : uebung || lage.art === 'zeile' ? 'Die Übung ist geschlossen.' : 'Die Abstimmung ist geschlossen.';
+    }
+    if (lage.art === 'ordnen') {
+      const gut = stimmtBis(lage, wahl, lage.richtig);
+      return gut === wahl.length ? 'Richtig. So gehört es.' : gut ? `Bei dir passte es bis Zeile ${gut}. So gehört es.` : 'Bei dir passte schon die erste Zeile nicht. So gehört es.';
+    }
+    return wahl === lage.richtig ? 'Richtig.' : lage.art === 'zeile' ? `Der Fehler steckt in Zeile ${lage.richtig}.` : 'Das kam anders heraus.';
   }
 }
 

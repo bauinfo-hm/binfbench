@@ -230,6 +230,10 @@ export class Ablauf {
   codeVon(schritt: number): string {
     return this.panel.content.widgets.filter((z, i) => z.model.type === 'code' && this.schrittVon(i) === schritt).map(z => z.model.sharedModel.getSource().trim()).filter(Boolean).join('\n\n');
   }
+  /** Codezeilen, auf die sich „Fehler finden“ bezieht */
+  get codezeilen(): string[] {
+    return this.code().flatMap(z => z.model.sharedModel.getSource().split('\n'));
+  }
   get stufeJetzt(): number {
     return this.stufe;
   }
@@ -903,8 +907,7 @@ export class Ablauf {
       if (zeigen) {
         this.zeileZeigen(zeigen);
       }
-      const zeilen = this.code().flatMap(z => z.model.sharedModel.getSource().split('\n'));
-      return fehlerzeile(zeilen, s.fehlerzeile, gewaehlt, aufgeloest, zeile => this.zeileWaehlen(zeile));
+      return fehlerzeile(this.codezeilen, s.fehlerzeile, gewaehlt, aufgeloest, zeile => this.zeileWaehlen(zeile));
     }
     return null;
   }

@@ -22,6 +22,7 @@ const HELFER: { befehl: string; zeichen: Symbol; text: string; hilfe: string }[]
 
 /** Seitenleisten für jedes Dokument. Die Knöpfe dafür stehen oben und schalten sie ein und aus. */
 const LEISTEN: { befehl: string; leiste: string; zeichen: Symbol; text: string; hilfe: string; nurNotebook?: string }[] = [
+  { befehl: 'binfbench-lektion:live-zeigen', leiste: 'binf-live-leiste', zeichen: 'live', text: 'Live', hilfe: 'Live-Runde: bei der Übung vorn mitmachen und Rückmeldung geben' },
   { befehl: 'binfbench-ki:fragen', leiste: 'binf-ki-leiste', zeichen: 'fragen', text: 'Fragen', hilfe: 'KI fragen: erklären lassen, Tipp holen, gemeinsam bauen' },
   {
     befehl: 'binfbench-editor:variablen', leiste: 'binf-werkbank', zeichen: 'variablen', text: 'Variablen', hilfe: 'Zeigt alle Variablen mit ihrem Wert',

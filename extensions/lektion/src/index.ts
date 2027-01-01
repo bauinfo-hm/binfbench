@@ -212,7 +212,14 @@ const plugin: JupyterFrontEndPlugin<void> = {
       });
     });
     if (kannLive()) {
-      const geaendert = () => commands.notifyCommandChanged(`${ID}:live`);
+      const geaendert = () => [`${ID}:live`, `${ID}:live-zeigen`].forEach(id => commands.notifyCommandChanged(id));
+      // Knopf am rechten Rand, nur während einer Teilnahme
+      commands.addCommand(`${ID}:live-zeigen`, {
+        label: 'Live-Runde zeigen',
+        describedBy: { args: { type: 'object', properties: {} } },
+        isVisible: () => Teilnahme.seitlich,
+        execute: () => Teilnahme.oeffnen(app)
+      });
       commands.addCommand(`${ID}:live`, {
         label: () => (Teilnahme.laeuft ? 'Live-Runde verlassen' : 'An einer Live-Runde teilnehmen …'),
         caption: 'In der Vorlesung abstimmen und Rückmeldung geben, mit der ID vom Beamer',
