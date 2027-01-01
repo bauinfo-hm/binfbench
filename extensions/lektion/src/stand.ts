@@ -87,6 +87,15 @@ export function standLesen(text: unknown): IStand | null {
   }
 }
 
+/** Läuft die Runde in der IFC-Modell-Umgebung? Deren Stand trägt `ifc`, ein Notebook gibt es dann nicht. */
+export function istIfc(text: unknown): boolean {
+  try {
+    return JSON.parse(String(text || 'null'))?.ifc === 1;
+  } catch {
+    return false;
+  }
+}
+
 /** Der Code von vorn. In Lücken, die dort noch offen sind, bleibt stehen, was man selbst schon hineingeschrieben hat. */
 export function mischen(vorn: string, eigen: string, luecken: IOffen[]): string {
   return luecken.reduce((code, l, i) => {
