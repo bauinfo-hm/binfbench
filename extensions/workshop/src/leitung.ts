@@ -34,10 +34,10 @@ export class Stoerung extends Error {
  */
 export const kannDirekt = (): boolean => location.protocol === 'http:' || 'userAgentData' in navigator;
 
-/** „192.168.1.11“, „raspbot.local“ oder mit eigenem Port. Alles andere ist keine Adresse eines Roboters. */
+/** „192.168.1.11“, „raspbot.local“ oder mit eigenem Port. Auch die kopierte Adresse seines Jupyter führt zum Roboter. Alles andere ist keine Adresse eines Roboters. */
 export function adresseLesen(eingabe: string): string | null {
-  const teil = /^(?:http:\/\/)?([a-z0-9](?:[a-z0-9.-]*[a-z0-9])?)(?::(\d{2,5}))?\/?$/i.exec(eingabe.trim());
-  return teil ? `http://${teil[1].toLowerCase()}:${teil[2] ?? PORT}` : null;
+  const teil = /^(?:http:\/\/)?([a-z0-9](?:[a-z0-9.-]*[a-z0-9])?)(?::(\d{2,5}))?(?:\/.*)?$/i.exec(eingabe.trim());
+  return teil ? `http://${teil[1].toLowerCase()}:${!teil[2] || +teil[2] === JUPYTER ? PORT : teil[2]}` : null;
 }
 
 export class Leitung {

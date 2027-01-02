@@ -136,7 +136,11 @@ await pruefe('Echter Roboter', async s => {
     await s.screenshot({ path: 'test-results/roboter-leer.png' });
     jupyter.close();
     jupyter.closeAllConnections();
-    await leer.getByText('Kein Roboter in diesem WLAN').waitFor({ timeout: 15_000 });
+    await leer.getByText('Unter localhost:1999 antwortet kein Roboter').waitFor({ timeout: 15_000 });
+    // Die Adresse seines Jupyter führt zum Roboter, und eine erfolglose bleibt nicht gemerkt
+    await verbinden(s, { port: '8889/lab?' });
+    await leer.getByText('Unter localhost antwortet kein Roboter').waitFor({ timeout: 15_000 });
+    wahr(!(await s.evaluate(() => localStorage.getItem('binfbench-roboter'))), 'falsche Adresse gemerkt');
     await leer.getByRole('button', { name: 'Trennen' }).click();
     const r = await verbinden(s, roboter);
     await r.getByText('verlangt einen Zugangscode').waitFor();

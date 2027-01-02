@@ -19,6 +19,10 @@ const WEGE: [name: string, zeichen: string, raeder: number[]][] = [
   ['Nach links', '←', [-1, 1, 1, -1]], ['Rückwärts', '↓', [-1, -1, -1, -1]], ['Nach rechts', '→', [1, -1, -1, 1]]
 ];
 
+/** Auch was eine frühere Fassung sich gemerkt hat, wird noch einmal gelesen. */
+const gemerkt = (): string | null => adresseLesen(localStorage.getItem(ADRESSE) ?? '');
+const kurz = (adresse: string): string => adresse.replace(/^http:\/\/|:8765$/g, '');
+
 export class Roboter extends Widget {
   private leitung: Leitung | null = null;
   private zustand: Zustand = 'getrennt';
@@ -80,7 +84,7 @@ export class Roboter extends Widget {
     window.addEventListener('offline', this.netzPruefen);
     window.addEventListener('blur', this.loslassen);
     // Nach dem Neuladen gleich wieder da, sofern es ohne Klick geht.
-    const adresse = localStorage.getItem(ADRESSE);
+    const adresse = gemerkt();
     const code = sessionStorage.getItem(CODE);
     if (adresse && code !== null && kannDirekt()) {
       this.aufbauen(adresse, code, false);
@@ -252,8 +256,7 @@ export class Roboter extends Widget {
       return [f, el('div', 'binf-r-feld', b, f)] as const;
     };
     const auf = (titel: string, ...inhalt: Node[]) => el('details', '', el('summary', '', titel), ...inhalt);
-    const gemerkt = (localStorage.getItem(ADRESSE) ?? `http://${STANDARD}`).replace(/^http:\/\/|:8765$/g, '');
-    const [adresse, a] = feld('binf-r-adresse', 'Adresse', gemerkt);
+    const [adresse, a] = feld('binf-r-adresse', 'Adresse', kurz(gemerkt() ?? STANDARD));
     const [code, c] = feld('binf-r-code', 'Zugangscode, falls nötig', '');
     const [name, n] = feld('binf-r-name', 'Name des Roboters', 'Roboter 1');
     code.inputMode = 'numeric';
@@ -296,7 +299,7 @@ export class Roboter extends Widget {
 
   /** Ein Klick genügt: Die Bench sucht sofort und zeigt daneben, was dafür nötig ist. */
   private gleichVerbinden(): void {
-    this.aufbauen(localStorage.getItem(ADRESSE) ?? `http://${STANDARD}:8765`, sessionStorage.getItem(CODE) ?? '', !kannDirekt());
+    this.aufbauen(gemerkt() ?? adresseLesen(STANDARD)!, sessionStorage.getItem(CODE) ?? '', !kannDirekt());
   }
 
   private async offlineZeigen(): Promise<void> {
@@ -316,7 +319,6 @@ export class Roboter extends Widget {
       this.beenden();
       return this.sagen('Der Browser hat das Fenster des Roboters blockiert. Erlaube Pop-ups für diese Seite und verbinde noch einmal.', true);
     }
-    localStorage.setItem(ADRESSE, adresse);
     sessionStorage.setItem(CODE, code);
     this.sagen('');
     this.formular.hidden = false;
@@ -387,11 +389,12 @@ export class Roboter extends Widget {
         if (grund === 'leer' || grund === 'stumm') {
           this.formular.querySelector('details')!.open = true;
         }
+        const wo = kurz(leitung.adresse);
         this.sagen(grund === 'stumm' ? 'Das Programm auf dem Roboter läuft, aber die Verbindung zur Bench klappt nicht. Verbinde unten über ein Fenster. Hilft das nicht, richte den Roboter neu ein.'
           : grund === 'leer' ? 'Dein WLAN stimmt und der Roboter ist da, aber sein Programm für die Bench antwortet nicht. Richte ihn unten in vier Schritten ein. Die Bench verbindet sich danach von selbst.'
           : grund === 'gesperrt' ? 'Dein Browser lässt die Bench nicht ins lokale Netz. Klick neben der Adresse auf das Symbol für die Website-Einstellungen, erlaube „Lokales Netzwerk“ und lade neu. Oder verbinde unten über ein Fenster.'
           : leitung.ueberFenster ? 'Noch keine Antwort. Steht im kleinen Fenster keine Seite mit rotem Stopp-Knopf, bist du nicht im WLAN des Roboters oder er ist noch nicht eingerichtet.'
-          : 'Kein Roboter in diesem WLAN gefunden. Bist du im WLAN „Raspbot-“ mit seiner Nummer? Die Bench sucht weiter.', grund !== '');
+          : `Unter ${wo} antwortet kein Roboter. Bist du im WLAN „Raspbot-“ mit seiner Nummer? Die Bench sucht weiter.`, grund !== '');
       }
       pause = 1500;
     }
@@ -401,6 +404,7 @@ export class Roboter extends Widget {
   private uebernehmen(s: IStand): void {
     const vorher = this.zustand;
     if (vorher === 'sucht' || vorher === 'weg') {
+      localStorage.setItem(ADRESSE, this.leitung!.adresse); // erst jetzt: Eine falsche soll sich niemand merken
       this.formular.hidden = true;
       this.sagen('');
     }
@@ -510,7 +514,7 @@ export class Roboter extends Widget {
       paar('Räder', raeder?.some(x => x) ? raeder.join(', ') : 'stehen'),
       paar('Ton', w.ton ? 'an' : 'aus', !!w.ton),
       paar('Taste am Roboter', w.taste === undefined ? 'nicht gemessen' : w.taste ? 'gedrückt' : 'nicht gedrückt'),
-      paar('Fernbedienung', w.fern === undefined ? 'nicht gemessen' : w.fern ? `Code ${w.fern}` : 'kein Signal')
+      paar('Fernbedienung', w.fern === undefined ? 'nicht gemessen' : w.fern && w.fern !== 255 ? `Code ${w.fern}` : 'kein Signal')
     );
     const s = r.laufzeit ?? 0;
     const zeilen: [string, string | undefined, boolean?][] = [
