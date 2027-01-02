@@ -14,7 +14,7 @@ import { ARTEN, GROESSEN, JE_TAG, PLAETZE, artenFuer, wuerfel, type IEreignis } 
 const $ = <E extends HTMLElement>(s: string): E => document.querySelector<E>(s)!;
 const haupt = $('#haupt'), meldung = $('#meldung'), satzknopf = $('#satzknopf'), ort = $('#ort');
 const HAKEN = 'M5 13l4 4L19 7', ZURUECK = 'M15 5l-7 7 7 7', VOR = 'M9 5l7 7-7 7', UNDO = 'M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3', SPIEL = 'M7 4l13 8-13 8z', HALT = 'M8 5v14M16 5v14';
-const LAGEN: Record<Lage, [string, string]> = { gut: ['wie erwartet', HAKEN], lernt: ['lernt noch', 'M12 6v6l4 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z'], fremd: ['weicht ab', 'M12 5v9M12 18v.01'], alarm: ['gemeldet', 'M12 4l9 16H3zM12 10v5M12 17.500v.01'], stumm: ['keine Nachricht', 'M6 6l12 12M18 6L6 18'], leer: ['unbekannt', ''] };
+const LAGEN: Record<Lage, [string, string]> = { gut: ['wie erwartet', HAKEN], lernt: ['lernt noch', 'M12 6v6l4 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z'], fremd: ['weicht ab', 'M12 4v10M12 17v3'], alarm: ['gemeldet', 'M12 4l9 16H3zM12 10v4.500M12 16v2'], stumm: ['keine Nachricht', 'M6 6l12 12M18 6L6 18'], leer: ['unbekannt', ''] };
 const RANG: Lage[] = ['leer', 'gut', 'lernt', 'fremd', 'stumm', 'alarm'];
 let satz: ISatz, blaetter: { b: IBlatt; kapitel: string }[] = [], offen: { zu(): void } | null = null, beispiel = '';
 
