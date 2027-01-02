@@ -4,7 +4,7 @@ import { einrichten, el, satz, tooltips } from './oberflaeche.ts';
 
 einrichten();
 tooltips(document.body);
-const zusatz = new URLSearchParams(location.search), beamer = zusatz.get('beamer'), innen = zusatz.has('eingebettet');
+const zusatz = new URLSearchParams(location.search), beamer = zusatz.get('beamer'), innen = zusatz.has('eingebettet'), verstehen = zusatz.get('verstehen');
 document.body.classList.toggle('eingebettet', innen);
 if (!document.createElement('canvas').getContext('webgl2')) {
   document.body.append(el('main', '', el('section', 'start', el('h2', '', 'Dein Browser zeigt gerade kein 3D'),
@@ -14,6 +14,8 @@ if (!document.createElement('canvas').getContext('webgl2')) {
   void import('./eingebettet.ts').then(e => e.eingebettet());
 } else if (beamer) {
   void import('./beamer.ts').then(b => b.beamer(beamer));
+} else if (verstehen !== null) {
+  void import('./verstehen/verstehen.ts').then(v => v.verstehen(verstehen));
 } else {
   void import('./umgebungsseite.ts');
 }

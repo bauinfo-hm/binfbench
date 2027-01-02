@@ -72,6 +72,7 @@ Die Warnung `MODULE_TYPELESS_PACKAGE_JSON` ist harmlos.
 | `node tests/workshop.spec.mjs chromium dist` | Roboter-Umgebung, echter Roboter (nachgestellt), getrennter Speicher |
 | `python tests/roboter.py` | das Programm auf dem Raspbot, ohne Roboter |
 | `node tests/ifc.spec.mjs chromium dist` | IFC-Modell-Umgebung. Mit `PFAD/hosting/bench-live` am Ende auch deren Live-Runde, `NUR=Wort` wählt aus. |
+| `node tests/verstehen.spec.mjs chromium dist` | IFC verstehen: löst jede Aufgabe, prüft das Zusammenspiel von Text und Modell, Dozentenmodus, Kontrast und Handy. `NUR=Wort` davor wählt aus. |
 | `node tests/ki.spec.mjs chromium dist` | KI erleben mit beiden Werkzeugen, `NUR=Wort` davor wählt aus |
 | `node tests/geometrie.spec.mjs chromium dist` | Geometrie-Labor: löst jede Aufgabe, prüft Mengen, Export, Dozentenmodus, Kontrast und Handy. `NUR=Wort` davor wählt aus. |
 | `node tests/zwilling.mjs` | Zwillings-Werkstatt ohne Browser: Funk, MQTT, Auswertung, jede Aufgabe lösbar |
@@ -175,6 +176,23 @@ Sie liegt in `ifc/`, gebaut mit Vite und TypeScript, und landet in `dist/ifc/`. 
 - Das Programmierfenster benutzt dasselbe Pyodide unter `static/pyodide/` wie die Programmierumgebung. Eine neue Funktion in `viewer.py` schickt einen Befehl, `viewer()` in `programm.ts` führt ihn aus. Die Übungen in `ifc/public/uebungen/` sind gewöhnliche Notebooks, Titel und Reihenfolge stehen in `programm.ts`.
 - Das Gespräch mit der KI führt `extensions/ki-fragen/src/gespraech.ts`, derselbe Code wie in der Programmierumgebung. Der Dialog für den Schlüssel ist nachgebaut, weil der dortige JupyterLab braucht. Die Liste der Anbieter steht deshalb an zwei Stellen. Alles, was Angaben aus dem Modell enthält, hängt in `arbeit.ts` an `frei`. Ein neues Werkzeug zum Lesen gehört in `LESEN`, sonst umgeht es die Zustimmung. Antworten der KI zeigt `markdown()`, das nie HTML und Bilder durchlässt.
 - Die Versionen von ifc-lite sind fest. Das Projekt ändert seine Schnittstellen oft, nach dem Anheben alle Prüfungen laufen lassen.
+
+### IFC verstehen
+
+`ifc/?verstehen` ist ein eigener Bereich in `ifc/src/verstehen/`. Er lädt nur mit diesem Zusatz und teilt mit der Modellansicht das Zeichnen (`umgebung.ts`, `szene.ts`), sonst nichts.
+
+| Datei | Inhalt |
+|---|---|
+| `verstehen.ts` | Übersicht, Ablauf einer Übung, Arbeitsplatz aus Modell, Text, Tabelle und Beziehungen |
+| `step.ts` | zerlegt den Text bei jeder Änderung, prüft ihn gegen das Schema von ifc-lite, sucht Bauteile zu einer Zeile, erkennt gelöste Aufgaben. Ohne Oberfläche. |
+| `textbild.ts`, `werte.ts`, `netz.ts` | Editor, Tabelle der Werte, Bild der Verweise |
+| `woerter.ts` | Erklärungen zu Klassen und Attributen |
+| `satz.ts` | liest, prüft und schreibt die Inhaltsdatei, Format in [Nachschlagen](nachschlagen.md#datei-mit-übungen-für-ifc-verstehen) |
+| `erstellen.ts` | eigene Übungen (nur Dozentenmodus, lädt erst dann) |
+
+- Inhaltliches gehört in `ifc/public/verstehen/grundlagen.json`, nicht in den Code. Jede Aufgabe mit `ziele` braucht eine `loesung`, `tests/verstehen.spec.mjs` löst damit alle im Browser.
+- `gartenhaus.ifc` und `formen.ifc` sind von Hand geschrieben, damit jede Zeile zu lesen ist. Nach einer Änderung mit `ifcopenshell.validate` prüfen, auch mit `express_rules=True`. Die Zeilennummern stehen in den Übungen.
+- Mit einem Fehler im Text bleibt das letzte Modell stehen. Meldungen nennen die Zeile und sagen, wie es richtig wäre.
 
 ### Das Modell in eine andere Seite einbetten
 

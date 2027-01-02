@@ -1,0 +1,1802 @@
+{
+ "format": "binf-ifc-verstehen",
+ "version": 1,
+ "titel": "IFC-Grundlagen",
+ "ueberschrift": "IFC verstehen",
+ "text": "Eine IFC-Datei ist ein Text. Hier siehst du ihn neben dem Modell, das daraus entsteht. Ändere eine Zeile, und das Modell ändert sich mit.",
+ "modelle": {
+  "gartenhaus": {
+   "name": "gartenhaus.ifc",
+   "datei": "gartenhaus.ifc"
+  },
+  "formen": {
+   "name": "formen.ifc",
+   "datei": "formen.ifc"
+  }
+ },
+ "kapitel": [
+  {
+   "titel": "Die Datei lesen",
+   "uebungen": [
+    {
+     "titel": "Modell und Text",
+     "kurz": "Wie aus Zeilen ein Haus wird",
+     "modell": "gartenhaus",
+     "schritte": [
+      {
+       "text": "Du siehst ein Gartenhaus und daneben die Datei, aus der es entsteht. Beides gehört zusammen: Klick im Modell auf die **Tür**, und der Text springt zu ihrer Zeile.",
+       "finde": [
+        320
+       ],
+       "danach": "Umgekehrt geht es auch: Klick in eine Zeile, und das Bauteil dazu leuchtet im Modell auf."
+      },
+      {
+       "text": "Jede Zeile ist gleich gebaut. `#320` ist ihre Nummer, `IFCDOOR` ihre **Klasse**, in der Klammer stehen die **Werte** in fester Reihenfolge. Das Ganze endet mit einem Semikolon. Die Tabelle unten nennt zu jedem Wert seinen Namen.",
+       "zeilen": [
+        320
+       ],
+       "frage": {
+        "frage": "Was bedeutet das `$` in #320?",
+        "antworten": [
+         "Hier steht ein Preis.",
+         "Dazu ist nichts angegeben.",
+         "Der Wert ist geheim."
+        ],
+        "richtig": 1,
+        "danach": "Ein `*` heißt: Der Wert ergibt sich aus anderen. Wörter zwischen Punkten wie `.DOOR.` stammen aus einer festen Auswahlliste."
+       }
+      },
+      {
+       "text": "Jetzt schreibst du selbst in die Datei. Gib der Wand Nord (#200) den Namen `Rueckwand`.",
+       "zeilen": [
+        200
+       ],
+       "ziele": [
+        {
+         "zeile": 200,
+         "attribut": "Name",
+         "ist": "genau",
+         "wert": "Rueckwand"
+        }
+       ],
+       "tipp": "Der Name steht an dritter Stelle, zwischen zwei Hochkommas.",
+       "loesung": [
+        {
+         "zeile": 200,
+         "text": "#200=IFCWALL('3t7y4OZG4VSRFFfuqvjflr',$,'Rueckwand',$,$,#201,#204,'W-02',.STANDARD.);"
+        }
+       ],
+       "danach": "Mit Umlaut sieht es anders aus: Aus dem ü in „Wand Süd“ wird in #100 `\\X2\\00FC\\X0\\`. Programme übersetzen das beim Lesen zurück."
+      },
+      {
+       "text": "Vor `DATA;` steht der Kopf der Datei. Er sagt, wer sie geschrieben hat und nach welcher Fassung von IFC. Roll im Text ganz nach oben.",
+       "frage": {
+        "frage": "Nach welcher Fassung ist diese Datei geschrieben?",
+        "antworten": [
+         "IFC2x3",
+         "IFC4",
+         "IFC4.3"
+        ],
+        "richtig": 1,
+        "danach": "Es steht bei `FILE_SCHEMA`. Die Fassung entscheidet, welche Klassen und Werte erlaubt sind."
+       }
+      }
+     ],
+     "mitnehmen": "Eine IFC-Datei ist eine Liste nummerierter Zeilen. Jede nennt eine Klasse und deren Werte in fester Reihenfolge.",
+     "begriffe": [
+      {
+       "wort": "STEP",
+       "heisst": "Das Textformat hinter .ifc-Dateien, genormt als ISO 10303-21. IFC legt fest, was darin steht, STEP, wie es aufgeschrieben wird."
+      },
+      {
+       "wort": "Klasse",
+       "heisst": "Die Art eines Objekts, zum Beispiel IfcDoor. In der Datei steht sie groß geschrieben."
+      },
+      {
+       "wort": "Instanz",
+       "heisst": "Ein einzelnes Objekt einer Klasse, also eine Zeile."
+      }
+     ]
+    },
+    {
+     "titel": "Zeilen zeigen aufeinander",
+     "kurz": "Warum eine Wand aus vielen Zeilen besteht",
+     "modell": "gartenhaus",
+     "schritte": [
+      {
+       "text": "In #200 steht, dass es die Wand Nord gibt. Wo sie steht und wie sie aussieht, steht woanders. `#201` und `#204` zeigen dorthin. Das Bild unten rechts zeichnet diese **Verweise** als Pfeile.",
+       "zeilen": [
+        200
+       ],
+       "netz": [
+        [
+         200
+        ],
+        [
+         201,
+         204
+        ],
+        [
+         202,
+         205
+        ],
+        [
+         203,
+         206
+        ],
+        [
+         107
+        ]
+       ]
+      },
+      {
+       "text": "Folge den Verweisen von #200 aus. In welcher Zeile steht, wie hoch die Wand ist?",
+       "netz": [
+        [
+         200
+        ],
+        [
+         201,
+         204
+        ],
+        [
+         202,
+         205
+        ],
+        [
+         203,
+         206
+        ],
+        [
+         107
+        ]
+       ],
+       "finde": [
+        206
+       ],
+       "tipp": "Die Form beginnt bei #204. Klick dich von dort weiter, bis eine Zahl kommt, die zur Höhe passt.",
+       "danach": "Der letzte Wert heißt `Depth` und ist 2.5. In #2 und #3 steht, dass Längen hier Meter sind."
+      },
+      {
+       "text": "Mach die Wand Nord **3 Meter** hoch.",
+       "zeilen": [
+        206
+       ],
+       "ziele": [
+        {
+         "zeile": 206,
+         "attribut": "Depth",
+         "ist": "genau",
+         "wert": 3
+        }
+       ],
+       "tipp": "Ersetz `2.5` durch `3.`. Der Punkt gehört dazu, denn es ist eine Kommazahl.",
+       "loesung": [
+        {
+         "zeile": 206,
+         "text": "#206=IFCEXTRUDEDAREASOLID(#107,$,#11,3.);"
+        }
+       ],
+       "danach": "Jetzt ragt sie durch das Dach. Eine IFC-Datei hält nur fest, was ein Programm hineingeschrieben hat. Mitdenken kann sie nicht."
+      },
+      {
+       "text": "Auf #107, den Querschnitt, zeigen zwei Wände: Süd und Nord. Im Text sind die Stellen hinterlegt, die auf die gewählte Zeile zeigen.",
+       "zeilen": [
+        107
+       ],
+       "netz": [
+        [
+         106,
+         206
+        ],
+        [
+         107
+        ],
+        [
+         108
+        ],
+        [
+         109
+        ]
+       ],
+       "frage": {
+        "frage": "Was passiert, wenn du in #107 aus `4.` eine `3.` machst?",
+        "antworten": [
+         "Nur die Wand Süd wird kürzer.",
+         "Gar nichts.",
+         "Beide Wände werden kürzer."
+        ],
+        "richtig": 2,
+        "danach": "Probier es gleich im nächsten Schritt aus."
+       }
+      },
+      {
+       "text": "Ändere die Breite in #107 auf `3.` und sieh dir beide Wände an.",
+       "zeilen": [
+        107
+       ],
+       "ziele": [
+        {
+         "zeile": 107,
+         "attribut": "XDim",
+         "ist": "genau",
+         "wert": 3
+        }
+       ],
+       "loesung": [
+        {
+         "zeile": 107,
+         "text": "#107=IFCRECTANGLEPROFILEDEF(.AREA.,$,#108,3.,0.2);"
+        }
+       ],
+       "danach": "Beide sind kürzer, und zwar an beiden Enden: Der Querschnitt liegt mittig auf dem Punkt #109. Gemeinsam benutzte Zeilen sparen Platz, aber eine Änderung trifft alle."
+      }
+     ],
+     "mitnehmen": "Ein Bauteil ist ein Netz aus Zeilen, die aufeinander zeigen. Erst alle zusammen ergeben die Wand.",
+     "begriffe": [
+      {
+       "wort": "Verweis",
+       "heisst": "Eine Nummer mit # als Wert. Sie meint die Zeile mit dieser Nummer. Die Reihenfolge der Zeilen ist egal."
+      }
+     ]
+    },
+    {
+     "titel": "Was eine Wand erbt",
+     "kurz": "Woher die neun Werte kommen",
+     "modell": "gartenhaus",
+     "schritte": [
+      {
+       "text": "Eine Wand hat neun Werte. Die meisten teilt sie mit Türen, Platten und Treppen, denn sie kommen von **Oberklassen**. Die Tabelle unten links zeigt, welche Klasse welches Attribut mitbringt.",
+       "zeilen": [
+        200
+       ],
+       "frage": {
+        "frage": "Welches Attribut bringt `IfcWall` selbst mit?",
+        "antworten": [
+         "Name",
+         "Representation",
+         "PredefinedType"
+        ],
+        "richtig": 2,
+        "danach": "Alles andere ist geerbt. Wer weiß, was `IfcElement` hat, kennt schon fast alles von Wand, Tür und Stütze."
+       }
+      },
+      {
+       "text": "Ganz oben steht `IfcRoot`. Von dort kommt die **GlobalId**, eine weltweit eindeutige Kennung. Zeilennummern ändern sich bei jedem Export, die GlobalId soll bleiben. Sieh dir den Punkt #203 an.",
+       "zeilen": [
+        203
+       ],
+       "frage": {
+        "frage": "Warum hat der Punkt keine GlobalId?",
+        "antworten": [
+         "Er ist kein eigenständiges Objekt, sondern beschreibt nur ein anderes.",
+         "Das Programm hat sie vergessen.",
+         "Punkte haben immer dieselbe."
+        ],
+        "richtig": 0,
+        "danach": "Bauteile, Geschosse, Merkmalsätze und Beziehungen stammen von `IfcRoot` ab. Punkte, Richtungen und Körper nicht: Sie gehören zu dem, was sie benutzt."
+       }
+      },
+      {
+       "text": "`PredefinedType` unterscheidet Arten derselben Klasse. Bodenplatte (#260) und Dachplatte (#400) sind beide `IfcSlab`, aber `.BASESLAB.` und `.ROOF.`.",
+       "zeilen": [
+        260,
+        400
+       ]
+      },
+      {
+       "text": "Was tun, wenn nichts aus der Liste passt? Dann steht dort `.USERDEFINED.`, und die eigene Bezeichnung kommt nach `ObjectType`. Mach aus der Wand Ost (#240) eine `Rankwand`.",
+       "zeilen": [
+        240
+       ],
+       "ziele": [
+        {
+         "zeile": 240,
+         "attribut": "PredefinedType",
+         "ist": "genau",
+         "wert": ".USERDEFINED."
+        },
+        {
+         "zeile": 240,
+         "attribut": "ObjectType",
+         "ist": "genau",
+         "wert": "Rankwand"
+        }
+       ],
+       "tipp": "`ObjectType` ist der fünfte Wert, `PredefinedType` der letzte.",
+       "loesung": [
+        {
+         "zeile": 240,
+         "text": "#240=IFCWALL('14nq7ZYLSqbZxTJs5$CXZS',$,'Wand Ost',$,'Rankwand',#241,#244,'W-04',.USERDEFINED.);"
+        }
+       ],
+       "danach": "Für andere Programme bleibt es eine Wand. Das eigene Wort können sie anzeigen, aber nicht verstehen."
+      }
+     ],
+     "mitnehmen": "Klassen erben Attribute von ihren Oberklassen. Deshalb haben alle Bauteile Name, Ort und Form an derselben Stelle.",
+     "begriffe": [
+      {
+       "wort": "Vererbung",
+       "heisst": "Eine Klasse übernimmt alles von der Klasse darüber und ergänzt nur, was sie besonders macht."
+      },
+      {
+       "wort": "GlobalId",
+       "heisst": "Kennung aus 22 Zeichen. Daran erkennen Programme dasselbe Bauteil in einer neuen Fassung wieder."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "titel": "Informationen am Bauteil",
+   "uebungen": [
+    {
+     "titel": "Attribut oder Merkmal?",
+     "kurz": "Zwei Orte für Angaben, und was selbst angelegt heißt",
+     "modell": "gartenhaus",
+     "schritte": [
+      {
+       "text": "Angaben zu einer Wand stehen an zwei Orten. **Attribute** stehen in ihrer eigenen Zeile, an einem festen Platz, den die Norm vorgibt. **Merkmale** (Properties) hängen von außen daran: beliebig viele, mit Namen, gesammelt in einem **Merkmalsatz** (Property Set).",
+       "zeilen": [
+        100
+       ],
+       "netz": [
+        [
+         100
+        ],
+        [
+         510
+        ],
+        [
+         500
+        ],
+        [
+         501,
+         502,
+         503
+        ]
+       ]
+      },
+      {
+       "text": "Such die Zeile, in der steht, dass die Wand Süd **tragend** ist.",
+       "netz": [
+        [
+         100
+        ],
+        [
+         510
+        ],
+        [
+         500
+        ],
+        [
+         501,
+         502,
+         503
+        ]
+       ],
+       "finde": [
+        502
+       ],
+       "tipp": "Auf Englisch: load bearing.",
+       "danach": "Name, Wert und Datentyp stehen in einer Zeile. Ein Attribut braucht keinen Namen in der Datei, sein Platz genügt."
+      },
+      {
+       "text": "Die Wand Süd braucht einen besseren Brandschutz. Ändere ihren Feuerwiderstand in `F90`.",
+       "zeilen": [
+        500
+       ],
+       "ziele": [
+        {
+         "bauteil": 100,
+         "satz": "Pset_WallCommon",
+         "merkmal": "FireRating",
+         "ist": "genau",
+         "wert": "F90"
+        }
+       ],
+       "tipp": "Das Merkmal heißt `FireRating`.",
+       "loesung": [
+        {
+         "zeile": 503,
+         "text": "#503=IFCPROPERTYSINGLEVALUE('FireRating',$,IFCLABEL('F90'),$);"
+        }
+       ],
+       "danach": "Jetzt haben drei Wände F90. In #510 steht, dass der Satz für #100, #200 und #220 gilt."
+      },
+      {
+       "text": "`Pset_WallCommon` ist genormt: Name, Merkmale und Datentypen stehen in der IFC-Dokumentation. `Gartenhaus_Anstrich` hat sich jemand ausgedacht. So etwas heißt **User-Defined Property Set**. Im Aufbau gibt es keinen Unterschied, nur der Name verrät es: `Pset_` ist für genormte Sätze reserviert.",
+       "zeilen": [
+        520
+       ],
+       "netz": [
+        [
+         100
+        ],
+        [
+         530
+        ],
+        [
+         520
+        ],
+        [
+         521,
+         522
+        ]
+       ]
+      },
+      {
+       "text": "Leg ein eigenes Merkmal an. Schreib unter #522 eine neue Zeile #523, zum Beispiel für die Zahl der Anstriche. Trag sie danach in #520 ein, sonst gehört sie zu niemandem.",
+       "zeilen": [
+        522,
+        520
+       ],
+       "ziele": [
+        {
+         "bauteil": 100,
+         "satz": "Gartenhaus_Anstrich",
+         "ist": "mindestens",
+         "wert": 3
+        }
+       ],
+       "tipp": "So kann sie aussehen: `#523=IFCPROPERTYSINGLEVALUE('Anstriche',$,IFCINTEGER(2),$);`",
+       "loesung": [
+        {
+         "zeile": 523,
+         "text": "#523=IFCPROPERTYSINGLEVALUE('Anstriche',$,IFCINTEGER(2),$);"
+        },
+        {
+         "zeile": 520,
+         "text": "#520=IFCPROPERTYSET('0YWabHcH0nH$KMqmePGSSL',$,'Gartenhaus_Anstrich',$,(#521,#522,#523));"
+        }
+       ],
+       "danach": "Dafür brauchte niemand eine neue Fassung von IFC. Genau deshalb gibt es Merkmale."
+      },
+      {
+       "text": "Zum Schluss eine Frage aus der Praxis.",
+       "zeilen": [
+        502
+       ],
+       "frage": {
+        "frage": "Ein fremdes Programm soll alle tragenden Wände finden. Wo sucht es am besten?",
+        "antworten": [
+         "In einem eigenen Satz „Statik_Büro_Huber“",
+         "In `Pset_WallCommon` bei `LoadBearing`",
+         "Im Namen der Wand"
+        ],
+        "richtig": 1,
+        "danach": "Selbst angelegte Merkmale versteht nur, wer den Namen kennt. Deshalb zuerst nachsehen, ob es schon ein genormtes gibt, und eigene absprechen, zum Beispiel über bSDD oder eine IDS."
+       }
+      }
+     ],
+     "mitnehmen": "Attribute gibt die Norm vor, sie stehen in der Zeile selbst. Merkmale hängen von außen daran, genormt oder selbst angelegt.",
+     "begriffe": [
+      {
+       "wort": "Attribut",
+       "heisst": "Ein Wert, den die Klasse vorschreibt, mit festem Platz in der Zeile."
+      },
+      {
+       "wort": "Merkmal (Property)",
+       "heisst": "Eine Angabe mit eigenem Namen, Datentyp und Wert."
+      },
+      {
+       "wort": "Merkmalsatz (Property Set)",
+       "heisst": "Sammelt Merkmale und hängt über eine Beziehung an Bauteilen."
+      },
+      {
+       "wort": "User-Defined Property Set",
+       "heisst": "Ein selbst angelegter Merkmalsatz, der nicht in der Norm steht."
+      }
+     ]
+    },
+    {
+     "titel": "Typ und Exemplar",
+     "kurz": "Einmal angeben, für viele Bauteile gültig",
+     "modell": "gartenhaus",
+     "schritte": [
+      {
+       "text": "Alle vier Wände sind aus derselben Holzwand. Das steht nicht viermal da, sondern einmal: beim **Typ** #600. Die Beziehung #620 verbindet ihn mit seinen Exemplaren.",
+       "zeilen": [
+        600
+       ],
+       "netz": [
+        [
+         100,
+         200,
+         220,
+         240
+        ],
+        [
+         620
+        ],
+        [
+         600
+        ],
+        [
+         610
+        ],
+        [
+         611,
+         612
+        ]
+       ]
+      },
+      {
+       "text": "Die Wand Ost (#240) fehlt in der Zuordnung #510. Am Satz #500 hängt sie also nicht.",
+       "zeilen": [
+        240
+       ],
+       "netz": [
+        [
+         240
+        ],
+        [
+         620
+        ],
+        [
+         600
+        ],
+        [
+         610
+        ],
+        [
+         611,
+         612
+        ]
+       ],
+       "frage": {
+        "frage": "Hat die Wand Ost trotzdem einen Feuerwiderstand?",
+        "antworten": [
+         "Ja, F30 über ihren Typ",
+         "Nein",
+         "Ja, über die Wand Nord"
+        ],
+        "richtig": 0,
+        "danach": "Ein Exemplar übernimmt die Merkmale seines Typs. Steht dasselbe Merkmal auch am Exemplar, gilt der Wert am Exemplar."
+       }
+      },
+      {
+       "text": "Die Wände werden besser gedämmt. Setz den U-Wert (`ThermalTransmittance`) am Typ auf `0.2`.",
+       "zeilen": [
+        611
+       ],
+       "ziele": [
+        {
+         "zeile": 611,
+         "attribut": "NominalValue",
+         "ist": "genau",
+         "wert": 0.2
+        }
+       ],
+       "loesung": [
+        {
+         "zeile": 611,
+         "text": "#611=IFCPROPERTYSINGLEVALUE('ThermalTransmittance',$,IFCTHERMALTRANSMITTANCEMEASURE(0.2),$);"
+        }
+       ],
+       "danach": "Eine Zahl geändert, vier Wände verbessert."
+      },
+      {
+       "text": "Auch **Mengen** hängen über eine Beziehung am Bauteil. Der Satz #540 sagt, dass die Wand Nord 2 m³ hat.",
+       "zeilen": [
+        542
+       ],
+       "netz": [
+        [
+         200
+        ],
+        [
+         550
+        ],
+        [
+         540
+        ],
+        [
+         541,
+         542
+        ]
+       ],
+       "frage": {
+        "frage": "Du machst die Wand in #206 doppelt so hoch. Was steht danach in #542?",
+        "antworten": [
+         "Immer noch 2 m³",
+         "4 m³"
+        ],
+        "richtig": 0,
+        "danach": "Mengen sind gespeicherte Zahlen, die das erzeugende Programm beim Export gerechnet hat. Ändert jemand nur die Form, stimmen sie nicht mehr."
+       }
+      }
+     ],
+     "mitnehmen": "Was für alle gleich ist, steht am Typ. Was nur für eines gilt, am Exemplar. Das Exemplar hat Vorrang.",
+     "begriffe": [
+      {
+       "wort": "Exemplar (Occurrence)",
+       "heisst": "Das Bauteil, das wirklich an einer Stelle steht, zum Beispiel IfcWall."
+      },
+      {
+       "wort": "Typ",
+       "heisst": "Die gemeinsame Beschreibung, zum Beispiel IfcWallType. Er hat selbst keinen Ort."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "titel": "Beziehungen",
+   "uebungen": [
+    {
+     "titel": "Die Beziehung als eigenes Objekt",
+     "kurz": "Was objektifiziert bedeutet",
+     "modell": "gartenhaus",
+     "schritte": [
+      {
+       "text": "Die Wand Nord steht im Erdgeschoss. In ihrer Zeile #200 kommt das Geschoss #40 aber nicht vor, und im Geschoss fehlt die Wand. In welcher Zeile stehen **beide**?",
+       "zeilen": [
+        200,
+        40
+       ],
+       "finde": [
+        80
+       ],
+       "tipp": "Wähl #40 und sieh im Bild unten nach, wer darauf zeigt.",
+       "danach": "#80 kennt beide Seiten: unter `RelatedElements` die Bauteile, unter `RelatingStructure` das Geschoss."
+      },
+      {
+       "text": "Die Verbindung ist selbst eine Zeile, mit eigener Klasse und eigener GlobalId. Das nennt man eine **objektifizierte Beziehung**. Achte auf die Pfeile: Sie gehen alle von ihr aus. Wand und Geschoss wissen nichts voneinander.",
+       "zeilen": [
+        80
+       ],
+       "netz": [
+        [
+         40
+        ],
+        [
+         80
+        ],
+        [
+         200,
+         240,
+         320
+        ]
+       ],
+       "frage": {
+        "frage": "Wozu der Umweg? Warum steht das Geschoss nicht einfach in der Wand?",
+        "antworten": [
+         "Damit die Datei länger wird",
+         "Damit man Verbindungen ergänzen kann, ohne die Bauteile zu ändern",
+         "Weil STEP nur eine Zahl pro Zeile erlaubt"
+        ],
+        "richtig": 1,
+        "danach": "Außerdem kann eine Beziehung viele Objekte auf einmal verbinden und eigene Angaben tragen, zum Beispiel einen Namen."
+       }
+      },
+      {
+       "text": "Nutz das aus: Die Wand Ost (#240) soll auch `Pset_WallCommon` bekommen. Ändere dafür **nur** die Beziehung.",
+       "zeilen": [
+        510
+       ],
+       "netz": [
+        [
+         100,
+         200,
+         220
+        ],
+        [
+         510
+        ],
+        [
+         500
+        ]
+       ],
+       "ziele": [
+        {
+         "zeile": 510,
+         "attribut": "RelatedObjects",
+         "ist": "enthaelt",
+         "wert": "#240"
+        }
+       ],
+       "tipp": "In der inneren Klammer stehen alle Wände, für die der Satz gilt.",
+       "loesung": [
+        {
+         "zeile": 510,
+         "text": "#510=IFCRELDEFINESBYPROPERTIES('0kMab2vLctyRgBiCPrAm2K',$,$,$,(#100,#200,#220,#240),#500);"
+        }
+       ],
+       "danach": "In der Zeile der Wand hat sich nichts geändert. Trotzdem hat sie jetzt drei Merkmale mehr."
+      },
+      {
+       "text": "Wer wissen will, in welchem Geschoss die Wand steht, muss rückwärts suchen: Wer zeigt auf mich? Dafür hat die Norm eigene Namen, zum Beispiel `ContainedInStructure` oder `IsDefinedBy`. Das sind **inverse Attribute**. Programme rechnen sie beim Lesen aus.",
+       "zeilen": [
+        200
+       ],
+       "frage": {
+        "frage": "Warum stehen inverse Attribute nicht in der Datei?",
+        "antworten": [
+         "Sie sind geheim.",
+         "STEP kennt dafür kein Zeichen.",
+         "Dieselbe Angabe stünde sonst zweimal da und könnte sich widersprechen."
+        ],
+        "richtig": 2,
+        "danach": "Das Bild unten sucht genauso: Links von der gewählten Zeile steht, wer auf sie zeigt."
+       }
+      }
+     ],
+     "mitnehmen": "Beziehungen sind in IFC eigene Objekte. Sie zeigen auf beide Seiten, die Seiten zeigen nicht zurück.",
+     "begriffe": [
+      {
+       "wort": "Objektifizierte Beziehung",
+       "heisst": "Eine Verbindung, die als eigenes Objekt gespeichert ist. Ihre Klassen beginnen mit IfcRel."
+      },
+      {
+       "wort": "Relating und Related",
+       "heisst": "Die beiden Seiten. Relating ist meist das eine, von dem es ausgeht, Related sind die, für die es gilt."
+      },
+      {
+       "wort": "Inverses Attribut",
+       "heisst": "Der Rückweg einer Beziehung. Die Norm benennt ihn, in der Datei steht er nicht."
+      }
+     ]
+    },
+    {
+     "titel": "Welche Beziehungen es gibt",
+     "kurz": "Sechs Familien mit Beispielen",
+     "modell": "gartenhaus",
+     "schritte": [
+      {
+       "text": "Alle Beziehungen stammen von `IfcRelationship` ab. Darunter gibt es sechs Familien:\n**Decomposes**: Teil und Ganzes\n**Connects**: was zusammenhängt\n**Defines**: was ein Objekt beschreibt\n**Associates**: Material und Wissen von außen\n**Assigns**: Zuordnung zu einem Zweck\n**Declares**: im Projekt bekannt machen\nDie nächsten Schritte zeigen zu jeder ein Beispiel.",
+       "zeilen": [
+        70,
+        80,
+        310,
+        330,
+        510,
+        620,
+        630,
+        710,
+        730,
+        810,
+        820
+       ]
+      },
+      {
+       "text": "**Decomposes.** `IfcRelAggregates` setzt ein Ganzes aus Teilen zusammen: Das Gebäude #30 besteht aus Erdgeschoss und Dach. Ohne das Ganze hätten die Teile keinen Platz.",
+       "zeilen": [
+        72
+       ],
+       "netz": [
+        [
+         30
+        ],
+        [
+         72
+        ],
+        [
+         40,
+         50
+        ]
+       ]
+      },
+      {
+       "text": "Auch ein Loch ist ein eigenes Objekt. `IfcRelVoidsElement` schneidet es aus der Wand (Decomposes), `IfcRelFillsElement` setzt die Tür hinein (Connects).",
+       "zeilen": [
+        310
+       ],
+       "netz": [
+        [
+         100
+        ],
+        [
+         310
+        ],
+        [
+         300
+        ],
+        [
+         330
+        ],
+        [
+         320
+        ]
+       ],
+       "frage": {
+        "frage": "Was siehst du, wenn du #310 löschst?",
+        "antworten": [
+         "Die Tür verschwindet.",
+         "Die Wand ist zu, und die Tür steckt darin.",
+         "Die ganze Wand fehlt."
+        ],
+        "richtig": 1,
+        "danach": "Probier es im nächsten Schritt."
+       }
+      },
+      {
+       "text": "Lösch die ganze Zeile #310.",
+       "zeilen": [
+        310
+       ],
+       "netz": [
+        [
+         100
+        ],
+        [
+         310
+        ],
+        [
+         300
+        ],
+        [
+         330
+        ],
+        [
+         320
+        ]
+       ],
+       "ziele": [
+        {
+         "zeile": 310,
+         "ist": "fehlt"
+        }
+       ],
+       "tipp": "Drei Klicks markieren die Zeile, dann Entfernen.",
+       "loesung": [
+        {
+         "zeile": 310,
+         "text": ""
+        }
+       ],
+       "danach": "Die Öffnung #300 steht noch in der Datei, aber niemand schneidet sie mehr aus. Mit Strg+Z kommt die Zeile zurück."
+      },
+      {
+       "text": "**Connects.** Hierher gehört auch die Zuordnung zum Geschoss aus #80. Und wenn zwei Wände an einer Ecke zusammentreffen, hält das `IfcRelConnectsPathElements` fest.",
+       "neu": true,
+       "zeilen": [
+        820
+       ],
+       "netz": [
+        [
+         200
+        ],
+        [
+         820
+        ],
+        [
+         240
+        ]
+       ]
+      },
+      {
+       "text": "**Defines.** Was ein Objekt beschreibt: `IfcRelDefinesByProperties` verbindet es mit Merkmalen, `IfcRelDefinesByType` mit seinem Typ.",
+       "zeilen": [
+        510,
+        620
+       ],
+       "netz": [
+        [
+         500,
+         600
+        ],
+        [
+         510,
+         620
+        ],
+        [
+         100,
+         200,
+         220
+        ]
+       ]
+      },
+      {
+       "text": "**Associates.** Verweise auf Wissen, das nicht zum Gebäude selbst gehört: das Material #700 und die Kostengruppe #721 nach DIN 276.",
+       "zeilen": [
+        710,
+        730
+       ],
+       "netz": [
+        [
+         700,
+         721
+        ],
+        [
+         710,
+         730
+        ],
+        [
+         100,
+         200,
+         240
+        ]
+       ]
+      },
+      {
+       "text": "**Assigns** und **Declares.** Die Gruppe #800 fasst drei Wände zu einer Lieferung zusammen, egal wo sie stehen. #630 meldet den Wandtyp im Projekt an.",
+       "zeilen": [
+        810,
+        630
+       ],
+       "netz": [
+        [
+         800,
+         1
+        ],
+        [
+         810,
+         630
+        ],
+        [
+         200,
+         220,
+         600
+        ]
+       ],
+       "frage": {
+        "frage": "Alle Heizkörper sollen zu einem Heizkreis gehören. Welche Familie passt?",
+        "antworten": [
+         "Decomposes",
+         "Defines",
+         "Assigns"
+        ],
+        "richtig": 2,
+        "danach": "Ein Heizkreis ist ein Zweck, kein Ort. Dafür gibt es `IfcSystem`, eine besondere Gruppe, und `IfcRelAssignsToGroup`."
+       }
+      },
+      {
+       "text": "Zum Schluss:",
+       "frage": {
+        "frage": "Eine Treppe besteht aus zwei Läufen und einem Podest. Welche Beziehung hält sie zusammen?",
+        "antworten": [
+         "IfcRelAggregates",
+         "IfcRelContainedInSpatialStructure",
+         "IfcRelAssociatesMaterial"
+        ],
+        "richtig": 0,
+        "danach": "Teil und Ganzes, also Decomposes. Dem Geschoss ist dann nur die Treppe als Ganzes zugeordnet."
+       }
+      }
+     ],
+     "mitnehmen": "Der Name verrät die Familie: IfcRel, dann was sie tut, dann womit. Wer die sechs Familien kennt, findet sich in jeder Datei zurecht.",
+     "begriffe": [
+      {
+       "wort": "IfcRelationship",
+       "heisst": "Oberklasse aller Beziehungen. Sie erbt von IfcRoot und hat deshalb eine GlobalId."
+      }
+     ]
+    },
+    {
+     "titel": "Wohin gehört ein Bauteil?",
+     "kurz": "Projekt, Gebäude, Geschoss und was darin steht",
+     "modell": "gartenhaus",
+     "schritte": [
+      {
+       "text": "Jede Datei hat genau ein Projekt. Darunter folgen Grundstück, Gebäude und Geschosse. Von oben bis zum Geschoss hält alles `IfcRelAggregates` zusammen.",
+       "zeilen": [
+        1
+       ],
+       "netz": [
+        [
+         1
+        ],
+        [
+         70
+        ],
+        [
+         20
+        ],
+        [
+         71
+        ],
+        [
+         30
+        ],
+        [
+         72
+        ],
+        [
+         40,
+         50
+        ]
+       ]
+      },
+      {
+       "text": "Ab dem Geschoss wechselt die Beziehung: Bauteile sind dort **enthalten**, mit `IfcRelContainedInSpatialStructure`.",
+       "zeilen": [
+        80
+       ],
+       "netz": [
+        [
+         30
+        ],
+        [
+         72
+        ],
+        [
+         40
+        ],
+        [
+         80
+        ],
+        [
+         100,
+         200,
+         320
+        ]
+       ],
+       "frage": {
+        "frage": "Worin liegt der Unterschied?",
+        "antworten": [
+         "Ein Geschoss ist ein Teil des Gebäudes. Eine Wand steht nur darin.",
+         "Es gibt keinen.",
+         "Enthalten gilt nur für Möbel."
+        ],
+        "richtig": 0,
+        "danach": "Räume wie #60 sind wieder ein Teil des Geschosses. Sie hängen mit `IfcRelAggregates` daran."
+       }
+      },
+      {
+       "text": "Hier stimmt etwas nicht: Die Dachplatte #400 ist dem Erdgeschoss zugeordnet, das Geschoss Dach (#50) ist leer. Nimm sie aus #80 heraus und schreib darunter eine neue Zuordnung #81 zum Dach.",
+       "zeilen": [
+        80
+       ],
+       "netz": [
+        [
+         40,
+         50
+        ],
+        [
+         80
+        ],
+        [
+         320,
+         400
+        ]
+       ],
+       "ziele": [
+        {
+         "zeile": 80,
+         "attribut": "RelatedElements",
+         "ist": "ohne",
+         "wert": "#400"
+        },
+        {
+         "zeile": 81,
+         "attribut": "RelatedElements",
+         "ist": "enthaelt",
+         "wert": "#400"
+        },
+        {
+         "zeile": 81,
+         "attribut": "RelatingStructure",
+         "ist": "genau",
+         "wert": "#50"
+        }
+       ],
+       "tipp": "Kopier #80, gib ihr die Nummer #81 und ändere ein Zeichen der GlobalId. In die innere Klammer kommt nur #400, dahinter #50.",
+       "loesung": [
+        {
+         "zeile": 80,
+         "text": "#80=IFCRELCONTAINEDINSPATIALSTRUCTURE('3A3JKVjeHHTlmt$DLWm45u',$,$,$,(#100,#200,#220,#240,#260,#320,#350),#40);"
+        },
+        {
+         "zeile": 81,
+         "text": "#81=IFCRELCONTAINEDINSPATIALSTRUCTURE('2kB9vXb7n1Lw4eRt6YuI0P',$,$,$,(#400),#50);"
+        }
+       ],
+       "danach": "Im Bild hat sich nichts bewegt. Die Zuordnung sagt, wozu ein Bauteil gehört, nicht wo es steht. Eine Mengenliste je Geschoss stimmt aber erst jetzt."
+      }
+     ],
+     "mitnehmen": "Die räumliche Struktur ist ein Baum: Aggregates verbindet die Ebenen, ContainedInSpatialStructure hängt die Bauteile hinein.",
+     "begriffe": [
+      {
+       "wort": "Räumliche Struktur",
+       "heisst": "Projekt, Grundstück, Gebäude, Geschoss, Raum. Bei Brücken und Straßen gibt es seit IFC4.3 eigene Ebenen."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "titel": "Ort und Form",
+   "uebungen": [
+    {
+     "titel": "Wo steht die Wand?",
+     "kurz": "Platzierungen hängen aneinander",
+     "modell": "gartenhaus",
+     "schritte": [
+      {
+       "text": "Den Ort der Wand Süd beschreibt #101. Der erste Wert sagt, **von wo** gemessen wird: vom Geschoss #41. Das misst vom Gebäude aus, und das vom Grundstück.",
+       "zeilen": [
+        101
+       ],
+       "netz": [
+        [
+         100
+        ],
+        [
+         101
+        ],
+        [
+         41
+        ],
+        [
+         31
+        ],
+        [
+         21
+        ]
+       ]
+      },
+      {
+       "text": "Heb das Dach um einen halben Meter an, auf `3.`. Verschieb dafür nicht die Platte, sondern das Geschoss: Sein Ursprung steht in #53.",
+       "zeilen": [
+        53
+       ],
+       "netz": [
+        [
+         400
+        ],
+        [
+         401
+        ],
+        [
+         51
+        ],
+        [
+         52
+        ],
+        [
+         53
+        ]
+       ],
+       "ziele": [
+        {
+         "zeile": 53,
+         "attribut": "Coordinates",
+         "stelle": 3,
+         "ist": "genau",
+         "wert": 3
+        }
+       ],
+       "loesung": [
+        {
+         "zeile": 53,
+         "text": "#53=IFCCARTESIANPOINT((0.,0.,3.));"
+        }
+       ],
+       "danach": "Die Platte ist mitgewandert, obwohl in ihren Zeilen noch dasselbe steht. Alles, was vom Geschoss aus misst, geht mit."
+      },
+      {
+       "text": "Der Punkt #103 ist der Ursprung der Wand Süd. Die Öffnung (#301) misst von der Wand aus, die Tür (#321) von der Öffnung.",
+       "zeilen": [
+        103
+       ],
+       "netz": [
+        [
+         320
+        ],
+        [
+         321
+        ],
+        [
+         301
+        ],
+        [
+         101
+        ],
+        [
+         102
+        ],
+        [
+         103
+        ]
+       ],
+       "frage": {
+        "frage": "Du schiebst die Wand einen Meter nach vorn. Was passiert mit der Tür?",
+        "antworten": [
+         "Sie geht mit.",
+         "Sie bleibt stehen.",
+         "Sie verschwindet."
+        ],
+        "richtig": 0,
+        "danach": "Genau dafür ist die Kette da."
+       }
+      },
+      {
+       "text": "Schieb die Wand Süd einen Meter nach vorn: Setz in #103 den zweiten Wert auf `-1.`.",
+       "zeilen": [
+        103
+       ],
+       "ziele": [
+        {
+         "zeile": 103,
+         "attribut": "Coordinates",
+         "stelle": 2,
+         "ist": "genau",
+         "wert": -1
+        }
+       ],
+       "loesung": [
+        {
+         "zeile": 103,
+         "text": "#103=IFCCARTESIANPOINT((0.,-1.,0.));"
+        }
+       ],
+       "danach": "Wand, Loch und Tür sind gemeinsam umgezogen."
+      },
+      {
+       "text": "Eine Platzierung kann auch **drehen**. Bei der Wand West nennt #222 drei Dinge: den Ursprung, die Richtung nach oben (#11) und die Richtung ihrer Längsachse (#12).",
+       "zeilen": [
+        222
+       ],
+       "netz": [
+        [
+         220
+        ],
+        [
+         221
+        ],
+        [
+         222
+        ],
+        [
+         223,
+         11,
+         12
+        ]
+       ],
+       "frage": {
+        "frage": "In #12 steht (0,1,0). Was heißt das für die Wand?",
+        "antworten": [
+         "Sie steht schräg.",
+         "Ihre Länge läuft nach Norden statt nach Osten.",
+         "Sie ist einen Meter hoch."
+        ],
+        "richtig": 1,
+        "danach": "Beide Richtungen dürfen fehlen. Dann zeigt alles wie im Koordinatensystem darüber, so wie bei der Wand Süd."
+       }
+      }
+     ],
+     "mitnehmen": "Ein Ort ist immer relativ zu einem anderen. Wer oben in der Kette schiebt, bewegt alles darunter.",
+     "begriffe": [
+      {
+       "wort": "Lokales Koordinatensystem",
+       "heisst": "Jedes Bauteil hat sein eigenes, mit Ursprung und Richtungen. Seine Form ist darin beschrieben."
+      }
+     ]
+    },
+    {
+     "titel": "Ein Bauteil, mehrere Darstellungen",
+     "kurz": "Vom Bauteil zum Körper und zur Achse",
+     "modell": "gartenhaus",
+     "schritte": [
+      {
+       "text": "Zwischen Wand und Körper liegen zwei Stufen. #104 sammelt alles, was die Wand Süd an Form hat. Darunter stehen zwei **Darstellungen**: der Körper (`Body`, #105) und die Achse (`Axis`, #110).",
+       "zeilen": [
+        104
+       ],
+       "netz": [
+        [
+         100
+        ],
+        [
+         104
+        ],
+        [
+         105,
+         110
+        ],
+        [
+         106,
+         111
+        ],
+        [
+         107,
+         112,
+         113
+        ]
+       ]
+      },
+      {
+       "text": "Die Achse ist nur eine Linie in der Mitte der Wand, von #112 bis #113. In der 3D-Ansicht fehlt sie.",
+       "zeilen": [
+        110
+       ],
+       "netz": [
+        [
+         104
+        ],
+        [
+         105,
+         110
+        ],
+        [
+         106,
+         111
+        ],
+        [
+         107,
+         112,
+         113
+        ]
+       ],
+       "frage": {
+        "frage": "Wozu speichert jemand eine Linie, die man nicht sieht?",
+        "antworten": [
+         "Als Sicherheitskopie",
+         "Damit Programme Wände verlängern und verbinden können",
+         "Damit die Datei schneller lädt"
+        ],
+        "richtig": 1,
+        "danach": "Dafür brauchen sie keinen Körper, nur den Verlauf. Auch Grundrisse können eine eigene Darstellung haben."
+       }
+      },
+      {
+       "text": "In #105 steht neben `Body` noch `SweptSolid`. Das erste sagt, **wozu** die Darstellung dient, das zweite, **wie** sie beschrieben ist. Welche Zeile enthält die eigentliche Form?",
+       "zeilen": [
+        105
+       ],
+       "finde": [
+        106
+       ],
+       "tipp": "Sie steht unter `Items`, den Bestandteilen.",
+       "danach": "Ein Körper kann auch aus mehreren Bestandteilen zusammengesetzt sein."
+      }
+     ],
+     "mitnehmen": "Bauteil, Form, Darstellung, Körper: Die Trennung erlaubt, dasselbe Bauteil auf mehrere Arten zu zeigen.",
+     "begriffe": [
+      {
+       "wort": "Body",
+       "heisst": "Der Körper für die 3D-Ansicht."
+      },
+      {
+       "wort": "Axis",
+       "heisst": "Der Verlauf als Linie."
+      },
+      {
+       "wort": "FootPrint",
+       "heisst": "Der Umriss im Grundriss."
+      }
+     ]
+    },
+    {
+     "titel": "Flächen werden zu Körpern",
+     "kurz": "Extrusion, Rotation und Sweep",
+     "modell": "formen",
+     "schritte": [
+      {
+       "text": "Die Stufe ganz links ist eine **Extrusion**: eine Fläche, eine Richtung, eine Länge. Mehr braucht es nicht.",
+       "zeilen": [
+        106
+       ],
+       "netz": [
+        [
+         100
+        ],
+        [
+         104
+        ],
+        [
+         105
+        ],
+        [
+         106
+        ],
+        [
+         107,
+         115,
+         11
+        ]
+       ],
+       "hin": [
+        100
+       ]
+      },
+      {
+       "text": "Mach die Stufe doppelt so breit: `Depth` in #106 wird `2.`.",
+       "zeilen": [
+        106
+       ],
+       "hin": [
+        100
+       ],
+       "ziele": [
+        {
+         "zeile": 106,
+         "attribut": "Depth",
+         "ist": "genau",
+         "wert": 2
+        }
+       ],
+       "loesung": [
+        {
+         "zeile": 106,
+         "text": "#106=IFCEXTRUDEDAREASOLID(#107,#115,#11,2.);"
+        }
+       ],
+       "danach": "Eine Zahl genügt, weil die Datei die Absicht kennt: Zieh diese Fläche so weit."
+      },
+      {
+       "text": "Der Umriss #108 läuft durch sechs Punkte und endet, wo er angefangen hat. Heb die obere Trittfläche auf `0.6` an. Dafür müssen zwei Punkte höher.",
+       "zeilen": [
+        113,
+        114
+       ],
+       "netz": [
+        [
+         107
+        ],
+        [
+         108
+        ],
+        [
+         109,
+         110,
+         111,
+         112,
+         113,
+         114
+        ]
+       ],
+       "ziele": [
+        {
+         "zeile": 113,
+         "attribut": "Coordinates",
+         "stelle": 2,
+         "ist": "genau",
+         "wert": 0.6
+        },
+        {
+         "zeile": 114,
+         "attribut": "Coordinates",
+         "stelle": 2,
+         "ist": "genau",
+         "wert": 0.6
+        }
+       ],
+       "tipp": "Es sind die beiden Punkte mit `0.4` an zweiter Stelle.",
+       "loesung": [
+        {
+         "zeile": 113,
+         "text": "#113=IFCCARTESIANPOINT((0.3,0.6));"
+        },
+        {
+         "zeile": 114,
+         "text": "#114=IFCCARTESIANPOINT((0.,0.6));"
+        }
+       ],
+       "danach": "Der Querschnitt ist eben, deshalb haben seine Punkte nur zwei Koordinaten."
+      },
+      {
+       "text": "Eine Fläche lässt sich auch **drehen** oder **an einer Linie entlang** führen. Klick im Modell auf den Körper, der durch Drehen entstanden ist.",
+       "hin": [
+        500,
+        600
+       ],
+       "finde": [
+        600,
+        606
+       ],
+       "danach": "`IfcRevolvedAreaSolid` in #606 dreht ein Dreieck einmal ganz herum. Der Handlauf daneben ist ein Kreis, der einer Linie folgt (#506)."
+      }
+     ],
+     "mitnehmen": "Sweeps beschreiben, wie ein Körper entsteht: Fläche und Weg. Sie sind kurz und lassen sich gut ändern.",
+     "begriffe": [
+      {
+       "wort": "SweptSolid",
+       "heisst": "Sammelbegriff für Körper aus einer bewegten Fläche."
+      },
+      {
+       "wort": "Profil",
+       "heisst": "Der Querschnitt, zum Beispiel IfcRectangleProfileDef. Für Stahlträger gibt es fertige wie IfcIShapeProfileDef."
+      }
+     ]
+    },
+    {
+     "titel": "Ein Körper, vier Beschreibungen",
+     "kurz": "Extrusion, Brep, Dreiecksnetz und CSG im Vergleich",
+     "modell": "formen",
+     "schritte": [
+      {
+       "text": "Vier Stufen, gleich groß und gleich geformt. In der Datei sieht jede anders aus. Roll im Text durch die Abschnitte.",
+       "zeilen": [
+        106,
+        206,
+        306,
+        406
+       ],
+       "hin": [
+        100,
+        200,
+        300,
+        400
+       ],
+       "frage": {
+        "frage": "Welche braucht die meisten Zeilen?",
+        "antworten": [
+         "Stufe 1: Extrusion",
+         "Stufe 2: Brep",
+         "Stufe 3: Dreiecksnetz",
+         "Stufe 4: Verschneidung"
+        ],
+        "richtig": 1,
+        "danach": "Beim Brep steht jede Fläche, jeder Rand und jede Ecke in einer eigenen Zeile."
+       }
+      },
+      {
+       "text": "**Brep** beschreibt die Oberfläche: acht ebene Flächen, jede mit ihrem Rand aus Ecken. Wie der Körper entstanden ist, steht nirgends mehr.",
+       "zeilen": [
+        206
+       ],
+       "netz": [
+        [
+         206
+        ],
+        [
+         207
+        ],
+        [
+         220,
+         223,
+         226
+        ],
+        [
+         221
+        ],
+        [
+         222
+        ],
+        [
+         208,
+         209,
+         213
+        ]
+       ],
+       "hin": [
+        200
+       ],
+       "frage": {
+        "frage": "Die Stufe soll breiter werden. Was ist hier zu tun?",
+        "antworten": [
+         "Eine Zahl ändern",
+         "Eine Fläche löschen",
+         "Sechs Ecken verschieben"
+        ],
+        "richtig": 2,
+        "danach": "Alle Ecken der hinteren Seite müssen mit, #214 bis #219. Bei der Extrusion war es eine Zahl."
+       }
+      },
+      {
+       "text": "Das **Dreiecksnetz** braucht nur zwei Zeilen. #307 zählt alle Ecken auf, #306 sagt, welche drei jeweils ein Dreieck bilden. Gezählt wird ab 1.",
+       "zeilen": [
+        306,
+        307
+       ],
+       "netz": [
+        [
+         300
+        ],
+        [
+         304
+        ],
+        [
+         305
+        ],
+        [
+         306
+        ],
+        [
+         307
+        ]
+       ],
+       "hin": [
+        300
+       ],
+       "frage": {
+        "frage": "Wie gut lässt sich damit eine runde Säule beschreiben?",
+        "antworten": [
+         "Genau",
+         "Nur angenähert, mit vielen schmalen Dreiecken",
+         "Gar nicht"
+        ],
+        "richtig": 1,
+        "danach": "Jedes Dreieck ist eben. Dafür kann jedes Programm Netze schnell zeichnen."
+       }
+      },
+      {
+       "text": "**CSG** verrechnet Körper miteinander. Stufe 4 ist ein Quader, von dem ein zweiter abgezogen ist. Ändere in #406 `.DIFFERENCE.` in `.UNION.`.",
+       "zeilen": [
+        406
+       ],
+       "netz": [
+        [
+         405
+        ],
+        [
+         406
+        ],
+        [
+         407,
+         408
+        ]
+       ],
+       "hin": [
+        400
+       ],
+       "ziele": [
+        {
+         "zeile": 406,
+         "attribut": "Operator",
+         "ist": "genau",
+         "wert": ".UNION."
+        }
+       ],
+       "loesung": [
+        {
+         "zeile": 406,
+         "text": "#406=IFCBOOLEANRESULT(.UNION.,#407,#408);"
+        }
+       ],
+       "danach": "Jetzt siehst du beide Quader verschmolzen. `.INTERSECTION.` lässt nur übrig, was beide gemeinsam haben."
+      },
+      {
+       "text": "Alle vier sind gültiges IFC.",
+       "hin": [
+        100,
+        200,
+        300,
+        400
+       ],
+       "frage": {
+        "frage": "Jemand soll die Stufe in einem anderen Programm weiterbearbeiten. Welche Beschreibung hilft am meisten?",
+        "antworten": [
+         "Extrusion",
+         "Brep",
+         "Dreiecksnetz"
+        ],
+        "richtig": 0,
+        "danach": "Sie enthält noch Maße, die man ändern kann. Zum Ansehen und für Kollisionen reicht ein Netz. Was eine Datei enthalten soll, legt die Model View Definition fest."
+       }
+      }
+     ],
+     "mitnehmen": "Dieselbe Form lässt sich als Rezept (Extrusion, CSG) oder als Ergebnis (Brep, Netz) speichern. Rezepte lassen sich ändern, Ergebnisse nur noch ansehen.",
+     "begriffe": [
+      {
+       "wort": "Brep",
+       "heisst": "Boundary Representation, Beschreibung durch die Oberfläche."
+      },
+      {
+       "wort": "Tessellation",
+       "heisst": "Zerlegung einer Oberfläche in Dreiecke oder Vielecke."
+      },
+      {
+       "wort": "CSG",
+       "heisst": "Constructive Solid Geometry, Verrechnen von Körpern."
+      },
+      {
+       "wort": "Model View Definition",
+       "heisst": "Legt fest, welcher Ausschnitt von IFC für einen Zweck gebraucht wird, zum Beispiel die Reference View zum Ansehen."
+      }
+     ]
+    },
+    {
+     "titel": "Einmal beschreiben, mehrfach zeigen",
+     "kurz": "Warum hundert gleiche Fenster wenig Platz brauchen",
+     "modell": "formen",
+     "schritte": [
+      {
+       "text": "Rechts stehen drei gleiche Pfosten. Jeder hat einen eigenen Ort, aber die Form steht nur einmal da: #760 ist die Vorlage, drei `IfcMappedItem` zeigen darauf.",
+       "zeilen": [
+        760
+       ],
+       "netz": [
+        [
+         705,
+         725,
+         745
+        ],
+        [
+         706,
+         726,
+         746
+        ],
+        [
+         760
+        ],
+        [
+         761
+        ],
+        [
+         762
+        ]
+       ],
+       "hin": [
+        700,
+        720,
+        740
+       ]
+      },
+      {
+       "text": "Mach alle drei Pfosten breiter: `XDim` in #763 wird `0.2`.",
+       "zeilen": [
+        763
+       ],
+       "netz": [
+        [
+         706,
+         726,
+         746
+        ],
+        [
+         760
+        ],
+        [
+         761
+        ],
+        [
+         762
+        ],
+        [
+         763
+        ]
+       ],
+       "hin": [
+        700,
+        720,
+        740
+       ],
+       "ziele": [
+        {
+         "zeile": 763,
+         "attribut": "XDim",
+         "ist": "genau",
+         "wert": 0.2
+        }
+       ],
+       "loesung": [
+        {
+         "zeile": 763,
+         "text": "#763=IFCRECTANGLEPROFILEDEF(.AREA.,$,$,0.2,0.1);"
+        }
+       ],
+       "danach": "So machen es auch große Modelle: Hundert gleiche Fenster sind hundertmal ein Ort und einmal eine Form. Meist hängt die Vorlage am Typ."
+      },
+      {
+       "text": "Der Pfosten in der Mitte soll einen Meter zur Seite: Setz in #723 den ersten Wert auf `7.2`.",
+       "zeilen": [
+        723
+       ],
+       "hin": [
+        700,
+        720,
+        740
+       ],
+       "ziele": [
+        {
+         "zeile": 723,
+         "attribut": "Coordinates",
+         "stelle": 1,
+         "ist": "genau",
+         "wert": 7.2
+        }
+       ],
+       "loesung": [
+        {
+         "zeile": 723,
+         "text": "#723=IFCCARTESIANPOINT((7.2,0.5,0.));"
+        }
+       ],
+       "danach": "Nur dieser eine ist umgezogen. Ort und Form sind getrennt."
+      }
+     ],
+     "mitnehmen": "Gleiche Formen stehen einmal in der Datei. Jedes Exemplar zeigt mit einem IfcMappedItem darauf und hat seinen eigenen Ort.",
+     "begriffe": [
+      {
+       "wort": "Mapped Item",
+       "heisst": "Ein Verweis auf eine Vorlage, verschoben, gedreht oder skaliert."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

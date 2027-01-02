@@ -40,6 +40,13 @@ export async function linkFragen(): Promise<string | null> {
   return fragen('Modell über einen Link öffnen', ['Die Adresse muss direkt zu einer IFC-Datei führen, zum Beispiel in einem GitHub-Repo. Dein Browser lädt sie dort herunter.', feld], 'Öffnen', feld);
 }
 
+/** Der Lernbereich ist eine eigene Seite. Ein neuer Tab, damit hier alles bleibt, wie es ist. */
+export function lernen(wort: string): HTMLAnchorElement {
+  const a = el('a', '', wort);
+  Object.assign(a, { href: '?verstehen', target: '_blank' });
+  return a;
+}
+
 export function startseite(w: IWege): HTMLElement {
   const weiter = el('div', 'weiter');
   const node = el('section', 'start',
@@ -53,6 +60,7 @@ export function startseite(w: IWege): HTMLElement {
           w.link(a);
         }
       })),
+    el('p', 'lernen', lernen('IFC verstehen'), ' Übungen zum Aufbau der Datei, zu Merkmalen, Beziehungen und Formen, mit Modell und Text nebeneinander'),
     satz('Du kannst Dateien auch ins Fenster ziehen, mehrere auf einmal. Es gehen .ifc und .ifczip in IFC2x3, IFC4 und IFC4.3. Alles bleibt auf deinem Gerät.'),
     el('details', '', el('summary', '', 'Was ist eine IFC-Datei?'), satz('IFC ist ein offenes Dateiformat für Bauwerksmodelle. Darin steht nicht nur, wie eine Wand aussieht, sondern auch, dass sie eine Wand ist, in welchem Geschoss sie steht, woraus sie besteht und ob sie trägt. Programme wie Revit, Archicad, Allplan oder Tekla können IFC-Dateien schreiben und lesen.'),
       satz('**IDS** beschreibt, welche Angaben ein Modell haben muss. Damit prüfst du ein Modell automatisch. **BCF** ist das Format für Anmerkungen: Blick ins Modell, Bauteil und Text dazu.')));

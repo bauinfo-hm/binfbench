@@ -447,6 +447,7 @@ const ki = () => pruefe('KI fragen: Zustimmung, Antworten zeigen ins Modell, Skr
   // Trennen löscht den Schlüssel, und ohne ihn geht der Weg über die Zwischenablage.
   await k(s, 'Trennen').click();
   await s.locator('dialog').getByRole('button', { name: 'Trennen' }).click();
+  await s.getByText('dein Schlüssel ist gelöscht').first().waitFor();
   gleich(await s.evaluate(() => localStorage.getItem('binfbench-ki-zugang')), null, 'Schlüssel nach dem Trennen');
   await fragen('Ohne Schlüssel');
   await k(s, 'Ohne Schlüssel fragen').click();

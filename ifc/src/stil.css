@@ -577,3 +577,5 @@ th.fest { padding: 6px 10px; font-weight: 600; }
 .kosten td input { width: 90px; text-align: right; }
 .kosten input[aria-invalid=true] { outline: 2px solid var(--fehler); }
 .kosten .summe td:first-child { position: static; max-width: none; }
+.zumlernen { flex: none; padding: 6px 10px; font-weight: 400; }
+.zumlernen:hover { background: var(--grau); }

@@ -231,6 +231,7 @@ Unter https://bauinfo-hm.github.io/binfbench/ifc/ lassen sich IFC-Modelle ansehe
 | KI fragen | Fragen zum Modell in eigenen Worten. Die KI sucht im Modell, färbt ein und verlinkt Bauteile in ihrer Antwort. Unter „Bauen“ schreibt sie mit dir Skripte ins Programmierfenster. |
 | Live | gemeinsam dasselbe Modell aus demselben Blickwinkel ansehen |
 
+- **IFC verstehen** (`ifc/?verstehen`) ist ein eigener Bereich daneben: 13 Übungen zum Aufbau der Datei, zu Attributen, Merkmalen und Typen, zu Beziehungen und zu Ort und Form. Modell, Text der Datei, die Bedeutung jedes Werts und ein Bild der Verweise zeigen immer dieselbe Zeile. Wer den Text ändert, sieht das Modell sofort neu. Eine eigene IFC-Datei bis 5 MB lässt sich genauso aufschlüsseln. Lehrende stellen im Dozentenmodus eigene Übungen zusammen.
 - Zum Üben gibt es ein Beispielhaus, dazu eine umgeplante Fassung zum Vergleichen, eine Haustechnik mit fünf absichtlichen Kollisionen und eine IDS-Datei, von deren sechs Anforderungen das Haus drei nicht erfüllt.
 - Die Ränder zwischen den Fenstern lassen sich ziehen, auch mit den Pfeiltasten. Ein Doppelklick stellt die übliche Größe wieder her.
 - Die Knöpfe zeigen Symbole. Was sie tun, steht im Tooltip, am Handy bei langem Drücken. „Beschriftungen“ unten links blendet die Wörter dauerhaft ein.

@@ -44,6 +44,8 @@ Sie gehören an `ifc/`, zum Beispiel `ifc/?modell=https://raw.githubusercontent.
 | `modell=ADRESSE` | öffnet nach einer Rückfrage dieses Modell, mehrfach möglich. Der Server muss Zugriffe von anderen Seiten erlauben, GitHub tut das. |
 | `uebung=ADRESSE` | öffnet nach derselben Rückfrage dieses Notebook unter „Programmieren“, ohne es auszuführen. Ohne `modell` kommt das Beispielhaus dazu. |
 | `live=ID` | nimmt an einer Live-Runde teil |
+| `verstehen` | öffnet „IFC verstehen“, mit `#3` am Ende gleich die dritte Übung |
+| `verstehen=ADRESSE` | dasselbe mit eigenen Übungen von dort, nach einer Rückfrage |
 
 ### Zusätze im Link von „KI erleben“
 
@@ -158,6 +160,39 @@ Ein Textsatz legt alle Sätze und Fragen in „Sprache“ fest. Zusammenstellen 
 | `woerter` | Wörter für „Was liegt nah beieinander?“ |
 | `fragen` | je `anfang` und `wahr`, also was stimmt |
 | `vergleiche` | je zwei Anfänge `a` und `b` |
+
+## Datei mit Übungen für „IFC verstehen“
+
+Eine `.json`-Datei. Am einfachsten entsteht sie im Dozentenmodus unter „Eigene Übungen“. Zeilennummern stehen immer ohne `#`. Alles außer `text` darf in einem Schritt fehlen.
+
+| Feld | Inhalt |
+|---|---|
+| `format`, `version` | immer `"binf-ifc-verstehen"` und `1` |
+| `titel`, `ueberschrift`, `text` | Name der Sammlung, Überschrift und Text der Übersicht |
+| `modelle` | je Kürzel `{ name, text }` mit dem ganzen Text der IFC-Datei. Mitgeliefert sind `{ name, datei: "gartenhaus.ifc" }` und `formen.ifc`. |
+| `kapitel` | Liste aus `titel`, `text` und `uebungen` |
+| `uebungen` | Liste aus `titel`, `kurz`, `modell` (Kürzel), `schritte`, `mitnehmen` und `begriffe` (`wort`, `heisst`) |
+
+| Feld in `schritte` | Inhalt |
+|---|---|
+| `text` | `**fett**`, `` `Code` `` und `#12` als Link auf diese Zeile. Ein Zeilenumbruch beginnt einen Absatz. |
+| `zeilen` | markierte Zeilen, die erste ist gewählt |
+| `netz` | Bild der Beziehungen als Liste von Spalten, `[[100], [510], [500]]`. Ohne Angabe sind die Nachbarn der gewählten Zeile zu sehen. |
+| `hin` | Bauteile, auf die die Kamera zufährt |
+| `neu` | `true` stellt vorher den ursprünglichen Text wieder her |
+| `frage` | `frage`, `antworten` (zwei bis sechs), `richtig` (0 ist die erste), `danach` |
+| `finde` | eine dieser Zeilen muss jemand anklicken, im Text oder im Modell |
+| `ziele` | woran die Seite eine Änderung als gelöst erkennt, alle müssen stimmen |
+| `loesung` | Liste aus `zeile` und `text`. Ein leerer Text löscht die Zeile, eine neue Nummer kommt dazu. |
+| `tipp`, `danach` | Hilfe auf Klick, Text nach dem Lösen |
+
+Ein Ziel nennt `zeile` mit `attribut` (bei Koordinaten dazu `stelle`, ab 1), `klasse` für deren Anzahl oder `bauteil` mit `satz` und `merkmal`. Dazu kommen `ist` (`genau`, `mindestens`, `hoechstens`, `enthaelt`, `ohne`, `fehlt`) und `wert`:
+
+```json
+{ "zeile": 206, "attribut": "Depth", "ist": "genau", "wert": 3 }
+{ "zeile": 80, "attribut": "RelatedElements", "ist": "ohne", "wert": "#400" }
+{ "bauteil": 100, "satz": "Pset_WallCommon", "merkmal": "FireRating", "ist": "genau", "wert": "F90" }
+```
 
 ## Inhalte für das Geometrie-Labor (.json)
 

@@ -12,7 +12,7 @@ import type { Modell } from './lesen.ts';
 import { bildtaste, dateiWaehlen, el, fragen, gedrueckt, griff, hinweis, langdruck, menue, satz } from './oberflaeche.ts';
 import { Pruefen } from './pruefen.ts';
 import { anwenden, standVon } from './stand.ts';
-import { adresse, dateiname, startseite } from './start.ts';
+import { adresse, dateiname, lernen, startseite } from './start.ts';
 import { Umgebung } from './umgebung.ts';
 import { Werkzeuge } from './werkzeuge.ts';
 
@@ -240,6 +240,11 @@ async function fortsetzen(a: IArbeit): Promise<void> {
     anwenden(u, a.stand, false);
   }
 }
+
+const verstehen = lernen('IFC verstehen');
+verstehen.className = 'zumlernen';
+verstehen.dataset.tipp = 'Übungen zu den Grundlagen von IFC\nÖffnet einen eigenen Tab, hier bleibt alles stehen.';
+document.querySelector('#kopf h1')!.after(el('span', 'dehnen'), verstehen);
 
 const halb = (teil: number) => (): [number, number] => [200, Math.max(220, innerWidth * teil)];
 document.body.append(el('main', '', schiene, tafel, griff('seite', 'Breite der linken Seite', false, 304, halb(0.5), 1), griff('programm', 'Breite des Programmierfensters', false, 480, halb(0.6), 1), el('div', 'mitte', buehne, werkzeuge.wuerfel, werkzeuge.karten, fortschritt, werkzeuge.leiste),
