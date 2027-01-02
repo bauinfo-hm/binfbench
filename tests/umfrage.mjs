@@ -1,11 +1,19 @@
 // Prüft Fragen und Auswertung der Live-Runde ohne Browser: node tests/umfrage.mjs
 import assert from 'node:assert/strict';
-import { auswerten, frageZu, inWorten, lageLesen, stimmtBis, werteAls01 } from '../extensions/lektion/src/umfrage.ts';
+import { auswerten, frageZu, inWorten, lageLesen, rueckblick, stimmtBis, werteAls01 } from '../extensions/lektion/src/umfrage.ts';
 
 const wahl = frageZu({ art: 'vorhersagen', titel: 't', antworten: ['3', '6'], richtig: 2 }, [], 'Was?');
 assert.equal(wahl.richtig, 'B');
 assert.ok(!JSON.stringify(wahl.lage).includes('richtig'), 'Lösung geht mit der Frage hinaus');
 assert.deepEqual(auswerten(wahl.lage, { A: 1, B: 3 }, 'B').map(e => [e.anzahl, e.anteil, e.richtig]), [[1, 0.25, false], [3, 0.75, true]]);
+// Auswertung nach der Runde: nur Summen, kleine Gruppen ohne Ergebnis, die letzte Abstimmung zählt
+const runde = (schritt, stimmen) => ({ schritt, ...wahl, stimmen, da: 9 });
+const bericht = rueckblick({ titel: 'T', datum: '1.1.2027', gemeldet: [{ schritt: '2. y', zeichen: [['Zu schnell', 3]] }], fragen: [runde('1. x', { A: 6, B: 2 }), runde('1. x', { A: 1, B: 7 }), runde('2. y', { A: 5, B: 2 }), runde('3. z', { A: 3 })] });
+const oben = bericht.slice(0, bericht.indexOf('## Fragen'));
+assert.ok(oben.includes('**2. y**: 29 % richtig') && !oben.includes('1. x') && !oben.includes('3. z'), oben);
+assert.match(bericht, /### 1\. x, 2\. Mal[^#]*\| 6 ✓ \| 7 \| 88 % \|/);
+assert.match(bericht, /### 3\. z\n\nWas\?\n\nWeniger als 5 Antworten/);
+assert.match(bericht, /Zu schnell \(3\)/);
 // Umfrage ohne richtige Antwort
 const umfrage = frageZu({ art: 'vorhersagen', titel: 't', antworten: ['Ja', 'Nein'] }, [], '');
 assert.equal(umfrage.richtig, undefined);

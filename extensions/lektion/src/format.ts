@@ -21,6 +21,8 @@ export const ARTEN = {
   loesen: { name: 'Selbst lösen', zweck: 'Aufgabe zerlegen, selbst programmieren, prüfen. Die Lösung bleibt verdeckt' }
 } as const;
 export type Art = keyof typeof ARTEN;
+/** Wer nur etwas fragt, sagt nichts voraus. */
+export const artName = (s: { art: Art; antworten?: string[]; ohneCode?: boolean }): string => ((s.art === 'erklaeren' && s.antworten?.length) || (s.art === 'vorhersagen' && s.ohneCode) ? 'Frage' : ARTEN[s.art].name);
 
 /** Verweis auf eine Zelle: ihre Nummer, von 1 an, und ihr Anfang, damit sie nach Änderungen im Notebook wiedergefunden wird. */
 export interface IVerweis {
@@ -49,6 +51,12 @@ export interface ITabelle {
   /** In der Reihenfolge, in der Python die Zeilen ausführt. „–“ heißt: Die Variable gibt es hier nicht. */
   zeilen: { zeile: number; werte: string[] }[];
 }
+/** Blick, Schnitt, Farben und Auswahl im Modell. Alle Felder beschreibt docs/entwickeln.md, sie gehören der IFC-Modell-Umgebung. */
+export interface IAnsicht {
+  ifcAnsicht: 1;
+  auswahl?: string[];
+  [feld: string]: unknown;
+}
 export interface ISchritt {
   art: Art;
   titel: string;
@@ -65,7 +73,7 @@ export interface ISchritt {
   tipps?: string[];
   /** Code, mit dem man beginnt */
   start?: string;
-  /** Zeilen ordnen und Gemeinsam programmieren: der fertige Code, wenn er nicht im Notebook steht */
+  /** Der fertige Code oder die Lösung, wenn sie nicht im Notebook steht */
   code?: string;
   luecken?: ILuecke[];
   /** Werte eintragen */
@@ -74,6 +82,13 @@ export interface ISchritt {
   fehlerzeile?: number;
   /** Eigenarbeit in Minuten. Beim Vorführen läuft sie auf dem Beamer ab, im Selbststudium ist sie ein Richtwert. */
   arbeitszeit?: number;
+  /** IFC-Modell neben dem Schritt: eine oder mehrere Dateien aus demselben Ordner */
+  modell?: string | string[];
+  ansicht?: IAnsicht;
+  /** Was man am Modell tun darf. Ohne Angabe: Bauteile wählen und ihre Eigenschaften lesen. */
+  werkzeuge?: string[];
+  /** GlobalIds der Bauteile, die man finden soll */
+  gesucht?: string[];
   /** Bis zum Aufdecken unsichtbar */
   loesung?: IVerweis[];
   pruefungen?: IPruefung[];
@@ -97,6 +112,8 @@ export interface ILektion {
   /** Nur bei SQL: womit die Datenbank beginnt. Ohne Angabe leer, wenn die SQL-Datei ihre Tabellen selbst anlegt. */
   beginnt?: 'leer' | 'datenbank';
   ziele?: string[];
+  /** Nach einer Live-Runde anbieten, Anzahlen und Anteile zu speichern */
+  auswertung?: boolean;
   schritte: ISchritt[];
 }
 
@@ -106,6 +123,8 @@ export interface IArbeitsschritt extends Omit<ISchritt, 'zellen' | 'loesung' | '
   luecken?: IOffen[];
   /** Hat Code, der nach dem Erklären laufen soll */
   laeuft?: boolean;
+  /** Eine Frage ohne Code. Statt auszuführen wird aufgelöst. */
+  ohneCode?: boolean;
 }
 export interface IArbeit {
   /** Beginn der Vorführung, damit die Zeit nach dem Neuladen weiterläuft */
@@ -116,6 +135,7 @@ export interface IArbeit {
   weiteste?: number;
   titel: string;
   ziele: string[];
+  auswertung?: boolean;
   quelle: string;
   fassung: string;
   schritte: IArbeitsschritt[];
@@ -129,6 +149,7 @@ export interface IArbeit {
   gelaufen?: string[];
 }
 
+export const modelleVon = (s: { modell?: string | string[] }): string[] => [s.modell ?? []].flat();
 export const quelltext = (zelle: Pick<ICell, 'source'>): string => [zelle.source].flat().join('');
 const anfang = (text: string): string => text.trim().split('\n')[0].trim().slice(0, 80);
 export const verweis = (zellen: ICell[], i: number): IVerweis => ({ zelle: i + 1, beginnt: anfang(quelltext(zellen[i])) });
@@ -172,6 +193,9 @@ export function lesen(text: string): ILektion {
     if (!texte(s.tipps ?? []) || !texte(s.antworten ?? [])) falsch('„tipps“ und „antworten“ sind Listen von Texten.');
     if (!(s.erklaerungen ?? []).every?.((e: any) => typeof e?.text === 'string')) falsch('Zu jeder Erklärung gehört „text“.');
     if (!(s.varianten ?? []).every?.((v: any) => typeof v?.name === 'string' && typeof v.code === 'string')) falsch('Zu jeder Variante gehören „name“ und „code“.');
+    if (!texte([s.modell ?? []].flat()) || ![s.modell ?? []].flat().every((m: string) => /^[^/\\]+\.ifc$/i.test(m))) falsch('„modell“ ist der Name einer IFC-Datei aus demselben Ordner oder eine Liste davon.');
+    if (!texte(s.werkzeuge ?? []) || !texte(s.gesucht ?? [])) falsch('„werkzeuge“ und „gesucht“ sind Listen von Texten.');
+    if (s.ansicht && typeof s.ansicht !== 'object') falsch('„ansicht“ ist eine gespeicherte Ansicht aus dem Modellfenster.');
     if (!texte(s.hinweise ?? [])) falsch('„hinweise“ ist eine Liste von Texten.');
     if (!(s.pruefungen ?? []).every?.((p: any) => typeof p?.ausdruck === 'string' && typeof p.erwartet === 'string')) falsch('Zu jeder Prüfung gehören „ausdruck“ und „erwartet“ als Text.');
     if (typeof (s.code ?? '') !== 'string') falsch('„code“ ist ein Text.');
@@ -205,10 +229,55 @@ function pruefsumme(text: string): string {
   return h.toString(36);
 }
 
+/** Schritte, in denen etwas zu lösen ist */
+export const MIT_LOESUNG: Art[] = ['veraendern', 'loesen', 'fehler', 'ordnen', 'gemeinsam'];
+
 /** Der fertige Code zu einem Schritt, aus dem Notebook oder aus der Lektion selbst */
 export function fertigerCode(s: ISchritt, zellen: ICell[]): string {
   const code = (s.loesung ?? []).map(v => zellen[finden(zellen, v)]).filter(z => z?.cell_type === 'code').map(z => quelltext(z)).join('\n\n');
-  return (code || (['ordnen', 'gemeinsam'].includes(s.art) && s.code) || '').trimEnd();
+  return (code || (MIT_LOESUNG.includes(s.art) && s.code) || '').trimEnd();
+}
+
+/** Ein kopierter Schritt mit dem Inhalt seiner Zellen, damit er auch in einer anderen Lektion vollständig ist */
+export interface IKopie {
+  quelle: string;
+  schritt: ISchritt;
+  text: string;
+  code: string;
+  loesung: string;
+}
+export function mitnehmen(s: ISchritt, notebook: INotebookContent | null, quelle: string): IKopie {
+  const zellen = s.zellen.map(v => notebook?.cells[finden(notebook.cells, v)]).filter(z => !!z);
+  const holen = (code: boolean) => zellen.filter(z => (z.cell_type === 'code') === code).map(z => quelltext(z)).join('\n\n').trim();
+  return { quelle, schritt: structuredClone(s), text: holen(false), code: holen(true), loesung: fertigerCode(s, notebook?.cells ?? []) };
+}
+/** Gibt es seine Zellen hier auch, verweist der Schritt wieder auf sie. Sonst bringt er ihren Inhalt selbst mit. */
+export function einsetzen({ schritt, text, code, loesung, quelle }: IKopie, notebook: INotebookContent | null): ISchritt {
+  const s = structuredClone(schritt);
+  if ([...s.zellen, ...(s.loesung ?? [])].every(v => notebook && finden(notebook.cells, v) >= 0)) {
+    return s;
+  }
+  // Beim Ordnen und gemeinsamen Programmieren gibt es nur eine Zelle zum Schreiben, gezeigter Code steht dort im Text.
+  const alsText = ['ordnen', 'gemeinsam'].includes(s.art) && !!code;
+  s.auftrag = [text, alsText ? `\`\`\`${/\.sql$/i.test(quelle) ? 'sql' : 'python'}\n${code}\n\`\`\`` : '', s.auftrag].filter(Boolean).join('\n\n');
+  s.start = s.start || (alsText ? '' : code);
+  s.zellen = [];
+  delete s.loesung;
+  if (loesung) {
+    s.code = loesung;
+  }
+  return s;
+}
+
+/** Eine Frage aus einer früheren Lektion zum Wiederholen. Ihr Code steht dabei als Text, denn allein liefe er oft nicht. */
+export function wiederholen(s: ISchritt, notebook: INotebookContent | null, quelle: string): ISchritt {
+  const { text, code } = mitnehmen(s, notebook, quelle);
+  const gezeigt = [code, s.start].filter(Boolean).join('\n\n');
+  return {
+    art: 'erklaeren', titel: `Weißt du noch? ${s.titel}`, zellen: [],
+    auftrag: [`## Weißt du noch?`, text.replace(/^#{1,6} +(.+)$/gm, '**$1**'), s.auftrag, gezeigt && `\`\`\`${/\.sql$/i.test(quelle) ? 'sql' : 'python'}\n${gezeigt}\n\`\`\``].filter(Boolean).join('\n\n'),
+    frage: s.frage || 'Was kommt heraus?', antworten: s.antworten, richtig: s.richtig, ...(s.merke ? { merke: s.merke } : {}), minuten: 1
+  };
 }
 
 /** Baut aus Lektion und Notebook das Arbeits-Notebook. Das Original bleibt, wie es ist. */
@@ -241,18 +310,20 @@ export function zusammenbauen(lektion: ILektion, notebook: INotebookContent, ken
       luecken = offen;
       neu(i, 'code', leer, 'aufgabe');
     }
-    const selbst = s.art === 'loesen' || !!s.start;
+    // Wer im Modell sucht, braucht keine leere Zelle dazu.
+    const selbst = !!s.start || (s.art === 'loesen' && (!s.modell || !!loesungCode));
     if (selbst) {
       neu(i, 'code', s.start || (sql ? '-- Dein SQL\n' : '# Dein Code\n'), 'aufgabe');
     }
     if (!zellen.some(z => (z.metadata as any)[MERKMAL].schritt === i)) {
       neu(i, 'markdown', `## ${s.titel}`, 'zelle'); // Ein Schritt ohne Zelle wäre eine leere Seite.
     }
-    const laeuft = ['erklaeren', 'nachvollziehen', 'werte'].includes(s.art) && zellen.some(z => z.cell_type === 'code' && (z.metadata as any)[MERKMAL].schritt === i);
-    return { ...rest, ...(loesungCode ? { loesungCode } : {}), ...(luecken?.length ? { luecken } : {}), ...(laeuft ? { laeuft } : {}) };
+    const code = zellen.some(z => z.cell_type === 'code' && (z.metadata as any)[MERKMAL].schritt === i);
+    const laeuft = code && ['erklaeren', 'nachvollziehen', 'werte'].includes(s.art);
+    return { ...rest, ...(!code && (s.art === 'vorhersagen' || s.antworten?.length) ? { ohneCode: true } : {}), ...(loesungCode ? { loesungCode } : {}), ...(luecken?.length ? { luecken } : {}), ...(laeuft ? { laeuft } : {}) };
   });
   const arbeit: IArbeit = {
-    titel: lektion.titel, ziele: lektion.ziele ?? [], quelle: lektion.notebook,
+    titel: lektion.titel, ziele: lektion.ziele ?? [], quelle: lektion.notebook, ...(lektion.auswertung ? { auswertung: true } : {}),
     fassung: pruefsumme(JSON.stringify([schritte, zellen.map(z => z.source)])),
     schritte, schritt: 0, vorhersagen: {}, geschafft: []
   };
@@ -327,8 +398,14 @@ export function stufen(s: IArbeitsschritt, vorfuehren: boolean): Stufe[] {
   if (vorfuehren && s.arbeitszeit) {
     liste.push({ art: 'arbeit' });
   }
-  if (s.art === 'vorhersagen') {
+  if (s.art === 'vorhersagen' && !s.ohneCode) {
     liste.push({ art: 'ergebnis' });
+  } else if (s.antworten?.length && s.richtig && !s.laeuft && !s.tabelle && !s.fehlerzeile && !(vorfuehren && (s.loesungCode || s.art === 'gemeinsam'))) {
+    // Läuft in diesem Schritt kein Code, käme die richtige Antwort sonst nie.
+    liste.push({ art: 'aufloesung' });
+  }
+  if (vorfuehren && s.gesucht?.length && !liste.some(x => x.art === 'aufloesung')) {
+    liste.push({ art: 'aufloesung' });
   }
   if (s.art === 'werte' && s.tabelle) {
     // Am Beamer geht es Zeile für Zeile durch das Programm.
@@ -369,7 +446,7 @@ export function ohneNotizen(lektion: ILektion): ILektion {
  */
 export function leeresSkript(notebook: INotebookContent): INotebookContent {
   const arbeit = (notebook.metadata as any)[MERKMAL] as IArbeit;
-  const schritte = arbeit.schritte.map(({ notiz, hinweise, minuten, loesungCode, luecken, varianten, ...rest }): IArbeitsschritt => ({
+  const schritte = arbeit.schritte.map(({ notiz, hinweise, minuten, loesungCode, luecken, varianten, gesucht, ...rest }): IArbeitsschritt => ({
     ...rest,
     ...(rest.art === 'ordnen' ? { loesungCode } : {}),
     ...(varianten && !['gemeinsam', 'loesen'].includes(rest.art) ? { varianten } : {}),

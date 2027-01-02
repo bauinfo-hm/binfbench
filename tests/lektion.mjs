@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { ersetzen, fuellen, istLeer, leeren, teilen, umschalten } from '../extensions/lektion/src/luecken.ts';
 import { abweichung, aendert, beginntLeer, kennung, notebookAusSql, sortiert, sqlAus, tabellenAbweichung, zellenAus } from '../extensions/lektion/src/sql.ts';
 import { codezeilen, gleich, mischen, richtigeZeilen } from '../extensions/lektion/src/uebungen.ts';
-import { entwurf, finden, leeresSkript, lesen, MERKMAL, schreiben, stufen, verloren, verweis, zusammenbauen } from '../extensions/lektion/src/format.ts';
+import { ARTEN, einsetzen, entwurf, finden, leeresSkript, lesen, MERKMAL, mitnehmen, schreiben, stufen, verloren, verweis, wiederholen, zusammenbauen } from '../extensions/lektion/src/format.ts';
 
 const zelle = (cell_type, source) => ({ cell_type, source, metadata: {} });
 const nb = {
@@ -43,6 +43,47 @@ for (const [text, was] of [['{', /Komma/], ['{}', /keine Lektion/], [JSON.string
   [JSON.stringify({ ...l, schritte: [{ art: 'tanzen', titel: 'x' }] }), /Schritt 1.*tanzen/], [JSON.stringify({ ...l, schritte: [{ art: 'erklaeren', titel: 'x', zellen: [3] }] }), /beginnt/]]) {
   assert.throws(() => lesen(text), was);
 }
+
+// ---- Beschreibung in docs/lektion-format.md: vollständig, und was heute gilt, bleibt gültig ------------
+const lies = p => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const [form, beschreibung] = [lies('extensions/lektion/src/format.ts'), lies('docs/lektion-format.md')];
+for (const art of ['ILektion', 'ISchritt']) {
+  const felder = [...form.match(new RegExp(`interface ${art} \\{([^]*?)\\n\\}`))[1].matchAll(/^  (\w+)\??:/gm)].map(m => m[1]);
+  assert.ok(felder.length > 5);
+  for (const f of [...felder, ...Object.keys(ARTEN)]) assert.ok(beschreibung.includes(`| \`${f}\` |`), `${f} fehlt in docs/lektion-format.md`);
+}
+lesen(beschreibung.match(/```json\n([^]*?)```/)[1]);
+for (const d of ['04_python_funktionen', 'baustelle']) {
+  const datei = JSON.parse(lies(`tests/material/lektion/${d}.lektion`));
+  assert.deepEqual(JSON.parse(schreiben(lesen(JSON.stringify(datei)))), JSON.parse(schreiben(datei)), `${d} ändert sich beim Speichern`);
+}
+// ---- IFC-Modell im Schritt ---------------------------------------------------------------------------------
+const suche = { art: 'loesen', titel: 'Wand', auftrag: 'Welche?', modell: 'haus.ifc', gesucht: ['a', 'b'] };
+const mitModell = lesen(JSON.stringify({ ...l, schritte: [suche] }));
+const suchheft = zusammenbauen(mitModell, nb, () => 'z');
+assert.ok(!suchheft.cells.some(c => c.cell_type === 'code'), 'Wer im Modell sucht, braucht keine leere Zelle');
+assert.ok(!JSON.stringify(leeresSkript(suchheft)).includes('gesucht'), 'Lösung steht im Leeren Skript');
+assert.deepEqual(stufen(suchheft.metadata[MERKMAL].schritte[0], true).at(-1).art, 'aufloesung');
+assert.ok(zusammenbauen(lesen(JSON.stringify({ ...l, schritte: [{ ...suche, start: 'x = 1' }] })), nb, () => 'z').cells.some(c => c.cell_type === 'code'));
+for (const falsch of ['../haus.ifc', 'haus.txt', 3, ['a.ifc', null]]) assert.throws(() => lesen(JSON.stringify({ ...l, schritte: [{ ...suche, modell: falsch }] })), /modell/);
+
+const spaeter = { ...l, neu: { a: 1 }, schritte: [{ ...l.schritte[0], neu: ['b'] }] };
+assert.deepEqual(JSON.parse(schreiben(lesen(JSON.stringify(spaeter)))), JSON.parse(schreiben(spaeter)), 'Unbekannte Felder gehen verloren');
+
+// ---- Fragen ohne Code und kopierte Schritte ---------------------------------------------------------
+const quiz = { art: 'erklaeren', titel: 'Q', zellen: [], frage: 'Was?', antworten: ['a', 'b'] };
+const arten = (s, vorn) => stufen(zusammenbauen({ ...l, schritte: [s] }, nb, () => 'z').metadata[MERKMAL].schritte[0], vorn).map(x => x.art);
+assert.deepEqual(arten({ ...quiz, richtig: 2 }, true), ['anfang', 'aufloesung']);
+assert.deepEqual(arten(quiz, true), ['anfang'], 'Eine Umfrage hat nichts aufzulösen');
+assert.deepEqual(arten({ ...quiz, art: 'vorhersagen', richtig: 1 }, false), ['anfang', 'aufloesung']);
+assert.deepEqual(arten({ ...quiz, art: 'vorhersagen', richtig: 1, zellen: l.schritte[0].zellen }, false), ['anfang', 'ergebnis']);
+assert.deepEqual(einsetzen(mitnehmen(l.schritte[2], nb, 'a.ipynb'), nb), l.schritte[2], 'Im selben Notebook bleiben die Verweise');
+const fremd = einsetzen(mitnehmen(l.schritte[2], nb, 'a.ipynb'), { ...nb, cells: [] });
+assert.ok(fremd.code === 'def g(x):\n    return 2 * x' && fremd.auftrag.startsWith('## Übung') && !fremd.zellen.length);
+assert.equal(einsetzen(mitnehmen(l.schritte[0], nb, 'a.ipynb'), null).start, nb.cells[1].source);
+const noch = wiederholen({ ...quiz, richtig: 2, zellen: l.schritte[1].zellen }, nb, 'a.ipynb');
+assert.ok(!noch.zellen.length && noch.auftrag.includes('```python\nprint(f(2))\n```') && noch.richtig === 2, noch.auftrag);
+assert.ok(!JSON.stringify(leeresSkript(zusammenbauen({ ...l, schritte: [fremd] }, { ...nb, cells: [] }, () => 'z'))).includes('2 * x'), 'Eigene Lösung steht im leeren Skript');
 
 // ---- Tipps und Lösung kommen nur beim Vorführen mit „Weiter“ --------------------------------------
 const s = { art: 'loesen', titel: '', tipps: ['a', 'b'], loesungCode: 'x', merke: 'm' };

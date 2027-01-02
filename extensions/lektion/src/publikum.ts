@@ -9,6 +9,7 @@ import type { Ablauf } from './ablauf.ts';
 import { el, knopf } from './bau.ts';
 import type { IBildschirm } from './bildschirme.ts';
 import { gegenpunkt, type Paar } from './gleichlauf.ts';
+import type { Modellfenster } from './modell.ts';
 
 const VOLLBILD = 'binf-vollbild';
 const ZOOM = 'binfbench-lektion-zoom';
@@ -370,14 +371,53 @@ export class Publikum {
     this.zusatz?.(d);
     const bank = this.ablauf.datenbank?.node ?? document.getElementById('binf-werkbank');
     const seite = d.querySelector<HTMLElement>('.binf-publikum-seite')!;
-    seite.hidden = !bank?.offsetParent || bank.dataset.sicht === 'aus';
-    seite.classList.toggle('binf-mit-db', !!this.ablauf.datenbank);
-    seite.replaceChildren(...(bank && !seite.hidden ? [abbild(bank, d)] : []));
-    this.datenbankAngleichen();
+    const { modell } = this.ablauf;
+    seite.classList.toggle('binf-mit-modell', !!modell);
+    if (modell) {
+      seite.hidden = false;
+      this.modellSpiegeln(seite, modell);
+    } else {
+      seite.hidden = !bank?.offsetParent || bank.dataset.sicht === 'aus';
+      seite.classList.toggle('binf-mit-db', !!this.ablauf.datenbank);
+      seite.replaceChildren(...(bank && !seite.hidden ? [abbild(bank, d)] : []));
+      this.datenbankAngleichen();
+    }
 
     nummernAngleichen(halter);
     this.einpassen(d, halter);
     this.angleichen();
+  }
+
+  /** Das Modell kommt als laufendes Bild vom Fenster der Lehrperson. Ein zweites Mal geladen wird es nicht. */
+  private modellSpiegeln(seite: HTMLElement, modell: Modellfenster): void {
+    const strom = modell.strom();
+    let film = seite.querySelector('video');
+    if (!film) {
+      film = seite.ownerDocument.createElement('video');
+      film.muted = film.autoplay = true;
+      film.playsInline = true;
+      seite.replaceChildren(film, el('ul', 'binf-publikum-legende'), el('span', 'binf-publikum-mass'));
+    }
+    const { titel, legende, mass } = modell.beiwerk();
+    const [liste, zahl] = [seite.querySelector<HTMLElement>('.binf-publikum-legende')!, seite.querySelector<HTMLElement>('.binf-publikum-mass')!];
+    liste.hidden = !legende.length;
+    liste.replaceChildren(...(titel ? [el('li', '', el('strong', '', titel))] : []), ...legende.map(([farbe, name]) => {
+      const feld = el('i');
+      feld.style.background = farbe;
+      return el('li', '', feld, el('span', '', name));
+    }));
+    zahl.hidden = !mass;
+    if (mass && film.videoWidth) {
+      const maas = Math.min(film.clientWidth / film.videoWidth, film.clientHeight / film.videoHeight);
+      zahl.textContent = mass.text;
+      zahl.style.left = `${film.clientWidth / 2 + (mass.x - 0.5) * film.videoWidth * maas}px`;
+      zahl.style.top = `${film.clientHeight / 2 + (mass.y - 0.5) * film.videoHeight * maas}px`;
+    }
+    if (strom && film.srcObject !== strom) {
+      film.srcObject = strom;
+      void film.play().catch(() => undefined);
+      modell.anstossen();
+    }
   }
 
   /** Aufgabe und Antworten sollen ganz zu sehen sein. Reicht der Platz nicht, wird ihre Schrift kleiner. */

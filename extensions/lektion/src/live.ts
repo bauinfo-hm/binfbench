@@ -2,7 +2,8 @@
  * Live-Runde zu einer Vorführung: QR-Code und ID auf dem Beamer, die Frage eines Schritts zur Abstimmung stellen, Summen
  * sehen. Alles ist freiwillig. Fällt der Dienst aus, läuft die Vorführung ohne ihn weiter.
  */
-import { InputDialog, Notification } from '@jupyterlab/apputils';
+import { Dialog, InputDialog, Notification, showDialog, showErrorMessage } from '@jupyterlab/apputils';
+import { PathExt } from '@jupyterlab/coreutils';
 import type { INotebookContent } from '@jupyterlab/nbformat';
 
 import { type Ablauf, FRAGEN } from './ablauf.ts';
@@ -11,7 +12,7 @@ import { type IArbeitsschritt, MERKMAL, stufen } from './format.ts';
 import { auswaehlen, daneben, packen, skriptZu } from './material.ts';
 import { standVon, verpacken } from './stand.ts';
 import { DIENST, ENDE, Leitung, pruefen, SIGNALE, type Zustand } from './leitung.ts';
-import { auswerten, buchstabe, frageZu, type IErgebnis, type ILage, inWorten, type Stimmen } from './umfrage.ts';
+import { auswerten, buchstabe, frageZu, type IErgebnis, type ILage, inWorten, rueckblick, type Stimmen } from './umfrage.ts';
 
 const SCHLUESSEL = 'binfbench-live-schluessel';
 const RUNDE = 'binfbench-live-runde';
@@ -221,6 +222,9 @@ export class Live {
         if (code !== ENDE.runde) {
           Notification.warning(code === ENDE.ersetzt ? 'Die Live-Runde läuft in einem anderen Fenster weiter.' : 'Die Live-Runde ist beendet.', { autoClose: 8000 });
         }
+        if (code !== ENDE.ersetzt) {
+          this.auswertungAnbieten();
+        }
       },
       vorher: () => holen(schluessel, { id, zutritt })
     });
@@ -243,8 +247,48 @@ export class Live {
 
   /** Alle trennen. Beim Dienst ist danach nichts mehr da. */
   beenden(): void {
+    const warAn = !!this.runde;
     this.leitung?.senden({ art: 'ende' });
     this.aufraeumen();
+    if (warAn) {
+      this.auswertungAnbieten();
+    }
+  }
+
+  /** Nur wenn die Lektion es will. Gespeichert wird erst nach einem Klick, und nur in den eigenen Dateien. */
+  private auswertungAnbieten(): void {
+    void this.auswertungSpeichern().catch(fehler => void showErrorMessage('Auswertung', fehler));
+  }
+  private async auswertungSpeichern(): Promise<void> {
+    const { contents, panel, lektion } = this.ablauf;
+    const titel = (i: number) => `${i + 1}. ${lektion.schritte[i]?.titel ?? 'Rückblick'}`;
+    const fragen = this.verlauf.filter(f => Object.keys(f.stimmen).length).map(f => ({ ...f, schritt: titel(f.schritt) }));
+    const gemeldet = [...this.gemeldet].sort(([a], [b]) => a - b).map(([i, s]) => ({ schritt: titel(i), zeichen: SIGNALE.filter(([id]) => s[id]).map(([id, text]): [string, number] => [text, s[id]]) })).filter(g => g.zeichen.length);
+    this.verlauf = [];
+    this.gemeldet.clear();
+    if (!lektion.auswertung || (!fragen.length && !gemeldet.length)) {
+      return;
+    }
+    const jetzt = new Date();
+    const text = rueckblick({ titel: lektion.titel, datum: jetzt.toLocaleDateString('de-DE'), fragen, gemeldet });
+    const ordner = PathExt.dirname(panel.context.path);
+    const stamm = `${PathExt.basename(lektion.quelle).replace(/\.(ipynb|sql)$/, '')}_auswertung_${jetzt.getFullYear()}-${String(jetzt.getMonth() + 1).padStart(2, '0')}-${String(jetzt.getDate()).padStart(2, '0')}`;
+    const { button } = await showDialog({
+      title: 'Auswertung der Live-Runde speichern?',
+      body: 'Darin stehen nur Anzahlen: wie die Fragen ausgingen und wo Rückmeldungen kamen. Keine Namen, keine Kommentare. Die Datei liegt nur bei deinen Dateien.',
+      buttons: [Dialog.cancelButton({ label: 'Nicht speichern' }), Dialog.okButton({ label: 'Speichern und ansehen' })]
+    });
+    if (!button.accept) {
+      return;
+    }
+    const da = new Set(((await contents.get(ordner, { content: true })).content as { name: string }[]).map(d => d.name));
+    let name = `${stamm}.md`;
+    for (let i = 2; da.has(name); i++) {
+      name = `${stamm}_${i}.md`;
+    }
+    const path = PathExt.join(ordner, name);
+    await contents.save(path, { type: 'file', format: 'text', content: text });
+    this.ablauf.ansehen(path);
   }
   /** Die Vorführung ist zu Ende. */
   schluss(): void {

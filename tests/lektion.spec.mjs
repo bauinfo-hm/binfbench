@@ -441,7 +441,7 @@ await Promise.all([
     await seite.locator('.jp-OutputArea-output', { hasText: 'input: 1' }).first().waitFor({ timeout: 90_000 });
     wahr((await sichtbar(seite)).includes('0.4'), await sichtbar(seite));
     await seite.getByRole('button', { name: 'Alles zeigen' }).click();
-    wahr((await sichtbar(seite)).includes('printHello'), 'Alles zeigen');
+    await seite.locator('.jp-NotebookPanel:visible .jp-Cell:visible', { hasText: 'printHello' }).first().waitFor();
     await seite.getByRole('button', { name: 'Als Lektion zeigen' }).click();
     wahr(!(await sichtbar(seite)).includes('printHello'), 'Zurück zur Lektion');
   }),
@@ -809,12 +809,40 @@ await Promise.all([
     await s.getByRole('button', { name: 'Ab Zeile 3 eigene Lücke' }).click();
     await s.getByLabel(/^Lücke 2: Was kommt/).fill('Ergebnis zurückgeben');
     await bild(seite, 'luecken-bearbeiten');
+    // Eine reine Frage, aus dazugenommenen Angaben. Kopiert und eingefügt ist sie ein zweites Mal da.
+    await s.getByRole('button', { name: 'Schritt hinzufügen' }).click();
+    await s.getByLabel('Titel', { exact: true }).last().fill('Kurze Frage');
+    await s.getByRole('button', { name: '+ Frage' }).click();
+    await seite.keyboard.type('Was macht return?');
+    await s.getByRole('button', { name: '+ Antworten zur Auswahl' }).click();
+    await seite.keyboard.type('Es gibt aus\nEs gibt zurück');
+    await s.getByLabel(/Nummer der richtigen/).fill('2');
+    await bild(seite, 'frage-bearbeiten');
+    await s.getByRole('button', { name: 'Schritt kopieren' }).click();
+    await s.getByRole('button', { name: '„Kurze Frage“ einfügen' }).click();
+    wahr(await s.locator('.binf-lektion-titel', { hasText: 'Kurze Frage' }).count() === 2, 'Kopierter Schritt fehlt');
+    await s.locator('.binf-lektion-titel', { hasText: 'Kurze Frage' }).last().click();
+    // Fragen aus einer früheren Lektion, hier aus SQL
+    await sqlAblegen(seite);
+    await s.getByRole('button', { name: 'Mit Wiederholung beginnen' }).click();
+    await s.locator('.binf-lektion-wiederholung input').first().waitFor();
+    await bild(seite, 'wiederholung-waehlen'); await lesbar(seite, 'Wiederholung');
+    const fragen = await s.locator('.binf-lektion-wiederholung input:checked').count();
+    await s.getByRole('button', { name: 'An den Anfang setzen' }).click();
+    wahr(fragen > 1 && await s.locator('.binf-lektion-titel', { hasText: 'Weißt du noch?' }).count() === fragen, `${fragen} Fragen`);
     await s.getByRole('button', { name: 'Fertig' }).click();
     await s.getByRole('button', { name: 'Ausprobieren' }).click();
     await fuss(seite).waitFor({ timeout: 30_000 });
+    await bild(seite, 'wiederholung');
+    await seite.getByLabel('Zu einem Schritt springen').selectOption({ label: await seite.getByLabel('Zu einem Schritt springen').locator('option', { hasText: 'Kurze Frage' }).first().innerText() });
+    await fuss(seite).getByText('Frage', { exact: true }).waitFor();
+    await fuss(seite).getByRole('button', { name: 'Es gibt zurück' }).click();
+    await fuss(seite).getByRole('button', { name: 'Auflösen' }).click();
+    await fuss(seite).getByText('Richtig.').waitFor();
+    await bild(seite, 'frage-geloest');
     const datei = JSON.parse(await seite.evaluate(async p => (await window.jupyterapp.serviceManager.contents.get(p, { content: true, type: 'file', format: 'text' })).content, LEKTION));
-    wahr(datei.schritte[1].merke === 'Mein Satz' && datei.schritte[1].richtig === 2, JSON.stringify(datei.schritte[1]));
-    wahr(JSON.stringify(datei.schritte[3].luecken.map(l => [l.von, l.bis, l.text ?? ''])) === '[[2,2,""],[3,3,"Ergebnis zurückgeben"]]', JSON.stringify(datei.schritte[3]));
+    wahr(datei.schritte[fragen + 1].merke === 'Mein Satz' && datei.schritte[fragen + 1].richtig === 2, JSON.stringify(datei.schritte[fragen + 1]));
+    wahr(JSON.stringify(datei.schritte[fragen + 3].luecken.map(l => [l.von, l.bis, l.text ?? ''])) === '[[2,2,""],[3,3,"Ergebnis zurückgeben"]]', JSON.stringify(datei.schritte[fragen + 3]));
     // Noch einmal starten: fortsetzen oder neu, der alte Stand bleibt.
     await oeffnen(seite, LEKTION);
     await s.getByRole('button', { name: 'Ausprobieren' }).click();
@@ -968,6 +996,112 @@ await Promise.all([
     }
   }, { viewport: { width: 390, height: 780 }, colorScheme: 'dark', ...(name === 'firefox' ? {} : { hasTouch: true }) })
 ]);
+// 3D rechnet hier ohne Grafikkarte und nähme den anderen Fällen die Zeit, deshalb zum Schluss und allein.
+await pruefe('IFC-Modell: einstellen, vorführen mit Beamer, suchen und weitergeben', async (seite, kontext) => {
+  await seite.evaluate(async () => {
+    const c = window.jupyterapp.serviceManager.contents;
+    await c.save('haus.ifc', { type: 'file', format: 'text', path: 'haus.ifc', name: 'haus.ifc', content: await (await fetch('../ifc/beispielhaus.ifc')).text() });
+    await c.save('modell.ipynb', { type: 'notebook', format: 'json', path: 'modell.ipynb', name: 'modell.ipynb', content: { nbformat: 4, nbformat_minor: 5, metadata: { kernelspec: { name: 'python', display_name: 'Python' } }, cells: [{ id: 'a', cell_type: 'markdown', source: '# Wände', metadata: {} }] } });
+    await c.save('modell.lektion', { type: 'file', format: 'text', path: 'modell.lektion', name: 'modell.lektion', content: JSON.stringify({ format: 'binf-lektion', version: 1, titel: 'Modell', notebook: 'modell.ipynb', schritte: [
+      { art: 'loesen', titel: 'Bauteil finden', auftrag: 'Welches Bauteil ist gemeint?' }, { art: 'erklaeren', titel: 'Schnitt', auftrag: 'So liegen die Räume.', modell: 'haus.ifc', ansicht: { ifcAnsicht: 1, schnitt: { achse: 'hoehe', lage: 1.2, umgekehrt: false }, farben: 'LoadBearing', mass: [[0, 0, 0], [5, 0, 0]], auswahl: ['gibtesnichtgibtesnicht'] } }, { art: 'erklaeren', titel: 'Ohne Modell', auftrag: 'Nur Text.' }] }) });
+  });
+  const lesenDatei = () => seite.evaluate(async () => JSON.parse((await window.jupyterapp.serviceManager.contents.get('modell.lektion', { content: true })).content).schritte[0]);
+  await oeffnen(seite, 'modell.lektion');
+  const form = seite.locator('.binf-lektion-seite:visible');
+  await form.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+  await form.locator('.binf-lektion-titel').first().click();
+  await form.getByRole('button', { name: '+ IFC-Modell' }).click();
+  await form.getByLabel('haus.ifc').check();
+  const dialog = seite.locator('.binf-modell-einstellen'), drin = dialog.frameLocator('iframe').locator('canvas.modellbild');
+  const mitte = async bild => { const b = await bild.boundingBox(); await bild.click({ position: { x: b.width / 2, y: b.height / 2 } }); };
+  await bild(seite, 'ifc-formular');
+  await form.getByRole('button', { name: 'Bauteile suchen lassen …' }).click();
+  await drin.waitFor({ timeout: 60_000 });
+  await dialog.locator('.binf-modell-meldung').waitFor({ state: 'hidden', timeout: 60_000 });
+  await mitte(drin);
+  await dialog.getByText('1 gewählt').waitFor();
+  await bild(seite, 'ifc-einstellen');
+  await dialog.getByRole('button', { name: 'Auswahl als Lösung übernehmen' }).click();
+  await form.getByText('1 Bauteil ist zu finden.').waitFor();
+  await form.getByRole('button', { name: 'Ansicht einstellen …' }).click();
+  await dialog.locator('.binf-modell-meldung').waitFor({ state: 'hidden', timeout: 60_000 });
+  await dialog.getByRole('button', { name: 'Ansicht übernehmen' }).click();
+  await form.getByText('Gespeichert: So beginnt der Schritt.').waitFor();
+  await lesbar(seite, 'Formular mit Modell');
+  await seite.evaluate(() => window.jupyterapp.commands.execute('docmanager:save'));
+  const s = await lesenDatei();
+  wahr(s.modell === 'haus.ifc' && s.gesucht.length === 1 && s.ansicht.ifcAnsicht === 1 && !s.ansicht.auswahl?.length, `Nicht gespeichert: ${JSON.stringify(s)}`);
+
+  // Weitergeben: Das Modell steckt im Notebook, die Lösung nicht im Leeren Skript.
+  const holen = async knopf => { const [weg] = await Promise.all([seite.waitForEvent('download'), form.getByRole('button', { name: knopf }).click()]); return JSON.parse(readFileSync(await weg.path(), 'utf8')); };
+  const skript = await holen('Leeres Skript'), heft = await holen('Fürs Selbststudium');
+  wahr(skript.metadata.binf_modelle['haus.ifc'] && !JSON.stringify(skript).includes(s.gesucht[0]), 'Leeres Skript: Modell fehlt oder Lösung steht darin');
+
+  const beamer = await vorfuehren(seite, kontext, form.getByRole('button', { name: 'Vorführen', exact: true }));
+  const modell = seite.locator('.jp-NotebookPanel:visible .binf-modell'), film = beamer.locator('.binf-publikum-seite video');
+  // Hell ist der Hintergrund, bunt das Modell. Ein schwarzes oder leeres Bild hat nur eine Farbe.
+  const farben = () => film.evaluate(v => { const c = document.createElement('canvas'); c.width = 64; c.height = 48; const k = c.getContext('2d'); k.drawImage(v, 0, 0, 64, 48); return new Set([...new Uint32Array(k.getImageData(0, 0, 64, 48).data.buffer)]).size; });
+  await beamer.waitForFunction(() => document.querySelector('.binf-publikum-seite video')?.videoWidth > 100, null, { timeout: 60_000 });
+  await seite.waitForTimeout(700);
+  wahr(await farben() > 20, 'Auf dem Beamer ist kein Modell');
+  await bild(seite, 'ifc-regie'); await bild(beamer, 'ifc-beamer');
+  await lesbar(seite, 'Modell vorn'); await lesbar(beamer, 'Modell Beamer');
+  const rahmen = await modell.locator('iframe').elementHandle();
+  await seite.locator('#binf-regie').getByText('Auflösung: die gesuchten Bauteile im Modell').first().waitFor();
+  await weiter(seite);
+  await seite.waitForTimeout(500);
+  await bild(beamer, 'ifc-aufloesung');
+  await seite.locator('.binf-regie-ablauf button').nth(1).click();
+  await seite.waitForTimeout(700);
+  await beamer.locator('.binf-publikum-legende li').first().waitFor(); await beamer.locator('.binf-publikum-mass', { hasText: '5' }).waitFor();
+  await modell.getByText('1 Bauteil fehlt in diesem Modell').waitFor();
+  await bild(seite, 'ifc-schnitt-vorn'); await bild(beamer, 'ifc-schnitt');
+  await lesbar(beamer, 'Legende');
+  wahr(await farben() > 20, 'Nach dem Schritt ist kein Modell auf dem Beamer');
+  await seite.locator('.binf-regie-ablauf button').nth(2).click();
+  await modell.waitFor({ state: 'hidden' }); await film.waitFor({ state: 'hidden' });
+  await seite.locator('.binf-regie-ablauf button').nth(0).click();
+  await film.waitFor();
+  await seite.waitForTimeout(700);
+  wahr(await farben() > 20, 'Zurück beim Modell bleibt der Beamer leer');
+  wahr(await rahmen.evaluate(f => f.isConnected), 'Das Modellfenster ist neu entstanden');
+  await beamer.close();
+
+  // Studierende: nur ihr Notebook, kein Modell daneben
+  const studi = await kontext.newPage();
+  await studi.goto(`${basis}/lab/index.html`);
+  await studi.waitForFunction(() => window.jupyterapp?.restored.then(() => true), null, { timeout: 60_000 });
+  await studi.evaluate(async content => {
+    const c = window.jupyterapp.serviceManager.contents;
+    await c.delete('haus.ifc');
+    await c.save('heft.ipynb', { type: 'notebook', format: 'json', path: 'heft.ipynb', name: 'heft.ipynb', content });
+  }, heft);
+  await oeffnen(studi, 'heft.ipynb');
+  const innen = studi.frameLocator('.jp-NotebookPanel:not(.lm-mod-hidden) .binf-modell iframe').locator('canvas.modellbild');
+  await innen.waitFor({ timeout: 60_000 });
+  await studi.locator('.jp-NotebookPanel:visible .binf-modell-meldung').waitFor({ state: 'hidden', timeout: 60_000 });
+  await fuss(studi).getByRole('button', { name: 'Auswahl prüfen' }).click();
+  await fuss(studi).getByText('Du hast noch nichts gewählt').waitFor();
+  await bild(studi, 'ifc-studi');
+  await studi.getByRole('button', { name: 'Lösung im Modell zeigen' }).click();
+  wahr(!(await studi.getByRole('button', { name: 'Auswahl prüfen' }).count()), 'Die gezeigte Lösung ließe sich prüfen');
+  await studi.getByRole('button', { name: 'Lösung ausblenden' }).click();
+  await studi.waitForTimeout(500);
+  await mitte(innen);
+  await studi.waitForTimeout(300);
+  await fuss(studi).getByRole('button', { name: 'Auswahl prüfen' }).click();
+  await bild(studi, 'ifc-geprueft');
+  await fuss(studi).getByText('Du hast noch nichts gewählt').waitFor({ state: 'detached' });
+  await fuss(studi).getByText('Geschafft.').waitFor();
+
+  // Im Leeren Skript ist das Modell auch zu sehen, die Lösung nicht.
+  await studi.evaluate(content => window.jupyterapp.serviceManager.contents.save('skript.ipynb', { type: 'notebook', format: 'json', path: 'skript.ipynb', name: 'skript.ipynb', content }), skript);
+  await oeffnen(studi, 'skript.ipynb');
+  await studi.locator('.jp-NotebookPanel:visible .binf-modell-kopf', { hasText: 'haus.ifc' }).waitFor();
+  await innen.waitFor({ timeout: 60_000 });
+  await bild(studi, 'ifc-skript');
+  wahr(!(await studi.getByRole('button', { name: 'Lösung im Modell zeigen' }).count()), 'Leeres Skript zeigt die Lösung');
+}, { leer: true, dozent: true });
 await browser.close();
 server.close();
 process.exit(fehler ? 1 : 0);

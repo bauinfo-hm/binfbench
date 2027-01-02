@@ -32,6 +32,14 @@ Dein Notebook ist der Inhalt. Die Lektion ist das Drehbuch dazu: Sie legt fest, 
 
 **Statt Python SQL?** Dann ist eine SQL-Datei (`.sql`) der Inhalt, und der Eintrag unter „Mehr“ heißt „Lektion zu dieser SQL-Datei …“. Beim Vorführen steht die Datenbank mit Tabellen und Beziehungen immer daneben, auch auf dem Beamer. Mehr dazu in der [README](../README.md#lektionen-in-sql).
 
+Im Schritt steht nur, was dazugehört oder schon ausgefüllt ist. Alles Weitere, etwa Tipps, Eigenarbeit oder eine Frage mit Antworten, holst du unten über „Dazunehmen“. Mit „Schritt kopieren“ übernimmst du einen Schritt in eine andere Lektion, samt Text und Code. „Mit Wiederholung beginnen …“ holt Fragen aus einer früheren Lektion an den Anfang. Wer Lektionen lieber als Text schreibt, findet das [Format hier](lektion-format.md).
+
+### IFC-Modell in einem Schritt
+
+Leg die `.ifc`-Datei in denselben Ordner wie die Lektion und hol im Schritt „IFC-Modell“ dazu. Mit „Ansicht einstellen …“ drehst, schneidest und färbst du das Modell so, wie der Schritt beginnen soll. Mit „Bauteile suchen lassen …“ wird daraus eine Übung: Du klickst die richtigen Bauteile an, Studierende suchen sie und lassen ihre Auswahl prüfen.
+
+Beim Vorführen steht das Modell neben dem Notebook. Was du drehst, schneidest oder misst, ist sofort auch auf dem Beamer zu sehen, samt Legende. Die Eigenschaften eines Bauteils siehst nur du. Studierende bekommen weiter nur ein Notebook, das Modell steckt darin (zusammen gepackt höchstens 8 MB, in der Live-Runde 5 MB). Große Modelle machen das Notebook spürbar langsamer beim Speichern.
+
 **Für den Anfang reichen drei Arten von Schritten:**
 
 | Art | Wofür | Was du einträgst |
@@ -90,7 +98,7 @@ Studierende stimmen ab, lösen Übungen mit und melden „Ich komme nicht mit“
 4. Bei einem Schritt mit Antworten auf „Abstimmen lassen“. Das Ergebnis erscheint auf dem Beamer erst, wenn du die Frage schließt.
 5. Rückmeldungen und Kommentare siehst nur du, ohne Namen. Wird es zu viel, klick neben „Kommentare sind erlaubt“ auf „Ausschalten“, dann kann niemand mehr schreiben, bis du sie wieder einschaltest. Die „Live-Ansicht“ zeigt alle Fragen und Ergebnisse der Runde.
 
-Fällt das Netz aus, geht deine Vorführung normal weiter. Mit ihrem Ende ist die Runde samt Ergebnissen gelöscht. Für Noten oder Anwesenheit taugt sie nicht.
+Fällt das Netz aus, geht deine Vorführung normal weiter. Mit ihrem Ende ist die Runde samt Ergebnissen gelöscht, außer du speicherst die Auswertung. Für Noten oder Anwesenheit taugt sie nicht.
 
 **Das Notebook kommt mit.** In der BINF Bench werden Studierende beim Beitreten gefragt, ob sie es laden möchten. Sie bekommen nur das leere Skript, nie deine Lektion, Lösungen oder Notizen. Brauchen sie dazu eine Datei, zum Beispiel eine CSV, wähl sie in der Referentenansicht neben „Notebook verteilt“ unter „Ändern“ aus.
 
@@ -106,6 +114,8 @@ Fällt das Netz aus, geht deine Vorführung normal weiter. Mit ihrem Ende ist di
 Die Lösung einer Lücke geht erst hinaus, wenn du sie vorn gefüllt hast.
 
 ## 6. Nach der Vorlesung
+
+**Auswertung:** Setz im Formular der Lektion den Haken bei „Nach einer Live-Runde eine Auswertung anbieten“. Endet die Runde, fragt die BINF Bench, ob du sie speichern möchtest. Oben steht, was eine Wiederholung lohnt (weniger als 60 % richtig), darunter alle Fragen mit Ergebnis und die Rückmeldungen je Schritt. Es sind nur Anzahlen. Unter fünf Antworten steht kein Ergebnis darin, Kommentare nie.
 
 1. In der Referentenansicht „Mitschrift herunterladen“, bevor du sie beendest. Das ist ein gewöhnliches Notebook mit allem, was zu sehen war, auch deinem live geschriebenen Code, ohne deine Notizen.
 2. Mitschrift in Moodle stellen, zum Üben dazu „Fürs Selbststudium“.

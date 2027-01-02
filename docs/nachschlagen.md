@@ -108,38 +108,7 @@ Das Fenster „Parcours“ öffnet sich bei jedem Notebook mit `from raspbot imp
 
 ## Lektionen (.lektion)
 
-JSON-Datei neben dem Notebook, mit demselben Namen, nur für Lehrende. Normalerweise entsteht sie im Formular der Umgebung. Verbindlich ist `extensions/lektion/src/format.ts`, dort ist jedes Feld erklärt.
-
-```json
-{
-  "format": "binf-lektion",
-  "version": 1,
-  "titel": "Funktionen",
-  "notebook": "04_python_funktionen.ipynb",
-  "ziele": ["eine Funktion schreiben und aufrufen"],
-  "schritte": [
-    {
-      "art": "vorhersagen",
-      "titel": "Definieren ist nicht aufrufen",
-      "zellen": [{ "zelle": 2, "beginnt": "def printHello():" }],
-      "frage": "Was siehst du, wenn du nur diese Zelle ausführst?",
-      "antworten": ["Den Text", "Nichts", "Eine Fehlermeldung"],
-      "richtig": 2,
-      "minuten": 3,
-      "notiz": "Nur in der Referentenansicht zu sehen."
-    }
-  ]
-}
-```
-
-- `art`: `erklaeren`, `vorhersagen`, `nachvollziehen`, `werte`, `ordnen`, `fehler`, `gemeinsam`, `veraendern` oder `loesen`.
-- `zelle` und `richtig` zählen von 1 an. `beginnt` ist der Anfang der Zelle, damit sie nach Änderungen am Notebook wiedergefunden wird.
-- Eine Umfrage ohne richtige Antwort ist ein Schritt `erklaeren` mit `antworten`, aber ohne `richtig`.
-- Notizen und Lösungen stehen lesbar in der Datei. Zum Weitergeben „Leeres Skript“ oder „Fürs Selbststudium“ erzeugen.
-
-In SQL steht unter `notebook` der Name der SQL-Datei. `"beginnt": "leer"` oder `"datenbank"` legt fest, womit die Datenbank anfängt.
-
-Vollständige Beispiele liegen in `tests/material/lektion`, `baustelle.sql` ist das für SQL.
+JSON-Datei neben dem Notebook oder der SQL-Datei, nur für Lehrende. Normalerweise entsteht sie im Formular der Umgebung. Jedes Feld und die Regeln für Erweiterungen stehen in [lektion-format.md](lektion-format.md).
 
 ## Fotosätze für „KI erleben“ (.json)
 
