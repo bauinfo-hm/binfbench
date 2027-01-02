@@ -68,6 +68,8 @@ def workshops_bauen() -> None:
     }
     datei.write_text(json.dumps(inhalt, indent=2, ensure_ascii=False), "utf-8")
 
+    shutil.copytree(WURZEL / "seite/roboter", DIST / "roboter", ignore=shutil.ignore_patterns("__pycache__"))
+
     quelle = WURZEL / "workshops"
     liste = json.loads((quelle / "workshops.json").read_text("utf-8"))["workshops"]
     for w in liste:
