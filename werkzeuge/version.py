@@ -20,8 +20,9 @@ MIT_PRUEFSUMME = re.compile(r"(\.|/|-)[0-9a-f]{7,}[./]")
 
 # Was die App von Anfang an auch ohne Internet kann. Alles Übrige kommt nach oder beim ersten Benutzen dazu.
 GRUNDAUSSTATTUNG = ["binf", "ipython", "ipykernel", "comm", "jedi", "micropip", "packaging", "sqlite3", "ssl", "numpy", "pandas", "matplotlib", "matplotlib-inline", "openpyxl"]
-NICHT_IN_DIE_APP = re.compile(r"(.*/)?(package\.json|third-party-licenses\.json|\.nojekyll|.*\.map)$|(version|app-dateien|dateien)\.json$|service-worker\.js$")
-SPAETER = re.compile(r"(ifc|sprache(?!/typen/verzeichnis\.json)|consoles|edit|tree|notebooks)/|workshop/|extensions/binfbench-workshop/|lizenzen\.html$|build/.*\.(svg|eot|ttf)$|extensions/jupyterlab-plotly/static/(?!remoteEntry)")
+# Das Sprachmodell (87 MB) holt und merkt sich die Seite selbst, aber erst auf Klick.
+NICHT_IN_DIE_APP = re.compile(r"ki/sprache/modell/|(.*/)?(package\.json|third-party-licenses\.json|\.nojekyll|.*\.map)$|(version|app-dateien|dateien)\.json$|service-worker\.js$")
+SPAETER = re.compile(r"(ifc|ki|geometrie|zwilling|sprache(?!/typen/verzeichnis\.json)|consoles|edit|tree|notebooks)/|workshop/|extensions/binfbench-workshop/|lizenzen\.html$|build/.*\.(svg|eot|ttf)$|extensions/jupyterlab-plotly/static/(?!remoteEntry)")
 
 
 def app_dateien(version: str) -> None:
@@ -69,7 +70,7 @@ def main() -> None:
         name for p in DIST.rglob("*")
         if p.suffix in {".html", ".js", ".mjs", ".json", ".css", ".wasm", ".zip"}
         and not MIT_PRUEFSUMME.search(name := p.relative_to(DIST).as_posix())
-        and not re.match(r"(consoles|edit|tree|files|ifc)/|build/schemas/@|[^/]*\.html$", name)
+        and not re.match(r"(consoles|edit|tree|files|ifc|ki|geometrie|zwilling)/|build/schemas/@|[^/]*\.html$", name)
         and p.name not in {"package.json", "service-worker.js", "third-party-licenses.json", "kurse.json"}
         and "/schemas/" not in name.removeprefix("build/")
     )

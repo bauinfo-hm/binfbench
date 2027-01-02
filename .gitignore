@@ -8,6 +8,8 @@ extension/labextension/
 /dist/
 /static/
 /ifc/dist/
+/geometrie/dist/
+/zwilling/dist/
 /lite-config/
 test-results/
 __pycache__/
@@ -16,5 +18,4 @@ __pycache__/
 extensions/*/lib/
 extensions/*/labextension/
 extensions/*/tsconfig.tsbuildinfo
-# nur zum Testen verlinkt
-/node_modules
+/ki/sprache/modell

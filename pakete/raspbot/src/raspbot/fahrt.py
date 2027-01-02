@@ -10,6 +10,7 @@ from pathlib import Path
 
 from raspbot_sim import SimulationTimeout
 
+from . import wohin
 from .rover import Rover, Stillstand
 
 MIME = "application/vnd.binfbench.fahrt+json"
@@ -71,9 +72,13 @@ class Leitung:
         ab, self._gesendet = self._gesendet, len(rover.bilder["x"])
         self._senden(art="bilder", bilder={s: w[ab:] for s, w in rover.bilder.items()})
 
-    def ende(self):
+    def roboter(self, name, code):
+        self._senden(art="roboter", name=name, code=code)
+
+    def ende(self, gefahren=True):
         if self._comm:
-            self._senden(art="ende")
+            if gefahren:
+                self._senden(art="ende")
             try:
                 self._comm.close()
             except Exception:
@@ -227,6 +232,8 @@ def fahren(run, strecke=None, *, zeit: float = 120, wettkampf: bool = True):
     wettkampf: False erlaubt zum Ausprobieren auch bot.pose()
     """
     _pruefen(run)
+    if wohin.jetzt != wohin.PARCOURS:
+        return _auf_dem_roboter(run)
     leitung = Leitung()
     try:
         fahrt, fehler = eine_fahrt(run, strecke, zeit=zeit, wettkampf=wettkampf, leitung=leitung, ausgabe=sys.stdout)
@@ -235,6 +242,19 @@ def fahren(run, strecke=None, *, zeit: float = 120, wettkampf: bool = True):
     zeigen("fahrt", als_text(fahrt), fahrten=[fahrt])
     if fehler:
         raise fehler
+
+
+def _auf_dem_roboter(run):
+    from .abgabe import zelle_von
+
+    if wohin.jetzt != wohin.ROBOTER:
+        raise RuntimeError("Auf dem Roboter fährt je Zelle nur ein Programm. Starte das zweite fahren() aus einer eigenen Zelle.")
+    wohin.jetzt = "unterwegs"
+    name = getattr(run, "__name__", "run")
+    leitung = Leitung()
+    leitung.roboter(name, zelle_von(run))
+    leitung.ende(gefahren=False)
+    print(f"„{name}“ geht an den echten Roboter. Was er misst und ausgibt, steht im Fenster „Roboter“.")
 
 
 def testen(run, strecken=FREMDE, *, zeit: float = 120):

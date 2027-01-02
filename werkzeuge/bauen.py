@@ -42,12 +42,12 @@ def kurse_pruefen() -> None:
 
 
 def workshops_bauen() -> None:
-    """Die Workshops: dieselbe Umgebung unter workshop/, mit eigenem Speicher und einer Erweiterung mehr."""
+    """Die Roboter-Umgebung: dieselbe Oberfläche unter workshop/, mit eigenem Speicher und einer Erweiterung mehr."""
     ziel = DIST / "workshop"
     shutil.copytree(DIST / "lab", ziel)
     seite = ziel / "index.html"
-    text = ersetzen(seite.read_text("utf-8"), r"<title>.*?</title>", "<title>BINF Workshops</title>", seite)
-    seite.write_text(ersetzen(text, r"Programmierumgebung wird geladen", "Workshop-Umgebung wird geladen", seite), "utf-8")
+    text = ersetzen(seite.read_text("utf-8"), r"<title>.*?</title>", "<title>BINF Robotik</title>", seite)
+    seite.write_text(ersetzen(text, r"Programmierumgebung wird geladen", "Roboter-Umgebung wird geladen", seite), "utf-8")
 
     # Nur hier eintragen, damit die Programmierumgebung die Erweiterung nie lädt.
     wurzel = DIST / "jupyter-lite.json"
@@ -62,11 +62,13 @@ def workshops_bauen() -> None:
     datei = ziel / "jupyter-lite.json"
     inhalt = json.loads(datei.read_text("utf-8"))
     inhalt["jupyter-config-data"] |= {
-        "appName": "BINF Workshops", "appUrl": "/workshop", "binfBereich": "workshop", "binfOnedriveApp": "", "federated_extensions": eigene,
+        "appName": "BINF Robotik", "appUrl": "/workshop", "binfBereich": "workshop", "binfOnedriveApp": "", "federated_extensions": eigene,
         "contentsStorageName": "binfbench-workshop-inhalte", "settingsStorageName": "binfbench-workshop-einstellungen",
         "workspacesStorageName": "binfbench-workshop-arbeitsbereich",
     }
     datei.write_text(json.dumps(inhalt, indent=2, ensure_ascii=False), "utf-8")
+
+    shutil.copytree(WURZEL / "seite/roboter", DIST / "roboter", ignore=shutil.ignore_patterns("__pycache__"))
 
     quelle = WURZEL / "workshops"
     liste = json.loads((quelle / "workshops.json").read_text("utf-8"))["workshops"]
@@ -160,13 +162,19 @@ def seite_anpassen() -> None:
 def main() -> None:
     lauf(sys.executable, "werkzeuge/pyodide_holen.py", *sys.argv[1:])
     lauf(sys.executable, "werkzeuge/teile.py")
+    lauf("node", "werkzeuge/sprachmodell.mjs")
 
     shutil.rmtree(DIST, ignore_errors=True)
     (WURZEL / ".jupyterlite.doit.db").unlink(missing_ok=True)
     lauf(sys.executable, "-m", "jupyterlite_core", "build")
 
     seite_anpassen()
-    shutil.copytree(WURZEL / "ifc" / "dist", DIST / "ifc", ignore=shutil.ignore_patterns("stand"))
+    for seite in ("ifc", "geometrie", "zwilling"):
+        shutil.copytree(WURZEL / seite / "dist", DIST / seite, ignore=shutil.ignore_patterns("stand"))
+    lauf("node", "tests/ki-bilder.mjs")
+    lauf("node", "tests/ki-sprache.mjs")
+    shutil.copytree(WURZEL / "ki", DIST / "ki", ignore=shutil.ignore_patterns("README.md", "kern", "modell"))
+    shutil.copytree(WURZEL / ".cache" / "sprachmodell", DIST / "ki" / "sprache" / "modell", ignore=shutil.ignore_patterns("*.safetensors", "tokenizer.json"))
     workshops_bauen()
     startseite()
     lauf(sys.executable, "werkzeuge/sprache.py")

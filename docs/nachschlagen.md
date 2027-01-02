@@ -6,8 +6,12 @@
 |---|---|
 | `index.html` | Startseite mit den Eingängen |
 | `lab/index.html` | die Programmierumgebung |
-| `workshop/index.html` | die Workshops |
+| `workshop/index.html` | die Roboter-Umgebung |
+| `roboter/raspbot_bench.py` | Programm für den Raspbot, siehe [roboter.md](roboter.md) |
 | `ifc/` | die IFC-Modell-Umgebung |
+| `ki/` | KI erleben |
+| `geometrie/` | das Geometrie-Labor |
+| `zwilling/` | die Zwillings-Werkstatt |
 | `moodle.html` | Links für Moodle erzeugen |
 | `installieren.html` | Anleitung zum Installieren, je nach Gerät |
 | `impressum.html`, `datenschutz.html`, `lizenzen.html` | Rechtsseiten |
@@ -40,6 +44,28 @@ Sie gehören an `ifc/`, zum Beispiel `ifc/?modell=https://raw.githubusercontent.
 | `modell=ADRESSE` | öffnet nach einer Rückfrage dieses Modell, mehrfach möglich. Der Server muss Zugriffe von anderen Seiten erlauben, GitHub tut das. |
 | `uebung=ADRESSE` | öffnet nach derselben Rückfrage dieses Notebook unter „Programmieren“, ohne es auszuführen. Ohne `modell` kommt das Beispielhaus dazu. |
 | `live=ID` | nimmt an einer Live-Runde teil |
+
+### Zusätze im Link von „KI erleben“
+
+Sie gehören an `ki/bilder/` oder `ki/sprache/`. An `ki/` führen sie zu den Bildern, damit ältere Links weiter gehen.
+
+| Zusatz | Wirkung |
+|---|---|
+| `satz=ADRESSE` | lädt nach einer Rückfrage diesen Foto- oder Textsatz. Nur mit `https`, und der Server muss Zugriffe von anderen Seiten erlauben, GitHub tut das. |
+| `modus=dozent` | schaltet in diesem Browser den Dozentenmodus ein |
+| `eingebettet` | nur `ki/bilder/`: als Fenster in einer anderen Seite von uns, siehe [Entwickeln](entwickeln.md#bilder-erkennen-in-eine-andere-seite-einbetten) |
+
+### Zusätze im Link des Geometrie-Labors
+
+| Zusatz | Wirkung |
+|---|---|
+| `satz=ADRESSE` | lädt nach einer Rückfrage diese Inhalte. Nur mit `https`, und der Server muss Zugriffe von anderen Seiten erlauben, GitHub tut das. |
+| `modus=dozent` | schaltet in diesem Browser den Dozentenmodus ein |
+| `#3` am Ende | öffnet gleich das dritte Thema |
+
+### Zusätze im Link der Zwillings-Werkstatt
+
+Dieselben wie beim Geometrie-Labor: `satz=ADRESSE`, `modus=dozent` und `#3` für den dritten Fall.
 
 ## jupyter-lite.json
 
@@ -97,38 +123,101 @@ Das Fenster „Parcours“ öffnet sich bei jedem Notebook mit `from raspbot imp
 
 ## Lektionen (.lektion)
 
-JSON-Datei neben dem Notebook, mit demselben Namen, nur für Lehrende. Normalerweise entsteht sie im Formular der Umgebung. Verbindlich ist `extensions/lektion/src/format.ts`, dort ist jedes Feld erklärt.
+JSON-Datei neben dem Notebook oder der SQL-Datei, nur für Lehrende. Normalerweise entsteht sie im Formular der Umgebung. Jedes Feld und die Regeln für Erweiterungen stehen in [lektion-format.md](lektion-format.md).
 
-```json
-{
-  "format": "binf-lektion",
-  "version": 1,
-  "titel": "Funktionen",
-  "notebook": "04_python_funktionen.ipynb",
-  "ziele": ["eine Funktion schreiben und aufrufen"],
-  "schritte": [
-    {
-      "art": "vorhersagen",
-      "titel": "Definieren ist nicht aufrufen",
-      "zellen": [{ "zelle": 2, "beginnt": "def printHello():" }],
-      "frage": "Was siehst du, wenn du nur diese Zelle ausführst?",
-      "antworten": ["Den Text", "Nichts", "Eine Fehlermeldung"],
-      "richtig": 2,
-      "minuten": 3,
-      "notiz": "Nur in der Referentenansicht zu sehen."
-    }
-  ]
-}
-```
+## Fotosätze für „KI erleben“ (.json)
 
-- `art`: `erklaeren`, `vorhersagen`, `nachvollziehen`, `werte`, `ordnen`, `fehler`, `gemeinsam`, `veraendern` oder `loesen`.
-- `zelle` und `richtig` zählen von 1 an. `beginnt` ist der Anfang der Zelle, damit sie nach Änderungen am Notebook wiedergefunden wird.
-- Eine Umfrage ohne richtige Antwort ist ein Schritt `erklaeren` mit `antworten`, aber ohne `richtig`.
-- Notizen und Lösungen stehen lesbar in der Datei. Zum Weitergeben „Leeres Skript“ oder „Fürs Selbststudium“ erzeugen.
+Ein Fotosatz legt fest, was die KI lernt. Zusammenstellen lässt er sich im Dozentenmodus ohne diese Tabelle. Das Beispiel steht in [ki/bilder/beispiele/risse.json](../ki/bilder/beispiele/risse.json).
 
-In SQL steht unter `notebook` der Name der SQL-Datei. `"beginnt": "leer"` oder `"datenbank"` legt fest, womit die Datenbank anfängt.
+| Feld | Bedeutung |
+|---|---|
+| `format`, `version` | immer `"binf-ki-bilder"` und `1` |
+| `titel` | höchstens 80 Zeichen |
+| `gruppen` | genau zwei, die zweite ist die gesuchte. Je `name`, `bilder` (14 bis 300), freiwillig `mehrzahl` und `motiv`. Die letzten zwei Siebtel der Bilder dienen zum Prüfen. |
+| `untergrund` | leere Flächen zum Bemalen, freiwillig |
+| `fallen` | freiwillig. Entweder `motiv` (`riss`, `schatten`, `fuge`, `loch`, `gesicht`, wird gezeichnet) oder `name` und mindestens 5 `bilder`. `richtig` ist die Gruppe, in die es gehört, `0` oder `1`. |
+| `stationen` | Auswahl aus `malen`, `zeigen`, `lernen`, `hineinschauen`, `austricksen`, `mitnehmen`. Ohne Angabe alle. |
+| `texte` | freiwillig: `malen`, `untergrund`, `leicht`, `warum`, `abwaegen`, `verantworten` |
+| `quelle`, `quelleLink` | Herkunft der Bilder |
 
-Vollständige Beispiele liegen in `tests/material/lektion`, `baustelle.sql` ist das für SQL.
+Bilder stehen als `data:`-Adresse (JPEG, PNG oder WebP) in der Datei. Die KI sieht sie mit 32 × 32 Bildpunkten in Grau.
+
+## Textsätze für „KI erleben“ (.json)
+
+Ein Textsatz legt alle Sätze und Fragen in „Sprache“ fest. Zusammenstellen lässt er sich im Dozentenmodus. Das Beispiel steht in [ki/sprache/beispiele/bau.json](../ki/sprache/beispiele/bau.json). Listen haben 1 bis 30 Einträge mit höchstens 300 Zeichen, alle Felder sind nötig.
+
+| Feld | Bedeutung |
+|---|---|
+| `format`, `version` | immer `"binf-ki-sprache"` und `1` |
+| `titel` | höchstens 80 Zeichen |
+| `raten` | Satzanfänge, das letzte Wort fehlt |
+| `schreiben` | Anfänge zum Weiterschreiben |
+| `ziele` | Wörter, zu denen man die KI bringen soll |
+| `lerntext` | Text, aus dem die kleine KI lernt, höchstens 20.000 Zeichen |
+| `saetze` | Sätze zum Hineinschauen |
+| `woerter` | Wörter für „Was liegt nah beieinander?“ |
+| `fragen` | je `anfang` und `wahr`, also was stimmt |
+| `vergleiche` | je zwei Anfänge `a` und `b` |
+
+## Inhalte für das Geometrie-Labor (.json)
+
+Die Datei legt fest, welche Themen es gibt und was darin gefragt wird. Zusammenstellen lässt sie sich im Dozentenmodus ohne diese Tabelle. Das Beispiel steht in [geometrie/public/beispiele/grundlagen.json](../geometrie/public/beispiele/grundlagen.json).
+
+| Feld | Bedeutung |
+|---|---|
+| `format`, `version` | immer `"binf-geometrie"` und `1` |
+| `titel`, `ueberschrift`, `text` | Name der Inhalte, Überschrift und Einleitung der Auswahl |
+| `kapitel` | je `titel`, `text` und `blaetter`, das sind die Themen |
+
+Ein Thema braucht nur `station`, alles andere ist freiwillig:
+
+| Feld | Bedeutung |
+|---|---|
+| `station` | das Werkzeug: `netz`, `rundung`, `kurven`, `freiform`, `ziehen`, `verbinden`, `schnitt`, `bewegen`, `kette`, `exemplare`, `wand`, `treppe`, `darstellungen`, `ki` oder `werkstatt` |
+| `titel`, `kurz`, `text` | Titel, Satz auf der Karte, Text im Bedienfeld |
+| `zustand` | womit das Werkzeug beginnt. Was fehlt, kommt aus dem Code der Station (`start`), Unpassendes wird übergangen. |
+| `varianten` | Beispiele zum Umschalten, je `name` und `zustand` |
+| `vermuten` | `frage`, `antworten` (2 bis 6), `richtig` (0 ist die erste), `danach` |
+| `aufgaben` | je `text`, `ziele`, `tipp`, `danach`. Ohne `ziele` prüft die Seite nichts und lässt gleich weitergehen. |
+| `mitnehmen`, `begriffe` | Merksatz und Begriffe mit `wort` und `heisst` |
+
+**Skizzen bei `ziehen` und `ki`:** `zustand` enthält `koerper` (der Reihe nach verrechnet), `jetzt` (welcher gewählt ist, ab 0) und `einheit` (`m` oder `mm`). Am einfachsten zeichnest du und nimmst „Stand als Anfang“. Je Körper:
+
+| Feld | Bedeutung |
+|---|---|
+| `name`, `op`, `an` | Name, `plus`, `minus` oder `schnitt`, mitrechnen oder nicht |
+| `art` | `extrusion`, `rotation`, `bahn` oder `loft`, dazu `laenge`, `neigung`, `oben`, `verdrehung`, `winkel`, `oberkante` |
+| `richtung`, `x`, `y`, `z`, `w` | `hoch`, `vorn` oder `seite`, Lage und Drehung |
+| `skizze`, `bahn`, `ende` | Skizzen mit `punkte`, `elemente` und `bedingungen` |
+
+In einer Skizze ist Punkt 0 immer der Nullpunkt. Ein Element hat `art` (`linie`, `kreis`, `bogen`), `p` mit drei Nummern von Punkten (Linie: Anfang, Ende; Kreis: Mitte; Bogen: Mitte, Anfang, Ende gegen den Uhrzeiger; Leeres ist -1), `r` beim Kreis und `hilf` für Hilfslinien. Eine Bedingung hat `art`, `a` mit drei Nummern und `wert`. Welche es gibt und was sie brauchen, steht oben in `geometrie/src/skizze.ts`.
+
+Ein Ziel ist `{ "wert": "volumen", "ist": "genau", "zahl": 3.3, "toleranz": 0.01 }`. `ist` kann `genau`, `mindestens` oder `hoechstens` sein. Welche Werte eine Station prüfen kann, zeigt die Auswahl im Dozentenmodus. Im Code stehen sie unter `werte`.
+
+## Inhalte für die Zwillings-Werkstatt (.json)
+
+Die Datei legt fest, welche Anwendungsfälle es gibt. Zusammenstellen lässt sie sich im Dozentenmodus ohne diese Tabelle. Das Beispiel steht in [zwilling/public/beispiele/grundlagen.json](../zwilling/public/beispiele/grundlagen.json). `format` ist `"binf-zwilling"`, `version` ist `1`. `titel`, `ueberschrift`, `text`, `kapitel`, `vermuten`, `aufgaben`, `mitnehmen` und `begriffe` funktionieren wie beim [Geometrie-Labor](#inhalte-für-das-geometrie-labor-json). Ein Fall in `blaetter` hat außerdem:
+
+| Feld | Bedeutung |
+|---|---|
+| `titel` | nötig, alles andere ist freiwillig |
+| `reiter` | sichtbare Bereiche: `messen`, `uebertragen`, `verstehen`, `erproben`. Der erste ist offen. |
+| `ansicht` | `bauwerk` oder `netz` |
+| `verdeckt` | `true`: Was passiert, bleibt geheim, bis die Diagnose steht |
+| `zufall` | `true`: Jedes Mal ein anderer Fall mit den Sensoren aus `stand` |
+| `diagnose` | wie `vermuten`, kommt nach den Aufgaben |
+| `stand` | womit es losgeht, siehe unten. Unpassendes wird übergangen. |
+
+| Feld in `stand` | Bedeutung |
+|---|---|
+| `bauwerk`, `jahreszeit`, `tage`, `saat` | `bruecke` oder `haus`, `winter` bis `herbst`, 20 bis 120 Tage, Zahl für den Zufall |
+| `sensoren` | je `id`, `platz`, `groesse`, wahlweise eigenes `funk`, `intervall` und `roh` (Schwingung als Rohdaten) |
+| `netz` | `funk` (`kabel`, `wlan`, `lora`, `mobil`), `sf` (7, 9, 12), `abstand` in km, `intervall` in Minuten (10, 60, 360, 1440), `format` (`json`, `kompakt`), `qos`, `puffer`, `sicher` |
+| `deutung` | `art` (`fest`, `zwilling`), `lernen` in Tagen, `grenze`, `folge`, `quer`, `stumm`, `vorsicht` |
+| `ereignisse` | je `art`, `tag`, `dauer`, `staerke` (1 ist üblich), `platz` oder `sensor`. Welche es gibt, steht unter `ARTEN` in `zwilling/src/welt.ts`. |
+| `abo` | womit das Mithören beginnt, etwa `bruecke/feld2/#` |
+
+Prüfbare Ziele wie `schaden`, `fehlalarme`, `kosten` oder `batterie` stehen unter `WERTE` in `zwilling/src/deutung.ts`.
 
 ## Weitere Dateien in der Umgebung
 

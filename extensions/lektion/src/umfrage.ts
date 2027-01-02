@@ -49,7 +49,7 @@ export function frageZu(s: IArbeitsschritt, code: string[], frage: string): { la
   if (s.art === 'werte' && s.tabelle && s.tabelle.namen.every(n => n.length <= 60) && s.tabelle.zeilen.every(z => z.werte.every(w => w.length <= 100)) && s.tabelle.namen.length <= 8 && s.tabelle.zeilen.length <= 40 && felder(s.tabelle).length <= 120) {
     return { lage: { art: 'werte', ...kopf, tabelle: s.tabelle }, richtig: '1'.repeat(felder(s.tabelle).length) };
   }
-  return ['loesen', 'veraendern', 'gemeinsam', 'vorhersagen', 'fehler', 'ordnen', 'werte'].includes(s.art) || s.arbeitszeit
+  return s.gesucht?.length || ['loesen', 'veraendern', 'gemeinsam', 'vorhersagen', 'fehler', 'ordnen', 'werte'].includes(s.art) || s.arbeitszeit
     ? { lage: { art: 'fertig', ...kopf, frage: kurz(s.titel, 400) } } : null;
 }
 
@@ -102,6 +102,39 @@ export function inWorten(lage: ILage, stimmen: Stimmen, richtig?: string): strin
     : lage.art === 'ordnen' ? auswerten(lage, stimmen, richtig)[0].anzahl
       : Object.entries(stimmen).reduce((n, [x, k]) => n + (x.includes('0') ? 0 : k), 0);
   return `${gut} von ${alle} ${lage.art === 'zeile' ? 'haben die Zeile gefunden' : lage.art === 'ordnen' ? 'haben alles richtig sortiert' : 'haben alle Werte richtig'}.`;
+}
+
+/** Darunter ließe sich aus einer Zahl auf Einzelne schließen. */
+const MINDESTENS = 5;
+export interface IRueckblick {
+  titel: string;
+  datum: string;
+  fragen: { schritt: string; lage: ILage; richtig?: string; stimmen: Stimmen; da: number }[];
+  /** Rückmeldungen je Schritt: Text und Anzahl */
+  gemeldet: { schritt: string; zeichen: [text: string, anzahl: number][] }[];
+}
+/** Die Auswertung nach der Live-Runde als Text. Nur Summen, Kommentare stehen nie darin. */
+export function rueckblick({ titel, datum, fragen, gemeldet }: IRueckblick): string {
+  const alle = fragen.map((f, i) => {
+    const mal = fragen.slice(0, i).filter(x => x.schritt === f.schritt).length;
+    const oft = fragen.filter(x => x.schritt === f.schritt).length > 1;
+    const n = summe(f.stimmen);
+    const wert = auswerten(f.lage, f.stimmen, f.richtig, f.da);
+    const gut = !f.richtig || f.lage.art === 'fertig' ? null
+      : f.lage.art === 'werte' ? Object.entries(f.stimmen).reduce((s, [x, k]) => s + (x.includes('0') ? 0 : k), 0) / (n || 1) : wert.find(e => e.richtig)?.anteil ?? 0;
+    return { ...f, name: `${f.schritt}${oft ? `, ${mal + 1}. Mal` : ''}`, n, wert, gut };
+  });
+  const prozent = (x: number) => `${Math.round(100 * x)} %`;
+  // Bei mehreren Abstimmungen zählt die letzte.
+  const schwer = alle.filter((f, i) => f.n >= MINDESTENS && f.gut !== null && f.gut < 0.6 && !alle.slice(i + 1).some(x => x.schritt === f.schritt && x.n >= MINDESTENS)).sort((a, b) => a.gut! - b.gut!);
+  const zeile = (t: string) => t.replaceAll('|', '\\|').replace(/\s+/g, ' ').trim();
+  return [
+    `# Auswertung: ${titel}`, `Live-Runde vom ${datum}. Nur Anzahlen, ohne Namen. Für Noten oder Anwesenheit taugt sie nicht.`,
+    '## Das lohnt eine Wiederholung', schwer.length ? schwer.map(f => `- **${f.name}**: ${prozent(f.gut!)} richtig`).join('\n') : 'Nichts Auffälliges: Bei keiner ausgewerteten Frage lagen weniger als 60 % richtig.',
+    ...(alle.length ? ['## Fragen', ...alle.flatMap(f => [`### ${f.name}`, f.lage.frage, f.n < MINDESTENS && f.n ? `Weniger als ${MINDESTENS} Antworten, deshalb ohne Ergebnis.` : !f.n ? 'Keine Antworten.'
+      : `${f.n} von ${Math.max(f.da, f.n)} haben geantwortet.\n\n| Antwort | Anzahl | Anteil |\n|---|---|---|\n${f.wert.map(e => `| ${zeile(e.name)}${e.richtig ? ' ✓' : ''} | ${e.anzahl} | ${prozent(e.anteil)} |`).join('\n')}`])] : []),
+    ...(gemeldet.length ? ['## Rückmeldungen', gemeldet.map(g => `- **${g.schritt}**: ${g.zeichen.map(([t, n]) => `${t} (${n})`).join(', ')}`).join('\n')] : [])
+  ].join('\n\n') + '\n';
 }
 
 /** Nachrichten des Dienstes prüfen, bevor sie auf den Bildschirm kommen. */

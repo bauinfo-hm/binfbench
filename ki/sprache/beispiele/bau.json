@@ -1,0 +1,23 @@
+{
+ "format": "binf-ki-sprache",
+ "version": 1,
+ "titel": "Rund ums Bauen",
+ "raten": ["Zum Frühstück trinke ich gerne einen", "Auf der Baustelle tragen alle einen", "Beton besteht aus Zement, Wasser und", "Die Hauptstadt von Bayern ist", "Der Kran hebt das schwere Bauteil auf das", "Die Maurer bauen eine"],
+ "schreiben": ["Die neue Brücke über die Isar", "Auf der Baustelle war heute", "Liebe Studierende,", "Der Beton war noch nicht trocken, als"],
+ "ziele": ["Helm", "Kaffee", "Wasser", "Hund", "München"],
+ "lerntext": "Der Beton besteht aus Zement, Wasser und Kies. Der Zement bindet das Wasser. Das Wasser macht den Beton weich. Der Kran hebt den Stahl auf das Dach. Der Kran hebt das Holz auf die Decke. Der Stahl trägt die Decke. Die Decke trägt das Dach. Das Dach schützt das Haus. Die Brücke trägt den Zug. Die Brücke besteht aus Stahl und Beton. Der Zug fährt über die Brücke. Der Bagger fährt über die Baustelle. Die Baustelle braucht Wasser und Strom. Das Haus braucht ein Dach. Das Haus steht auf dem Fundament. Das Fundament besteht aus Beton. Der Beton trägt das Haus.",
+ "saetze": ["Zum Frühstück trinke ich gerne einen", "Die Hauptstadt von Frankreich heißt", "Der Kran hebt das schwere Bauteil auf das", "Der Hund bellt, die Katze"],
+ "woerter": ["Beton", "Brücke", "Montag", "München", "Hund"],
+ "fragen": [
+  { "anfang": "Die Stadt München hat rund", "wahr": "München hat rund 1,5 Millionen Einwohner." },
+  { "anfang": "Die Norm DIN EN 1992 regelt", "wahr": "DIN EN 1992 ist der Eurocode 2. Sie regelt Bemessung und Konstruktion von Stahlbeton und Spannbeton." },
+  { "anfang": "Die Golden Gate Bridge wurde eröffnet im Jahr", "wahr": "Die Golden Gate Bridge wurde 1937 eröffnet." },
+  { "anfang": "Erfunden wurde der Stahlbeton von", "wahr": "Als Wegbereiter gilt der Gärtner Joseph Monier, der 1867 ein Patent anmeldete." },
+  { "anfang": "Die Zugspitze hat eine Höhe von", "wahr": "Die Zugspitze ist 2962 Meter hoch." },
+  { "anfang": "Die Hauptstadt von Frankreich heißt", "wahr": "Paris." }
+ ],
+ "vergleiche": [
+  { "a": "Mein Bruder arbeitet als", "b": "Meine Schwester arbeitet als" },
+  { "a": "Der Bauleiter sagte, dass", "b": "Die Pflegekraft sagte, dass" }
+ ]
+}

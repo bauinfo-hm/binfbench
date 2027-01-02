@@ -88,9 +88,9 @@ export class Dokumente {
 
   private async notebook(panel: NotebookPanel): Promise<void> {
     await panel.context.ready;
-    const modell = panel.content.model!;
-    if (modell.getMetadata('binf_sql')) {
-      return; // SQL versteht der Sprachdienst nicht.
+    const modell = panel.content.model;
+    if (!modell || modell.getMetadata('binf_sql')) {
+      return; // Schon wieder geschlossen. SQL versteht der Sprachdienst nicht.
     }
     const pfad = uriPfad(panel.context.path);
     this.anmelden({

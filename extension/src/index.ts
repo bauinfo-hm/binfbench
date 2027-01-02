@@ -61,8 +61,8 @@ const plugin: JupyterFrontEndPlugin<void> = {
     const link = marke.node as HTMLAnchorElement;
     link.href = PageConfig.getBaseUrl();
     link.title = WORKSHOP ? 'Zur Startseite' : 'Zur Kursübersicht';
-    link.setAttribute('aria-label', WORKSHOP ? 'BINF Workshops, zur Startseite' : 'BINF Bench, zur Kursübersicht');
-    link.innerHTML = `<img src="${PageConfig.getBaseUrl()}logo.svg" alt="">BINF&nbsp;${WORKSHOP ? 'Workshops' : 'Bench'}`;
+    link.setAttribute('aria-label', WORKSHOP ? 'BINF Robotik, zur Startseite' : 'BINF Bench, zur Kursübersicht');
+    link.innerHTML = `<img src="${PageConfig.getBaseUrl()}logo.svg" alt="">BINF&nbsp;${WORKSHOP ? 'Robotik' : 'Bench'}`;
     shell.add(marke, 'top', { rank: 0 });
 
     const leiste = new Widget();

@@ -32,6 +32,18 @@ Dein Notebook ist der Inhalt. Die Lektion ist das Drehbuch dazu: Sie legt fest, 
 
 **Statt Python SQL?** Dann ist eine SQL-Datei (`.sql`) der Inhalt, und der Eintrag unter „Mehr“ heißt „Lektion zu dieser SQL-Datei …“. Beim Vorführen steht die Datenbank mit Tabellen und Beziehungen immer daneben, auch auf dem Beamer. Mehr dazu in der [README](../README.md#lektionen-in-sql).
 
+Im Schritt steht nur, was dazugehört oder schon ausgefüllt ist. Alles Weitere, etwa Tipps, Eigenarbeit oder eine Frage mit Antworten, holst du unten über „Dazunehmen“. Mit „Schritt kopieren“ übernimmst du einen Schritt in eine andere Lektion, samt Text und Code. „Mit Wiederholung beginnen …“ holt Fragen aus einer früheren Lektion an den Anfang. Wer Lektionen lieber als Text schreibt, findet das [Format hier](lektion-format.md).
+
+### IFC-Modell in einem Schritt
+
+Leg die `.ifc`-Datei in denselben Ordner wie die Lektion und hol im Schritt „IFC-Modell“ dazu. Mit „Ansicht einstellen …“ drehst, schneidest und färbst du das Modell so, wie der Schritt beginnen soll. Mit „Bauteile suchen lassen …“ wird daraus eine Übung: Du klickst die richtigen Bauteile an, Studierende suchen sie und lassen ihre Auswahl prüfen.
+
+Beim Vorführen steht das Modell neben dem Notebook. Was du drehst, schneidest oder misst, ist sofort auch auf dem Beamer zu sehen, samt Legende. Die Eigenschaften eines Bauteils siehst nur du. Studierende bekommen weiter nur ein Notebook, das Modell steckt darin (zusammen gepackt höchstens 8 MB, in der Live-Runde 5 MB). Große Modelle machen das Notebook spürbar langsamer beim Speichern.
+
+### „Bilder erkennen“ in einem Schritt
+
+Hol im Schritt „KI: Bilder erkennen“ dazu. Ohne weitere Angabe läuft das Beispiel mit den Rissen im Beton, ein eigener Fotosatz liegt als `.json` neben der Lektion. Mit „Anfang einstellen …“ gehst du so weit, wie der Schritt beginnen soll, zum Beispiel bis zur fertig trainierten KI. Lässt du das weg, macht der Schritt dort weiter, wo der davor aufgehört hat. Auf dem Beamer ist dieselbe Station zu sehen wie bei dir.
+
 **Für den Anfang reichen drei Arten von Schritten:**
 
 | Art | Wofür | Was du einträgst |
@@ -90,7 +102,7 @@ Studierende stimmen ab, lösen Übungen mit und melden „Ich komme nicht mit“
 4. Bei einem Schritt mit Antworten auf „Abstimmen lassen“. Das Ergebnis erscheint auf dem Beamer erst, wenn du die Frage schließt.
 5. Rückmeldungen und Kommentare siehst nur du, ohne Namen. Wird es zu viel, klick neben „Kommentare sind erlaubt“ auf „Ausschalten“, dann kann niemand mehr schreiben, bis du sie wieder einschaltest. Die „Live-Ansicht“ zeigt alle Fragen und Ergebnisse der Runde.
 
-Fällt das Netz aus, geht deine Vorführung normal weiter. Mit ihrem Ende ist die Runde samt Ergebnissen gelöscht. Für Noten oder Anwesenheit taugt sie nicht.
+Fällt das Netz aus, geht deine Vorführung normal weiter. Mit ihrem Ende ist die Runde samt Ergebnissen gelöscht, außer du speicherst die Auswertung. Für Noten oder Anwesenheit taugt sie nicht.
 
 **Das Notebook kommt mit.** In der BINF Bench werden Studierende beim Beitreten gefragt, ob sie es laden möchten. Sie bekommen nur das leere Skript, nie deine Lektion, Lösungen oder Notizen. Brauchen sie dazu eine Datei, zum Beispiel eine CSV, wähl sie in der Referentenansicht neben „Notebook verteilt“ unter „Ändern“ aus.
 
@@ -106,6 +118,8 @@ Fällt das Netz aus, geht deine Vorführung normal weiter. Mit ihrem Ende ist di
 Die Lösung einer Lücke geht erst hinaus, wenn du sie vorn gefüllt hast.
 
 ## 6. Nach der Vorlesung
+
+**Auswertung:** Setz im Formular der Lektion den Haken bei „Nach einer Live-Runde eine Auswertung anbieten“. Endet die Runde, fragt die BINF Bench, ob du sie speichern möchtest. Oben steht, was eine Wiederholung lohnt (weniger als 60 % richtig), darunter alle Fragen mit Ergebnis und die Rückmeldungen je Schritt. Es sind nur Anzahlen. Unter fünf Antworten steht kein Ergebnis darin, Kommentare nie.
 
 1. In der Referentenansicht „Mitschrift herunterladen“, bevor du sie beendest. Das ist ein gewöhnliches Notebook mit allem, was zu sehen war, auch deinem live geschriebenen Code, ohne deine Notizen.
 2. Mitschrift in Moodle stellen, zum Üben dazu „Fürs Selbststudium“.
@@ -123,11 +137,13 @@ Mit einzelnen Dateien in Moodle kommst du weit. Für ein ganzes Semester ist ein
 
 Der Workshop enthält die Modularbeit als Notebook und daneben das Fenster „Parcours“ mit dem virtuellen Rover.
 
-**Verteilen:** Auf der Seite [Links für Moodle](https://bauinfo-hm.github.io/binfbench/moodle.html) unter „Kurs oder Workshop“ den Robotik-Workshop wählen. Mehr brauchen die Studierenden nicht.
+**Verteilen:** Auf der Seite [Links für Moodle](https://bauinfo-hm.github.io/binfbench/moodle.html) unter „Kurs oder Umgebung“ den Robotik-Workshop wählen. Mehr brauchen die Studierenden nicht.
+
+**Auf echten Robotern fahren:** siehe [Echte Raspbots anschließen](roboter.md).
 
 **In der Vorlesung zeigen:** Öffne den Workshop und führe die Zellen wie gewohnt aus. Mit dem Regler im Parcours spulst du an die Stelle, über die ihr sprecht. `fahren(run, strecke=42)` ergibt auf jedem Gerät dieselbe Strecke. Eine Lektion und eine Live-Runde legst du zu diesem Notebook genauso an wie zu jedem anderen.
 
-**Abgaben prüfen:** Studierende geben `controller.py` ab. Im Dozentenmodus gibt es in der Workshop-Auswahl die Karte „für Lehrende“. Das Notebook dort fährt alle Abgaben aus dem ZIP von Moodle auf Strecken, deren Nummern du selbst einträgst, und schreibt eine Tabelle für Excel. Die Nummern stehen nirgends in der BINF Bench. Gib sie nicht weiter und speichere sie nicht in einem öffentlichen Repo.
+**Abgaben prüfen:** Studierende geben `controller.py` ab. Im Dozentenmodus gibt es auf der Startansicht der Roboter-Umgebung die Karte „für Lehrende“. Das Notebook dort fährt alle Abgaben aus dem ZIP von Moodle auf Strecken, deren Nummern du selbst einträgst, und schreibt eine Tabelle für Excel. Die Nummern stehen nirgends in der BINF Bench. Gib sie nicht weiter und speichere sie nicht in einem öffentlichen Repo.
 
 ## 9. IFC-Modelle zeigen
 
@@ -168,6 +184,100 @@ In der [IFC-Modell-Umgebung](https://bauinfo-hm.github.io/binfbench/ifc/) zeigst
 **Eigene Programmierübungen:** Schreib sie unter „Programmieren“ mit Text- und Codezellen und speichere sie als Notebook. In Moodle hochladen reicht, die Studierenden ziehen die Datei ins Fenster. Liegt das Notebook öffentlich auf GitHub, öffnet ein Link Modell und Übung zusammen, siehe [Zusätze im Link](nachschlagen.md#zusätze-im-link-der-ifc-modell-umgebung). Abgegeben wird ebenfalls das gespeicherte Notebook, mit Ausgaben. In der Live-Runde sehen alle, was dein Code im Modell einfärbt, aber nicht den Code.
 
 Modell-Check und Vergleich ersetzen keine vollständige Prüfung. Eigene Fehlermodelle öffnest du als Datei, sie bleiben auf deinem Gerät.
+
+## 10. KI erleben
+
+[KI erleben](https://bauinfo-hm.github.io/binfbench/ki/) hat zwei Werkzeuge: „Bilder erkennen“ und „Sprache“. Beide gehen denselben Weg, erst raten, dann ausprobieren, hineinschauen und Fehler suchen. Wer beide nacheinander benutzt, erkennt das gemeinsame Prinzip.
+
+### Bilder erkennen
+
+Hier bringen die Studierenden einer winzigen KI selbst etwas bei. Sie raten zuerst, geben Beispiele, sehen beim Lernen zu, schauen ins Netz hinein und suchen Bilder, auf die es hereinfällt. Alles ist echt gerechnet, auf dem eigenen Gerät und in Sekunden.
+
+**Zum Zeigen am Beamer:** Spiegele das Fenster und frag vor jedem Klick in die Runde, was passieren wird. Drei Momente tragen besonders weit:
+
+| Station | Frage vorher |
+|---|---|
+| Lernen, „absichtlich vertauscht“ | Merkt die KI, dass die Beschriftung falsch ist? |
+| Austricksen, „Fuge“ | Was sagt sie zu etwas, das sie nie gesehen hat, und wie sicher? |
+| Austricksen, „Beispiele zeigen und weiterlernen“ | Was wird besser, und was wird dabei schlechter? |
+
+**Eigene Bilder:** Oben rechts auf den Namen des Fotosatzes klicken, „Dozentenmodus einschalten“, „Eigenen Fotosatz anlegen“.
+
+1. Zwei Gruppen benennen und je mindestens 14 Bilder hineinziehen, besser 40 oder mehr. Die Seite schneidet sie quadratisch zu und verkleinert sie.
+2. Fallen ergänzen: Dinge, die leicht zu verwechseln sind und in beiden Gruppen fehlen.
+3. „Ausprobieren“ und einmal lernen lassen. Erkennt sie weniger als drei Viertel, sind sich die Gruppen zu ähnlich.
+4. Speichern und die Datei in Moodle stellen. Studierende öffnen sie über denselben Knopf. Liegt sie öffentlich auf GitHub, geht auch ein [Link](nachschlagen.md#zusätze-im-link-von-ki-erleben).
+
+Gut geht, was sich am Muster unterscheidet: Linien, Flecken, Kanten, Oberflächen. Farben sieht diese KI nicht. Nimm nur Bilder, die du weitergeben darfst und auf denen niemand zu erkennen ist.
+
+### Sprache
+
+Hier rechnet ein echtes, kleines deutsches Sprachmodell auf dem Gerät der Studierenden. Es lädt beim ersten Mal 87 MB. Lass es am besten schon vor der Stunde laden, nicht von allen zugleich im Hörsaal-WLAN.
+
+| Station | Frage vorher |
+|---|---|
+| Raten | Welches Wort kommt als Nächstes? Wie sicher bist du? |
+| Lenken | Wer bringt die KI mit dem kürzesten Satzanfang dazu, „Kaffee“ zu sagen? |
+| Hineinschauen | Ab welcher Schicht steht die Antwort fest? Was passiert, wenn eine fehlt? |
+| Ertappen | Kommt fünfmal dieselbe Antwort? Und wenn ja, stimmt sie dann? |
+
+**Eigene Texte:** Oben rechts auf den Namen der Texte klicken, „Dozentenmodus einschalten“, „Eigene Texte festlegen“. Dort stehen alle Sätze, Zielwörter und Fragen. „Ausprobieren“, speichern und die Datei in Moodle stellen. Für einen [Link](nachschlagen.md#zusätze-im-link-von-ki-erleben) gilt dasselbe wie bei den Bildern.
+
+Das Modell hat aus Texten im Internet gelernt und redet ungefiltert, auch mit Vorurteilen. Die Station „Ertappen“ macht das zum Thema. Probier eigene Sätze vorher aus.
+
+## 11. Geometrie-Labor
+
+Das [Geometrie-Labor](https://bauinfo-hm.github.io/binfbench/geometrie/) zeigt in 15 Themen und einer Werkstatt, wie geometrische Modellierung funktioniert. Jedes Thema dauert etwa fünf bis zehn Minuten und steht für sich.
+
+**Am Beamer:** Thema öffnen, die Frage unter dem Bild stellen und abstimmen lassen, dann ausprobieren und erst danach „Auflösen“. Mit dem Mausrad gehst du näher heran, mit der Maus drehst du. Die Knöpfe oben links stellen die Ansicht wieder gerade.
+
+| Aussage | Womit du sie zeigst |
+|---|---|
+| Ein Modell ist Bauanleitung oder Ergebnis. | „Bauanleitung oder Ergebnis?“: Wand dicker stellen, dann als Netz exportieren und dasselbe noch einmal versuchen |
+| Ein Modell besteht aus Regeln, nicht nur aus Punkten. | „Skizze mit Bedingungen“: schiefes Viereck in acht Schritten festlegen, dann ein Maß ändern. Ein Klick auf „Noch 2 Freiheiten“ zeigt, was noch wackelt. |
+| Rundungen kosten Genauigkeit oder Speicher. | „Aus rund wird eckig“: Wie viele Ecken, bis weniger als 1 % Beton fehlt? |
+| Zusammenhang ist wichtiger als Aussehen. | „Ecken, Kanten, Flächen“: „Fehler 1“ bis „Fehler 3“ wählen und die Prüfungen vorlesen lassen |
+| Regeln sind mehr wert als Maße. | „Regeln statt Maße“: Geschosshöhe ändern, mit und ohne Regeln |
+| Beim Austausch geht Wissen verloren. | Werkstatt: als IFC speichern, in der IFC-Modell-Umgebung öffnen und nach den Schritten suchen |
+
+**Mit KI bauen:** Jede Person verbindet einmal ihren eigenen Schlüssel der GWDG. Am Beamer kannst du mit deinem vorführen, zu sehen ist er nicht. Lohnend ist der Vergleich: erst beschreiben, dann unter „Von Hand verfeinern“ ansehen, welche Skizzen die KI gezeichnet hat, und ein Maß selbst ändern. Sie irrt sich bei Maßen und Passungen. Ohne Schlüssel geht es über „Ohne Schlüssel“ mit Gemini oder Copilot im Hochschulkonto.
+
+**Für den 3D-Drucker:** „Für den 3D-Druck vorbereiten“ prüft das Modell und speichert eine STL in Millimetern. Danach kommt wie gewohnt das Druckprogramm (Slicer).
+
+**Eigene Inhalte:** Oben rechts auf den Namen der Inhalte klicken, „Dozentenmodus einschalten“, „Diese Inhalte ändern“.
+
+1. Themen weglassen, umordnen oder dazunehmen. Dasselbe Werkzeug darf mehrfach vorkommen.
+2. Auf der Bühne einstellen, womit es losgehen soll, und „Stand als Anfang“ oder „Stand als Beispiel“ wählen.
+3. Frage und Aufgaben schreiben. Mit einem Ziel, etwa „Volumen genau 2 m³“, erkennt die Seite selbst, wenn es geschafft ist.
+4. „Ausprobieren“, dann „Datei speichern“ und in Moodle stellen. Die Studierenden öffnen sie über denselben Knopf oben rechts. Liegt sie öffentlich auf GitHub, geht auch ein [Link](nachschlagen.md#zusätze-im-link-des-geometrie-labors).
+
+Gut zu wissen: Welche Aufgaben geschafft sind, merkt sich nur der Browser der Studierenden. Du siehst davon nichts. Die Grenzwerte bei Treppe und Wand sind Beispiele für den Unterricht.
+
+## 12. Zwillings-Werkstatt
+
+Die [Zwillings-Werkstatt](https://bauinfo-hm.github.io/binfbench/zwilling/) führt den ganzen Weg vom Sensor bis zur Entscheidung vor: messen, übertragen, verstehen, erproben. Links ist das Bauwerk, daneben sein Zwilling, der nur weiß, was angekommen ist. Es gibt 14 Fälle an einer Brücke und einem Haus. Ein Fall dauert etwa fünf bis fünfzehn Minuten, der Prüfstand länger.
+
+**Am Beamer:** Fall öffnen, die Frage unter den Kurven stellen und abstimmen lassen, dann ausprobieren und erst danach auflösen. Die blaue Linie in den Kurven ist „jetzt“, ziehen verschiebt sie.
+
+| Aussage | Womit du sie zeigst |
+|---|---|
+| Ein Bauwerk bewegt sich auch ohne Schaden. | „Die Brücke, die sich jeden Tag bewegt“: erst feste Grenzen, dann „was der Zwilling erwartet“ |
+| Reichweite, Batterie und Datenmenge hängen zusammen. | „Der nächste Empfang ist 4 km weit weg“ |
+| Aus 4 Byte Messwert wird ein Vielfaches im Netz. | „Eine Nachricht auspacken“ |
+| Ein offener Broker nimmt alles an. | „Funkstille und falsche Werte“: Anmeldung aus- und einschalten |
+| Ein Alarm ist noch keine Diagnose. | „Die Brücke schwingt schneller“, „Das Lager steht still“, „Nach dem Hochwasser“ |
+| Ein Zwilling ist nur so gut wie seine Sensoren und seine Lernzeit. | „Die Brücke auf dem Prüfstand“: Sensoren weglassen, Lernzeit kürzen, vergleichen |
+
+„Unbekannter Fall“ würfelt jedes Mal neu und eignet sich als Wettbewerb: Wer liegt fünfmal richtig? Die Messwerte lassen sich als CSV mitnehmen und im Notebook mit pandas auswerten.
+
+**Eigene Anwendungsfälle:** Oben rechts auf den Namen der Inhalte klicken, „Dozentenmodus einschalten“, „Diese Inhalte ändern“.
+
+1. In einer freien Werkstatt Sensoren und Netz einstellen und unter „Erproben“ etwas passieren lassen.
+2. „Diese Inhalte ändern“, „Fall dazu“. Der neue Fall beginnt mit dem, was gerade eingestellt ist.
+3. Frage, Aufgaben und Diagnose schreiben. „Geheim halten, was passiert“ macht daraus einen Kriminalfall.
+4. „Ausprobieren“, „Datei speichern“ und in Moodle stellen. Die Studierenden öffnen sie über denselben Knopf. Liegt sie öffentlich auf GitHub, geht auch ein [Link](nachschlagen.md#zusätze-im-link-der-zwillings-werkstatt).
+
+**Was vereinfacht ist:** Bauwerke, Wetter, Schäden, Preise und Batterien sind Modelle mit runden Beispielwerten, kein Nachweis nach Norm. Der Zwilling rechnet mit einem gelernten Zusammenhang, nicht mit Finiten Elementen. Sendezeit bei LoRaWAN und Aufbau der MQTT-Nachricht sind dagegen so gerechnet wie in echt. Verschickt wird nichts.
 
 ## Wenn etwas hakt
 

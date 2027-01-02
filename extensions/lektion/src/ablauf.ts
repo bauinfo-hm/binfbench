@@ -1,6 +1,7 @@
 /** Geht ein Arbeits-Notebook Schritt für Schritt durch. Alle Werkzeuge der BINF Bench wirken weiter auf dieselben Zellen. */
 import type { JupyterFrontEnd } from '@jupyterlab/application';
 import { Dialog, Notification, showDialog } from '@jupyterlab/apputils';
+import { PathExt } from '@jupyterlab/coreutils';
 import { type Cell, CodeCell } from '@jupyterlab/cells';
 import { NotebookActions, type NotebookPanel } from '@jupyterlab/notebook';
 import type { KernelMessage } from '@jupyterlab/services';
@@ -8,8 +9,10 @@ import { BoxLayout, Widget } from '@lumino/widgets';
 
 import { el, knopf, satz, symbol } from './bau.ts';
 import { beiWechsel, istDozent } from './dozent.ts';
-import { type Art, ARTEN, type IArbeit, type IArbeitsschritt, MERKMAL, type Stufe, stufen } from './format.ts';
+import { type Art, artName, type IAnsicht, type IArbeit, type IArbeitsschritt, MERKMAL, modelleVon, type Stufe, stufen } from './format.ts';
 import { vornMarkieren, zeileAn, zeileHolen, zeileInsBild, zeileZeigen } from './marke.ts';
+import { Anwendungsfenster } from './anwendung.ts';
+import { auswahlPruefen, modellHolen, Modellfenster, VORGABE } from './modell.ts';
 import { ersetzen, fuellen, inhalt, type IOffen, istLeer, lueckeFinden } from './luecken.ts';
 import { gefuellte, auskommentieren, type ICode, type IOrt, type IStand, type IVorn, type Basis, einkommentieren, ginge, mischen, nummerieren, schluessel, unterschied } from './stand.ts';
 import { abweichung, aendert, DATENBANK, type ISqlSeite, kennung, sortiert, tabellenAbweichung } from './sql.ts';
@@ -71,6 +74,11 @@ export class Ablauf {
   private readonly istSql: boolean;
   private sql: ISqlSeite | null = null;
   private sqlBereit: Promise<void> = Promise.resolve();
+  private modellfenster: Modellfenster | null = null;
+  private anwendungen = new Map<string, Anwendungsfenster>();
+  /** Was im Fenster gerade gezeigt wird: Schritt und ob aufgelöst ist */
+  private seitenstand = '';
+  private gesuchtOffen = false;
   private innen = el('div', 'binf-lektion-innen');
 
   constructor(private app: JupyterFrontEnd, readonly panel: NotebookPanel, private beenden: () => void, private vorfuehrenStarten: (zweiBildschirme: boolean) => void) {
@@ -173,6 +181,70 @@ export class Ablauf {
     const beiDozent = beiWechsel(() => this.zeigen());
     panel.disposed.connect(beiDozent);
     void panel.revealed.then(() => panel.isDisposed || this.zeigen());
+  }
+
+  // ---- Fenster neben dem Schritt -------------------------------------------------------------------------
+
+  /** Das Fenster neben dem Schritt, solange er eines hat */
+  get fenster(): Modellfenster | Anwendungsfenster | null {
+    return this.seitenstand ? (this.schritt?.anwendung ? this.anwendungen.get(this.schritt.anwendung.name)! : this.modellfenster) : null;
+  }
+  private fensterZeigen(): void {
+    const { schritt: s, panel } = this;
+    const modelle = s && !this.aus ? modelleVon(s) : [];
+    const anwendung = s && !this.aus && !modelle.length ? s.anwendung : undefined;
+    const halter = panel.content.node;
+    halter.classList.toggle('binf-mit-modell', !!(modelle.length || anwendung));
+    if (this.modellfenster) {
+      this.modellfenster.node.hidden = !modelle.length;
+    }
+    this.anwendungen.forEach((f, name) => (f.node.hidden = name !== anwendung?.name));
+    if (!s || (!modelle.length && !anwendung)) {
+      this.seitenstand = '';
+      return;
+    }
+    const einbauen = <T extends Modellfenster | Anwendungsfenster>(bauen: (holen: (name: string) => Promise<Blob>, knoepfe: HTMLElement[]) => T, text: string, zurueck: () => void): T => {
+      const schmal = () => halter.classList.contains('binf-modell-schmal');
+      const breite = knopf(schmal() ? 'Breiter' : 'Schmaler', () => {
+        halter.classList.toggle('binf-modell-schmal');
+        halter.querySelectorAll('.binf-modell-breite').forEach(k => (k.textContent = schmal() ? 'Breiter' : 'Schmaler'));
+        this.beiWechsel?.();
+      }, 'binf-modell-breite');
+      const f = bauen(modellHolen(this.contents, PathExt.dirname(panel.context.path), panel.context.model.sharedModel.metadata), [breite, knopf(text, zurueck, '', 'Alles wieder wie am Anfang dieses Schritts')]);
+      f.geaendert = () => this.beiWechsel?.();
+      halter.append(f.node);
+      panel.disposed.connect(() => f.weg());
+      return f;
+    };
+    const offen = !!s.gesucht?.length && (this.gesuchtOffen || this.stufen[this.stufe]?.art === 'aufloesung');
+    const stand = `${this.arbeit.schritt}:${offen}`;
+    if (stand === this.seitenstand) {
+      return;
+    }
+    this.seitenstand = stand;
+    if (anwendung) {
+      const { name } = anwendung;
+      if (!this.anwendungen.has(name)) {
+        this.anwendungen.set(name, einbauen((holen, k) => new Anwendungsfenster(name, holen, k), 'Von vorn', () => void this.anwendungen.get(name)!.zeigen(this.schritt!.anwendung!, true)));
+      }
+      void this.anwendungen.get(name)!.zeigen(anwendung);
+      return;
+    }
+    this.modellfenster ??= einbauen((holen, k) => new Modellfenster(holen, k), 'Ansicht zurücksetzen', () => {
+      this.seitenstand = '';
+      this.fensterZeigen();
+    });
+    const werkzeuge = [...new Set([...(s.werkzeuge ?? VORGABE), ...(s.gesucht?.length ? ['waehlen'] : [])])];
+    const ansicht: IAnsicht | undefined = offen ? { ...(s.ansicht ?? { ifcAnsicht: 1 }), auswahl: s.gesucht } : s.ansicht;
+    void this.modellfenster.zeigen({ modelle, ansicht, werkzeuge });
+  }
+  private auswahlPruefen(): void {
+    const falsch = auswahlPruefen(this.modellfenster!.auswahl.map(a => a.guid), this.schritt!.gesucht!);
+    this.ergebnisse = [{ ausdruck: '', gut: !falsch, wert: '', hinweis: falsch ?? '' }];
+    if (!falsch) {
+      this.schaffen(this.arbeit.schritt);
+    }
+    this.zeigen();
   }
 
   // ---- Datenbank ----------------------------------------------------------------------
@@ -430,6 +502,7 @@ export class Ablauf {
     this.arbeit.schritt = Math.max(0, Math.min(schritt, this.arbeit.schritte.length));
     this.stufe = Math.max(0, stufe < 0 ? this.stufen.length + stufe : stufe);
     this.tipps = 0;
+    this.gesuchtOffen = false;
     this.einwurf = -1;
     this.ergebnisse = null;
     this.meldung = '';
@@ -884,6 +957,10 @@ export class Ablauf {
 
   // ---- Mit vorn mitgehen --------------------------------------------------------------------
 
+  /** Zeigt eine Textdatei fertig gesetzt */
+  ansehen(path: string): void {
+    void this.app.commands.execute('docmanager:open', { path, factory: 'Markdown Preview' });
+  }
   get contents() {
     return this.app.serviceManager.contents;
   }
@@ -1179,6 +1256,7 @@ export class Ablauf {
 
   zeigen(): void {
     this.verdecken();
+    this.fensterZeigen();
     this.kopfZeigen();
     this.fuss.setHidden(this.aus);
     this.panel.toggleClass('binf-lektion-an', !this.aus);
@@ -1279,7 +1357,7 @@ export class Ablauf {
   private inhalt(s: IArbeitsschritt, jetzt: Stufe, alt: string): HTMLElement[] {
     const nr = this.arbeit.schritt;
     const teile: HTMLElement[] = [];
-    const kopf = el('p', 'binf-lektion-art', symbol(SYMBOLE[s.art]), el('span', '', ARTEN[s.art].name));
+    const kopf = el('p', 'binf-lektion-art', symbol(SYMBOLE[s.art]), el('span', '', artName(s)));
     teile.push(kopf);
     if (nr === 0 && this.stufe === 0 && this.arbeit.ziele.length) {
       teile.push(el('p', '', 'Das kannst du danach:'), el('ul', '', ...this.arbeit.ziele.map(z => el('li', '', ...satz(z).childNodes))));
@@ -1294,12 +1372,12 @@ export class Ablauf {
         teile.push(satz(frage, 'binf-lektion-frage'));
       }
       if (s.antworten?.length) {
-        teile.push(this.auswahl(s, jetzt.art === 'ergebnis'));
+        teile.push(this.auswahl(s, ['ergebnis', 'aufloesung'].includes(jetzt.art)));
       } else if (s.art === 'vorhersagen' && !this.vorfuehren && offenNoch) {
         const feld = el('input');
         feld.type = 'text';
-        feld.placeholder = 'Deine Vorhersage';
-        feld.setAttribute('aria-label', 'Deine Vorhersage');
+        feld.placeholder = s.ohneCode ? 'Deine Antwort' : 'Deine Vorhersage';
+        feld.setAttribute('aria-label', feld.placeholder);
         feld.value = alt || this.arbeit.vorhersagen[nr] || '';
         feld.addEventListener('keydown', e => e.key === 'Enter' && this.innen.querySelector<HTMLElement>('[data-tun=weiter]')?.click());
         teile.push(feld);
@@ -1310,7 +1388,9 @@ export class Ablauf {
       } else if (s.art === 'ordnen' && this.loesungDa && jetzt.art !== 'ergebnis' && !this.beschaeftigt) {
         teile.push(satz(this.arbeit.geschafft.includes(nr) ? '**Geschafft.** So läuft der Code, die Ausgabe steht oben.' : 'So passen die Zeilen zusammen.'));
       }
-      if (offenNoch && !frage && ['veraendern', 'loesen'].includes(s.art) && !s.tipps?.length) {
+      if (offenNoch && s.gesucht?.length && !this.gesuchtOffen && !this.arbeit.geschafft.includes(this.arbeit.schritt)) {
+        teile.push(satz('Klick im Modell auf die passenden Bauteile, mehrere mit Strg oder ⌘.'));
+      } else if (offenNoch && !frage && ['veraendern', 'loesen'].includes(s.art) && !s.tipps?.length && this.code().length) {
         teile.push(satz('Ändere den Code oben und führe ihn aus.'));
       }
     }
@@ -1325,6 +1405,10 @@ export class Ablauf {
       } else {
         teile.push(satz('Vergleiche die Ausgabe oben mit deiner Vorhersage.'));
       }
+    }
+    if (jetzt.art === 'aufloesung' && !this.uebung && s.richtig && !this.vorfuehren) {
+      const eigene = this.arbeit.vorhersagen[nr];
+      teile.push(satz(eigene && eigene === s.antworten?.[s.richtig - 1] ? '**Richtig.**' : `Richtig ist **${BUCHSTABEN[s.richtig - 1] ?? s.richtig}**.`));
     }
     if (s.art === 'gemeinsam' && s.luecken && ['anfang', 'arbeit', 'luecke', 'gefuellt'].includes(jetzt.art)) {
       teile.push(...this.lueckenZeigen(s));
@@ -1358,7 +1442,7 @@ export class Ablauf {
     if (this.ergebnisse) {
       const alle = this.ergebnisse.every(e => e.gut);
       const allein = this.ergebnisse.length === 1 && !this.ergebnisse[0].ausdruck ? this.ergebnisse[0] : null;
-      teile.push(satz(allein ? (alle ? '**Geschafft.** Es kommt genau das Richtige heraus.' : allein.hinweis) : alle ? '**Geschafft.** Alle Prüfungen stimmen.' : `${this.ergebnisse.filter(e => e.gut).length} von ${this.ergebnisse.length} Prüfungen stimmen.`));
+      teile.push(satz(allein ? (alle ? `**Geschafft.** ${s.gesucht?.length ? 'Genau diese Bauteile sind gemeint.' : 'Es kommt genau das Richtige heraus.'}` : allein.hinweis) : alle ? '**Geschafft.** Alle Prüfungen stimmen.' : `${this.ergebnisse.filter(e => e.gut).length} von ${this.ergebnisse.length} Prüfungen stimmen.`));
       teile.push(...(allein ? [] : [el('ul', 'binf-lektion-pruefung', ...this.ergebnisse.map(e => {
         const zeile = el('li', '', el('span', '', e.gut ? '✓ ' : '✗ '), el('code', '', e.ausdruck), ...(e.wert ? [' ergibt ', el('code', '', e.wert)] : []));
         zeile.dataset.gut = String(e.gut);
@@ -1476,6 +1560,18 @@ export class Ablauf {
     }
     if (!this.vorfuehren && s.loesungCode && !this.loesungDa) {
       teile.push(knopf('Lösung zeigen', () => this.loesungFragen(), 'binf-lektion-leise'));
+    }
+    if (s.gesucht?.length && !this.vorfuehren) {
+      if (!this.gesuchtOffen) {
+        teile.push(knopf('Auswahl prüfen', () => this.auswahlPruefen(), '', 'Vergleicht, was du im Modell gewählt hast'));
+      }
+      if (this.gesuchtOffen || !this.arbeit.geschafft.includes(this.arbeit.schritt)) {
+        teile.push(knopf(this.gesuchtOffen ? 'Lösung ausblenden' : 'Lösung im Modell zeigen', () => {
+          this.gesuchtOffen = !this.gesuchtOffen;
+          this.ergebnisse = null;
+          this.zeigen();
+        }, 'binf-lektion-leise'));
+      }
     }
     teile.forEach(k => ((k as HTMLButtonElement).disabled = this.beschaeftigt));
     return teile;

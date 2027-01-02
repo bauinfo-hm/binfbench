@@ -6,6 +6,8 @@ import { createReadStream, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 import * as playwright from 'playwright';
 
+import { roboterStarten, verbinden } from './roboter.mjs';
+
 const [name = 'chromium', dist = 'dist', nur = ''] = process.argv.slice(2);
 const wurzel = resolve(dist);
 const arten = {
@@ -108,6 +110,45 @@ await pruefe('App startet ohne Internet und rechnet mit pandas', {}, async (seit
   netz = 'aus';
   await seite.goto(lab);
   await rechnen(seite, "import pandas as pd; print('Summe', pd.Series([20, 22]).sum())", 'Summe 42');
+});
+
+await pruefe('Roboter-Umgebung ohne Internet', {}, async (seite, kontext) => {
+  const roboter = await roboterStarten(basis.slice(0, -1));
+  try {
+    aufheben = false;
+    await alsApp(kontext);
+    // Wer nur die Programmierumgebung geöffnet hatte, hat am Rechner trotzdem alles dabei. Die Umgebung selbst war noch nie offen.
+    await seite.goto(lab);
+    await bisStand(seite);
+    await bisRuhe(seite);
+    netz = 'aus';
+    await seite.goto(`${basis}workshop/index.html?workshop=robotik`);
+    const zeile = seite.locator('#binf-roboter');
+    await seite.locator('.jp-NotebookPanel').getByRole('button', { name: 'Roboter', exact: true }).click({ timeout: 60_000 });
+    await zeile.getByRole('button', { name: 'Verbinden' }).first().click();
+    await zeile.getByText('startet auch ohne Internet').waitFor();
+    // Auch das Einrichten braucht kein Internet.
+    await zeile.getByText('Roboter zum ersten Mal einrichten').click();
+    const laden = seite.waitForEvent('download');
+    await zeile.getByRole('button', { name: 'Einrichtung herunterladen' }).click();
+    wahr((await laden).suggestedFilename() === 'Roboter-einrichten.ipynb', 'Einrichtung');
+    await verbinden(seite, roboter);
+    await zeile.getByText('Mit Roboter 3 verbunden').waitFor();
+    await zeile.getByText('Internet: nein').waitFor();
+    // Erst virtuell, dann auf dem Roboter, alles ohne Internet
+    const ausfuehren = async text => {
+      const zelle = seite.locator('.jp-Notebook .jp-CodeCell').filter({ has: seite.locator('.cm-content', { hasText: text }) }).first();
+      await zelle.locator('.cm-content').click();
+      await seite.keyboard.press('Shift+Enter');
+    };
+    await ausfuehren('strecke_zeigen()');
+    await ausfuehren('ausprobieren');
+    await seite.getByText('Fahrt ansehen').waitFor({ timeout: 90_000 });
+    await seite.locator('.jp-Notebook .jp-CodeCell', { hasText: 'ausprobieren' }).first().getByRole('button', { name: 'Auf dem Roboter' }).click();
+    await zeile.getByText('Das Programm ist zu Ende').waitFor({ timeout: 15_000 });
+  } finally {
+    roboter.beenden();
+  }
 });
 
 await pruefe('App startet trotz hängendem Netz', {}, async (seite, kontext) => {

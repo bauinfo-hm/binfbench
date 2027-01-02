@@ -1,7 +1,7 @@
 import { ILabShell, type JupyterFrontEnd, type JupyterFrontEndPlugin } from '@jupyterlab/application';
 import { Notification, showErrorMessage } from '@jupyterlab/apputils';
 import { PathExt } from '@jupyterlab/coreutils';
-import { INotebookTracker, type NotebookPanel } from '@jupyterlab/notebook';
+import { INotebookTracker, NotebookActions, type NotebookPanel } from '@jupyterlab/notebook';
 import { IRenderMimeRegistry } from '@jupyterlab/rendermime';
 import type { Kernel } from '@jupyterlab/services';
 
@@ -9,6 +9,8 @@ import { type IErgebnis, istErgebnis, MIME, ZIEL } from './fahrt';
 import { karten } from './karte';
 import { bereitstellen, type IWorkshop, workshops } from './material';
 import { Parcours } from './parcours';
+import { Roboter } from './roboter';
+import { Startleisten } from './startleiste';
 
 const NUMMER = 'meine_strecke.txt'; // liest pakete/raspbot
 
@@ -25,6 +27,8 @@ const plugin: JupyterFrontEndPlugin<void> = {
     const { commands } = app;
     const contents = app.serviceManager.contents;
     let fenster: Parcours | null = null;
+    let roboter: Roboter | null = null;
+    let erwartet = false; // nur wer „Auf dem Roboter“ gedrückt hat, darf ihn losfahren lassen
     let panel: NotebookPanel | null = null; // dessen Fahrten zeigt das Fenster
     let frisch = false;
     const geschlossen = new WeakSet<NotebookPanel>();
@@ -67,6 +71,22 @@ const plugin: JupyterFrontEndPlugin<void> = {
       await contents.save(path, { type: 'file', format: 'text', name: NUMMER, path, content: nummer });
       await vorschau(panel);
     };
+    /** Der echte Roboter hat sein eigenes Fenster. Es liegt als Reiter neben dem Parcours. */
+    const roboterZeigen = (neben: string, wie: 'tab-after' | 'split-right') => {
+      if (!roboter) {
+        const neu = new Roboter(async () => commands.hasCommand('binfbench:app-bereit') ? commands.execute('binfbench:app-bereit') : 'tab');
+        roboter = neu;
+        neu.title.closable = true;
+        neu.gewechselt.connect(() => leisten.malen());
+        neu.disposed.connect(() => {
+          roboter = null;
+          leisten.malen();
+        });
+        leisten.malen();
+        shell.add(neu, 'main', { ref: neben, mode: wie, activate: false });
+      }
+      return roboter;
+    };
     const oeffnen = async (p: NotebookPanel, nachVorn = false) => {
       panel = p;
       if (!fenster) {
@@ -77,10 +97,11 @@ const plugin: JupyterFrontEndPlugin<void> = {
           panel && geschlossen.add(panel);
         });
         const klein = document.body.classList.contains('binf-klein');
-        if (!klein && innerWidth < 1500) {
+        if (!klein && innerWidth < 1600) {
           shell.collapseLeft(); // sonst bleibt auf dem Notebook für keins von beiden genug Platz
         }
         shell.add(neu, 'main', { ref: p.id, mode: klein ? 'tab-after' : 'split-right', activate: false });
+        roboterZeigen(neu.id, 'tab-after');
         const nummer = await contents.get(PathExt.join(PathExt.dirname(p.context.path), NUMMER), { content: false }).catch(() => null);
         neu.nummerBekannt(!!nummer);
         void vorschau(p);
@@ -90,10 +111,60 @@ const plugin: JupyterFrontEndPlugin<void> = {
         shell.activateById(fenster.id);
       }
     };
+    const roboterOeffnen = (): Roboter | null => {
+      const p = notebooks.currentWidget;
+      if (!fenster && !p) {
+        return null;
+      }
+      const klein = document.body.classList.contains('binf-klein');
+      const r = roboterZeigen(fenster?.id ?? p!.id, fenster || klein ? 'tab-after' : 'split-right');
+      shell.activateById(r.id);
+      return r;
+    };
+    commands.addCommand('binfbench-workshop:roboter', {
+      label: 'Echten Roboter zeigen',
+      describedBy: { args: { type: 'object', properties: {} } },
+      execute: () => void roboterOeffnen()
+    });
+    // ---- Knöpfe an der Zelle ---------------------------------------------------------------------
+    const leisten: Startleisten = new Startleisten({
+      stand: () => roboter?.stand ?? { zustand: 'getrennt', name: 'Roboter' },
+      stopp: () => void roboter?.halt(),
+      verbinden: () => {
+        const r = roboterOeffnen();
+        r?.stand.zustand === 'getrennt' && r.gleichVerbinden();
+      },
+      /** Bestellt in Python das Ziel für genau diese Zelle und führt sie dann ganz normal aus. */
+      starten: async (p, zelle, wohin) => {
+        const kernel = p.sessionContext.session?.kernel;
+        if (!kernel) {
+          return void Notification.info('Python startet noch. Versuch es gleich noch einmal.');
+        }
+        const klein = document.body.classList.contains('binf-klein');
+        if (wohin === 'parcours') {
+          await oeffnen(p, !klein); // auf dem Handy bleibt das Notebook vorn, das Ergebnis steht unter der Zelle
+        } else {
+          panel = p;
+          klein || roboterOeffnen();
+        }
+        const bestellen = (was: string) => kernel.requestExecute({ code: `__import__("raspbot.wohin", fromlist=["_"]).naechste(${was})`, store_history: false, silent: true }, true);
+        erwartet = wohin === 'roboter';
+        try {
+          // Ein Text in JSON ist auch in Python ein gültiger Text.
+          bestellen(`"${wohin}", ${JSON.stringify(zelle.model.sharedModel.getSource())}`);
+          p.content.deselectAll();
+          p.content.activeCellIndex = p.content.widgets.indexOf(zelle);
+          await NotebookActions.run(p.content, p.sessionContext);
+        } finally {
+          erwartet = false;
+          kernel.isDisposed || (await bestellen('None').done.catch(() => undefined));
+        }
+      }
+    });
     // Wer im Parcours klickt, arbeitet weiter an seinem Notebook: „Speichern“ und „Variablen“ meinen das Notebook. Deshalb
     // erfährt JupyterLab nicht, dass der Fokus dorthin gewandert ist.
     window.addEventListener('focus', e => {
-      if (e.target instanceof Node && fenster?.node.contains(e.target)) {
+      if (e.target instanceof Node && (fenster?.node.contains(e.target) || roboter?.node.contains(e.target))) {
         e.stopImmediatePropagation();
       }
     }, true);
@@ -131,6 +202,9 @@ const plugin: JupyterFrontEndPlugin<void> = {
             frisch = true;
           } else if (p !== panel) {
             return;
+          } else if (d.art === 'roboter') {
+            erwartet && void roboter?.fahren(d.name, d.code);
+            erwartet = false;
           } else if (d.art === 'start') {
             fenster?.start(d.name, d.welt, d.nr, d.von);
           } else if (d.art === 'bilder') {
@@ -145,6 +219,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
       });
     };
     notebooks.widgetAdded.connect((_, p) => {
+      void Promise.all([workshops().catch(() => []), p.context.ready]).then(([w]) => p.isDisposed || w.some(x => x.lehrende === PathExt.basename(p.context.path)) || leisten.anbringen(p));
       p.sessionContext.kernelChanged.connect(() => verbinden(p));
       void p.sessionContext.ready.then(() => verbinden(p));
       void Promise.all([app.restored, p.revealed]).then(async () => {

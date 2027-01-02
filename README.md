@@ -74,11 +74,11 @@ Das LRZ-GitLab ist zeitweise nur im Netz der Hochschule oder mit VPN erreichbar.
 
 Als Ausweg kannst du das Kursmaterial als ZIP in Moodle stellen: im GitLab-Repo auf „Code“, dann „zip“. Studierende öffnen es ohne Anmeldung über „ZIP öffnen“ in der Fehlermeldung oder über „Laden“. Es landet im selben Kursordner wie sonst, eigene Änderungen bleiben, und der nächste Abgleich mit GitLab macht dort weiter.
 
-## Workshops
+## Roboter-Umgebung
 
-Neben der Programmierumgebung gibt es auf der Startseite die Workshops: eine größere Aufgabe mit eigener Simulation, in derselben Oberfläche. Ihre Dateien sind von der Programmierumgebung getrennt.
+Neben der Programmierumgebung gibt es auf der Startseite die Roboter-Umgebung, in derselben Oberfläche, aber mit getrennten Dateien.
 
-Der erste ist der Robotik-Workshop, die Modularbeit in Bauinformatik 2. Studierende programmieren im Notebook einen Inspektionsrover. Im Fenster „Parcours“ sehen sie jede Fahrt, können zurückspulen und an jeder Stelle nachsehen, was der Rover gemessen hat.
+Darin liegt der Robotik-Workshop, die Modularbeit in Bauinformatik 2. Studierende programmieren im Notebook einen Inspektionsrover. Im Fenster „Parcours“ sehen sie jede Fahrt, können zurückspulen und an jeder Stelle nachsehen, was der Rover gemessen hat.
 
 | Befehl | Was er tut |
 |---|---|
@@ -87,7 +87,9 @@ Der erste ist der Robotik-Workshop, die Modularbeit in Bauinformatik 2. Studiere
 | `abgabe(run)` | schreibt `controller.py` aus der Zelle mit `run` und prüft, ob sie für sich allein läuft |
 | `strecke_zeigen()` | zeigt die Strecke, ohne zu fahren |
 
-Direktlink für Moodle: `workshop/index.html?workshop=robotik`. Weitere Workshops trägt man in [`workshops/workshops.json`](workshops/workshops.json) ein. Wie Lehrende damit arbeiten, steht in der [Anleitung für Lehrende](docs/lehrende.md#8-den-robotik-workshop-einsetzen).
+Dasselbe Programm fährt danach auf einem echten Raspbot V2, auch ohne Internet: [Echte Raspbots anschließen](docs/roboter.md).
+
+Direktlink für Moodle: `workshop/index.html?workshop=robotik`. Wie Lehrende damit arbeiten, steht in der [Anleitung für Lehrende](docs/lehrende.md#8-den-robotik-workshop-einsetzen).
 
 ## Git im Terminal
 
@@ -245,6 +247,61 @@ Unter https://bauinfo-hm.github.io/binfbench/ifc/ lassen sich IFC-Modelle ansehe
 
 Code und Hinweise zur Entwicklung: [docs/entwickeln.md](docs/entwickeln.md#die-ifc-modell-umgebung).
 
+## KI erleben
+
+Unter https://bauinfo-hm.github.io/binfbench/ki/ probiert man KI selbst aus und schaut in sie hinein. Alles rechnet auf dem eigenen Gerät, ohne Anmeldung und ohne Verbindung nach außen.
+
+**Sprache:** ein echtes deutsches Sprachmodell (87 MB, lädt auf Klick und nur einmal). Man rät mit, würfelt Wörter, lenkt es zu einem Zielwort, folgt einem Satz durch alle zwölf Schichten, schaltet Schichten ab und ertappt es beim Erfinden.
+
+**Bilder erkennen:** Man bringt einer winzigen KI bei, Bilder zu unterscheiden. Sie lernt in Sekunden.
+
+| Station | Was passiert |
+|---|---|
+| Malen | Die ungelernte KI rät, während man malt. |
+| Zeigen | acht Bilder selbst einsortieren, den Rest dazulegen |
+| Lernen | zusehen, wie sie Treffer sammelt, auch mit nur acht oder mit vertauschten Beispielen |
+| Hineinschauen | die vier Suchmuster über das Bild schieben, abschalten und die Rechnung ansehen |
+| Austricksen | Bilder finden, auf die sie hereinfällt, ihr davon Beispiele zeigen und sehen, was dabei schlechter wird |
+| Mitnehmen | was davon für jede KI gilt |
+
+- Was sie lernt, bestimmt ein Fotosatz. Dabei ist „Risse im Beton“. Im Dozentenmodus lassen sich eigene zusammenstellen: Bilder, Namen, Fallen, Stationen und Texte. Sie sind eine Datei für Moodle, hochgeladen wird nichts.
+- Anleitung: [docs/lehrende.md](docs/lehrende.md#10-ki-erleben). Dateiformat: [docs/nachschlagen.md](docs/nachschlagen.md#fotosätze-für-ki-erleben-json).
+- Grenzen: zwei Gruppen, graue Bilder mit 32 × 32 Punkten. Was sich nur an Farbe oder Form im Großen unterscheidet, lernt sie nicht.
+
+## Geometrie-Labor
+
+Unter https://bauinfo-hm.github.io/binfbench/geometrie/ fasst man geometrische Modellierung an: an Ecken ziehen, Körper abziehen, Modelle aufschneiden und kaputt machen. Zu jedem Thema gehören eine Vermutung vorab, Aufgaben, die die Seite selbst erkennt, und ein Satz zum Mitnehmen. Alles rechnet auf dem eigenen Gerät, ohne Anmeldung. Nur wer mit KI baut, schickt etwas hinaus, und zwar erst auf Klick.
+
+| Kapitel | Themen |
+|---|---|
+| Woraus besteht eine Form? | Ecken, Kanten und Flächen mit der echten Datei daneben, Rundungen aus Dreiecken, Kurven, freie Flächen |
+| Wie entsteht ein Körper? | Skizzen mit Bedingungen und Maßen, Profile ziehen, drehen, entlangführen und überblenden, Körper verbinden und abziehen, nach Vorlage bauen, Schnitt und Grundriss |
+| Wo liegt etwas? | Reihenfolge beim Bewegen, Ketten von Lagen, Typ und Exemplar |
+| Was weiß das Modell? | Bauanleitung oder Netz, Regeln am Beispiel der Treppe, Netz, Würfel und Punktwolke im Vergleich |
+| Werkstatt | mit KI bauen, frei konstruieren, aus Grundkörpern bauen, mitnehmen als STL, OBJ oder IFC |
+
+- **Skizzen:** Linien, Kreise und Bögen zeichnen und festlegen, was gelten soll, etwa parallel, tangential, symmetrisch oder 2,50 m lang. Ein Löser hält die Skizze zusammen, zeigt, was noch beweglich ist, und sagt bei einem Widerspruch, woran es liegt. Aus jeder Skizze wird ein Körper, und mehrere Körper lassen sich verbinden, abziehen und schneiden.
+- **Mit KI bauen:** beschreiben, was entstehen soll, Rückfragen anklicken, ansehen, ändern lassen. Nötig ist ein eigener Schlüssel, zum Beispiel von der GWDG, derselbe wie in den anderen Umgebungen. Ohne Schlüssel lässt sich der Auftrag in eine andere KI kopieren. Die KI liefert einen Bauplan aus Skizzen, keinen Code. Deshalb bleibt alles von Hand änderbar. Sie macht Fehler: Maße und Passungen vor dem Drucken prüfen.
+- **3D-Druck:** verkleinern oder in Originalgröße lassen, günstig hinlegen, Stand, Überhang und dünnste Stelle prüfen, als STL in Millimetern speichern. Die dünnste Stelle ist eine Stichprobe.
+- Themen, Reihenfolge, Startwerte, Fragen und Aufgaben stehen in einer Datei. Im Dozentenmodus lässt sie sich ohne Programmieren ändern, die Studierenden öffnen sie aus Moodle oder über einen Link.
+- Anleitung: [docs/lehrende.md](docs/lehrende.md#11-geometrie-labor). Dateiformat: [docs/nachschlagen.md](docs/nachschlagen.md#inhalte-für-das-geometrie-labor-json).
+- Grenzen: Gerechnet wird mit Netzen, Rundungen sind also fein geteilte Vielecke. Die IFC-Datei enthält das Ergebnis als Netz, nicht die Schritte. Grenzwerte wie bei der Treppe sind Beispiele für den Unterricht und ersetzen keine Norm.
+
+## Zwillings-Werkstatt
+
+Unter https://bauinfo-hm.github.io/binfbench/zwilling/ baut man einer Brücke oder einem Haus einen digitalen Zwilling: Sensoren setzen, Werte durchs Netz schicken, auswerten und entscheiden, ob es das Wetter, ein kaputter Sensor oder ein echter Schaden ist. Alles rechnet auf dem eigenen Gerät, ohne Anmeldung und ohne echte Sensoren.
+
+| Bereich | Was man einstellt |
+|---|---|
+| Messen | 13 Messgrößen an sieben Orten der Brücke und sechs im Haus, mit Kosten |
+| Übertragen | Kabel, WLAN, LoRaWAN oder Mobilfunk, Takt, JSON oder kompakt, MQTT mit QoS, Puffer, Verschlüsselung. Jede Nachricht lässt sich Byte für Byte auspacken, am Broker kann man mithören. |
+| Verstehen | feste Grenzen oder Erwartung des Zwillings, Lernzeit, Empfindlichkeit, Vergleich der Sensoren |
+| Erproben | Wetter, Schäden, Defekte und Ausfälle auslösen, vor Ort nachsehen, 36 Läufe auf dem Prüfstand, Messwerte als CSV |
+
+- Fälle, Fragen und Aufgaben stehen in einer Datei. Im Dozentenmodus lässt sie sich ohne Programmieren ändern.
+- Anleitung: [docs/lehrende.md](docs/lehrende.md#12-zwillings-werkstatt). Dateiformat: [docs/nachschlagen.md](docs/nachschlagen.md#inhalte-für-die-zwillings-werkstatt-json).
+- Grenzen: Bauwerke, Wetter und Schäden sind vereinfacht, Preise und Batterien runde Beispielwerte. Für die Überwachung echter Bauwerke ist das nicht gedacht.
+
 ## Helles und dunkles Design
 
 Der Knopf „Dunkel“ oder „Hell“ oben rechts wechselt das Design, in beiden Ansichten und auf der Startseite. Wer nie umschaltet, bekommt das Design seines Geräts. Die Wahl bleibt in diesem Browser gespeichert.
@@ -275,7 +332,7 @@ Der Knopf „Feedback“ öffnet ein Fenster: Problem, Idee oder Lob wählen, ei
 
 ## Wo die Dateien der Studierenden liegen
 
-Im Speicher des jeweiligen Browsers, für Programmierumgebung und Workshops getrennt. „Ordner verbinden“ gleicht sie mit einem Ordner auf dem Rechner ab (Chrome und Edge). „Sichern“ und „Laden“ gehen in jedem Browser über eine ZIP-Datei. An einem fremden Rechner sollte man vor dem Gehen sichern.
+Im Speicher des jeweiligen Browsers, für Programmierumgebung und Roboter-Umgebung getrennt. „Ordner verbinden“ gleicht sie mit einem Ordner auf dem Rechner ab (Chrome und Edge). „Sichern“ und „Laden“ gehen in jedem Browser über eine ZIP-Datei. An einem fremden Rechner sollte man vor dem Gehen sichern.
 
 ### Sicherung im OneDrive (ausgeschaltet)
 

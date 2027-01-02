@@ -44,6 +44,8 @@ node tests/bloecke.mjs
 node tests/hilfe.mjs
 node tests/lektion.mjs
 node tests/umfrage.mjs
+node tests/ki-bilder.mjs
+node tests/skizze.mjs
 python tests/raspbot.py
 ```
 
@@ -67,8 +69,13 @@ Die Warnung `MODULE_TYPELESS_PACKAGE_JSON` ist harmlos.
 | `node tests/onedrive.spec.mjs chromium dist` | OneDrive, mit nachgebildetem Microsoft |
 | `node extensions/ki-fragen/test.spec.mjs` | KI fragen, mit nachgebildeter KI |
 | `node tests/open3d/ansicht.spec.mjs chromium dist` | Nachbau von Open3D |
-| `node tests/workshop.spec.mjs chromium dist` | Workshops, Robotik, getrennter Speicher |
+| `node tests/workshop.spec.mjs chromium dist` | Roboter-Umgebung, echter Roboter (nachgestellt), getrennter Speicher |
+| `python tests/roboter.py` | das Programm auf dem Raspbot, ohne Roboter |
 | `node tests/ifc.spec.mjs chromium dist` | IFC-Modell-Umgebung. Mit `PFAD/hosting/bench-live` am Ende auch deren Live-Runde, `NUR=Wort` wählt aus. |
+| `node tests/ki.spec.mjs chromium dist` | KI erleben mit beiden Werkzeugen, `NUR=Wort` davor wählt aus |
+| `node tests/geometrie.spec.mjs chromium dist` | Geometrie-Labor: löst jede Aufgabe, prüft Mengen, Export, Dozentenmodus, Kontrast und Handy. `NUR=Wort` davor wählt aus. |
+| `node tests/zwilling.mjs` | Zwillings-Werkstatt ohne Browser: Funk, MQTT, Auswertung, jede Aufgabe lösbar |
+| `node tests/zwilling.spec.mjs chromium dist` | Zwillings-Werkstatt: löst jeden Fall über das Bedienfeld, prüft Dozentenmodus, fremde Dateien, Kontrast und Handy. `NUR=Wort` davor wählt aus. |
 | `node tests/live.spec.mjs PFAD/hosting/bench-live` | Live-Runden, braucht den Dienst aus dem privaten Repo |
 
 Statt `chromium` geht auch `firefox` oder `webkit`. Ein Wort am Ende wählt Prüfungen nach ihrem Titel aus. Bei `editor.spec.mjs` und `bloecke.spec.mjs` steht es direkt hinter dem Browser, sie nehmen kein `dist`.
@@ -125,6 +132,8 @@ Pakete mit kompilierten Teilen laufen nur, wenn es sie für Pyodide gibt. Brauch
 Erweiterungen rufen sich nur über Befehle auf, zum Beispiel `binfbench:fehlersuche` mit `{ thema, meldung }`. Vorher mit `commands.hasCommand` fragen, damit eine fehlende Erweiterung nichts stört.
 
 ## Einen Workshop ergänzen
+
+`workshop/` ist allein für die Robotik. Ein Workshop zu einem anderen Thema bekommt eine eigene Umgebung: eigener Ordner unter `dist/`, eigene Namen für den Speicher (Vorbild: `workshops_bauen()`), eigener Eingang in `seite/index.html`. Für eine weitere Aufgabe zur Robotik:
 
 1. Unter `workshops/` einen Ordner mit dem Notebook anlegen und in `workshops.json` eintragen.
 2. Braucht er eine eigene Simulation, gehört sie als Python-Paket nach `pakete/`, mit Namen in `EIGEN` in `werkzeuge/lizenzen.py`.
@@ -216,6 +225,106 @@ Beide Seiten sprechen über `postMessage`, nur unter derselben Adresse (`locatio
 - Ändert sich das Format, zählt `ifcAnsicht` hoch, und die alte Fassung muss lesbar bleiben.
 
 **Spiegeln auf den Beamer:** Das Bild ist `canvas.modellbild`, `captureStream()` liefert es ohne ein zweites Modell. Gezeichnet wird nur, wenn sich etwas ändert. Nach dem Verbinden deshalb einmal `neuZeichnen` schicken. Legende, Maßzahl und Schnittgriff liegen als HTML darüber und sind im gespiegelten Bild nicht dabei. Die Lektionen lesen sie über `.legende` (`p`, `button`, `i`, `span.name`) und `.masszahl`. Wer diese Namen ändert, passt `extensions/lektion` mit an.
+
+## Geometrie-Labor
+
+Liegt in `geometrie/`, gebaut mit Vite und TypeScript, und landet in `dist/geometrie/`. Zum Entwickeln reicht `npm ci --ignore-scripts` und `npm run build` dort, danach `geometrie/dist` nach `dist/geometrie` kopieren.
+
+| Datei in `geometrie/src/` | Inhalt |
+|---|---|
+| `haupt.ts` | Auswahl, Ablauf eines Themas (vermuten, Aufgaben, mitnehmen), Rückgängig, Inhalte laden |
+| `satz.ts` | liest, prüft und schreibt die Inhaltsdatei. Kennt das Format, sonst niemand. |
+| `station.ts` | was eine Station ist, und die Bedienelemente dafür |
+| `stationen/` | ein Werkzeug je Datei, Liste in `index.ts` |
+| `kern.ts` | Manifold: Körper rechnen, Netze holen, OBJ und STL schreiben. Immer innerhalb von `rechnen()`, das gibt den Speicher wieder frei. |
+| `buehne.ts`, `brett.ts` | 3D-Ansicht mit Griffen, Zeichenfläche |
+| `skizze.ts` | Skizzen und der Löser für Bedingungen, ohne Oberfläche, geprüft von `tests/skizze.mjs` |
+| `skizzenbrett.ts` | Zeichenfläche für Skizzen |
+| `formung.ts` | aus Skizzen werden Körper, und die werden verrechnet |
+| `kiplan.ts`, `stationen/ki.ts` | Bauplan der KI lesen, prüfen und zurückgeben, Gespräch und Oberfläche |
+| `druck.ts`, `mitnehmen.ts` | für den 3D-Druck prüfen, Dateien speichern |
+| `ifc.ts` | schreibt IFC4 |
+| `bilder.ts` | Bilder der Karten |
+| `erstellen.ts` | Inhalte zusammenstellen (nur Dozentenmodus, lädt erst dann) |
+
+- **Neue Station:** Datei in `stationen/` mit `start`, `felder`, `werte` und `auf()`, Eintrag in `index.ts`, Bild in `bilder.ts`. Startzustand, Dozentenmodus und prüfbare Ziele gehen damit von selbst.
+- Inhaltliches gehört in `public/beispiele/grundlagen.json`, nicht in den Code. Wer dort eine Aufgabe ändert, trägt in `tests/geometrie.spec.mjs` auch die Lösung nach. So ist sicher, dass sie lösbar ist.
+- Was aus einer fremden Datei kommt, geht durch `lesen()` und `zustandLesen()` und nur als Text auf die Seite.
+- **Löser:** Jede Bedingung ist eine Gleichung, die null werden muss. Gauß-Newton verschiebt dabei so wenig wie möglich, der Rang der Ableitungen ergibt die Freiheiten. Eine neue Bedingung ist ein Eintrag in `BEDINGUNGEN` und ein Zweig in `gleichungen()`.
+- **KI:** Sie antwortet mit JSON nach `anweisung()` in `kiplan.ts`. Code führt die Seite nie aus. `ausPlan()` begrenzt Zahlen und Längen, `maengel()` rechnet nach und gibt Fehler höchstens zweimal zurück. Anbieter und Schlüssel stehen für alle Umgebungen in `extensions/ki-fragen/src/anbieter.ts`.
+- Umrisse für `extrude` laufen gegen den Uhrzeiger, sonst kommt ein leerer Körper heraus.
+
+## Zwillings-Werkstatt
+
+Liegt in `zwilling/`, gebaut wie das Geometrie-Labor, und landet in `dist/zwilling/`. Bausteine, Aussehen und die Prüfung der Aufgaben kommen aus `geometrie/src/` (`helfer.ts`, `stil.css`, `satz.ts`). Dafür braucht es `npm ci --ignore-scripts` nur in `zwilling/`.
+
+Der Weg eines Werts: `Welt` (was wirklich ist) → Sensor mit Rauschen und Defekten → Netz mit Verlust, Puffer und Ausfall → Zwilling (was zu erwarten war) → Meldung. Alles ist bei gleicher `saat` immer gleich.
+
+| Datei in `zwilling/src/` | Inhalt |
+|---|---|
+| `welt.ts` | Messgrößen, Orte, Ereignisse und die Wirklichkeit im Takt von zehn Minuten |
+| `netz.ts` | Funk, Sendezeit, Batterie, Kosten, Nutzdaten, echte MQTT-Bytes, Themen mit `+` und `#` |
+| `deutung.ts` | der Zwilling: lernt den Zusammenhang mit Temperatur und Uhrzeit, meldet, ordnet ein. Dazu Kennzahlen (`WERTE`) und Prüfstand. |
+| `stand.ts` | alles, was eingestellt ist, und die Prüfung fremder Angaben |
+| `satz.ts` | liest, prüft und schreibt die Inhaltsdatei |
+| `haupt.ts` | Auswahl, Ablauf eines Falls, Zeit, Rückgängig, gewürfelte Fälle |
+| `tafel.ts` | Bedienfeld mit Messen, Übertragen, Verstehen, Erproben |
+| `szene.ts`, `kurven.ts`, `netzbild.ts` | 3D mit Wirklichkeit und Zwilling, Messkurven, Netz |
+| `erstellen.ts` | Inhalte zusammenstellen (nur Dozentenmodus, lädt erst dann) |
+
+- **Neues Ereignis:** Eintrag in `ARTEN` und seine Wirkung in `Welt.reihe()`. Für gewürfelte Fälle außerdem in `auswuerfeln()` eintragen, welche Sensoren es bemerken.
+- **Neue prüfbare Zahl:** Eintrag in `WERTE` und Berechnung in `kennzahlen()`. Dozentenmodus und Ziele kennen sie dann von selbst.
+- Ob eine Meldung stimmt, entscheidet eine zweite Rechnung ohne Schäden und Defekte. Der Zwilling selbst sieht die Wirklichkeit nie.
+- Fälle gehören in `public/beispiele/grundlagen.json`, ihre Lösung in `tests/zwilling-loesungen.mjs`.
+- `welt`, `netz`, `deutung`, `stand` und `satz` lädt Node direkt für den Test. Dort geht nur TypeScript, das sich durch Weglassen der Typen ergibt.
+
+## KI erleben
+
+Liegt in `ki/`, reines JavaScript ohne Bau und ohne npm. `bauen.py` kopiert den Ordner nach `dist/ki/`. Zum Ansehen reicht ein Ordner mit `seite/design.js`, `seite/logo.svg` und `ki/`.
+
+`index.html` ist die Auswahl, `stil.css` gilt für alle. Jedes Werkzeug hat einen eigenen Ordner. Ein neues bekommt dort eine Karte und in der Übersicht darunter eine Spalte.
+
+### Bilder erkennen (`ki/bilder/`)
+
+| Datei | Inhalt |
+|---|---|
+| `netz.js` | das Netz: vier Suchmuster mit 7 × 7 Feldern, Mittelwert, gewichtete Summe, Lernen, Rückverfolgung aufs Bild |
+| `haupt.js` | Oberfläche und Zustand |
+| `satz.js` | liest, prüft und schreibt Fotosätze. Kennt das Format, sonst niemand. |
+| `motive.js` | Fallen, die gezeichnet werden |
+| `fotos.js`, `erstellen.js` | Fotosatz wählen, eigenen zusammenstellen (nur Dozentenmodus, lädt erst dann) |
+| `eingebettet.js` | Fenster in einer anderen Seite |
+
+- Inhaltliches gehört in den Fotosatz, nicht in den Code. Namen und Texte daraus sind fremd und gehen nur durch `esc()` oder `textContent` auf die Seite.
+- Aussagen wie „fällt jetzt seltener herein“ hängen an gemessenen Werten. Wer am Netz dreht, prüft mit `tests/ki.spec.mjs`, ob sie noch stimmen.
+
+### Sprache (`ki/sprache/`)
+
+| Datei | Inhalt |
+|---|---|
+| `haupt.js` | Oberfläche |
+| `satz.js` | liest, prüft und schreibt Textsätze |
+| `arbeiter.js` | eigener Worker: holt das Modell, merkt es sich im Browser, erledigt Aufträge der Oberfläche |
+| `rechnen.js`, `zerlegen.js` | Modell im Speicher, Text in Stücke zerlegen |
+| `kern/kern.c` | der Rechenkern. Nach einer Änderung `kern/bauen.sh`, das Ergebnis `kern.wasm` ist eingecheckt. |
+
+- Das Modell steht nicht im Repo. `node werkzeuge/sprachmodell.mjs` legt es unter `.cache/sprachmodell` ab, der Bau kopiert es nach `dist/ki/sprache/modell`. Zum Ansehen ohne Bau dort einen Verweis anlegen: `ln -s ../../.cache/sprachmodell ki/sprache/modell`.
+- Ein anderes Modell: Was zu ändern ist, steht oben in `werkzeuge/sprachmodell.mjs`.
+- Was die Seite übers Innere sagt, ist gemessen. `tests/ki-sprache.mjs` prüft es bei jedem Bau am echten Modell.
+- Zielwörter vorher ausprobieren. „Helm“ oder „Kaffee“ erreicht dieses Modell, „Beton“ kaum.
+
+### Bilder erkennen in eine andere Seite einbetten
+
+`ki/bilder/?eingebettet` arbeitet wie das [eingebettete Modell](#das-modell-in-eine-andere-seite-einbetten), mit `binfKi: 1` statt `binfIfc: 1`.
+
+| `tun` | dazu | Ergebnis |
+|---|---|---|
+| `satz` | `daten: Blob`, der Fotosatz | `{}`. Muss zuerst kommen. |
+| `zustand` | `zustand` | `{}`. `{ "station": "austricksen" }` genügt, dann lernt die KI vorher schnell. |
+| `zustandLesen` | | `{ zustand }`, samt Zahlen der KI und Bild, etwa 50 KB bis 200 KB. Ein zweites Fenster zeigt damit genau dasselbe. |
+| `design` | `design: 'hell'` oder `'dunkel'` | `{}` |
+
+Von selbst kommen `bereit` und, höchstens etwa siebenmal in der Sekunde, `geaendert`. Der Zustand trägt `version: 1`, alle Felder darin sind freiwillig.
 
 ## Regeln
 

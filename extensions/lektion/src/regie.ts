@@ -4,7 +4,7 @@ import { Widget } from '@lumino/widgets';
 import type { Ablauf } from './ablauf.ts';
 import { bildknopf, el, herunterladen, knopf, satz, symbol, tooltips } from './bau.ts';
 import { SYMBOLE } from './ablauf.ts';
-import { ARTEN, mitschrift } from './format.ts';
+import { artName, mitschrift } from './format.ts';
 import { sqlAus } from './sql.ts';
 import { Live } from './live.ts';
 import type { Publikum } from './publikum.ts';
@@ -189,7 +189,7 @@ export class Regie extends Widget {
         case 'luecke': return [satz(`**Lücke ${n.nr + 1}:** ${s.luecken![n.nr].text ?? ''}`)];
         case 'gefuellt': return [el('p', '', `Musterlösung in Lücke ${n.nr + 1}, wenn ihr nicht selbst tippt`)];
         case 'arbeit': return [el('p', '', `${minuten(s.arbeitszeit!)} Eigenarbeit, die Uhr läuft auf dem Beamer`)];
-        case 'aufloesung': return [el('p', '', `Auflösung: Zeile ${s.fehlerzeile}`)];
+        case 'aufloesung': return [s.fehlerzeile ? el('p', '', `Auflösung: Zeile ${s.fehlerzeile}`) : satz(s.richtig && s.antworten ? `Auflösung: ${s.antworten[s.richtig - 1] ?? ''}` : 'Auflösung: die gesuchten Bauteile im Modell')];
         case 'zeile': {
           const z = s.tabelle!.zeilen[n.nr];
           return [satz(`Zeile ${z.zeile}: ${s.tabelle!.namen.map((name, i) => `\`${name} = ${z.werte[i]}\``).filter((_, i) => z.werte[i] !== LEER).join(', ')}`)];
@@ -210,7 +210,7 @@ export class Regie extends Widget {
     }
     const code = this.ablauf.codeVon(lektion.schritt + 1).split('\n').slice(0, 10).join('\n');
     const titel = el('p', '', symbol(SYMBOLE[f.art]), el('strong', '', f.titel));
-    titel.dataset.tipp = `Nächster Schritt: ${ARTEN[f.art].name}`;
+    titel.dataset.tipp = `Nächster Schritt: ${artName(f)}`;
     return [titel, ...(f.frage ? [satz(f.frage)] : []), ...(code ? [el('pre', '', code)] : [])];
   }
 
@@ -260,7 +260,7 @@ export class Regie extends Widget {
     const liste = el('ol', 'binf-regie-ablauf', ...lektion.schritte.map((x, i) => {
       const k = knopf('', () => ablauf.gehe(i));
       k.append(symbol(i < lektion.schritt ? 'richtig' : SYMBOLE[x.art]), el('span', '', `${i + 1}. ${x.titel}`), ...(x.minuten ? [el('small', '', minuten(x.minuten))] : []));
-      k.dataset.tipp = `${ARTEN[x.art].name}${x.arbeitszeit ? `, davon ${minuten(x.arbeitszeit)} Eigenarbeit` : ''}`;
+      k.dataset.tipp = `${artName(x)}${x.arbeitszeit ? `, davon ${minuten(x.arbeitszeit)} Eigenarbeit` : ''}`;
       if (i === lektion.schritt) {
         k.setAttribute('aria-current', 'step');
       }

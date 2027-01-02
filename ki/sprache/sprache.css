@@ -1,0 +1,59 @@
+/* Nur was „Sprache“ zusätzlich zu ../stil.css braucht */
+svg { stroke-linecap:round; }
+.balkenliste em { font-style:normal; font-weight:400; opacity:.75; }
+input[type=text], textarea { min-height:44px; padding:8px 12px; border:1px solid var(--rand); background:var(--papier); color:inherit; font:inherit; }
+textarea { width:100%; resize:vertical; } #lerntext { height:clamp(160px,100vh - 400px,420px); line-height:1.45; }
+textarea:focus-visible { outline:3px solid var(--blau); outline-offset:2px; }
+.laden { max-width:720px; margin:0 0 24px; padding:20px 24px; background:var(--grau); }
+.laden p:last-child { margin:8px 0 0; } #ladetext:empty { display:none; }
+#fortschritt { height:14px; background:var(--linie); } #fortschritt i { display:block; width:0; height:100%; background:var(--blau); }
+
+.luecke { display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; margin:20px 0; font-size:clamp(21px,2.4vw,28px); }
+.luecke input { width:9em; font-size:inherit; border-width:0 0 3px; border-color:var(--blau); background:var(--grau); }
+.luecke .knopf { font-size:17px; }
+.schreiben { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:40px; margin-top:8px; } .gleich { grid-template-columns:1fr 1fr; }
+.text { min-height:96px; max-height:clamp(96px,100vh - 520px,330px); overflow:auto; padding:14px 18px; background:var(--grau); font-size:20px; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
+.text button { display:inline; padding:0; border:0; border-bottom:3px solid var(--blau); background:none; font:inherit; white-space:pre-wrap; text-align:left; } .text button:hover { background:var(--jafl); }
+.text button.selten { border-color:var(--ja); border-bottom-style:dashed; } .text button:focus-visible { outline-offset:0; }
+.balkenliste { margin:0; padding:0; list-style:none; max-width:620px; }
+.balkenliste li, .balkenliste button { display:grid; grid-template-columns:minmax(84px,9em) 1fr 4.2em; gap:12px; align-items:center; width:100%; min-height:36px; text-align:left; }
+.balkenliste li:has(button) { display:block; } .balkenliste button { padding:0 8px; border:0; background:none; min-height:40px; } .balkenliste button:hover { background:var(--grau); }
+.balkenliste b { overflow:hidden; text-overflow:ellipsis; white-space:pre; font-weight:600; } .balkenliste i { height:16px; background:var(--blau); min-width:2px; } .balkenliste span { text-align:right; font-variant-numeric:tabular-nums; font-size:15px; }
+.balkenliste .du b { color:var(--ja); } .balkenliste .du i { background:var(--ja); }
+.mut { display:block; max-width:420px; margin:8px 0; } .mut input { width:100%; height:32px; }
+#tiefe { margin:0 0 12px; } #tiefe .reihe { margin:0; gap:4px 20px; }
+.woerter { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.woerter button { min-height:44px; padding:6px 12px; border:1px solid var(--rand); background:color-mix(in srgb,var(--jafl) var(--w,0%),var(--papier)); font-size:19px; } .woerter button:hover { border-color:var(--text); }
+.woerter button[aria-pressed=false] { border-style:dashed; text-decoration:line-through; opacity:.7; } .woerter small { display:block; font-size:13px; }
+.woerter .stark { border:2px solid var(--ja); }
+.nah { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; padding:0; list-style:none; } .nah button { min-height:44px; padding:6px 14px; border:1px solid var(--rand); background:none; font-size:calc(15px + 11px*var(--n)); } .nah button:hover { background:var(--grau); }
+.zahlenreihe { font-size:14px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.fuenf { margin:0; padding:0 0 0 24px; } .fuenf li { margin:0 0 6px; padding:8px 12px; background:var(--grau); } .fuenf li:empty::after { content:'…'; }
+.fragen-knopf { text-align:left; } #frage,#rateeigen { flex:1 1 220px; } #nahwort { flex:1 1 160px; max-width:280px; }
+#vergleich h3 { margin:12px 0 4px; font-size:17px; } .quelle { margin-top:28px; }
+#erstellen textarea { min-height:92px; } .feld small { font-size:14px; }
+/* Der Wurf */
+.wurftitel { margin-top:14px; } .band { position:relative; display:flex; height:48px; background:var(--grau); }
+.band span { flex:0 1 0; min-width:0; display:flex; align-items:center; justify-content:center; overflow:hidden; white-space:nowrap; font-size:15px; } .band0 { background:var(--knopf); color:#fff; } .band1 { background:var(--jafl); }
+.band .getroffen { outline:4px solid var(--ja); outline-offset:-4px; } .band i { position:absolute; top:-8px; bottom:-8px; width:5px; margin-left:-2px; background:var(--text); outline:2px solid var(--papier); }
+/* Lenken */
+#ziele [aria-pressed=true] { background:var(--knopf); border-color:var(--knopf); color:#fff; } #zieleigen { flex:1 1 160px; max-width:280px; } #lenktext { height:92px; margin-top:6px; font-size:19px; }
+.messer { display:flex; align-items:center; gap:16px; margin:14px 0; } .messband { position:relative; flex:1; height:30px; background:var(--grau); border:1px solid var(--rand); } .messband i { display:block; width:0; height:100%; background:var(--blau); transition:width .25s; } .messband em { position:absolute; top:-7px; bottom:-7px; left:30%; width:3px; background:var(--text); }
+#messwert { min-width:3.6em; font-size:30px; line-height:1; text-align:right; } .geschafft .messband i { background:var(--ja); } .geschafft #messwert { color:var(--ja); font-weight:600; }
+/* Lerntext mit Fundstellen */
+.fund { max-height:clamp(160px,100vh - 400px,420px); font-size:17px; line-height:1.5; } mark { padding:1px 2px; color:inherit; } mark.vor { background:var(--neinfl); outline:1px solid var(--nein); } mark.nach { background:var(--jafl); outline:1px solid var(--ja); font-weight:600; }
+/* Hineinschauen */
+#innentext { flex:1 1 300px; max-width:620px; } .innenwelt { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:40px; margin-top:16px; }
+.turm { margin:0; padding:0; list-style:none; } .turm li { display:grid; grid-template-columns:30px 1fr; align-items:center; border-bottom:1px solid var(--linie); } .turm input { width:20px; height:20px; margin:0; }
+.turm button { display:grid; grid-template-columns:5.4em minmax(0,8em) 1fr 4em; gap:10px; align-items:center; width:100%; min-height:33px; padding:0 8px; border:0; background:none; text-align:left; font-size:15px; } .turm button:hover { background:var(--grau); }
+.turm b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:17px; } .turm i { height:12px; background:linear-gradient(90deg,var(--blau) var(--p,0%),var(--grau) 0); } .turm em { font-style:normal; text-align:right; font-variant-numeric:tabular-nums; }
+.turm .an button { background:var(--neinfl); } .turm .leer b, .turm .leer i { background:none; } .turm .aus b { font-weight:400; } .turm .aus i { background:none; }
+.blicke { position:relative; padding-top:52px; } .blicke svg { position:absolute; inset:0; width:100%; height:100%; stroke:var(--ja); pointer-events:none; }
+.blicke div { display:flex; flex-wrap:wrap; gap:52px 6px; } .blicke button { min-height:44px; padding:4px 9px; border:1px solid var(--rand); background:color-mix(in srgb,var(--jafl) var(--w,0%),var(--papier)); font-size:17px; } .blicke button[aria-pressed=true] { border:2px solid var(--blau); font-weight:600; } .blicke small { display:block; font-size:13px; font-weight:400; }
+#zahlen { display:block; width:100%; height:auto; margin-top:10px; }
+#lageliste .balkenliste :is(li) { min-height:30px; }
+@media (max-width:1000px) { .innenwelt { grid-template-columns:1fr; gap:24px; } .turm button { min-height:44px; } .fund { max-height:220px; } }
+@media (max-width:1000px) { .schreiben,.gleich { grid-template-columns:1fr; gap:24px; } .text { max-height:none; } #lerntext { height:180px; } }
+#turmsatz { min-height:27px; margin:12px 0 0; max-width:none; } #turmsatz p { max-width:none; }
+@media (min-width:1001px) and (max-height:850px) { .innenwelt { margin-top:8px; } .turm button { min-height:25px; } .turm b { font-size:16px; line-height:24px; } .turm input { width:18px; height:18px; } }
+@media (max-width:600px) { .turm button { grid-template-columns:5.2em minmax(0,6.5em) 1fr 3.4em; gap:6px; } }

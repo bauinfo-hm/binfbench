@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KI erleben: Sprache · BINF Bench</title>
+  <meta name="description" content="Einem echten Sprachmodell beim Raten zusehen, selbst würfeln, hineinschauen und es beim Erfinden ertappen.">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="../../logo.svg">
+  <script src="../../design.js"></script>
+  <link rel="stylesheet" href="../stil.css">
+  <link rel="stylesheet" href="sprache.css">
+</head>
+<body>
+<header>
+  <a href="../../index.html" title="Zur Startseite"><img src="../../logo.svg" alt="" width="28" height="28"><span>BINF Bench</span></a><a href="../index.html" title="Alle Werkzeuge von KI erleben">KI erleben</a><strong>Sprache</strong>
+  <button type="button" id="satzknopf" class="still" title="Mit anderen Sätzen arbeiten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5"/></svg><span id="satzname">Texte</span></button>
+</header>
+<p id="meldung" role="alert" hidden></p>
+<nav aria-label="Schritte"><ol id="schritte"></ol></nav>
+<main>
+  <noscript>Diese Seite braucht JavaScript.</noscript>
+
+  <div id="laden" class="laden" hidden>
+    <h2>Dafür brauchst du das Sprachmodell</h2>
+    <p>Es ist ein echtes, kleines Modell mit 124 Millionen Zahlen und rechnet auf deinem Gerät. Was du schreibst, bleibt hier. Der Download braucht 87 MB, am besten im WLAN, und nur beim ersten Mal.</p>
+    <button type="button" class="knopf" id="holen">Sprachmodell laden</button>
+    <div id="fortschritt" role="progressbar" aria-label="Sprachmodell laden" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
+    <p id="ladetext" aria-live="polite"></p>
+  </div>
+
+  <section id="s1" hidden>
+    <h1 tabindex="-1">Wie geht der Satz weiter?</h1>
+    <p class="gross">Du rätst ein Wort. Danach zeigt die KI, was sie geraten hätte.</p>
+    <form id="rateform" class="luecke"><label for="ratewort" id="ratesatz"></label> <input type="text" id="ratewort" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" placeholder="dein Wort"><button class="knopf">Vergleichen</button></form>
+    <div id="rateergebnis" aria-live="polite"></div>
+    <div class="reihe"><button type="button" class="knopf zweit" id="ratenneu">Nächster Satz</button></div>
+    <details><summary>Eigenen Satz nehmen</summary><div class="reihe"><input type="text" id="rateeigen" maxlength="300" aria-label="Eigener Satzanfang" placeholder="Satzanfang ohne das letzte Wort"><button type="button" class="knopf zweit" id="rateeigenlos">Nehmen</button></div></details>
+  </section>
+
+  <section id="s2" hidden>
+    <h1 tabindex="-1">Schreiben heißt: immer wieder raten</h1>
+    <p class="gross">Lass sie würfeln oder such selbst aus.</p>
+    <div class="schreiben">
+      <div>
+        <div id="anfaenge" class="reihe" aria-label="Anfang wählen"></div>
+        <div id="text" class="text" aria-live="off"></div>
+        <h2 class="wurftitel">Der Wurf</h2>
+        <div id="band" class="band" role="img"></div>
+        <div class="reihe"><button type="button" class="knopf" id="eins">Würfeln</button><button type="button" class="knopf zweit" id="lauf">Weiterschreiben</button><button type="button" class="knopf zweit" id="nochmal" title="Zurück zum Anfang, neu würfeln">Noch einmal</button></div>
+        <label class="mut" for="mut"><b>Mut: <span id="mutwort"></span></b><input type="range" id="mut" min="0" max="2" step="0.25" value="1"></label>
+        <div id="schreibsatz" class="satz"></div>
+      </div>
+      <div><h2>Was als Nächstes kommen könnte</h2><div id="chancen"></div><p class="leise">Die Breite auf dem Band ist die Chance. Tipp ein Stück an, um selbst zu wählen. Tipp im Text auf ein Stück, um dorthin zurückzugehen.</p></div>
+    </div>
+    <details><summary>Warum sind das manchmal halbe Wörter?</summary><p>Das Modell kennt 50.265 Stücke. Häufige Wörter sind ein Stück, seltene setzt es zusammen. So kann es auch Wörter schreiben, die es nie gesehen hat. Gewürfelt wird nur unter den 40 wahrscheinlichsten Stücken.</p><p>Es hat aus Texten aus dem Internet gelernt und redet ungefiltert. Es kann auch Unpassendes schreiben.</p></details>
+  </section>
+
+  <section id="s3" hidden>
+    <h1 tabindex="-1">Bring sie dazu, es zu sagen</h1>
+    <div class="schreiben gleich">
+      <div>
+        <h2>Welches Wort soll als Nächstes kommen?</h2>
+        <div id="ziele" class="reihe"></div>
+        <form id="zielform" class="reihe"><input type="text" id="zieleigen" maxlength="40" aria-label="Eigenes Zielwort" placeholder="oder eigenes Wort" autocomplete="off" spellcheck="false"><button class="knopf zweit">Nehmen</button></form>
+        <label for="lenktext"><b>Schreib einen Satzanfang, bis sie „<span id="zielwort"></span>“ sagt</b></label>
+        <textarea id="lenktext" maxlength="400" spellcheck="false"></textarea>
+        <div class="messer"><div class="messband"><i></i><em title="Ziel: 30 %"></em></div><output id="messwert" for="lenktext">0 %</output></div>
+        <div id="lenksatz" class="satz" aria-live="polite"></div>
+        <div id="lenkliste"></div>
+      </div>
+      <div>
+        <h2>Welches Wort gibt den Ausschlag?</h2>
+        <p>Tipp ein Wort an und nimm es heraus. Was rät sie dann?</p>
+        <div id="woerter" class="woerter" role="group" aria-label="Wörter des Satzes"></div>
+        <div id="wirkung"></div>
+        <div class="reihe"><button type="button" class="knopf zweit" id="satzneu">Nächster Satz</button><button type="button" class="knopf zweit" id="satzmein" title="Den Satzanfang von links hier untersuchen">Meinen Satz nehmen</button><button type="button" class="knopf zweit" id="suche" title="Nimmt jedes Wort einmal heraus und misst, wie viel sicherer oder unsicherer sie wird">Alle Wörter prüfen</button></div>
+        <div id="suchsatz" class="satz" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="s4" hidden>
+    <h1 tabindex="-1">Bring einer KI das Schreiben bei</h1>
+    <p class="gross">Diese hier ist winzig und weiß nur, was in diesem Kasten steht. Sie zählt, welches Wort auf welches folgt.</p>
+    <div class="schreiben gleich">
+      <div><label for="lerntext"><b>Daraus lernt sie</b></label><div id="fundstellen" class="text fund" hidden></div><textarea id="lerntext" maxlength="20000" spellcheck="false"></textarea><p class="leise" id="lernzahl"></p><button type="button" class="knopf zweit" id="lernaendern" hidden>Text ändern</button></div>
+      <div>
+        <fieldset id="tiefe"><legend>Wie weit schaut sie zurück?</legend><div class="reihe"><label><input type="radio" name="tiefe" value="1" checked><span>1 Wort</span></label><label><input type="radio" name="tiefe" value="2"><span>2 Wörter</span></label><label><input type="radio" name="tiefe" value="4"><span>4 Wörter</span></label></div></fieldset>
+        <div id="kleintext" class="text"></div>
+        <div class="reihe"><button type="button" class="knopf" id="kleinlauf">Schreiben lassen</button><button type="button" class="knopf zweit" id="kleineins">Nur ein Wort</button><button type="button" class="knopf zweit" id="kleinneu">Noch einmal</button></div>
+        <h2 id="kleintitel"></h2><div id="kleinchancen"></div>
+        <div id="kleinsatz" class="satz" aria-live="polite"></div>
+      </div>
+    </div>
+    <details><summary>Und das große Modell?</summary><p>Zählen reicht dort nicht. Fast jeder längere Satz ist neu, zu ihm gäbe es keine Strichliste. Deshalb hat es beim Lernen Milliarden Mal das nächste Stück geraten und nach jedem Irrtum seine 124 Millionen Zahlen ein wenig verstellt, genau wie die KI mit den Fotos. So kann es auch bei Sätzen raten, die nie jemand geschrieben hat.</p></details>
+  </section>
+
+  <section id="s5" hidden>
+    <h1 tabindex="-1">Folge dem Satz durch die KI</h1>
+    <form id="innenform" class="reihe"><input type="text" id="innentext" maxlength="200" aria-label="Satzanfang" autocomplete="off" spellcheck="false"><button class="knopf">Durchlaufen lassen</button><button type="button" class="knopf zweit" id="innenneu">Nächster Satz</button></form>
+    <div id="turmsatz" class="satz" aria-live="polite"></div>
+    <div class="innenwelt">
+      <div>
+        <h2>Zwölf Schichten, eine nach der anderen</h2>
+        <ol id="turm" class="turm"></ol>
+      </div>
+      <div class="lage">
+        <h2 id="lagetitel"></h2>
+        <p id="lagetext"></p>
+        <div id="blicke" class="blicke"><svg aria-hidden="true"></svg><div role="group" aria-label="Stücke des Satzes"></div></div>
+        <p class="leise" id="blicktext"></p>
+        <canvas id="zahlen" width="768" height="96" role="img" aria-label="768 Zahlen als Farbfelder"></canvas>
+        <p class="leise" id="zahlentext"></p>
+        <div id="lageliste"></div>
+      </div>
+    </div>
+    <details><summary>Was liegt nah beieinander?</summary>
+      <p>Jedes Wort beginnt als Reihe aus 768 Zahlen. Wörter, die ähnlich vorkommen, bekommen ähnliche Zahlen.</p>
+      <form id="nahform" class="reihe"><input type="text" id="nahwort" maxlength="40" aria-label="Wort" autocomplete="off" spellcheck="false"><button class="knopf zweit">Nachbarn zeigen</button></form>
+      <div id="nahknoepfe" class="reihe klein"></div>
+      <div id="nachbarn" aria-live="polite"></div></details>
+    <details><summary>Wie ehrlich ist dieses Bild?</summary><p>Alle Werte sind echt und eben auf deinem Gerät gerechnet. Die Tipps der Zwischenschichten entstehen, indem wir so tun, als wäre dort schon Schluss. Die Linien zeigen das Mittel aus zwölf Blicken je Schicht. Was eine einzelne der 768 Zahlen bedeutet, weiß meist niemand, auch die Forschung nicht.</p></details>
+  </section>
+
+  <section id="s6" hidden>
+    <h1 tabindex="-1">Ertapp sie beim Erfinden</h1>
+    <div class="schreiben gleich">
+      <div>
+        <h2>Frag sie fünfmal dasselbe</h2>
+        <div id="fragen" class="reihe"></div>
+        <form id="frageform" class="reihe"><input type="text" id="frage" maxlength="300" aria-label="Eigener Satzanfang" placeholder="oder eigener Satzanfang"><button class="knopf zweit">Fünfmal fragen</button></form>
+        <ol id="antworten" class="fuenf"></ol>
+        <div id="wahrheit" class="satz" aria-live="polite"></div>
+      </div>
+      <div>
+        <h2>Was hat sie nebenbei gelernt?</h2>
+        <div id="vergleichwahl" class="reihe"></div>
+        <div id="vergleich" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="s7" hidden>
+    <h1 tabindex="-1">Was du jetzt über Sprachmodelle weißt</h1>
+    <ol class="merken">
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8.500 8.500h.01M15.500 15.500h.01M12 12h.01"/></svg><h2>Sie rät das nächste Stück</h2><p>Aus vielen kleinen Würfen wird ein Text. Einen Plan für den ganzen Satz hast du nirgends gesehen.</p></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v15H4zM13 5h7v15h-7z"/></svg><h2>Sie lernt aus Texten</h2><p>Was dort oft steht, hält sie für wahrscheinlich, auch Vorurteile.</p></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9.500 17h-19zM12 10v5M12 17v1"/></svg><h2>Wahrscheinlich ist nicht wahr</h2><p>Erfundenes klingt genauso glatt wie Richtiges. Frag mehrmals: Wechselt die Antwort, hat sie vermutlich geraten. Bleibt sie gleich, kann sie trotzdem falsch sein.</p></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-5 3.500-8 8-8s8 3 8 8M9 18l2 2 4-4"/></svg><h2>Prüfen musst du</h2><p>Normen, Zahlen und Quellen schlägst du nach. Die Verantwortung bleibt bei dir.</p></li>
+    </ol>
+    <details open><summary>Und ChatGPT, Claude oder Gemini?</summary><p>Sie beruhen auf demselben Prinzip, sind aber sehr viel größer. Danach haben Menschen sie darauf trainiert, hilfreich zu antworten, und manche suchen im Internet oder rechnen mit Werkzeugen. Deshalb liegen sie viel öfter richtig. Erfinden können sie immer noch, und dann fällt es weniger auf.</p></details>
+    <div class="reihe"><a class="knopf zweit" href="../bilder/index.html">Auch ausprobieren: Bilder erkennen</a></div>
+  </section>
+  <p class="leise quelle">Sprachmodell: <a href="https://huggingface.co/dbmdz/german-gpt2" rel="noopener">german-gpt2</a> von dbmdz, MIT-Lizenz, für den Browser verkleinert.</p>
+</main>
+<footer><button type="button" class="knopf zweit" id="zurueck">Zurück</button><button type="button" class="knopf" id="weiter"></button></footer>
+
+<dialog id="satzfenster" aria-labelledby="satztitel">
+  <h2 id="satztitel">Texte</h2>
+  <p>Gerade im Einsatz: <b id="satzjetzt"></b></p>
+  <div class="reihe"><label class="knopf zweit">Datei öffnen …<input type="file" id="satzdatei" accept=".json,application/json"></label><button type="button" class="knopf zweit" id="satzbeispiel">Beispiel „Rund ums Bauen“</button></div>
+  <div id="satzlehrende"></div>
+  <div class="reihe ende"><button type="button" class="knopf" data-zu>Schließen</button></div>
+</dialog>
+<dialog id="erstellen" aria-labelledby="erstelltitel"></dialog>
+<script type="module" src="haupt.js"></script>
+</body>
+</html>

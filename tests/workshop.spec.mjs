@@ -4,6 +4,8 @@ import { createReadStream, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 import * as playwright from 'playwright';
 
+import { roboterStarten, verbinden } from './roboter.mjs';
+
 const [name = 'chromium', dist = 'dist', nur = ''] = process.argv.slice(2);
 const wurzel = resolve(dist);
 const arten = {
@@ -75,12 +77,10 @@ const dateien = (s, ordner = '') => s.evaluate(async o => {
 }, ordner);
 
 await pruefe('Startseite führt in beide Umgebungen', async s => {
-  wahr(await s.locator('.eingaenge li').count() === (statSync(join(wurzel, 'ifc/index.html'), { throwIfNoEntry: false }) ? 3 : 2), 'Zahl der Eingänge');
-  await s.getByRole('link', { name: 'Workshops öffnen' }).click();
-  await s.getByRole('button', { name: /Robotik-Workshop/ }).waitFor({ timeout: 60_000 });
-  wahr(!(await s.getByText('für Lehrende').count()), 'Karte für Lehrende ohne Dozentenmodus');
-  await s.getByRole('button', { name: /Robotik-Workshop/ }).click();
-  await fenster(s).waitFor();
+  wahr(await s.locator('.eingaenge li').count() === (statSync(join(wurzel, 'ifc/index.html'), { throwIfNoEntry: false }) ? 6 : 5), 'Zahl der Eingänge');
+  wahr((await s.request.get(`${basis}/roboter/raspbot_bench.py`)).ok(), 'Das Programm für den Roboter fehlt');
+  await s.getByRole('link', { name: 'Roboter-Umgebung öffnen' }).click();
+  await fenster(s).waitFor({ timeout: 60_000 });
   await s.locator('#binf-marke').click();
   await s.getByRole('link', { name: 'Programmierumgebung öffnen' }).click();
   await s.getByRole('button', { name: /Python-Crashkurs/ }).waitFor({ timeout: 60_000 });
@@ -122,6 +122,101 @@ await pruefe('Strecke, Fahrt und Ergebnis', async s => {
   await s.getByText('Fahrt ansehen').last().click();
   await fenster(s).getByRole('button', { name: 'Pause' }).waitFor({ timeout: 30_000 });
 });
+
+await pruefe('Echter Roboter', async s => {
+  const roboter = await roboterStarten(basis, '--code', '123456');
+  try {
+    await bereit(s);
+    wahr(!(await fenster(s).getByText('Verbinden').count()), 'Im Parcours geht es um den echten Roboter');
+    // Ohne Verbindung führt der Knopf an der Zelle zum Verbinden
+    await zelle(s, 'ausprobieren').scrollIntoViewIfNeeded();
+    await zelle(s, 'ausprobieren').getByText('Kein Roboter verbunden').waitFor();
+    await s.screenshot({ path: 'test-results/roboter-zelle-ohne.png' });
+    await zelle(s, 'ausprobieren').getByRole('button', { name: 'Auf dem Roboter' }).click();
+    await s.locator('#binf-roboter').getByText('Suche den Roboter').waitFor();
+    // Nur sein Jupyter antwortet: eingeschaltet, aber noch nicht eingerichtet
+    const jupyter = createServer((_, antwort) => antwort.writeHead(405).end()).listen(8889, '127.0.0.1');
+    const leer = await verbinden(s, { port: 1999 });
+    await leer.getByText('sein Programm für die Bench antwortet nicht').waitFor();
+    await leer.getByText('Run All Cells').waitFor();
+    await s.screenshot({ path: 'test-results/roboter-leer.png' });
+    jupyter.close();
+    jupyter.closeAllConnections();
+    await leer.getByText('Unter localhost:1999 antwortet kein Roboter').waitFor({ timeout: 15_000 });
+    // Die Adresse seines Jupyter führt zum Roboter, und eine erfolglose bleibt nicht gemerkt
+    await verbinden(s, { port: '8889/lab?' });
+    await leer.getByText('Unter localhost antwortet kein Roboter').waitFor({ timeout: 15_000 });
+    wahr(!(await s.evaluate(() => localStorage.getItem('binfbench-roboter'))), 'falsche Adresse gemerkt');
+    await leer.getByRole('button', { name: 'Trennen' }).click();
+    const r = await verbinden(s, roboter);
+    await r.getByText('verlangt einen Zugangscode').waitFor();
+    await verbinden(s, roboter, '123456');
+    await r.getByText('Mit Roboter 3 verbunden').waitFor();
+    for (const text of ['Internet: ja', 'Abstand', 'Fernbedienung', 'Eingeschaltet seit']) await r.getByText(text).first().waitFor();
+    await r.getByAltText('Bild der Kamera').waitFor();
+    // Von Hand: fährt nur, solange gedrückt ist
+    const vor = r.getByRole('button', { name: 'Vorwärts' });
+    await vor.hover();
+    await s.mouse.down();
+    await s.waitForTimeout(1200);
+    await r.getByText('80, 80, 80, 80').waitFor();
+    await s.mouse.up();
+    await r.getByText('stehen', { exact: true }).waitFor();
+    await r.getByLabel('Höhe').fill('60');
+    await r.getByRole('button', { name: 'Blau' }).click();
+    await s.screenshot({ path: 'test-results/roboter-tafel.png' });
+    // Das eigene Programm
+    const klick = async (text, name) => {
+      const z = zelle(s, text);
+      await z.scrollIntoViewIfNeeded();
+      await z.getByRole('button', { name }).click();
+      return z;
+    };
+    await ausfuehren(s, 'strecke_zeigen()');
+    wahr(!(await zelle(s, 'strecke_zeigen()').getByRole('button', { name: 'Auf dem Roboter' }).isVisible()), 'Knopf an einer Zelle, die nicht fährt');
+    let z = await klick('ausprobieren', 'Auf dem Roboter');
+    await r.getByText('Roboter 3 fährt', { exact: true }).waitFor({ timeout: 60_000 });
+    wahr(await vor.isDisabled(), 'Von Hand fahren, während das Programm läuft');
+    await z.getByText('geht an den echten Roboter').waitFor();
+    await s.screenshot({ path: 'test-results/roboter-zelle.png' });
+    await r.getByText('Das Programm ist zu Ende').waitFor({ timeout: 10_000 });
+    wahr((await r.getByText(/Abstand in mm/).count()) === 2, 'Ausgaben vom Roboter fehlen');
+    wahr(!(await z.getByText('Fahrt ansehen').count()), 'Der virtuelle Rover ist mitgefahren');
+    // Dieselbe Zelle fährt danach wieder virtuell, mit dem Knopf wie mit Umschalt + Enter
+    await klick('ausprobieren', 'Im Parcours');
+    await z.getByText('Fahrt ansehen').waitFor({ timeout: 60_000 });
+    await (await ausfuehren(s, 'ausprobieren')).getByText('Fahrt ansehen').waitFor({ timeout: 60_000 });
+    wahr(!(await z.getByText('geht an den echten').count()), 'Umschalt + Enter fuhr auf dem Roboter');
+    // Eine Zelle, die run(bot) nur beschreibt, fährt mit den Knöpfen auch
+    z = await klick('from collections', 'Im Parcours');
+    await z.getByText('Fahrt ansehen').waitFor({ timeout: 90_000 });
+    await klick('from collections', 'Auf dem Roboter');
+    await r.getByText('Roboter 3 fährt', { exact: true }).waitFor();
+    await zelle(s, 'from collections').getByRole('button', { name: 'Roboter stoppen' }).click();
+    await r.getByText('Angehalten.').waitFor();
+    await s.evaluate(kontrast);
+    const { aus } = await s.evaluate(() => window.kontrast());
+    const blass = Object.entries(aus).filter(([wer]) => !wer.includes('jp-InputPrompt'));
+    wahr(!blass.length, `zu blass: ${blass.map(b => b.join(' ')).join(', ')}`);
+    await r.getByRole('button', { name: 'Noch einmal fahren' }).click();
+    await r.getByText('Der Roboter fährt „run“').waitFor();
+    roboter.beenden(); // wie ein Wechsel des WLANs
+    await r.getByText('nicht erreichbar').waitFor();
+    await roboter.neu();
+    await r.getByText('Mit Roboter 3 verbunden').waitFor({ timeout: 10_000 });
+    await r.getByRole('button', { name: 'Trennen' }).click();
+    await r.getByText('Kein Roboter verbunden').waitFor();
+    // Sperrt der Browser das lokale Netz, geht es über die Seite des Roboters
+    await s.route(`http://localhost:${roboter.port}/**`, weg => weg.abort());
+    await verbinden(s, roboter, '123456');
+    const [klein] = await Promise.all([s.waitForEvent('popup'), r.getByRole('button', { name: 'Über ein Fenster verbinden' }).click()]);
+    await r.getByText('Mit Roboter 3 verbunden').waitFor();
+    await klein.getByText('Lass dieses Fenster offen').waitFor();
+    await r.getByRole('button', { name: 'Trennen' }).click();
+  } finally {
+    roboter.beenden();
+  }
+}, { groesse: { width: 1512, height: 860 } });
 
 await pruefe('Fehler, Testen und Abgabe', async (s, kontext) => {
   await bereit(s);
