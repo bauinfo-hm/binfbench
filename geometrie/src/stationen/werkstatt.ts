@@ -1,9 +1,9 @@
 /** Freies Bauen: eine Liste von Schritten, aus der der Körper jedes Mal neu entsteht */
-import { bogen, de, el, kurz, laden, zeichen, type V3 } from '../helfer.ts';
-import { ifc } from '../ifc.ts';
-import { alsObj, alsStl, netz, rechnen, type INetz, type Koerper } from '../kern.ts';
-import { lesen, schreiben } from '../satz.ts';
-import { zustandLesen, type IStation } from '../station.ts';
+import { bogen, de, el, kurz, zeichen, type V3 } from '../helfer.ts';
+import { netz, rechnen, type INetz, type Koerper } from '../kern.ts';
+import { druck } from '../druck.ts';
+import { mitnehmen } from '../mitnehmen.ts';
+import type { IStation } from '../station.ts';
 import type { IGriff } from '../buehne.ts';
 import { alsScad, bauen, FORMEN, mitte, ZEICHEN, type ITeil } from './formen.ts';
 
@@ -27,6 +27,7 @@ function zusammen(l: ISchritt[], ids?: number[]): Koerper | null {
 
 export const werkstatt: IStation<Z> = {
   id: 'werkstatt', titel: 'Werkstatt', kurz: 'Frei bauen, auch nach Vorlage, und die Datei mitnehmen',
+  merkt: true,
   start: { schritte: [schritt('quader', 'plus', 2, 2, 1)], vorlage: [], zeigeVorlage: true },
   muster: { schritte: [schritt('quader', 'plus', 1, 1, 1)], vorlage: [schritt('quader', 'plus', 1, 1, 1)] },
   felder: { zeigeVorlage: { art: 'schalter', name: 'Vorlage zeigen' } },
@@ -62,24 +63,10 @@ export const werkstatt: IStation<Z> = {
     h.zahlen('volumen', 'masse', 'oberflaeche', 'hoehe', 'durchbrueche', 'teile');
     h.satz((_, w) => w.teile! > 1 ? 'Der Körper besteht aus mehreren Teilen, die sich nicht berühren.' : '', 'leise');
     h.datei('Der Bauplan als Programm (OpenSCAD)', z => scad(z.schritte));
-    const ausgabe = h.block('Mitnehmen', el('div.reihe')).querySelector<HTMLElement>('.reihe')!;
-    const sichern = (n: string, art: string, inhalt: (k: INetz) => BlobPart) => h.knopf(n.split('.').pop()!.toUpperCase(), () => { if (letztes) laden(n, inhalt(letztes), art); }, '', ausgabe);
-    sichern('koerper.stl', 'model/stl', alsStl).title = 'Netz, zum Beispiel für den 3D-Druck';
-    sichern('koerper.obj', 'text/plain', n => alsObj(n)).title = 'Netz als lesbarer Text';
-    sichern('koerper.ifc', 'application/x-step', n => ifc(n)).title = 'Netz als IFC-Bauteil, zum Öffnen in der IFC-Modell-Umgebung';
-    h.knopf('Bauplan speichern', () => laden('bauplan.json', schreiben({ format: 'binf-geometrie', version: 1, titel: 'Mein Bauplan', kapitel: [{ titel: 'Werkstatt', blaetter: [{ station: 'werkstatt', zustand: { ...h.z } }] }] }), 'application/json'), '', ausgabe);
-    const wahlDatei = el('input', { type: 'file', accept: '.json', onchange: async () => {
-      const d = wahlDatei.files?.[0]; wahlDatei.value = '';
-      if (!d) return;
-      try {
-        const b = lesen(await d.text()).kapitel.flatMap(k => k.blaetter).find(x => x.station === 'werkstatt');
-        if (!b) throw new Error('In dieser Datei steckt kein Bauplan.');
-        wahl = 0; h.aendern(zustandLesen(werkstatt as unknown as IStation, b.zustand) as unknown as Z, true);
-      } catch (f) { hinweis.textContent = (f as Error).message; hinweis.hidden = false; }
-    } });
-    ausgabe.append(el('label.knopf.zweit', null, 'Bauplan öffnen', wahlDatei));
-    const hinweis = h.eigenes(el('p.satz.warnung', { role: 'alert', hidden: true }));
-    h.satz(() => 'STL, OBJ und IFC enthalten nur das Ergebnis. Die Schritte stecken allein im Bauplan. STL kennt keine Einheiten: Im Druckprogramm wird aus einem Meter ein Millimeter.', 'leise');
+    const ausgabe = mitnehmen(h, () => letztes, z => { wahl = 0; h.aendern(z, true); });
+    h.satz(() => 'STL, OBJ und IFC enthalten nur das Ergebnis. Die Schritte stecken allein im Bauplan.', 'leise');
+
+    druck(h, () => letztes);
 
     const scad = (l: ISchritt[]): string => {
       const p = l.filter(s => s.an);
@@ -123,7 +110,7 @@ export const werkstatt: IStation<Z> = {
     };
     return { zeigen(z, neu) {
       const sauber = pruefen(z.schritte);
-      if (neu) { wahl = 0; hinweis.hidden = true; }
+      if (neu) { wahl = 0; ausgabe.still(); }
       wahl = Math.min(wahl, sauber.length - 1);
       malenListe({ ...z, schritte: sauber });
       return rechnen(() => {

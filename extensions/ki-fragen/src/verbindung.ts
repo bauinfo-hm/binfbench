@@ -1,47 +1,8 @@
 import { Dialog, showDialog } from '@jupyterlab/apputils';
 import { Widget } from '@lumino/widgets';
+import { ANBIETER, IZugang, lesen, merken, modellFinden, trennen } from './anbieter';
 
-const ABLAGE = 'binfbench-ki-zugang';
-
-interface IAnbieter {
-  name: string;
-  url: string;
-  schluessel: string;
-  hinweis: string;
-  /** Das erste Modell, auf das ein Muster passt, wird genommen. */
-  modelle: RegExp[];
-}
-
-const ANBIETER: Record<string, IAnbieter> = {
-  gwdg: {
-    name: 'GWDG Chat AI (für Hochschulen)',
-    url: 'https://chat-ai.academiccloud.de/v1',
-    schluessel: 'https://saia.gwdg.de/keys',
-    hinweis: 'Offene Modelle auf Servern der GWDG in Göttingen. Du brauchst ein Konto der Academic Cloud.',
-    modelle: [/coder/, /glm/, /deepseek/, /qwen/]
-  },
-  mistral: {
-    name: 'Mistral',
-    url: 'https://api.mistral.ai/v1',
-    schluessel: 'https://console.mistral.ai/api-keys',
-    hinweis: 'Anbieter aus Frankreich. Du brauchst ein eigenes Konto, die Nutzung kann Geld kosten.',
-    modelle: [/^devstral.*latest/, /^devstral/, /^mistral-medium.*latest/, /^mistral/]
-  },
-  andere: {
-    name: 'Anderer Anbieter',
-    url: '',
-    schluessel: '',
-    hinweis: 'Jede Schnittstelle, die wie die von OpenAI aufgebaut ist und Aufrufe aus dem Browser erlaubt.',
-    modelle: [/coder/]
-  }
-};
-
-export interface IZugang {
-  anbieter: string;
-  url: string;
-  schluessel: string;
-  modell: string;
-}
+export { IZugang, lesen, trennen };
 
 class Formular extends Widget implements Dialog.IBodyWidget<IZugang> {
   constructor(alt: Partial<IZugang>, fehler: string) {
@@ -101,50 +62,6 @@ class Formular extends Widget implements Dialog.IBodyWidget<IZugang> {
   }
 }
 
-/** Fragt die Modelle ab. Das prüft zugleich, ob der Schlüssel stimmt. */
-async function modellFinden(zugang: IZugang): Promise<string> {
-  let antwort: Response;
-  try {
-    antwort = await fetch(`${zugang.url}/models`, { headers: { Authorization: `Bearer ${zugang.schluessel}` } });
-  } catch {
-    throw new Error('Der Anbieter ist nicht erreichbar. Prüfe die Adresse und deine Internetverbindung.');
-  }
-  if (antwort.status === 401 || antwort.status === 403) {
-    throw new Error('Der Anbieter nimmt den Schlüssel nicht an. Hast du ihn vollständig kopiert?');
-  }
-  if (!antwort.ok) {
-    throw new Error(`Der Anbieter meldet einen Fehler (${antwort.status}). Versuch es später noch einmal.`);
-  }
-  if (zugang.modell) {
-    return zugang.modell;
-  }
-  const liste: string[] = ((await antwort.json()).data ?? [])
-    .map((m: { id: string }) => m.id)
-    .filter((id: string) => !/embed|e5-|ocr|moderation|whisper|audio|voxtral/i.test(id));
-  for (const muster of ANBIETER[zugang.anbieter].modelle) {
-    const treffer = liste.find(id => muster.test(id));
-    if (treffer) {
-      return treffer;
-    }
-  }
-  if (!liste.length) {
-    throw new Error('Der Anbieter bietet mit diesem Schlüssel kein passendes Modell an.');
-  }
-  return liste[0];
-}
-
-export function lesen(): IZugang | null {
-  try {
-    return JSON.parse(localStorage.getItem(ABLAGE) ?? 'null');
-  } catch {
-    return null;
-  }
-}
-
-export function trennen(): void {
-  localStorage.removeItem(ABLAGE);
-}
-
 /** Liefert 'kopieren', wenn jemand lieber ohne Schlüssel fragt. */
 export async function herstellen(): Promise<'verbunden' | 'kopieren' | 'abgebrochen'> {
   let eingabe: Partial<IZugang> = {};
@@ -172,7 +89,7 @@ export async function herstellen(): Promise<'verbunden' | 'kopieren' | 'abgebroc
         throw new Error('Bitte fülle alle Felder aus.');
       }
       const modell = await modellFinden(value);
-      localStorage.setItem(ABLAGE, JSON.stringify({ ...value, modell }));
+      merken({ ...value, modell });
       return 'verbunden';
     } catch (e) {
       fehler = (e as Error).message;
