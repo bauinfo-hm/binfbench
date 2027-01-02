@@ -384,10 +384,11 @@ export class Roboter extends Widget {
           return;
         }
         this.umweg.hidden = leitung.ueberFenster;
-        if (grund === 'leer') {
+        if (grund === 'leer' || grund === 'stumm') {
           this.formular.querySelector('details')!.open = true;
         }
-        this.sagen(grund === 'leer' ? 'Dein WLAN stimmt und der Roboter ist da, aber sein Programm für die Bench antwortet nicht. Richte ihn unten in vier Schritten ein. Die Bench verbindet sich danach von selbst.'
+        this.sagen(grund === 'stumm' ? 'Das Programm auf dem Roboter läuft, aber die Verbindung zur Bench klappt nicht. Verbinde unten über ein Fenster. Hilft das nicht, richte den Roboter neu ein.'
+          : grund === 'leer' ? 'Dein WLAN stimmt und der Roboter ist da, aber sein Programm für die Bench antwortet nicht. Richte ihn unten in vier Schritten ein. Die Bench verbindet sich danach von selbst.'
           : grund === 'gesperrt' ? 'Dein Browser lässt die Bench nicht ins lokale Netz. Klick neben der Adresse auf das Symbol für die Website-Einstellungen, erlaube „Lokales Netzwerk“ und lade neu. Oder verbinde unten über ein Fenster.'
           : leitung.ueberFenster ? 'Noch keine Antwort. Steht im kleinen Fenster keine Seite mit rotem Stopp-Knopf, bist du nicht im WLAN des Roboters oder er ist noch nicht eingerichtet.'
           : 'Kein Roboter in diesem WLAN gefunden. Bist du im WLAN „Raspbot-“ mit seiner Nummer? Die Bench sucht weiter.', grund !== '');
