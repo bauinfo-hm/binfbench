@@ -26,7 +26,7 @@ export async function roboterStarten(bench, ...mehr) {
 /** Öffnet das Fenster „Roboter“ und verbindet mit dem nachgestellten. */
 export async function verbinden(seite, roboter, code = '') {
   const fenster = seite.locator('#binf-roboter');
-  if (!(await fenster.isVisible())) await seite.locator('.jp-NotebookPanel').getByRole('button', { name: 'Roboter' }).click({ timeout: 60_000 });
+  if (!(await fenster.isVisible())) await seite.locator('.jp-NotebookPanel').getByRole('button', { name: 'Roboter', exact: true }).click({ timeout: 60_000 });
   const knopf = fenster.locator('.binf-r-kopf').getByRole('button', { name: 'Verbinden' });
   if (await knopf.isVisible()) await knopf.click();
   const andere = fenster.locator('details', { hasText: 'Andere Adresse' });

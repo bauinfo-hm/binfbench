@@ -1,7 +1,7 @@
 import { ILabShell, type JupyterFrontEnd, type JupyterFrontEndPlugin } from '@jupyterlab/application';
 import { Notification, showErrorMessage } from '@jupyterlab/apputils';
 import { PathExt } from '@jupyterlab/coreutils';
-import { INotebookTracker, type NotebookPanel } from '@jupyterlab/notebook';
+import { INotebookTracker, NotebookActions, type NotebookPanel } from '@jupyterlab/notebook';
 import { IRenderMimeRegistry } from '@jupyterlab/rendermime';
 import type { Kernel } from '@jupyterlab/services';
 
@@ -10,6 +10,7 @@ import { karten } from './karte';
 import { bereitstellen, type IWorkshop, workshops } from './material';
 import { Parcours } from './parcours';
 import { Roboter } from './roboter';
+import { Startleisten } from './startleiste';
 
 const NUMMER = 'meine_strecke.txt'; // liest pakete/raspbot
 
@@ -27,6 +28,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
     const contents = app.serviceManager.contents;
     let fenster: Parcours | null = null;
     let roboter: Roboter | null = null;
+    let erwartet = false; // nur wer „Auf dem Roboter“ gedrückt hat, darf ihn losfahren lassen
     let panel: NotebookPanel | null = null; // dessen Fahrten zeigt das Fenster
     let frisch = false;
     const geschlossen = new WeakSet<NotebookPanel>();
@@ -61,35 +63,6 @@ const plugin: JupyterFrontEndPlugin<void> = {
         fenster?.hinweis('Führe eine Zelle mit fahren(run) aus, dann siehst du hier die Fahrt.');
       }
     };
-    /** Das zuletzt virtuell gefahrene Programm. Was auf den echten Roboter kommt, ist also schon einmal im Parcours gefahren. */
-    const programmHolen = async (): Promise<{ name: string; code: string }> => {
-      const kernel = panel?.sessionContext.session?.kernel;
-      if (!kernel || kernel.status === 'starting') {
-        throw new Error('Python startet noch. Versuch es gleich noch einmal.');
-      }
-      if (kernel.status === 'busy') {
-        throw new Error('Python rechnet gerade noch. Warte, bis die virtuelle Fahrt fertig ist.');
-      }
-      let text = '';
-      let fehler = '';
-      const lauf = kernel.requestExecute({ code: 'print(__import__("raspbot.abgabe", fromlist=["_"]).fuer_roboter())', store_history: false, silent: false }, true);
-      lauf.onIOPub = ({ header, content }) => {
-        if (header.msg_type === 'stream') {
-          text += (content as any).text;
-        } else if (header.msg_type === 'error') {
-          fehler = (content as any).evalue;
-        }
-      };
-      await lauf.done;
-      if (fehler) {
-        throw new Error(fehler);
-      }
-      const programm = JSON.parse(text);
-      if (!programm.code) {
-        throw new Error('Fahre dein Programm zuerst virtuell, mit fahren(run). Dasselbe Programm kommt dann auf den Roboter.');
-      }
-      return programm;
-    };
     const nummerMerken = async (nummer: string) => {
       if (!panel) {
         return;
@@ -101,10 +74,15 @@ const plugin: JupyterFrontEndPlugin<void> = {
     /** Der echte Roboter hat sein eigenes Fenster. Es liegt als Reiter neben dem Parcours. */
     const roboterZeigen = (neben: string, wie: 'tab-after' | 'split-right') => {
       if (!roboter) {
-        const neu = new Roboter(programmHolen, async () => commands.hasCommand('binfbench:app-bereit') ? commands.execute('binfbench:app-bereit') : 'tab');
+        const neu = new Roboter(async () => commands.hasCommand('binfbench:app-bereit') ? commands.execute('binfbench:app-bereit') : 'tab');
         roboter = neu;
         neu.title.closable = true;
-        neu.disposed.connect(() => (roboter = null));
+        neu.gewechselt.connect(() => leisten.malen());
+        neu.disposed.connect(() => {
+          roboter = null;
+          leisten.malen();
+        });
+        leisten.malen();
         shell.add(neu, 'main', { ref: neben, mode: wie, activate: false });
       }
       return roboter;
@@ -133,14 +111,53 @@ const plugin: JupyterFrontEndPlugin<void> = {
         shell.activateById(fenster.id);
       }
     };
+    const roboterOeffnen = (): Roboter | null => {
+      const p = notebooks.currentWidget;
+      if (!fenster && !p) {
+        return null;
+      }
+      const klein = document.body.classList.contains('binf-klein');
+      const r = roboterZeigen(fenster?.id ?? p!.id, fenster || klein ? 'tab-after' : 'split-right');
+      shell.activateById(r.id);
+      return r;
+    };
     commands.addCommand('binfbench-workshop:roboter', {
       label: 'Echten Roboter zeigen',
       describedBy: { args: { type: 'object', properties: {} } },
-      execute: () => {
-        const p = notebooks.currentWidget;
-        if (fenster || p) {
-          const klein = document.body.classList.contains('binf-klein');
-          shell.activateById(roboterZeigen(fenster?.id ?? p!.id, fenster || klein ? 'tab-after' : 'split-right').id);
+      execute: () => void roboterOeffnen()
+    });
+    // ---- Knöpfe an der Zelle ---------------------------------------------------------------------
+    const leisten: Startleisten = new Startleisten({
+      stand: () => roboter?.stand ?? { zustand: 'getrennt', name: 'Roboter' },
+      stopp: () => void roboter?.halt(),
+      verbinden: () => {
+        const r = roboterOeffnen();
+        r?.stand.zustand === 'getrennt' && r.gleichVerbinden();
+      },
+      /** Bestellt in Python das Ziel für genau diese Zelle und führt sie dann ganz normal aus. */
+      starten: async (p, zelle, wohin) => {
+        const kernel = p.sessionContext.session?.kernel;
+        if (!kernel) {
+          return void Notification.info('Python startet noch. Versuch es gleich noch einmal.');
+        }
+        const klein = document.body.classList.contains('binf-klein');
+        if (wohin === 'parcours') {
+          await oeffnen(p, !klein); // auf dem Handy bleibt das Notebook vorn, das Ergebnis steht unter der Zelle
+        } else {
+          panel = p;
+          klein || roboterOeffnen();
+        }
+        const bestellen = (was: string) => kernel.requestExecute({ code: `__import__("raspbot.wohin", fromlist=["_"]).naechste(${was})`, store_history: false, silent: true }, true);
+        erwartet = wohin === 'roboter';
+        try {
+          // Ein Text in JSON ist auch in Python ein gültiger Text.
+          bestellen(`"${wohin}", ${JSON.stringify(zelle.model.sharedModel.getSource())}`);
+          p.content.deselectAll();
+          p.content.activeCellIndex = p.content.widgets.indexOf(zelle);
+          await NotebookActions.run(p.content, p.sessionContext);
+        } finally {
+          erwartet = false;
+          kernel.isDisposed || (await bestellen('None').done.catch(() => undefined));
         }
       }
     });
@@ -185,6 +202,9 @@ const plugin: JupyterFrontEndPlugin<void> = {
             frisch = true;
           } else if (p !== panel) {
             return;
+          } else if (d.art === 'roboter') {
+            erwartet && void roboter?.fahren(d.name, d.code);
+            erwartet = false;
           } else if (d.art === 'start') {
             fenster?.start(d.name, d.welt, d.nr, d.von);
           } else if (d.art === 'bilder') {
@@ -199,6 +219,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
       });
     };
     notebooks.widgetAdded.connect((_, p) => {
+      void Promise.all([workshops().catch(() => []), p.context.ready]).then(([w]) => p.isDisposed || w.some(x => x.lehrende === PathExt.basename(p.context.path)) || leisten.anbringen(p));
       p.sessionContext.kernelChanged.connect(() => verbinden(p));
       void p.sessionContext.ready.then(() => verbinden(p));
       void Promise.all([app.restored, p.revealed]).then(async () => {

@@ -1,7 +1,7 @@
 /** Packt das Programm für den Roboter in ein Notebook. Sein Jupyter kann es ausführen, ein Terminal braucht niemand. */
 import { PageConfig } from '@jupyterlab/coreutils';
 
-export async function einrichtungLaden(name: string): Promise<void> {
+export async function einrichtungLaden(): Promise<void> {
   const antwort = await fetch(`${PageConfig.getBaseUrl()}roboter/raspbot_bench.py`);
   if (!antwort.ok) {
     throw new Error(String(antwort.status));
@@ -15,7 +15,7 @@ export async function einrichtungLaden(name: string): Promise<void> {
     'from pathlib import Path',
     'datei = Path.home() / "raspbot_bench.py"',
     'datei.write_text(PROGRAMM, "utf-8")',
-    `ergebnis = subprocess.run([sys.executable, str(datei), "--name", ${JSON.stringify(name)}, "--einrichten"], capture_output=True, text=True)`,
+    'ergebnis = subprocess.run([sys.executable, str(datei), "--einrichten"], capture_output=True, text=True)',
     'print(ergebnis.stdout, ergebnis.stderr)'
   ].join('\n');
   const notebook = {

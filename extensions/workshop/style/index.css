@@ -128,3 +128,13 @@
 .binf-r-umweg button { margin-top: 6px; }
 .binf-r-feld { min-width: 0; }
 .binf-r-feld input { box-sizing: border-box; width: 100%; min-width: 0; }
+
+/* ---- Zwei Knöpfe unter jeder Zelle, die fahren kann ---- */
+.binf-startleiste { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 6px 0 4px calc(var(--jp-cell-prompt-width) + var(--jp-cell-collapser-width) + 2 * var(--jp-cell-padding)); font: 14px/1.4 var(--binf-schrift); }
+.binf-startleiste[hidden] { display: none; }
+.binf-startleiste button { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 12px; border: 1px solid var(--binf-rand); border-radius: 0; background: var(--jp-layout-color1); color: var(--jp-ui-font-color1); font: inherit; cursor: pointer; }
+.binf-startleiste button:hover { background: var(--jp-layout-color2); }
+.binf-startleiste button:focus-visible { outline: 2px solid var(--jp-brand-color1); outline-offset: 1px; }
+.binf-startleiste button:is(:disabled, .binf-s-aus) { border-color: var(--jp-border-color1); background: var(--jp-layout-color2); color: var(--jp-ui-font-color2); }
+.binf-startleiste button.binf-s-stopp { border-color: #c62828; background: #c62828; color: #fff; font-weight: 600; }
+.binf-s-hinweis { color: var(--jp-ui-font-color2); }

@@ -1,5 +1,6 @@
 """Prüft den virtuellen Rover ohne Browser: python tests/raspbot.py"""
 
+import ast
 import os
 import sys
 import tempfile
@@ -15,6 +16,7 @@ anzeige.display = lambda daten, raw: gezeigt.append(daten)
 sys.modules["IPython"], sys.modules["IPython.display"] = types.ModuleType("IPython"), anzeige
 sys.modules["comm"] = None  # ohne Fenster
 
+from raspbot import wohin  # noqa: E402
 from raspbot import abgabe, bewerten, fahren, strecke_zeigen, testen  # noqa: E402
 from raspbot.abgabe import AbgabeFehlt, quelltext  # noqa: E402
 from raspbot.fahrt import MIME  # noqa: E402
@@ -109,6 +111,41 @@ testen(zelle("def run(bot):\n    bot.sleep(0.2)"))
 assert [f["name"] for f in gezeigt[-1][MIME]["fahrten"]] == [f"Strecke {n}" for n in (1, 2, 3, 42, 2026)]
 strecke_zeigen(42)
 assert gezeigt[-1]["text/plain"].startswith("Strecke 42: ")
+
+# Die Knöpfe an der Zelle: Das bestellte Ziel gilt einmal und nur für genau diese Zelle
+shell = types.SimpleNamespace(ast_transformers=[], transform_cell=lambda z: z)
+sys.modules["IPython"].get_ipython = lambda: shell
+
+
+def laufen(code):
+    wohin.jetzt = wohin.PARCOURS
+    baum = ast.parse(code)
+    for t in shell.ast_transformers:
+        baum = t.visit(baum)
+    return ast.unparse(baum).splitlines()[-1], wohin.jetzt
+
+
+ruf = "__import__('raspbot').fahren(run)"
+nur_run = "def drive(bot, x):\n    pass\ndef run(bot):\n    pass\nx = 1"
+mit_ruf = "def probe(bot):\n    pass\nfahren(probe)"
+wohin.naechste("roboter", nur_run)
+assert laufen(nur_run) == (ruf, "roboter") and laufen(nur_run) == ("x = 1", "parcours")
+wohin.naechste("roboter", nur_run)
+assert laufen("y = 2") == ("y = 2", "parcours") and laufen(nur_run)[1] == "parcours", "Eine andere Zelle kam dazwischen"
+wohin.naechste("roboter", mit_ruf)
+wohin.naechste(None)
+assert laufen(mit_ruf) == ("fahren(probe)", "parcours")
+wohin.naechste("parcours", nur_run)
+assert laufen(nur_run) == (ruf, "parcours")
+wohin.naechste("roboter", "def run(bot:")
+assert laufen(mit_ruf)[1] == "parcours"
+wohin.naechste("roboter", mit_ruf)
+assert laufen(mit_ruf) == ("fahren(probe)", "roboter")
+vorher = len(gezeigt)
+fahren(run)
+assert len(gezeigt) == vorher, "Auf dem Roboter fährt nicht auch noch der virtuelle"
+fehler(lambda: fahren(run), RuntimeError, "nur ein Programm")
+laufen("0")
 
 # Abgabe: nur die Zelle mit run, ohne Notebook-Befehle, mit Kommentaren
 abgabe(run)

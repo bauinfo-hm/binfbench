@@ -1,4 +1,5 @@
 /** Das Fenster „Roboter“: alles, was der echte Roboter sieht, misst und kann. Der virtuelle Parcours bleibt davon getrennt. */
+import { type ISignal, Signal } from '@lumino/signaling';
 import { Widget } from '@lumino/widgets';
 
 import { el, knopf } from './bau';
@@ -11,7 +12,7 @@ const CODE = 'binfbench-roboter-code';
 const STANDARD = '192.168.1.11'; // so heißt jeder Raspbot in seinem eigenen WLAN
 const ZEILEN = 200;
 
-type Zustand = 'getrennt' | 'sucht' | 'bereit' | 'faehrt' | 'weg';
+export type Zustand = 'getrennt' | 'sucht' | 'bereit' | 'faehrt' | 'weg';
 const FARBEN = ['Rot', 'Grün', 'Blau', 'Gelb', 'Lila', 'Türkis', 'Weiß'];
 /** Richtung, Zeichen und Vorzeichen der Räder: vorne links, hinten links, vorne rechts, hinten rechts */
 const WEGE: [name: string, zeichen: string, raeder: number[]][] = [
@@ -39,7 +40,9 @@ export class Roboter extends Widget {
   private netz = el('span', 'binf-r-netz');
   private verbinden = knopf('strecke', 'Verbinden', () => this.gleichVerbinden());
   private trennen = knopf('trennen', 'Trennen', () => this.beenden());
-  private fahren = knopf('ausfuehren', 'Auf dem Roboter fahren', () => this.los(), 'Schickt das Programm, das du zuletzt virtuell gefahren hast, an den Roboter');
+  private zuletzt: { name: string; code: string } | null = null;
+  private nochmal = knopf('ausfuehren', 'Noch einmal fahren', () => this.zuletzt && this.fahren(this.zuletzt.name, this.zuletzt.code));
+  private wie = el('p');
   private stopp = knopf('anhalten', 'Stopp', () => this.halt(), 'Hält den Roboter sofort an');
   private meldung = el('p', 'binf-r-meldung');
   private formular = el('form', 'binf-p-nummer');
@@ -60,8 +63,8 @@ export class Roboter extends Widget {
   private neigung = el('input');
   private hand = el('fieldset');
 
-  /** holen: Name und Code des zuletzt virtuell gefahrenen Programms. bereit: Läuft die Umgebung ohne Internet? */
-  constructor(private holen: () => Promise<{ name: string; code: string }>, private bereit: () => Promise<string>) {
+  /** bereit: Läuft die Umgebung ohne Internet? */
+  constructor(private bereit: () => Promise<string>) {
     super();
     this.id = 'binf-roboter';
     this.addClass('binf-parcours');
@@ -71,7 +74,6 @@ export class Roboter extends Widget {
     this.anzeige.setAttribute('role', 'status');
     this.meldung.setAttribute('role', 'status');
     this.ausgaben.setAttribute('aria-label', 'Ausgaben vom Roboter');
-    this.fahren.classList.add('binf-haupt');
     this.verbinden.classList.add('binf-haupt');
     this.stopp.classList.add('binf-r-stopp');
     this.tafelBauen();
@@ -190,7 +192,7 @@ export class Roboter extends Widget {
     );
     const linie = el('details', '', el('summary', '', 'Stimmt die Linie?'), el('p', '', 'Schieb den Roboter von Hand über das schwarze Band. Über dem Band muss 0 stehen und der Punkt ausgefüllt sein. Ist es andersherum, kehre die Werte um. Der Roboter merkt es sich.'), this.umkehren);
     this.tafel.append(
-      teil('Dein Programm', this.fahren, this.ausgaben), kamera, teil('Sensoren', this.sensoren, linie), this.hand, teil('Zustand', this.zustaende)
+      teil('Dein Programm', this.wie, this.nochmal, this.ausgaben), kamera, teil('Sensoren', this.sensoren, linie), this.hand, teil('Zustand', this.zustaende)
     );
   }
 
@@ -258,13 +260,11 @@ export class Roboter extends Widget {
     const auf = (titel: string, ...inhalt: Node[]) => el('details', '', el('summary', '', titel), ...inhalt);
     const [adresse, a] = feld('binf-r-adresse', 'Adresse', kurz(gemerkt() ?? STANDARD));
     const [code, c] = feld('binf-r-code', 'Zugangscode, falls nötig', '');
-    const [name, n] = feld('binf-r-name', 'Name des Roboters', 'Roboter 1');
     code.inputMode = 'numeric';
-    name.maxLength = 30;
     const ok = el('button', '', 'Verbinden');
     const laden = knopf('sichern', 'Einrichtung herunterladen', async () => {
       try {
-        await einrichtungLaden(name.value.trim() || 'Roboter');
+        await einrichtungLaden();
       } catch {
         this.sagen('Die Einrichtung ließ sich nicht laden. Hol sie, solange du noch Internet hast.', true);
       }
@@ -280,7 +280,7 @@ export class Roboter extends Widget {
       auf('Roboter zum ersten Mal einrichten',
         el('p', '', 'Das ist je Roboter nur einmal nötig. Danach ist er nach jedem Einschalten bereit.'),
         el('ol', 'binf-r-schritte',
-          el('li', '', 'Lade die Einrichtung herunter, das geht auch ohne Internet.', el('div', 'binf-r-felder', n, laden)),
+          el('li', '', 'Lade die Einrichtung herunter, das geht auch ohne Internet.', el('div', '', laden)),
           el('li', '', 'Öffne im WLAN des Roboters sein Jupyter. Es sieht der Bench ähnlich, läuft aber auf dem Roboter. Das Kennwort steht in den Kursunterlagen.', el('div', '', jupyter)),
           el('li', '', 'Zieh die Datei „Roboter-einrichten.ipynb“ dort links in die Dateiliste, nicht hier in der Bench. Öffne sie mit einem Doppelklick.'),
           el('li', '', 'Klick im Menü auf „Run“ und dann auf „Run All Cells“. Nach ein paar Sekunden steht dort „Fertig“, und die Bench verbindet sich.'))),
@@ -298,7 +298,7 @@ export class Roboter extends Widget {
   }
 
   /** Ein Klick genügt: Die Bench sucht sofort und zeigt daneben, was dafür nötig ist. */
-  private gleichVerbinden(): void {
+  gleichVerbinden(): void {
     this.aufbauen(gemerkt() ?? adresseLesen(STANDARD)!, sessionStorage.getItem(CODE) ?? '', !kannDirekt());
   }
 
@@ -437,16 +437,17 @@ export class Roboter extends Widget {
   };
 
   // ---- Fahren -------------------------------------------------------------------------------------
-  private async los(): Promise<void> {
-    if (!this.leitung || this.sendet) {
-      return;
+  /** Aus der Zelle, oder noch einmal von hier. */
+  async fahren(name: string, code: string): Promise<void> {
+    if (!this.leitung || this.sendet || this.zustand !== 'bereit') {
+      return this.sagen(this.zustand === 'faehrt' ? 'Der Roboter fährt noch. Warte, bis er steht, oder drück „Stopp“.' : 'Dein Programm ist nicht losgefahren. Verbinde zuerst den Roboter und starte die Zelle dann noch einmal.', true);
     }
     this.sendet = true;
     this.malen();
     this.sagen('Dein Programm wird übertragen …');
     try {
-      const { name, code } = await this.holen();
-      await this.leitung?.start(name, code);
+      await this.leitung.start(name, code);
+      this.zuletzt = { name, code };
       this.sagen(`Der Roboter fährt „${name}“. Bleib in seiner Nähe.`);
       this.setzen('faehrt'); // Stopp sofort anbieten, nicht erst mit der nächsten Meldung
     } catch (fehler) {
@@ -456,7 +457,7 @@ export class Roboter extends Widget {
     this.malen();
   }
 
-  private async halt(): Promise<void> {
+  async halt(): Promise<void> {
     for (let i = 0; i < 3; i++) {
       try {
         return await this.leitung?.stopp();
@@ -475,9 +476,20 @@ export class Roboter extends Widget {
   }
 
   private setzen(z: Zustand): void {
+    const neu = z !== this.zustand;
     this.zustand = z;
     this.malen();
+    neu && this._gewechselt.emit(z);
   }
+
+  /** Für die Knöpfe an den Zellen. */
+  get stand(): { zustand: Zustand; name: string } {
+    return { zustand: this.zustand, name: this.letzter?.name ?? 'Roboter' };
+  }
+  get gewechselt(): ISignal<this, Zustand> {
+    return this._gewechselt;
+  }
+  private _gewechselt = new Signal<this, Zustand>(this);
 
   private malen(): void {
     const z = this.zustand;
@@ -494,7 +506,9 @@ export class Roboter extends Widget {
     this.verbinden.hidden = z !== 'getrennt';
     this.trennen.hidden = z === 'getrennt' || z === 'faehrt';
     this.stopp.hidden = !da;
-    this.fahren.disabled = z !== 'bereit' || this.sendet;
+    this.nochmal.hidden = !this.zuletzt;
+    this.nochmal.disabled = z !== 'bereit' || this.sendet;
+    this.wie.textContent = this.zuletzt ? `Zuletzt gefahren: „${this.zuletzt.name}“` : 'Starte es im Notebook: Unter jeder Zelle, die fahren kann, steht der Knopf „Auf dem Roboter“.';
     this.hand.disabled = this.umkehren.disabled = z !== 'bereit';
     this.tafel.hidden = !da && z !== 'weg';
     this.ausgaben.hidden = !this.ausgaben.childElementCount;
