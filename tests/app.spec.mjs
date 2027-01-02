@@ -6,7 +6,7 @@ import { createReadStream, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 import * as playwright from 'playwright';
 
-import { roboterStarten } from './roboter.mjs';
+import { roboterStarten, verbinden } from './roboter.mjs';
 
 const [name = 'chromium', dist = 'dist', nur = ''] = process.argv.slice(2);
 const wurzel = resolve(dist);
@@ -123,12 +123,16 @@ await pruefe('Roboter-Umgebung ohne Internet', {}, async (seite, kontext) => {
     await bisRuhe(seite);
     netz = 'aus';
     await seite.goto(`${basis}workshop/index.html?workshop=robotik`);
-    const zeile = seite.getByLabel('Echter Roboter');
-    await zeile.getByRole('button', { name: 'Verbinden' }).click({ timeout: 60_000 });
+    const zeile = seite.locator('#binf-roboter');
+    await seite.locator('.jp-NotebookPanel').getByRole('button', { name: 'Roboter' }).click({ timeout: 60_000 });
+    await zeile.getByRole('button', { name: 'Verbinden' }).first().click();
     await zeile.getByText('startet auch ohne Internet').waitFor();
-    await zeile.getByLabel('Adresse des Roboters').fill(`localhost:${roboter.port}`);
-    await zeile.getByLabel('Zugangscode').fill(roboter.code);
-    await zeile.locator('form').getByRole('button', { name: 'Verbinden' }).click();
+    // Auch das Einrichten braucht kein Internet.
+    await zeile.getByText('Roboter zum ersten Mal einrichten').click();
+    const laden = seite.waitForEvent('download');
+    await zeile.getByRole('button', { name: 'Einrichtung herunterladen' }).click();
+    wahr((await laden).suggestedFilename() === 'Roboter-einrichten.ipynb', 'Einrichtung');
+    await verbinden(seite, roboter);
     await zeile.getByText('Mit Roboter 3 verbunden').waitFor();
     await zeile.getByText('Internet: nein').waitFor();
     // Erst virtuell, dann auf dem Roboter, alles ohne Internet

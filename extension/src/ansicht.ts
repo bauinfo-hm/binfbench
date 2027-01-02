@@ -18,7 +18,8 @@ const MERKER = 'binfbench-ansicht';
 /** Knöpfe, die nur zum Notebook gehören. Sie erscheinen nur, wenn es den Befehl gibt. */
 const HELFER: { befehl: string; zeichen: Symbol; text: string; hilfe: string }[] = [
   // Diesen Befehl gibt es nur in den Workshops.
-  { befehl: 'binfbench-workshop:parcours', zeichen: 'strecke', text: 'Parcours', hilfe: 'Zeigt das Fenster mit Strecke und Rover' },
+  { befehl: 'binfbench-workshop:parcours', zeichen: 'strecke', text: 'Parcours', hilfe: 'Zeigt das Fenster mit Strecke und virtuellem Rover' },
+  { befehl: 'binfbench-workshop:roboter', zeichen: 'roboter', text: 'Roboter', hilfe: 'Zeigt den echten Roboter: verbinden, zusehen, steuern' },
   { befehl: 'binfbench:bloecke', zeichen: 'bloecke', text: 'Blöcke', hilfe: 'Mit Blöcken statt mit Text programmieren' },
   { befehl: 'binfbench-editor:debuggen', zeichen: 'schritt', text: 'Schrittweise', hilfe: 'Führt die gewählte Zelle Zeile für Zeile aus und zeigt, was sich ändert' }
 ];

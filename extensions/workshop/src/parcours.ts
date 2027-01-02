@@ -4,7 +4,6 @@ import { Widget } from '@lumino/widgets';
 import { el, knopf, symbol } from './bau';
 import { Bild } from './bild';
 import { anhaengen, type Bilder, deutsch, type IErgebnis, type IFahrt, type IWelt, leereBilder, standBei } from './fahrt';
-import type { Roboter } from './roboter';
 
 const TEMPO = [1, 2, 4, 8];
 const ZEILEN = 200;
@@ -36,7 +35,7 @@ export class Parcours extends Widget {
   private bedienung: HTMLElement;
 
   /** Trägt die Matrikelnummer ein und zeigt danach die Strecke dazu. */
-  constructor(private nummerMerken: (nummer: string) => Promise<void>, private roboter: Roboter) {
+  constructor(private nummerMerken: (nummer: string) => Promise<void>) {
     super();
     this.id = 'binf-parcours';
     this.addClass('binf-parcours');
@@ -62,7 +61,7 @@ export class Parcours extends Widget {
     });
     this.kopf.append(this.name, this.wahl, this.stand, this.aendern);
     this.bedienung = el('div', 'binf-p-bedienung', this.los, this.anfang, this.regler, this.zeit, this.schneller);
-    this.node.append(this.roboter.node, this.nummer, this.kopf, this.flaeche, this.bedienung, this.werte, this.ausgaben);
+    this.node.append(this.nummer, this.kopf, this.flaeche, this.bedienung, this.werte, this.ausgaben);
     this.wahl.hidden = this.bedienung.hidden = this.nummer.hidden = this.aendern.hidden = this.werte.hidden = this.ausgaben.hidden = true;
     this.formular();
   }
@@ -276,10 +275,6 @@ export class Parcours extends Widget {
   }
 
   dispose(): void {
-    if (this.isDisposed) {
-      return;
-    }
-    this.roboter.dispose();
     this.halten();
     super.dispose();
   }

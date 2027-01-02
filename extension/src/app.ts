@@ -31,7 +31,7 @@ const FERTIG = 'binfbench-app-fertig';
 const adresse = (pfad: string) => URLExt.join(PageConfig.getBaseUrl(), pfad);
 const schluessel = (pfad: string, summe: string) => adresse(pfad) + (summe ? `?binf=${summe}` : '');
 /** In der Roboter-Umgebung muss ihr eigener Teil immer dabei sein: Im WLAN des Roboters gibt es kein Internet. */
-const inRobotik = (pfad: string) => WORKSHOP && /^(workshop|extensions\/binfbench-workshop)\/|\/raspbot-[^/]*\.whl$/.test(pfad);
+const inRobotik = (pfad: string) => WORKSHOP && /^(workshop|roboter|extensions\/binfbench-workshop)\/|\/raspbot-[^/]*\.whl$/.test(pfad);
 /** Auf Handys zählt der Speicher, dort kommt nur dazu, was man benutzt oder ausdrücklich lädt. */
 const sparsam = () => /Android|iPhone|iPad/.test(navigator.userAgent) || navigator.maxTouchPoints > 1 && navigator.platform === 'MacIntel';
 

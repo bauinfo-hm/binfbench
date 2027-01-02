@@ -26,6 +26,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
     const { commands } = app;
     const contents = app.serviceManager.contents;
     let fenster: Parcours | null = null;
+    let roboter: Roboter | null = null;
     let panel: NotebookPanel | null = null; // dessen Fahrten zeigt das Fenster
     let frisch = false;
     const geschlossen = new WeakSet<NotebookPanel>();
@@ -97,20 +98,32 @@ const plugin: JupyterFrontEndPlugin<void> = {
       await contents.save(path, { type: 'file', format: 'text', name: NUMMER, path, content: nummer });
       await vorschau(panel);
     };
+    /** Der echte Roboter hat sein eigenes Fenster. Es liegt als Reiter neben dem Parcours. */
+    const roboterZeigen = (neben: string, wie: 'tab-after' | 'split-right') => {
+      if (!roboter) {
+        const neu = new Roboter(programmHolen, async () => commands.hasCommand('binfbench:app-bereit') ? commands.execute('binfbench:app-bereit') : 'tab');
+        roboter = neu;
+        neu.title.closable = true;
+        neu.disposed.connect(() => (roboter = null));
+        shell.add(neu, 'main', { ref: neben, mode: wie, activate: false });
+      }
+      return roboter;
+    };
     const oeffnen = async (p: NotebookPanel, nachVorn = false) => {
       panel = p;
       if (!fenster) {
-        const neu = new Parcours(nummerMerken, new Roboter(programmHolen, async () => commands.hasCommand('binfbench:app-bereit') ? commands.execute('binfbench:app-bereit') : 'tab'));
+        const neu = new Parcours(nummerMerken);
         fenster = neu;
         neu.disposed.connect(() => {
           fenster = null;
           panel && geschlossen.add(panel);
         });
         const klein = document.body.classList.contains('binf-klein');
-        if (!klein && innerWidth < 1500) {
+        if (!klein && innerWidth < 1600) {
           shell.collapseLeft(); // sonst bleibt auf dem Notebook für keins von beiden genug Platz
         }
         shell.add(neu, 'main', { ref: p.id, mode: klein ? 'tab-after' : 'split-right', activate: false });
+        roboterZeigen(neu.id, 'tab-after');
         const nummer = await contents.get(PathExt.join(PathExt.dirname(p.context.path), NUMMER), { content: false }).catch(() => null);
         neu.nummerBekannt(!!nummer);
         void vorschau(p);
@@ -120,10 +133,21 @@ const plugin: JupyterFrontEndPlugin<void> = {
         shell.activateById(fenster.id);
       }
     };
+    commands.addCommand('binfbench-workshop:roboter', {
+      label: 'Echten Roboter zeigen',
+      describedBy: { args: { type: 'object', properties: {} } },
+      execute: () => {
+        const p = notebooks.currentWidget;
+        if (fenster || p) {
+          const klein = document.body.classList.contains('binf-klein');
+          shell.activateById(roboterZeigen(fenster?.id ?? p!.id, fenster || klein ? 'tab-after' : 'split-right').id);
+        }
+      }
+    });
     // Wer im Parcours klickt, arbeitet weiter an seinem Notebook: „Speichern“ und „Variablen“ meinen das Notebook. Deshalb
     // erfährt JupyterLab nicht, dass der Fokus dorthin gewandert ist.
     window.addEventListener('focus', e => {
-      if (e.target instanceof Node && fenster?.node.contains(e.target)) {
+      if (e.target instanceof Node && (fenster?.node.contains(e.target) || roboter?.node.contains(e.target))) {
         e.stopImmediatePropagation();
       }
     }, true);
