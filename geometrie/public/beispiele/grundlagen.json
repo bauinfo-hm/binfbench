@@ -205,60 +205,14 @@
        "name": "Sieben Punkte",
        "zustand": {
         "art": "bspline",
-        "punkte": [
-         [
-          4,
-          8
-         ],
-         [
-          10,
-          28
-         ],
-         [
-          18,
-          34
-         ],
-         [
-          25,
-          20
-         ],
-         [
-          32,
-          8
-         ],
-         [
-          40,
-          14
-         ],
-         [
-          46,
-          32
-         ]
-        ]
+        "punkte": [[4,8],[10,28],[18,34],[25,20],[32,8],[40,14],[46,32]]
        }
       },
       {
        "name": "Radweg",
        "zustand": {
         "art": "bspline",
-        "punkte": [
-         [
-          4,
-          6
-         ],
-         [
-          16,
-          12
-         ],
-         [
-          34,
-          28
-         ],
-         [
-          46,
-          34
-         ]
-        ],
+        "punkte": [[4,6],[16,12],[34,28],[46,34]],
         "hindernisse": [
          [
           17,
@@ -491,8 +445,8 @@
    "blaetter": [
     {
      "station": "ziehen",
-     "kurz": "Ein Profil hochziehen, drehen oder an einer Bahn entlangführen.",
-     "text": "Fast jedes Bauteil im BIM-Modell beginnt als flaches Profil.",
+     "kurz": "Ein Profil zeichnen und hochziehen, drehen oder an einer Bahn entlangführen.",
+     "text": "Fast jedes Bauteil im BIM-Modell beginnt als flache Skizze. Blau ist, was sich noch ziehen lässt.",
      "varianten": [
       {
        "name": "Winkel",
@@ -501,159 +455,151 @@
       {
        "name": "Träger",
        "zustand": {
-        "profil": [
-         [
-          0.5,
-          0
-         ],
-         [
-          1.5,
-          0
-         ],
-         [
-          1.5,
-          0.2
-         ],
-         [
-          1.1,
-          0.2
-         ],
-         [
-          1.1,
-          1.6
-         ],
-         [
-          1.5,
-          1.6
-         ],
-         [
-          1.5,
-          1.8
-         ],
-         [
-          0.5,
-          1.8
-         ],
-         [
-          0.5,
-          1.6
-         ],
-         [
-          0.9,
-          1.6
-         ],
-         [
-          0.9,
-          0.2
-         ],
-         [
-          0.5,
-          0.2
-         ]
+        "koerper": [
+         {
+          "name": "",
+          "op": "plus",
+          "an": true,
+          "art": "extrusion",
+          "laenge": 6,
+          "neigung": 0,
+          "oben": 100,
+          "verdrehung": 0,
+          "winkel": 360,
+          "oberkante": "kreis",
+          "richtung": "vorn",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 0,
+          "skizze": {
+           "punkte": [[0,0],[-0.5,0],[0.5,0],[0.5,0.2],[0.1,0.2],[0.1,1.6],[0.5,1.6],[0.5,1.8],[-0.5,1.8],[-0.5,1.6],[-0.1,1.6],[-0.1,0.2],[-0.5,0.2]],
+           "elemente": [{"art": "linie", "p": [1,2,-1], "r": 0, "hilf": false}, {"art": "linie", "p": [2,3,-1], "r": 0, "hilf": false}, {"art": "linie", "p": [3,4,-1], "r": 0, "hilf": false}, {"art": "linie", "p": [4,5,-1], "r": 0, "hilf": false}, {"art": "linie", "p": [5,6,-1], "r": 0, "hilf": false}, {"art": "linie", "p": [6,7,-1], "r": 0, "hilf": false}, {"art": "linie", "p": [7,8,-1], "r": 0, "hilf": false}, {"art": "linie", "p": [8,9,-1], "r": 0, "hilf": false}, {"art": "linie", "p": [9,10,-1], "r": 0, "hilf": false}, {"art": "linie", "p": [10,11,-1], "r": 0, "hilf": false}, {"art": "linie", "p": [11,12,-1], "r": 0, "hilf": false}, {"art": "linie", "p": [12,1,-1], "r": 0, "hilf": false}],
+           "bedingungen": [{"art": "waagerecht", "a": [0,-1,-1], "wert": 0}, {"art": "lotrecht", "a": [1,-1,-1], "wert": 0}, {"art": "waagerecht", "a": [2,-1,-1], "wert": 0}, {"art": "lotrecht", "a": [3,-1,-1], "wert": 0}, {"art": "waagerecht", "a": [4,-1,-1], "wert": 0}, {"art": "lotrecht", "a": [5,-1,-1], "wert": 0}, {"art": "waagerecht", "a": [6,-1,-1], "wert": 0}, {"art": "lotrecht", "a": [7,-1,-1], "wert": 0}, {"art": "waagerecht", "a": [8,-1,-1], "wert": 0}, {"art": "lotrecht", "a": [9,-1,-1], "wert": 0}, {"art": "waagerecht", "a": [10,-1,-1], "wert": 0}, {"art": "lotrecht", "a": [11,-1,-1], "wert": 0}, {"art": "laenge", "a": [0,-1,-1], "wert": 1}, {"art": "laenge", "a": [1,-1,-1], "wert": 0.2}, {"art": "gleich", "a": [1,5,-1], "wert": 0}, {"art": "gleich", "a": [2,4,-1], "wert": 0}, {"art": "gleich", "a": [2,10,-1], "wert": 0}, {"art": "breite", "a": [10,4,-1], "wert": 0.2}, {"art": "hoehe", "a": [2,7,-1], "wert": 1.8}, {"art": "hoehengleich", "a": [0,1,-1], "wert": 0}, {"art": "breite", "a": [0,2,-1], "wert": 0.5}, {"art": "uebereinander", "a": [1,8,-1], "wert": 0}, {"art": "hoehengleich", "a": [4,11,-1], "wert": 0}, {"art": "hoehengleich", "a": [5,10,-1], "wert": 0}]
+          }
+         }
         ],
-        "laenge": 6
+        "jetzt": 0
        }
       },
       {
        "name": "Turm",
        "zustand": {
-        "profil": [
-         [
-          0.5,
-          0.2
-         ],
-         [
-          1.5,
-          0.2
-         ],
-         [
-          1.5,
-          1.2
-         ],
-         [
-          0.5,
-          1.2
-         ]
+        "koerper": [
+         {
+          "name": "",
+          "op": "plus",
+          "an": true,
+          "art": "extrusion",
+          "laenge": 8,
+          "neigung": 0,
+          "oben": 60,
+          "verdrehung": 90,
+          "winkel": 360,
+          "oberkante": "kreis",
+          "richtung": "hoch",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 0,
+          "skizze": {
+           "punkte": [[0,0],[0.5,0.2],[1.5,0.2],[1.5,1.2],[0.5,1.2]],
+           "elemente": [{"art": "linie", "p": [1,2,-1], "r": 0, "hilf": false}, {"art": "linie", "p": [2,3,-1], "r": 0, "hilf": false}, {"art": "linie", "p": [3,4,-1], "r": 0, "hilf": false}, {"art": "linie", "p": [4,1,-1], "r": 0, "hilf": false}],
+           "bedingungen": [{"art": "waagerecht", "a": [0,-1,-1], "wert": 0}, {"art": "lotrecht", "a": [1,-1,-1], "wert": 0}, {"art": "waagerecht", "a": [2,-1,-1], "wert": 0}, {"art": "lotrecht", "a": [3,-1,-1], "wert": 0}, {"art": "gleich", "a": [0,1,-1], "wert": 0}, {"art": "laenge", "a": [0,-1,-1], "wert": 1}]
+          }
+         }
         ],
-        "laenge": 8,
-        "verdrehung": 90,
-        "oben": 60
+        "jetzt": 0
        }
       },
       {
        "name": "Kuppel",
        "zustand": {
-        "art": "rotation",
-        "profil": [
-         [
-          1.9,
-          0
-         ],
-         [
-          2.1,
-          0
-         ],
-         [
-          1.95,
-          0.8
-         ],
-         [
-          1.5,
-          1.5
-         ],
-         [
-          0.8,
-          1.95
-         ],
-         [
-          0,
-          2.1
-         ],
-         [
-          0,
-          1.9
-         ],
-         [
-          0.72,
-          1.77
-         ],
-         [
-          1.36,
-          1.36
-         ],
-         [
-          1.77,
-          0.72
-         ]
-        ]
+        "koerper": [
+         {
+          "name": "",
+          "op": "plus",
+          "an": true,
+          "art": "rotation",
+          "laenge": 1,
+          "neigung": 0,
+          "oben": 100,
+          "verdrehung": 0,
+          "winkel": 360,
+          "oberkante": "kreis",
+          "richtung": "hoch",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 0,
+          "skizze": {
+           "punkte": [[0,0],[1.9,0],[2.1,0],[0,2.1],[0,1.9]],
+           "elemente": [{"art": "linie", "p": [1,2,-1], "r": 0, "hilf": false}, {"art": "bogen", "p": [0,2,3], "r": 0, "hilf": false}, {"art": "linie", "p": [3,4,-1], "r": 0, "hilf": false}, {"art": "bogen", "p": [0,1,4], "r": 0, "hilf": false}],
+           "bedingungen": [{"art": "waagerecht", "a": [0,-1,-1], "wert": 0}, {"art": "hoehengleich", "a": [0,1,-1], "wert": 0}, {"art": "lotrecht", "a": [2,-1,-1], "wert": 0}, {"art": "uebereinander", "a": [0,3,-1], "wert": 0}, {"art": "radius", "a": [1,-1,-1], "wert": 2.1}, {"art": "laenge", "a": [0,-1,-1], "wert": 0.2}]
+          }
+         }
+        ],
+        "jetzt": 0
        }
       },
       {
        "name": "Bordstein",
        "zustand": {
-        "art": "bahn",
-        "profil": [
-         [
-          0.6,
-          0
-         ],
-         [
-          1.2,
-          0
-         ],
-         [
-          1.2,
-          0.5
-         ],
-         [
-          0.9,
-          0.5
-         ],
-         [
-          0.6,
-          0.35
-         ]
-        ]
+        "koerper": [
+         {
+          "name": "",
+          "op": "plus",
+          "an": true,
+          "art": "bahn",
+          "laenge": 1,
+          "neigung": 0,
+          "oben": 100,
+          "verdrehung": 0,
+          "winkel": 360,
+          "oberkante": "kreis",
+          "richtung": "hoch",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 0,
+          "skizze": {
+           "punkte": [[0,0],[-0.3,0],[0.3,0],[0.3,0.5],[0,0.5],[-0.3,0.35]],
+           "elemente": [{"art": "linie", "p": [1,2,-1], "r": 0, "hilf": false}, {"art": "linie", "p": [2,3,-1], "r": 0, "hilf": false}, {"art": "linie", "p": [3,4,-1], "r": 0, "hilf": false}, {"art": "linie", "p": [4,5,-1], "r": 0, "hilf": false}, {"art": "linie", "p": [5,1,-1], "r": 0, "hilf": false}],
+           "bedingungen": [{"art": "waagerecht", "a": [0,-1,-1], "wert": 0}, {"art": "lotrecht", "a": [1,-1,-1], "wert": 0}, {"art": "waagerecht", "a": [2,-1,-1], "wert": 0}, {"art": "lotrecht", "a": [4,-1,-1], "wert": 0}, {"art": "laenge", "a": [0,-1,-1], "wert": 0.6}, {"art": "laenge", "a": [1,-1,-1], "wert": 0.5}, {"art": "laenge", "a": [4,-1,-1], "wert": 0.35}, {"art": "breite", "a": [0,2,-1], "wert": 0.3}, {"art": "hoehengleich", "a": [0,1,-1], "wert": 0}, {"art": "uebereinander", "a": [0,4,-1], "wert": 0}]
+          }
+         }
+        ],
+        "jetzt": 0
+       }
+      },
+      {
+       "name": "Lasche",
+       "zustand": {
+        "koerper": [
+         {
+          "name": "",
+          "op": "plus",
+          "an": true,
+          "art": "extrusion",
+          "laenge": 0.3,
+          "neigung": 0,
+          "oben": 100,
+          "verdrehung": 0,
+          "winkel": 360,
+          "oberkante": "kreis",
+          "richtung": "hoch",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 0,
+          "skizze": {
+           "punkte": [[0,0],[2,0],[0,-0.6],[2,-0.6],[2,0.6],[0,0.6]],
+           "elemente": [{"art": "linie", "p": [2,3,-1], "r": 0, "hilf": false}, {"art": "bogen", "p": [1,3,4], "r": 0, "hilf": false}, {"art": "linie", "p": [4,5,-1], "r": 0, "hilf": false}, {"art": "bogen", "p": [0,5,2], "r": 0, "hilf": false}, {"art": "kreis", "p": [0,-1,-1], "r": 0.3, "hilf": false}, {"art": "kreis", "p": [1,-1,-1], "r": 0.3, "hilf": false}],
+           "bedingungen": [{"art": "tangente", "a": [0,1,-1], "wert": 0}, {"art": "tangente", "a": [2,1,-1], "wert": 0}, {"art": "tangente", "a": [0,3,-1], "wert": 0}, {"art": "waagerecht", "a": [0,-1,-1], "wert": 0}, {"art": "radius", "a": [1,-1,-1], "wert": 0.6}, {"art": "abstand", "a": [0,1,-1], "wert": 2}, {"art": "gleich", "a": [4,5,-1], "wert": 0}, {"art": "radius", "a": [4,-1,-1], "wert": 0.3}, {"art": "hoehengleich", "a": [0,1,-1], "wert": 0}, {"art": "tangente", "a": [2,3,-1], "wert": 0}]
+          }
+         }
+        ],
+        "jetzt": 0
        }
       }
      ],
@@ -716,6 +662,200 @@
       {
        "wort": "Loft",
        "heisst": "Zwischen verschiedenen Profilen überblenden."
+      }
+     ]
+    },
+    {
+     "station": "ziehen",
+     "titel": "Skizze mit Bedingungen",
+     "kurz": "Lege fest, was gelten soll, und der Rechner findet die passende Form.",
+     "text": "Ein Löser hält deine Skizze zusammen. Klick Striche oder Punkte an und wähl unten, was für sie gelten soll.",
+     "zustand": {
+      "koerper": [
+       {
+        "name": "",
+        "op": "plus",
+        "an": true,
+        "art": "extrusion",
+        "laenge": 0.3,
+        "neigung": 0,
+        "oben": 100,
+        "verdrehung": 0,
+        "winkel": 360,
+        "oberkante": "kreis",
+        "richtung": "hoch",
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 0,
+        "skizze": {
+         "punkte": [[0,0],[0.4,0.3],[3.6,0.8],[3.1,2.9],[0.7,2.4]],
+         "elemente": [{"art": "linie", "p": [1,2,-1], "r": 0, "hilf": false}, {"art": "linie", "p": [2,3,-1], "r": 0, "hilf": false}, {"art": "linie", "p": [3,4,-1], "r": 0, "hilf": false}, {"art": "linie", "p": [4,1,-1], "r": 0, "hilf": false}],
+         "bedingungen": []
+        }
+       }
+      ],
+      "jetzt": 0
+     },
+     "varianten": [
+      {
+       "name": "Schiefes Viereck",
+       "zustand": {}
+      },
+      {
+       "name": "Dreieck",
+       "zustand": {
+        "koerper": [
+         {
+          "name": "",
+          "op": "plus",
+          "an": true,
+          "art": "extrusion",
+          "laenge": 0.3,
+          "neigung": 0,
+          "oben": 100,
+          "verdrehung": 0,
+          "winkel": 360,
+          "oberkante": "kreis",
+          "richtung": "hoch",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 0,
+          "skizze": {
+           "punkte": [[0,0],[3,0],[1.2,2]],
+           "elemente": [{"art": "linie", "p": [0,1,-1], "r": 0, "hilf": false}, {"art": "linie", "p": [1,2,-1], "r": 0, "hilf": false}, {"art": "linie", "p": [2,0,-1], "r": 0, "hilf": false}],
+           "bedingungen": [{"art": "waagerecht", "a": [0,-1,-1], "wert": 0}, {"art": "laenge", "a": [0,-1,-1], "wert": 3}]
+          }
+         }
+        ],
+        "jetzt": 0
+       }
+      },
+      {
+       "name": "Lasche mit Löchern",
+       "zustand": {
+        "koerper": [
+         {
+          "name": "",
+          "op": "plus",
+          "an": true,
+          "art": "extrusion",
+          "laenge": 0.3,
+          "neigung": 0,
+          "oben": 100,
+          "verdrehung": 0,
+          "winkel": 360,
+          "oberkante": "kreis",
+          "richtung": "hoch",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 0,
+          "skizze": {
+           "punkte": [[0,0],[2,0],[0,-0.6],[2,-0.6],[2,0.6],[0,0.6]],
+           "elemente": [{"art": "linie", "p": [2,3,-1], "r": 0, "hilf": false}, {"art": "bogen", "p": [1,3,4], "r": 0, "hilf": false}, {"art": "linie", "p": [4,5,-1], "r": 0, "hilf": false}, {"art": "bogen", "p": [0,5,2], "r": 0, "hilf": false}, {"art": "kreis", "p": [0,-1,-1], "r": 0.3, "hilf": false}, {"art": "kreis", "p": [1,-1,-1], "r": 0.3, "hilf": false}],
+           "bedingungen": [{"art": "tangente", "a": [0,1,-1], "wert": 0}, {"art": "tangente", "a": [2,1,-1], "wert": 0}, {"art": "tangente", "a": [0,3,-1], "wert": 0}, {"art": "waagerecht", "a": [0,-1,-1], "wert": 0}, {"art": "radius", "a": [1,-1,-1], "wert": 0.6}, {"art": "abstand", "a": [0,1,-1], "wert": 2}, {"art": "gleich", "a": [4,5,-1], "wert": 0}, {"art": "radius", "a": [4,-1,-1], "wert": 0.3}, {"art": "hoehengleich", "a": [0,1,-1], "wert": 0}, {"art": "tangente", "a": [2,3,-1], "wert": 0}]
+          }
+         }
+        ],
+        "jetzt": 0
+       }
+      }
+     ],
+     "vermuten": {
+      "frage": "Ein Viereck liegt irgendwo auf dem Blatt. Wie viele Angaben braucht es, bis sich nichts mehr bewegen lässt?",
+      "antworten": [
+       "4",
+       "6",
+       "8"
+      ],
+      "richtig": 2,
+      "danach": "Jede Ecke hat zwei Koordinaten. Jede Bedingung und jedes Maß nimmt eine Freiheit weg, zwei Punkte zusammenzulegen gleich zwei."
+     },
+     "aufgaben": [
+      {
+       "text": "Mach aus dem schiefen Viereck ein Rechteck, 4 m breit und 2,5 m hoch. Am Ende soll es ganz festliegen.",
+       "ziele": [
+        {
+         "wert": "freiheiten",
+         "ist": "genau",
+         "zahl": 0
+        },
+        {
+         "wert": "flaeche",
+         "ist": "genau",
+         "zahl": 10,
+         "toleranz": 0.001
+        },
+        {
+         "wert": "umfang",
+         "ist": "genau",
+         "zahl": 13,
+         "toleranz": 0.001
+        }
+       ],
+       "tipp": "Zieh zuerst eine Ecke auf den Nullpunkt. Dann jede Seite anklicken: zweimal waagerecht, zweimal senkrecht. Zum Schluss zwei Längen.",
+       "danach": "Acht Freiheiten, acht Angaben. Keine Koordinate hast du selbst ausgerechnet."
+      },
+      {
+       "text": "Ändere nur ein Maß, bis die Platte 15 m² groß ist.",
+       "ziele": [
+        {
+         "wert": "freiheiten",
+         "ist": "genau",
+         "zahl": 0
+        },
+        {
+         "wert": "flaeche",
+         "ist": "genau",
+         "zahl": 15,
+         "toleranz": 0.001
+        },
+        {
+         "wert": "masse",
+         "ist": "mindestens",
+         "zahl": 2
+        }
+       ],
+       "tipp": "Klick auf eine Maßzahl und gib eine neue ein.",
+       "danach": "Alles andere zieht nach. Genau das meint man mit einem parametrischen Modell."
+      },
+      {
+       "text": "Bohr ein Loch durch die Platte, als Kreis in der Skizze oder als eigenen Körper.",
+       "ziele": [
+        {
+         "wert": "durchbrueche",
+         "ist": "genau",
+         "zahl": 1
+        },
+        {
+         "wert": "teile",
+         "ist": "genau",
+         "zahl": 1
+        }
+       ],
+       "tipp": "Nimm oben „Kreis“ oder rechts bei „Weiterer Körper“ das Minus.",
+       "danach": "Beide Wege führen zum gleichen Ergebnis. Im Bauplan steht aber etwas anderes, und danach richtet sich, was sich später leicht ändern lässt."
+      }
+     ],
+     "mitnehmen": "Gespeichert sind nicht nur Punkte, sondern Regeln. Ändert sich ein Maß, rechnet der Löser die Punkte neu aus.",
+     "begriffe": [
+      {
+       "wort": "Bedingung",
+       "heisst": "Was immer gelten soll, zum Beispiel parallel, tangential oder gleich lang. Im CAD heißt das Constraint oder Abhängigkeit."
+      },
+      {
+       "wort": "Freiheit",
+       "heisst": "Eine Richtung, in die sich noch etwas bewegen lässt. Null Freiheiten heißt: voll bestimmt."
+      },
+      {
+       "wort": "Widerspruch",
+       "heisst": "Zwei Bedingungen, die nicht zugleich gelten können. Der Löser lehnt die zweite ab und zeigt, woran es liegt."
+      },
+      {
+       "wort": "Löser",
+       "heisst": "Er schreibt jede Bedingung als Gleichung und verschiebt alle Punkte so wenig wie möglich, bis alle Gleichungen stimmen."
       }
      ]
     },
@@ -1410,6 +1550,257 @@
    "titel": "Werkstatt",
    "text": "Alles zusammen, ohne Aufgabe.",
    "blaetter": [
+    {
+     "station": "ki",
+     "titel": "Mit KI bauen",
+     "kurz": "Beschreib, was du brauchst. Die KI baut es, du verfeinerst und druckst es.",
+     "text": "Die KI zeichnet Skizzen und macht Körper daraus. Alles, was sie baut, kannst du danach selbst ändern."
+    },
+    {
+     "station": "ziehen",
+     "titel": "Frei konstruieren",
+     "kurz": "Skizzen mit Bedingungen zeichnen, Körper daraus machen und miteinander verrechnen.",
+     "text": "Jeder Körper hat seine eigene Skizze. Klick in der Liste oder im Bild auf einen, um ihn zu ändern.",
+     "zustand": {
+      "koerper": [
+       {
+        "name": "Platte",
+        "op": "plus",
+        "an": true,
+        "art": "extrusion",
+        "laenge": 0.4,
+        "neigung": 0,
+        "oben": 100,
+        "verdrehung": 0,
+        "winkel": 360,
+        "oberkante": "kreis",
+        "richtung": "hoch",
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 0,
+        "skizze": {
+         "punkte": [[0,0],[-2,-1.2],[2,-1.2],[2,1.2],[-2,1.2]],
+         "elemente": [{"art": "linie", "p": [1,2,-1], "r": 0, "hilf": false}, {"art": "linie", "p": [2,3,-1], "r": 0, "hilf": false}, {"art": "linie", "p": [3,4,-1], "r": 0, "hilf": false}, {"art": "linie", "p": [4,1,-1], "r": 0, "hilf": false}, {"art": "linie", "p": [1,3,-1], "r": 0, "hilf": true}],
+         "bedingungen": [{"art": "waagerecht", "a": [0,-1,-1], "wert": 0}, {"art": "lotrecht", "a": [1,-1,-1], "wert": 0}, {"art": "waagerecht", "a": [2,-1,-1], "wert": 0}, {"art": "lotrecht", "a": [3,-1,-1], "wert": 0}, {"art": "mitte", "a": [0,4,-1], "wert": 0}, {"art": "laenge", "a": [0,-1,-1], "wert": 4}, {"art": "laenge", "a": [1,-1,-1], "wert": 2.4}]
+        }
+       },
+       {
+        "name": "Bock",
+        "op": "plus",
+        "an": true,
+        "art": "extrusion",
+        "laenge": 1.2,
+        "neigung": 0,
+        "oben": 100,
+        "verdrehung": 0,
+        "winkel": 360,
+        "oberkante": "kreis",
+        "richtung": "vorn",
+        "x": 0,
+        "y": 0.6,
+        "z": 2,
+        "w": 0,
+        "skizze": {
+         "punkte": [[0,0],[-0.9,-1.6],[0.9,-1.6],[0.9,0],[-0.9,0]],
+         "elemente": [{"art": "linie", "p": [1,2,-1], "r": 0, "hilf": false}, {"art": "linie", "p": [2,3,-1], "r": 0, "hilf": false}, {"art": "bogen", "p": [0,3,4], "r": 0, "hilf": false}, {"art": "linie", "p": [4,1,-1], "r": 0, "hilf": false}],
+         "bedingungen": [{"art": "waagerecht", "a": [0,-1,-1], "wert": 0}, {"art": "lotrecht", "a": [1,-1,-1], "wert": 0}, {"art": "lotrecht", "a": [3,-1,-1], "wert": 0}, {"art": "tangente", "a": [1,2,-1], "wert": 0}, {"art": "tangente", "a": [3,2,-1], "wert": 0}, {"art": "radius", "a": [2,-1,-1], "wert": 0.9}, {"art": "hoehe", "a": [0,1,-1], "wert": 1.6}]
+        }
+       },
+       {
+        "name": "Bohrung",
+        "op": "minus",
+        "an": true,
+        "art": "extrusion",
+        "laenge": 2,
+        "neigung": 0,
+        "oben": 100,
+        "verdrehung": 0,
+        "winkel": 360,
+        "oberkante": "kreis",
+        "richtung": "vorn",
+        "x": 0,
+        "y": 1,
+        "z": 2,
+        "w": 0,
+        "skizze": {
+         "punkte": [[0,0]],
+         "elemente": [{"art": "kreis", "p": [0,-1,-1], "r": 0.5, "hilf": false}],
+         "bedingungen": [{"art": "radius", "a": [0,-1,-1], "wert": 0.5}]
+        }
+       },
+       {
+        "name": "Schraubenlöcher",
+        "op": "minus",
+        "an": true,
+        "art": "extrusion",
+        "laenge": 0.8,
+        "neigung": 0,
+        "oben": 100,
+        "verdrehung": 0,
+        "winkel": 360,
+        "oberkante": "kreis",
+        "richtung": "hoch",
+        "x": 0,
+        "y": 0,
+        "z": -0.2,
+        "w": 0,
+        "skizze": {
+         "punkte": [[0,0],[-1.5,0],[1.5,0]],
+         "elemente": [{"art": "kreis", "p": [1,-1,-1], "r": 0.2, "hilf": false}, {"art": "kreis", "p": [2,-1,-1], "r": 0.2, "hilf": false}],
+         "bedingungen": [{"art": "hoehengleich", "a": [0,1,-1], "wert": 0}, {"art": "hoehengleich", "a": [0,2,-1], "wert": 0}, {"art": "breite", "a": [1,0,-1], "wert": 1.5}, {"art": "breite", "a": [0,2,-1], "wert": 1.5}, {"art": "radius", "a": [0,-1,-1], "wert": 0.2}, {"art": "gleich", "a": [0,1,-1], "wert": 0}]
+        }
+       }
+      ],
+      "jetzt": 1
+     },
+     "varianten": [
+      {
+       "name": "Lagerbock",
+       "zustand": {}
+      },
+      {
+       "name": "Leer anfangen",
+       "zustand": {
+        "koerper": [
+         {
+          "name": "",
+          "op": "plus",
+          "an": true,
+          "art": "extrusion",
+          "laenge": 1,
+          "neigung": 0,
+          "oben": 100,
+          "verdrehung": 0,
+          "winkel": 360,
+          "oberkante": "kreis",
+          "richtung": "hoch",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 0,
+          "skizze": {
+           "punkte": [[0,0]],
+           "elemente": [],
+           "bedingungen": []
+          }
+         }
+        ],
+        "jetzt": 0
+       }
+      },
+      {
+       "name": "Leer in Millimetern",
+       "zustand": {
+        "koerper": [
+         {
+          "name": "",
+          "op": "plus",
+          "an": true,
+          "art": "extrusion",
+          "laenge": 10,
+          "neigung": 0,
+          "oben": 100,
+          "verdrehung": 0,
+          "winkel": 360,
+          "oberkante": "kreis",
+          "richtung": "hoch",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 0,
+          "skizze": {
+           "punkte": [[0,0]],
+           "elemente": [],
+           "bedingungen": []
+          }
+         }
+        ],
+        "jetzt": 0,
+        "einheit": "mm"
+       }
+      },
+      {
+       "name": "Rohrleitung",
+       "zustand": {
+        "koerper": [
+         {
+          "name": "Rohr",
+          "op": "plus",
+          "an": true,
+          "art": "bahn",
+          "laenge": 1,
+          "neigung": 0,
+          "oben": 100,
+          "verdrehung": 0,
+          "winkel": 360,
+          "oberkante": "kreis",
+          "richtung": "hoch",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 0,
+          "skizze": {
+           "punkte": [[0,0]],
+           "elemente": [{"art": "kreis", "p": [0,-1,-1], "r": 0.3, "hilf": false}, {"art": "kreis", "p": [0,-1,-1], "r": 0.22, "hilf": false}],
+           "bedingungen": [{"art": "radius", "a": [0,-1,-1], "wert": 0.3}, {"art": "radius", "a": [1,-1,-1], "wert": 0.22}]
+          },
+          "bahn": {
+           "punkte": [[0,0],[0,2],[1,2],[1,3],[4,3]],
+           "elemente": [{"art": "linie", "p": [0,1,-1], "r": 0, "hilf": false}, {"art": "bogen", "p": [2,3,1], "r": 0, "hilf": false}, {"art": "linie", "p": [3,4,-1], "r": 0, "hilf": false}],
+           "bedingungen": [{"art": "lotrecht", "a": [0,-1,-1], "wert": 0}, {"art": "waagerecht", "a": [2,-1,-1], "wert": 0}, {"art": "tangente", "a": [0,1,-1], "wert": 0}, {"art": "tangente", "a": [2,1,-1], "wert": 0}, {"art": "radius", "a": [1,-1,-1], "wert": 1}, {"art": "laenge", "a": [0,-1,-1], "wert": 2}, {"art": "laenge", "a": [2,-1,-1], "wert": 3}]
+          }
+         },
+         {
+          "name": "Flansch",
+          "op": "plus",
+          "an": true,
+          "art": "extrusion",
+          "laenge": 0.2,
+          "neigung": 0,
+          "oben": 100,
+          "verdrehung": 0,
+          "winkel": 360,
+          "oberkante": "kreis",
+          "richtung": "vorn",
+          "x": 0,
+          "y": 0.2,
+          "z": 0,
+          "w": 0,
+          "skizze": {
+           "punkte": [[0,0]],
+           "elemente": [{"art": "kreis", "p": [0,-1,-1], "r": 0.55, "hilf": false}],
+           "bedingungen": [{"art": "radius", "a": [0,-1,-1], "wert": 0.55}]
+          }
+         },
+         {
+          "name": "Durchlass",
+          "op": "minus",
+          "an": true,
+          "art": "extrusion",
+          "laenge": 0.6,
+          "neigung": 0,
+          "oben": 100,
+          "verdrehung": 0,
+          "winkel": 360,
+          "oberkante": "kreis",
+          "richtung": "vorn",
+          "x": 0,
+          "y": 0.4,
+          "z": 0,
+          "w": 0,
+          "skizze": {
+           "punkte": [[0,0]],
+           "elemente": [{"art": "kreis", "p": [0,-1,-1], "r": 0.22, "hilf": false}],
+           "bedingungen": [{"art": "radius", "a": [0,-1,-1], "wert": 0.22}]
+          }
+         }
+        ],
+        "jetzt": 0
+       }
+      }
+     ]
+    },
     {
      "station": "werkstatt",
      "titel": "Frei bauen",

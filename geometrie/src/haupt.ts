@@ -33,14 +33,14 @@ function auswahl(): void {
   haupt.className = 'auswahl';
   haupt.replaceChildren(el('h1', { tabIndex: -1 }, satz.ueberschrift ?? satz.titel), satz.text ? el('p.gross', null, satz.text) : '', ...satz.kapitel.map(k => el('section', null, el('h2', null, k.titel), k.text ? el('p', null, k.text) : null, el('ul.karten', null, ...k.blaetter.map(b => {
     const s = STATIONEN.get(b.station)!, n = ++nr, f = da.includes(schluessel(b));
-    return el('li', null, bild(b.station, !!(b.zustand?.vorlage as unknown[] | undefined)?.length), el('h3', null, el('a', { href: `#${n}` }, b.titel ?? s.titel)), el('p', null, b.kurz ?? s.kurz), f ? el('p.erledigt', null, zeichen(HAKEN), 'Aufgaben geschafft') : null);
+    return el('li', null, bild(b.station === 'ziehen' && b.zustand?.koerper ? 'skizze' : b.station, !!(b.zustand?.vorlage as unknown[] | undefined)?.length), el('h3', null, el('a', { href: `#${n}` }, b.titel ?? s.titel)), el('p', null, b.kurz ?? s.kurz), f ? el('p.erledigt', null, zeichen(HAKEN), 'Aufgaben geschafft') : null);
   })))));
 }
 
 function blattZeigen(nr: number): void {
   const { b, kapitel } = blaetter[nr], s = STATIONEN.get(b.station)!, titel = b.titel ?? s.titel;
   ort.textContent = titel; document.title = `${titel} · Geometrie-Labor`;
-  const merker = `${satz.titel}|${schluessel(b)}`, frei = s.id === 'werkstatt' && !b.aufgaben?.length;
+  const merker = `${satz.titel}|${schluessel(b)}`, frei = !!s.merkt && !b.aufgaben?.length;
   let z: Zustand = zustandLesen(s, frei ? arbeit().zustand[merker] ?? b.zustand : b.zustand);
   const zurueck: string[] = [];
   // 0: losgelassen, 1: gedrückt, 2: gedrückt und schon festgehalten
@@ -161,7 +161,7 @@ satzknopf.onclick = () => {
     : [el('button.still', { type: 'button', onclick: () => { dozent(true); malen(); } }, 'Dozentenmodus einschalten')]));
   malen();
   d.append(el('h2', null, 'Inhalte'), el('p', null, 'Gerade offen: ', el('b', null, satz.titel)), el('div.reihe', null, el('label.knopf', null, 'Datei öffnen', datei), el('button.knopf.zweit', { type: 'button', onclick: () => { zu(); einsetzen(lesen(beispiel, WERTE)); } }, 'Grundlagen')),
-    el('p.leise', null, 'Dieser Browser merkt sich, welche Aufgaben du geschafft hast, und deine Arbeit in der Werkstatt.'), el('button.still', { type: 'button', onclick: () => { vergessen(); zu(); zeigen(); } }, 'Fortschritt löschen'), lehrende, el('div.reihe.ende', null, el('button.knopf.zweit', { type: 'button', onclick: zu }, 'Schließen')));
+    el('p.leise', null, 'Dieser Browser merkt sich, welche Aufgaben du geschafft hast, und deine Arbeit in der Werkstatt. Der Zugang zur KI bleibt davon unberührt.'), el('button.still', { type: 'button', onclick: () => { vergessen(); zu(); zeigen(); } }, 'Fortschritt löschen'), lehrende, el('div.reihe.ende', null, el('button.knopf.zweit', { type: 'button', onclick: zu }, 'Schließen')));
   d.onclose = () => d.remove();
   document.body.append(d); d.showModal();
 };

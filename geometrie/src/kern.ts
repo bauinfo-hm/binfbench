@@ -54,10 +54,8 @@ export function ausNetz(n: INetz): Koerper {
   offen.push(k);
   return k;
 }
-export function profil(p: V2[]): Flaeche {
-  const f = K.CrossSection.evenOdd(p);
-  return f;
-}
+/** Ein Umriss oder mehrere. Liegt einer in einem anderen, ist er ein Loch. */
+export const profil = (p: V2[] | V2[][]): Flaeche => K.CrossSection.evenOdd(p as V2[][]);
 export const volumen = (n: INetz): number => n.dreiecke.reduce((s, [a, b, c]) => s + punkt(n.ecken[a], kreuz(n.ecken[b], n.ecken[c])), 0) / 6;
 export const oberflaeche = (n: INetz): number => n.dreiecke.reduce((s, [a, b, c]) => s + Math.hypot(...kreuz(minus(n.ecken[b], n.ecken[a]), minus(n.ecken[c], n.ecken[a]))), 0) / 2;
 

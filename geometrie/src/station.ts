@@ -19,12 +19,16 @@ export interface IStation<Z = Zustand> {
   kurz: string;
   /** Ohne 3D-Ansicht */
   flach?: boolean;
+  /** Ohne Aufgaben merkt sich der Browser, was hier entsteht. */
+  merkt?: boolean;
   start: Z;
   /** Wie ein Eintrag aussieht, wenn eine Liste am Anfang leer ist */
   muster?: Partial<Z>;
   felder: Partial<Record<keyof Z, Feld>>;
   /** Alles, was sich in Aufgaben prüfen lässt */
   werte: Record<string, IWert>;
+  /** Bringt einen Zustand aus einer fremden Datei in Ordnung, soweit das der Abgleich mit start nicht schon tut */
+  saeubern?(z: Z): Z;
   auf(h: Halter<Z>): ILaufend<Z>;
 }
 
@@ -48,10 +52,11 @@ export function passend<T>(vorlage: T, fremd: unknown, feld?: Feld): T {
 }
 export function zustandLesen(s: IStation, fremd: unknown): Zustand {
   const f = (fremd && typeof fremd === 'object' ? fremd : {}) as Zustand;
-  return Object.fromEntries(Object.entries(s.start).map(([k, v]) => {
+  const z = Object.fromEntries(Object.entries(s.start).map(([k, v]) => {
     const m = s.muster?.[k];
     return [k, f[k] === undefined ? structuredClone(v) : m !== undefined && Array.isArray(f[k]) ? passend(m, f[k]) : passend(structuredClone(v), f[k], s.felder[k])];
   }));
+  return s.saeubern ? s.saeubern(z) : z;
 }
 
 const SPIEL = 'M7 4l13 8-13 8z', HALT = 'M8 5v14M16 5v14';
@@ -84,10 +89,13 @@ export class Halter<Z = Zustand> {
     return this.eigenes(el('div.regler', null, el('label', { htmlFor: id }, f.name), a, e), wo);
   }
   wahl(k: keyof Z, wo: HTMLElement = this.seite): HTMLElement {
-    const f = this.station.felder[k] as Extract<Feld, { art: 'wahl' }>, name = `f${++nr}`;
-    const teile = Object.entries(f.werte).map(([w, t]) => {
-      const e = el('input', { type: 'radio', name, value: w, onchange: () => { this.anhalten(); this.aendern({ [k]: w } as Partial<Z>, true); } });
-      this.nachher(z => { e.checked = z[k] === w; });
+    return this.wahlFrei(this.station.felder[k] as Extract<Feld, { art: 'wahl' }>, z => z[k] as string, w => this.aendern({ [k]: w } as Partial<Z>, true), wo);
+  }
+  /** Eine Auswahl für einen Wert, der tiefer im Zustand steckt */
+  wahlFrei(f: Omit<Extract<Feld, { art: 'wahl' }>, 'art'>, lesen: (z: Z) => string, schreiben: (w: string) => void, wo: HTMLElement = this.seite): HTMLElement {
+    const name = `f${++nr}`, teile = Object.entries(f.werte).map(([w, t]) => {
+      const e = el('input', { type: 'radio', name, value: w, onchange: () => { this.anhalten(); schreiben(w); } });
+      this.nachher(z => { e.checked = lesen(z) === w; });
       return el('label', null, e, f.zeichen?.[w] ? zeichen(f.zeichen[w]) : null, el('span', null, t));
     });
     return this.eigenes(el('fieldset.wahl', null, el('legend', null, f.name), el('div', null, ...teile)), wo);
@@ -144,12 +152,13 @@ export class Halter<Z = Zustand> {
     this.nachher((z, w) => { c.textContent = text(z, w); });
     return this.eigenes(d);
   }
+  haken(ok: boolean | null): SVGElement { return zeichen(ok === null ? 'M6 12h12' : ok ? 'M5 13l4 4L19 7' : 'M6 6l12 12M18 6L6 18'); }
   /** Regeln oder Prüfungen mit Häkchen */
   pruefungen(liste: (z: Z, w: Werte) => [ok: boolean | null, name: string, text: string][]): HTMLElement {
     const u = el('ul.pruefungen');
     this.nachher((z, w) => u.replaceChildren(...liste(z, w).map(([ok, name, text]) => {
       const art = ok === null ? 'offen' : ok ? 'gut' : 'schlecht';
-      return el('li', { className: art }, zeichen(ok === null ? 'M6 12h12' : ok ? 'M5 13l4 4L19 7' : 'M6 6l12 12M18 6L6 18'), el('span', null, el('b', null, name, el('span.nurton', null, ok === null ? ' (offen)' : ok ? ' (in Ordnung)' : ' (Fehler)')), ` ${text}`));
+      return el('li', { className: art }, this.haken(ok), el('span', null, el('b', null, name, el('span.nurton', null, ok === null ? ' (offen)' : ok ? ' (in Ordnung)' : ' (Fehler)')), ` ${text}`));
     })));
     return this.eigenes(u);
   }

@@ -268,19 +268,22 @@ Unter https://bauinfo-hm.github.io/binfbench/ki/ probiert man KI selbst aus und 
 
 ## Geometrie-Labor
 
-Unter https://bauinfo-hm.github.io/binfbench/geometrie/ fasst man geometrische Modellierung an: an Ecken ziehen, Körper abziehen, Modelle aufschneiden und kaputt machen. Zu jedem Thema gehören eine Vermutung vorab, Aufgaben, die die Seite selbst erkennt, und ein Satz zum Mitnehmen. Alles rechnet auf dem eigenen Gerät, ohne Anmeldung.
+Unter https://bauinfo-hm.github.io/binfbench/geometrie/ fasst man geometrische Modellierung an: an Ecken ziehen, Körper abziehen, Modelle aufschneiden und kaputt machen. Zu jedem Thema gehören eine Vermutung vorab, Aufgaben, die die Seite selbst erkennt, und ein Satz zum Mitnehmen. Alles rechnet auf dem eigenen Gerät, ohne Anmeldung. Nur wer mit KI baut, schickt etwas hinaus, und zwar erst auf Klick.
 
 | Kapitel | Themen |
 |---|---|
 | Woraus besteht eine Form? | Ecken, Kanten und Flächen mit der echten Datei daneben, Rundungen aus Dreiecken, Kurven, freie Flächen |
-| Wie entsteht ein Körper? | Profile ziehen, drehen und entlangführen, Körper verbinden und abziehen, nach Vorlage bauen, Schnitt und Grundriss |
+| Wie entsteht ein Körper? | Skizzen mit Bedingungen und Maßen, Profile ziehen, drehen, entlangführen und überblenden, Körper verbinden und abziehen, nach Vorlage bauen, Schnitt und Grundriss |
 | Wo liegt etwas? | Reihenfolge beim Bewegen, Ketten von Lagen, Typ und Exemplar |
 | Was weiß das Modell? | Bauanleitung oder Netz, Regeln am Beispiel der Treppe, Netz, Würfel und Punktwolke im Vergleich |
-| Werkstatt | frei bauen, mitnehmen als STL, OBJ, IFC oder als Programm für OpenSCAD |
+| Werkstatt | mit KI bauen, frei konstruieren, aus Grundkörpern bauen, mitnehmen als STL, OBJ oder IFC |
 
+- **Skizzen:** Linien, Kreise und Bögen zeichnen und festlegen, was gelten soll, etwa parallel, tangential, symmetrisch oder 2,50 m lang. Ein Löser hält die Skizze zusammen, zeigt, was noch beweglich ist, und sagt bei einem Widerspruch, woran es liegt. Aus jeder Skizze wird ein Körper, und mehrere Körper lassen sich verbinden, abziehen und schneiden.
+- **Mit KI bauen:** beschreiben, was entstehen soll, Rückfragen anklicken, ansehen, ändern lassen. Nötig ist ein eigener Schlüssel, zum Beispiel von der GWDG, derselbe wie in den anderen Umgebungen. Ohne Schlüssel lässt sich der Auftrag in eine andere KI kopieren. Die KI liefert einen Bauplan aus Skizzen, keinen Code. Deshalb bleibt alles von Hand änderbar. Sie macht Fehler: Maße und Passungen vor dem Drucken prüfen.
+- **3D-Druck:** verkleinern oder in Originalgröße lassen, günstig hinlegen, Stand, Überhang und dünnste Stelle prüfen, als STL in Millimetern speichern. Die dünnste Stelle ist eine Stichprobe.
 - Themen, Reihenfolge, Startwerte, Fragen und Aufgaben stehen in einer Datei. Im Dozentenmodus lässt sie sich ohne Programmieren ändern, die Studierenden öffnen sie aus Moodle oder über einen Link.
 - Anleitung: [docs/lehrende.md](docs/lehrende.md#11-geometrie-labor). Dateiformat: [docs/nachschlagen.md](docs/nachschlagen.md#inhalte-für-das-geometrie-labor-json).
-- Grenzen: Die Werkstatt rechnet mit Netzen, Rundungen sind also fein geteilte Vielecke. Die IFC-Datei enthält das Ergebnis als Netz, nicht die Schritte. Grenzwerte wie bei der Treppe sind Beispiele für den Unterricht und ersetzen keine Norm.
+- Grenzen: Gerechnet wird mit Netzen, Rundungen sind also fein geteilte Vielecke. Die IFC-Datei enthält das Ergebnis als Netz, nicht die Schritte. Grenzwerte wie bei der Treppe sind Beispiele für den Unterricht und ersetzen keine Norm.
 
 ## Helles und dunkles Design
 

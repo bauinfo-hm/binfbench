@@ -45,6 +45,7 @@ node tests/hilfe.mjs
 node tests/lektion.mjs
 node tests/umfrage.mjs
 node tests/ki-bilder.mjs
+node tests/skizze.mjs
 python tests/raspbot.py
 ```
 
@@ -232,6 +233,11 @@ Liegt in `geometrie/`, gebaut mit Vite und TypeScript, und landet in `dist/geome
 | `stationen/` | ein Werkzeug je Datei, Liste in `index.ts` |
 | `kern.ts` | Manifold: Körper rechnen, Netze holen, OBJ und STL schreiben. Immer innerhalb von `rechnen()`, das gibt den Speicher wieder frei. |
 | `buehne.ts`, `brett.ts` | 3D-Ansicht mit Griffen, Zeichenfläche |
+| `skizze.ts` | Skizzen und der Löser für Bedingungen, ohne Oberfläche, geprüft von `tests/skizze.mjs` |
+| `skizzenbrett.ts` | Zeichenfläche für Skizzen |
+| `formung.ts` | aus Skizzen werden Körper, und die werden verrechnet |
+| `kiplan.ts`, `stationen/ki.ts` | Bauplan der KI lesen, prüfen und zurückgeben, Gespräch und Oberfläche |
+| `druck.ts`, `mitnehmen.ts` | für den 3D-Druck prüfen, Dateien speichern |
 | `ifc.ts` | schreibt IFC4 |
 | `bilder.ts` | Bilder der Karten |
 | `erstellen.ts` | Inhalte zusammenstellen (nur Dozentenmodus, lädt erst dann) |
@@ -239,6 +245,8 @@ Liegt in `geometrie/`, gebaut mit Vite und TypeScript, und landet in `dist/geome
 - **Neue Station:** Datei in `stationen/` mit `start`, `felder`, `werte` und `auf()`, Eintrag in `index.ts`, Bild in `bilder.ts`. Startzustand, Dozentenmodus und prüfbare Ziele gehen damit von selbst.
 - Inhaltliches gehört in `public/beispiele/grundlagen.json`, nicht in den Code. Wer dort eine Aufgabe ändert, trägt in `tests/geometrie.spec.mjs` auch die Lösung nach. So ist sicher, dass sie lösbar ist.
 - Was aus einer fremden Datei kommt, geht durch `lesen()` und `zustandLesen()` und nur als Text auf die Seite.
+- **Löser:** Jede Bedingung ist eine Gleichung, die null werden muss. Gauß-Newton verschiebt dabei so wenig wie möglich, der Rang der Ableitungen ergibt die Freiheiten. Eine neue Bedingung ist ein Eintrag in `BEDINGUNGEN` und ein Zweig in `gleichungen()`.
+- **KI:** Sie antwortet mit JSON nach `anweisung()` in `kiplan.ts`. Code führt die Seite nie aus. `ausPlan()` begrenzt Zahlen und Längen, `maengel()` rechnet nach und gibt Fehler höchstens zweimal zurück. Anbieter und Schlüssel stehen für alle Umgebungen in `extensions/ki-fragen/src/anbieter.ts`.
 - Umrisse für `extrude` laufen gegen den Uhrzeiger, sonst kommt ein leerer Körper heraus.
 
 ## KI erleben
