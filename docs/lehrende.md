@@ -40,6 +40,10 @@ Leg die `.ifc`-Datei in denselben Ordner wie die Lektion und hol im Schritt „I
 
 Beim Vorführen steht das Modell neben dem Notebook. Was du drehst, schneidest oder misst, ist sofort auch auf dem Beamer zu sehen, samt Legende. Die Eigenschaften eines Bauteils siehst nur du. Studierende bekommen weiter nur ein Notebook, das Modell steckt darin (zusammen gepackt höchstens 8 MB, in der Live-Runde 5 MB). Große Modelle machen das Notebook spürbar langsamer beim Speichern.
 
+### „Bilder erkennen“ in einem Schritt
+
+Hol im Schritt „KI: Bilder erkennen“ dazu. Ohne weitere Angabe läuft das Beispiel mit den Rissen im Beton, ein eigener Fotosatz liegt als `.json` neben der Lektion. Mit „Anfang einstellen …“ gehst du so weit, wie der Schritt beginnen soll, zum Beispiel bis zur fertig trainierten KI. Lässt du das weg, macht der Schritt dort weiter, wo der davor aufgehört hat. Auf dem Beamer ist dieselbe Station zu sehen wie bei dir.
+
 **Für den Anfang reichen drei Arten von Schritten:**
 
 | Art | Wofür | Was du einträgst |

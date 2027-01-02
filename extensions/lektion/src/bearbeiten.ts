@@ -11,7 +11,9 @@ import { el, herunterladen, knopf, satz, symbol, bildknopf } from './bau.ts';
 import { beiWechsel, istDozent, schalten } from './dozent.ts';
 import { ARTEN, type Art, artName, type ILektion, type ISchritt, type ITabelle, type IVerweis, einsetzen, fertigerCode, finden, type IKopie, leeresSkript, lesen, textAus, wiederholen, mitnehmen, MIT_LOESUNG, modelleVon, ohneNotizen, quelltext, schreiben, verloren, verweis, zusammenbauen } from './format.ts';
 import { teilen, umschalten } from './luecken.ts';
-import { einstellen, MODELLE, modellHolen, modelleBeilegen, modelleIn, VORGABE, WERKZEUGE } from './modell.ts';
+import { ANWENDUNGEN, Anwendungsfenster } from './anwendung.ts';
+import { einstellen } from './fenster.ts';
+import { dateienIn, modellEinstellen, MODELLE, modellHolen, modelleBeilegen, VORGABE, WERKZEUGE } from './modell.ts';
 import { DATENBANK, istSql, quelleZu, sqlAus } from './sql.ts';
 import { LEER } from './uebungen.ts';
 
@@ -57,6 +59,7 @@ export class LektionSeite extends Widget {
   private grund = '';
   /** IFC-Dateien im selben Ordner */
   private ifc: string[] = [];
+  private json: string[] = [];
   private offen = -1;
   private bearbeiten = false;
   /** Angaben, die im offenen Schritt dazugenommen, aber noch leer sind */
@@ -95,7 +98,7 @@ export class LektionSeite extends Widget {
         this.grund = (fehler as Error).message;
         return null;
       });
-      this.ifc = await modelleIn(this.contents, PathExt.dirname(this.context.path)).catch(() => []);
+      [this.ifc, this.json] = await Promise.all([/\.ifc$/i, /\.json$/i].map(e => dateienIn(this.contents, PathExt.dirname(this.context.path), e).catch(() => [])));
       if (!this.isDisposed) {
         this.malen();
       }
@@ -423,7 +426,10 @@ export class LektionSeite extends Widget {
             return m ? { zeile: Number(m[1]), text: m[2] } : { text: z };
           })), 4, 'Eine Zeile je Erklärung, sie erscheinen einzeln. Mit „3: Text“ wird dabei Zeile 3 des Codes hervorgehoben.')]);
     }
-    if (this.ifc.length || s.modell) {
+    if (!s.modell || s.anwendung) {
+      angabe('KI: Bilder erkennen', s.anwendung, () => [this.anwendung(s, neuMalen)]);
+    }
+    if ((this.ifc.length && !s.anwendung) || s.modell) {
       angabe('IFC-Modell', s.modell, () => [this.modell(s, neuMalen)]);
     }
     angabe('Varianten', s.varianten?.length, () => [this.varianten(s)]);
@@ -487,6 +493,47 @@ export class LektionSeite extends Widget {
     };
   }
 
+  private anwendung(s: ISchritt, neuMalen: () => void): HTMLElement {
+    if (!s.anwendung) {
+      s.anwendung = { name: 'ki-bilder' };
+      this.speichern();
+    }
+    const a = s.anwendung;
+    const { beispielName } = ANWENDUNGEN[a.name];
+    const wahl = el('select');
+    wahl.append(new Option(beispielName, ''), ...[...new Set([...this.json, ...(a.datei ? [a.datei] : [])])].map(n => new Option(this.json.includes(n) ? n : `${n} (fehlt im Ordner)`, n)));
+    wahl.value = a.datei ?? '';
+    wahl.addEventListener('change', () => {
+      a.datei = wahl.value || undefined;
+      delete a.start; // Was die KI gelernt hat, gehört zum bisherigen Fotosatz.
+      neuMalen();
+    });
+    const stellen = async () => {
+      let f: Anwendungsfenster;
+      const start = await einstellen(k => {
+        f = new Anwendungsfenster(a.name, modellHolen(this.contents, PathExt.dirname(this.context.path), null), k);
+        void f.zeigen(a);
+        return f;
+      }, 'Geh so weit, wie der Schritt beginnen soll. Was die KI bis dahin gelernt hat, ist dann schon da.', 'So beginnt der Schritt', () => f.lesen());
+      if (start) {
+        a.start = start;
+        neuMalen();
+      }
+    };
+    return el('fieldset', 'binf-lektion-modellwahl', el('legend', '', 'KI: Bilder erkennen'),
+      el('label', '', 'Fotosatz', wahl, el('small', '', 'Einen eigenen erstellst du unter „KI erleben“, „Bilder erkennen“. Leg die Datei neben die Lektion.')),
+      el('div', 'binf-lektion-leiste', knopf(a.start ? 'Anfang ändern …' : 'Anfang einstellen …', stellen), el('span', '', a.start ? 'Gespeichert: So beginnt der Schritt.' : 'Noch keiner: Es geht dort weiter, wo der Schritt davor aufgehört hat.'),
+        ...(a.start ? [knopf('Entfernen', () => {
+          delete a.start;
+          neuMalen();
+        }, '', 'Der Schritt macht dort weiter, wo der davor aufgehört hat')] : [])),
+      el('div', 'binf-lektion-leiste', knopf('Anwendung aus dem Schritt nehmen', () => {
+        delete s.anwendung;
+        this.dazu.delete('KI: Bilder erkennen');
+        neuMalen();
+      })));
+  }
+
   private modell(s: ISchritt, neuMalen: () => void): HTMLElement {
     const gewaehlt = modelleVon(s);
     const haken = (text: string, an: boolean, setzen: (an: boolean) => void, hilfe = '') => {
@@ -510,7 +557,7 @@ export class LektionSeite extends Widget {
     }, this.ifc.includes(n) ? '' : 'Diese Datei fehlt im Ordner der Lektion.')))];
     if (gewaehlt.length) {
       const oeffnen = async (suchen: boolean) => {
-        const ergebnis = await einstellen(modellHolen(this.contents, PathExt.dirname(this.context.path), null),
+        const ergebnis = await modellEinstellen(modellHolen(this.contents, PathExt.dirname(this.context.path), null),
           { modelle: gewaehlt, ansicht: suchen ? { ...(s.ansicht ?? { ifcAnsicht: 1 }), auswahl: s.gesucht } : s.ansicht, werkzeuge: [] }, suchen);
         if (ergebnis) {
           suchen ? (s.gesucht = ergebnis.auswahl) : (s.ansicht = ergebnis.ansicht);

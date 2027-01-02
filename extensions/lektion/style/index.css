@@ -271,6 +271,7 @@ body.binf-publikum { position: fixed; inset: 0; display: flex; flex-direction: c
 .binf-publikum-seite { flex: 0 0 34%; overflow: auto; border-left: 1px solid var(--jp-border-color2); }
 .binf-publikum-seite[hidden] { display: none; }
 .binf-publikum-seite.binf-mit-modell { flex-basis: 58%; overflow: hidden; }
+.binf-publikum-seite iframe { display: block; width: 100%; height: 100%; border: 0; }
 .binf-publikum-seite video { display: block; width: 100%; height: 100%; object-fit: contain; }
 .binf-publikum-seite.binf-mit-modell { position: relative; }
 .binf-publikum-legende { position: absolute; left: 0; bottom: 0; max-height: 100%; margin: 0; padding: .5em .8em; overflow: hidden; background: var(--jp-layout-color1); color: var(--jp-ui-font-color1); font-size: 1.1em; list-style: none; }
@@ -285,6 +286,7 @@ body.binf-publikum { position: fixed; inset: 0; display: flex; flex-direction: c
 .binf-lektion .jp-Notebook.binf-mit-modell.binf-modell-schmal { --binf-modell-breite: 40%; }
 .binf-lektion .jp-Notebook.binf-mit-modell > .jp-WindowedPanel-outer { max-width: calc(100% - var(--binf-modell-breite)); }
 .jp-Notebook.binf-mit-modell > .binf-db, .jp-Notebook:not(.binf-mit-modell) > .binf-modell { display: none; }
+.jp-Notebook > .binf-modell[hidden] { display: none; }
 .binf-modell { display: flex; flex-direction: column; box-sizing: border-box; background: var(--jp-layout-color1); color: var(--jp-ui-font-color1); font: 14px/1.4 var(--jp-ui-font-family); }
 .jp-Notebook > .binf-modell { position: absolute; z-index: 5; inset: 0 0 0 auto; width: var(--binf-modell-breite); border-left: 1px solid var(--jp-border-color2); }
 .binf-modell iframe { flex: 1; min-height: 0; width: 100%; border: 0; }
@@ -302,7 +304,7 @@ body.binf-publikum { position: fixed; inset: 0; display: flex; flex-direction: c
 .binf-modell-einstellen::backdrop { background: rgb(0 0 0 / 50%); }
 .binf-modell-einstellen .binf-modell { height: 100%; }
 .binf-lektion-modellwahl { display: grid; gap: 12px; }
-.binf-lektion-seite .binf-lektion-modellwahl label { display: flex; align-items: baseline; gap: 8px; font-weight: 400; }
+.binf-lektion-seite .binf-lektion-modellwahl label:has(> input) { display: flex; align-items: baseline; gap: 8px; font-weight: 400; }
 .binf-lektion-seite .binf-lektion-modellwahl input { width: auto; }
 .binf-lektion-seite label.binf-lektion-schalter { display: flex; align-items: baseline; gap: 8px; }
 .binf-lektion-seite label.binf-lektion-schalter input { width: auto; }

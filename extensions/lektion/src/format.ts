@@ -57,6 +57,13 @@ export interface IAnsicht {
   auswahl?: string[];
   [feld: string]: unknown;
 }
+export interface IAnwendung {
+  name: string;
+  /** Datei aus demselben Ordner. Ohne sie das mitgelieferte Beispiel */
+  datei?: string;
+  /** Womit der Schritt beginnt. Das Format gehört der Anwendung. */
+  start?: object;
+}
 export interface ISchritt {
   art: Art;
   titel: string;
@@ -89,6 +96,8 @@ export interface ISchritt {
   werkzeuge?: string[];
   /** GlobalIds der Bauteile, die man finden soll */
   gesucht?: string[];
+  /** Anwendung neben dem Schritt, statt eines IFC-Modells */
+  anwendung?: IAnwendung;
   /** Bis zum Aufdecken unsichtbar */
   loesung?: IVerweis[];
   pruefungen?: IPruefung[];
@@ -149,7 +158,11 @@ export interface IArbeit {
   gelaufen?: string[];
 }
 
+/** Muss zu ANWENDUNGEN in anwendung.ts passen */
+export const APPS = ['ki-bilder'];
 export const modelleVon = (s: { modell?: string | string[] }): string[] => [s.modell ?? []].flat();
+/** Alle Dateien, die ein Schritt außer dem Notebook braucht */
+export const dateienVon = (s: Pick<ISchritt, 'modell' | 'anwendung'>): string[] => [...modelleVon(s), ...(s.anwendung?.datei ? [s.anwendung.datei] : [])];
 export const quelltext = (zelle: Pick<ICell, 'source'>): string => [zelle.source].flat().join('');
 const anfang = (text: string): string => text.trim().split('\n')[0].trim().slice(0, 80);
 export const verweis = (zellen: ICell[], i: number): IVerweis => ({ zelle: i + 1, beginnt: anfang(quelltext(zellen[i])) });
@@ -194,6 +207,13 @@ export function lesen(text: string): ILektion {
     if (!(s.erklaerungen ?? []).every?.((e: any) => typeof e?.text === 'string')) falsch('Zu jeder Erklärung gehört „text“.');
     if (!(s.varianten ?? []).every?.((v: any) => typeof v?.name === 'string' && typeof v.code === 'string')) falsch('Zu jeder Variante gehören „name“ und „code“.');
     if (!texte([s.modell ?? []].flat()) || ![s.modell ?? []].flat().every((m: string) => /^[^/\\]+\.ifc$/i.test(m))) falsch('„modell“ ist der Name einer IFC-Datei aus demselben Ordner oder eine Liste davon.');
+    if (s.anwendung !== undefined) {
+      const a = s.anwendung;
+      if (!APPS.includes(a?.name)) falsch(`Die Anwendung „${a?.name}“ kennt diese BINF Bench nicht. Möglich: ${APPS.join(', ')}.`);
+      if (a.datei !== undefined && !/^[^/\\]+\.json$/i.test(a.datei)) falsch('„datei“ ist der Name einer JSON-Datei aus demselben Ordner.');
+      if (a.start !== undefined && (!a.start || typeof a.start !== 'object')) falsch('„start“ ist ein gespeicherter Anfang aus der Anwendung.');
+      if (s.modell) falsch('Ein Schritt zeigt ein IFC-Modell oder eine Anwendung, nicht beides.');
+    }
     if (!texte(s.werkzeuge ?? []) || !texte(s.gesucht ?? [])) falsch('„werkzeuge“ und „gesucht“ sind Listen von Texten.');
     if (s.ansicht && typeof s.ansicht !== 'object') falsch('„ansicht“ ist eine gespeicherte Ansicht aus dem Modellfenster.');
     if (!texte(s.hinweise ?? [])) falsch('„hinweise“ ist eine Liste von Texten.');
@@ -311,7 +331,7 @@ export function zusammenbauen(lektion: ILektion, notebook: INotebookContent, ken
       neu(i, 'code', leer, 'aufgabe');
     }
     // Wer im Modell sucht, braucht keine leere Zelle dazu.
-    const selbst = !!s.start || (s.art === 'loesen' && (!s.modell || !!loesungCode));
+    const selbst = !!s.start || (s.art === 'loesen' && (!(s.modell || s.anwendung) || !!loesungCode));
     if (selbst) {
       neu(i, 'code', s.start || (sql ? '-- Dein SQL\n' : '# Dein Code\n'), 'aufgabe');
     }

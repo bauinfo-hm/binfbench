@@ -6,6 +6,7 @@ import { CodeCell } from '@jupyterlab/cells';
 import type { CodeMirrorEditor } from '@jupyterlab/codemirror';
 
 import type { Ablauf } from './ablauf.ts';
+import { Anwendungsfenster, Anwendungsspiegel } from './anwendung.ts';
 import { el, knopf } from './bau.ts';
 import type { IBildschirm } from './bildschirme.ts';
 import { gegenpunkt, type Paar } from './gleichlauf.ts';
@@ -371,11 +372,24 @@ export class Publikum {
     this.zusatz?.(d);
     const bank = this.ablauf.datenbank?.node ?? document.getElementById('binf-werkbank');
     const seite = d.querySelector<HTMLElement>('.binf-publikum-seite')!;
-    const { modell } = this.ablauf;
-    seite.classList.toggle('binf-mit-modell', !!modell);
-    if (modell) {
+    const { fenster } = this.ablauf;
+    seite.classList.toggle('binf-mit-modell', !!fenster);
+    if (this.spiegel && this.spiegel.quelle !== fenster) {
+      this.spiegel.weg();
+      this.spiegel = null;
+    }
+    if (fenster) {
       seite.hidden = false;
-      this.modellSpiegeln(seite, modell);
+      if (fenster instanceof Anwendungsfenster) {
+        if (!this.spiegel || !this.spiegel.rahmen.isConnected) {
+          this.spiegel?.weg();
+          this.spiegel = new Anwendungsspiegel(fenster, w);
+          seite.replaceChildren(this.spiegel.rahmen);
+        }
+        void this.spiegel.angleichen();
+      } else {
+        this.modellSpiegeln(seite, fenster);
+      }
     } else {
       seite.hidden = !bank?.offsetParent || bank.dataset.sicht === 'aus';
       seite.classList.toggle('binf-mit-db', !!this.ablauf.datenbank);
@@ -387,6 +401,8 @@ export class Publikum {
     this.einpassen(d, halter);
     this.angleichen();
   }
+
+  private spiegel: Anwendungsspiegel | null = null;
 
   /** Das Modell kommt als laufendes Bild vom Fenster der Lehrperson. Ein zweites Mal geladen wird es nicht. */
   private modellSpiegeln(seite: HTMLElement, modell: Modellfenster): void {

@@ -139,6 +139,8 @@ dialog h2 { font-size:26px; font-weight:400; } dialog h3 { margin:20px 0 6px; fo
   .lernen { grid-template-columns:1fr; gap:20px; } #wand { --k:calc((100vw - 48px - 75px)/16); }
   .zwei { gap:24px; }
 }
+/* Neben einem Schritt einer Lektion ist es so schmal: Zeichen über das Wort, sonst überlappen sie. */
+@media (max-width:900px) { nav button { flex-direction:column; gap:2px; justify-content:center; font-size:14px; } }
 @media (max-width:700px) {
   body { font-size:16px; } header,nav,main,footer { padding-left:16px; padding-right:16px; }
   .zwei,.innen,.unten,.merken { grid-template-columns:1fr; gap:18px; }

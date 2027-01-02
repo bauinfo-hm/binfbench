@@ -11,6 +11,7 @@ import { el, knopf, satz, symbol } from './bau.ts';
 import { beiWechsel, istDozent } from './dozent.ts';
 import { type Art, artName, type IAnsicht, type IArbeit, type IArbeitsschritt, MERKMAL, modelleVon, type Stufe, stufen } from './format.ts';
 import { vornMarkieren, zeileAn, zeileHolen, zeileInsBild, zeileZeigen } from './marke.ts';
+import { Anwendungsfenster } from './anwendung.ts';
 import { auswahlPruefen, modellHolen, Modellfenster, VORGABE } from './modell.ts';
 import { ersetzen, fuellen, inhalt, type IOffen, istLeer, lueckeFinden } from './luecken.ts';
 import { gefuellte, auskommentieren, type ICode, type IOrt, type IStand, type IVorn, type Basis, einkommentieren, ginge, mischen, nummerieren, schluessel, unterschied } from './stand.ts';
@@ -74,8 +75,9 @@ export class Ablauf {
   private sql: ISqlSeite | null = null;
   private sqlBereit: Promise<void> = Promise.resolve();
   private modellfenster: Modellfenster | null = null;
-  /** Was im Modellfenster gerade gezeigt wird: Schritt und ob aufgelöst ist */
-  private modellstand = '';
+  private anwendungen = new Map<string, Anwendungsfenster>();
+  /** Was im Fenster gerade gezeigt wird: Schritt und ob aufgelöst ist */
+  private seitenstand = '';
   private gesuchtOffen = false;
   private innen = el('div', 'binf-lektion-innen');
 
@@ -181,41 +183,57 @@ export class Ablauf {
     void panel.revealed.then(() => panel.isDisposed || this.zeigen());
   }
 
-  // ---- Modell -------------------------------------------------------------------------
+  // ---- Fenster neben dem Schritt -------------------------------------------------------------------------
 
-  /** Das Modellfenster, solange der Schritt ein Modell hat */
-  get modell(): Modellfenster | null {
-    return this.modellstand ? this.modellfenster : null;
+  /** Das Fenster neben dem Schritt, solange er eines hat */
+  get fenster(): Modellfenster | Anwendungsfenster | null {
+    return this.seitenstand ? (this.schritt?.anwendung ? this.anwendungen.get(this.schritt.anwendung.name)! : this.modellfenster) : null;
   }
-  private modellZeigen(): void {
+  private fensterZeigen(): void {
     const { schritt: s, panel } = this;
     const modelle = s && !this.aus ? modelleVon(s) : [];
+    const anwendung = s && !this.aus && !modelle.length ? s.anwendung : undefined;
     const halter = panel.content.node;
-    halter.classList.toggle('binf-mit-modell', !!modelle.length);
-    if (!s || !modelle.length) {
-      this.modellstand = '';
+    halter.classList.toggle('binf-mit-modell', !!(modelle.length || anwendung));
+    if (this.modellfenster) {
+      this.modellfenster.node.hidden = !modelle.length;
+    }
+    this.anwendungen.forEach((f, name) => (f.node.hidden = name !== anwendung?.name));
+    if (!s || (!modelle.length && !anwendung)) {
+      this.seitenstand = '';
       return;
     }
-    if (!this.modellfenster) {
-      const breite = knopf('Schmaler', () => {
-        breite.textContent = halter.classList.toggle('binf-modell-schmal') ? 'Breiter' : 'Schmaler';
+    const einbauen = <T extends Modellfenster | Anwendungsfenster>(bauen: (holen: (name: string) => Promise<Blob>, knoepfe: HTMLElement[]) => T, text: string, zurueck: () => void): T => {
+      const schmal = () => halter.classList.contains('binf-modell-schmal');
+      const breite = knopf(schmal() ? 'Breiter' : 'Schmaler', () => {
+        halter.classList.toggle('binf-modell-schmal');
+        halter.querySelectorAll('.binf-modell-breite').forEach(k => (k.textContent = schmal() ? 'Breiter' : 'Schmaler'));
         this.beiWechsel?.();
-      });
-      this.modellfenster = new Modellfenster(modellHolen(this.app.serviceManager.contents, PathExt.dirname(panel.context.path), panel.context.model.sharedModel.metadata),
-        [breite, knopf('Ansicht zurücksetzen', () => {
-          this.modellstand = '';
-          this.modellZeigen();
-        }, '', 'Zeigt das Modell wieder so wie am Anfang dieses Schritts')]);
-      this.modellfenster.geaendert = () => this.beiWechsel?.();
-      halter.append(this.modellfenster.node);
-      panel.disposed.connect(() => this.modellfenster?.weg());
-    }
+      }, 'binf-modell-breite');
+      const f = bauen(modellHolen(this.contents, PathExt.dirname(panel.context.path), panel.context.model.sharedModel.metadata), [breite, knopf(text, zurueck, '', 'Alles wieder wie am Anfang dieses Schritts')]);
+      f.geaendert = () => this.beiWechsel?.();
+      halter.append(f.node);
+      panel.disposed.connect(() => f.weg());
+      return f;
+    };
     const offen = !!s.gesucht?.length && (this.gesuchtOffen || this.stufen[this.stufe]?.art === 'aufloesung');
     const stand = `${this.arbeit.schritt}:${offen}`;
-    if (stand === this.modellstand) {
+    if (stand === this.seitenstand) {
       return;
     }
-    this.modellstand = stand;
+    this.seitenstand = stand;
+    if (anwendung) {
+      const { name } = anwendung;
+      if (!this.anwendungen.has(name)) {
+        this.anwendungen.set(name, einbauen((holen, k) => new Anwendungsfenster(name, holen, k), 'Von vorn', () => void this.anwendungen.get(name)!.zeigen(this.schritt!.anwendung!, true)));
+      }
+      void this.anwendungen.get(name)!.zeigen(anwendung);
+      return;
+    }
+    this.modellfenster ??= einbauen((holen, k) => new Modellfenster(holen, k), 'Ansicht zurücksetzen', () => {
+      this.seitenstand = '';
+      this.fensterZeigen();
+    });
     const werkzeuge = [...new Set([...(s.werkzeuge ?? VORGABE), ...(s.gesucht?.length ? ['waehlen'] : [])])];
     const ansicht: IAnsicht | undefined = offen ? { ...(s.ansicht ?? { ifcAnsicht: 1 }), auswahl: s.gesucht } : s.ansicht;
     void this.modellfenster.zeigen({ modelle, ansicht, werkzeuge });
@@ -1238,7 +1256,7 @@ export class Ablauf {
 
   zeigen(): void {
     this.verdecken();
-    this.modellZeigen();
+    this.fensterZeigen();
     this.kopfZeigen();
     this.fuss.setHidden(this.aus);
     this.panel.toggleClass('binf-lektion-an', !this.aus);
