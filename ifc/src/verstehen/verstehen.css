@@ -1,0 +1,162 @@
+/* Übungen zu den Grundlagen, siehe verstehen.ts. Alles gilt nur auf dieser Seite. */
+.verstehen #kopf h1 { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.verstehen #kopf h1 a { white-space: nowrap; }
+.verstehen .ort { overflow: hidden; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+.verstehen .ort:not(:empty)::before { content: '›'; margin-right: 10px; }
+.verstehen .zurmodell { flex: none; gap: 8px; min-height: 34px; padding: 0 10px; font-weight: 400; }
+.verstehen .zurmodell:hover { background: var(--grau); }
+.verstehen .inhalte { flex: none; min-width: 0; border-color: transparent; }
+.verstehen :is(p, dd, li) code { padding: 1px 4px; background: var(--grau); font: .92em ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.verstehen .verweis { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: var(--blau); font: inherit; text-decoration: underline; }
+.verstehen code .verweis { font: inherit; }
+
+/* Auswahl */
+.verstehen main.auswahl { display: grid; grid-template: none / minmax(0, 1fr); gap: 34px; align-content: start; padding: 32px max(20px, calc(50% - 530px)) 60px; overflow: auto; font-size: 16px; }
+.auswahl h2 { margin-bottom: 8px; font-size: clamp(30px, 5vw, 46px); font-weight: 400; }
+.auswahl h3 { margin-bottom: 12px; font-size: 20px; }
+.auswahl .einstieg p { max-width: 42em; font-size: 18px; }
+.auswahl section > .taste { margin-top: 12px; }
+.uebungskarten { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.uebungskarten li { position: relative; display: grid; gap: 4px; align-content: start; min-height: 104px; padding: 14px; border: 1px solid var(--linie); border-bottom: 4px solid var(--linie); }
+.uebungskarten li:hover { background: var(--grau); }
+.uebungskarten li:focus-within { outline: 3px solid var(--blau); outline-offset: 2px; }
+.uebungskarten a { font-weight: 600; text-decoration: none; outline: none; }
+.uebungskarten a::after { content: ''; position: absolute; inset: 0; }
+.uebungskarten .erledigt { display: flex; align-items: center; gap: 6px; color: var(--gut); font-weight: 600; }
+
+/* Übung: links der Gang, daneben Modell und Text, darunter die gewählte Zeile */
+.verstehen main.uebung { grid-template: minmax(0, 1fr) / var(--v-seite) 1px minmax(0, 1fr); }
+.verstehen main.frei { grid-template-columns: minmax(0, 1fr); }
+.verstehen .griff { grid-area: auto; display: block !important; }
+.fuehrung { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; min-height: 0; padding: 14px 0 0; font-size: 16px; line-height: 1.5; }
+.fuehrung > :not(.fuss) { padding-inline: 16px; }
+.fuehrung .kapitel { font-size: 14px; opacity: .8; }
+.fuehrung h2 { padding-bottom: 10px; font-size: 22px; line-height: 1.25; }
+.schritt { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; padding-block: 2px 16px; overflow: auto; }
+.schritt p { overflow-wrap: break-word; }
+.fragetext { font-weight: 600; }
+.antworten { display: grid; gap: 6px; }
+.antworten button { display: flex; align-items: flex-start; gap: 8px; padding: 8px 11px; }
+.antworten button code { background: none; }
+.antworten .binf-symbol { margin-top: 2px; }
+.antworten .richtig { border-color: var(--gut); background: var(--papier); color: var(--gut); font-weight: 600; }
+.antworten .falsch { border-color: var(--fehler); background: var(--papier); color: var(--fehler); }
+.daneben { color: var(--fehler); }
+.aufgabe { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 12px; border-left: 4px solid var(--knopf); background: var(--grau); }
+.aufgabe.gut { border-color: var(--gut); }
+.aufgabe > strong { display: flex; align-items: center; gap: 8px; }
+.aufgabe.gut > strong { color: var(--gut); }
+.verstehen .aufgabe p code { background: var(--papier); }
+.begriffe { display: grid; gap: 2px; margin: 0; }
+.begriffe dt { margin-top: 8px; font-weight: 600; }
+.begriffe dd { margin: 0; }
+.fuss { display: grid; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--linie); }
+.punkte { display: flex; flex-wrap: wrap; justify-content: center; }
+.punkte button { min-height: 0; padding: 7px 5px; border: 0; background: none !important; }
+.punkte button::before { content: ''; display: block; width: 10px; height: 10px; border: 1.5px solid var(--rand); border-radius: 50%; }
+.punkte .gut::before { border-color: var(--gut); background: var(--gut); }
+.punkte .jetzt::before { border-color: var(--knopf); background: var(--knopf); box-shadow: 0 0 0 2px var(--papier), 0 0 0 4px var(--knopf); }
+
+.platz { display: grid; grid-template: minmax(0, 1fr) 1px var(--v-unten) / minmax(0, 1fr) 1px var(--v-text); min-width: 0; min-height: 0; }
+.platz > .mitte { grid-area: 1 / 1; }
+.platz > .griff { grid-area: 1 / 2; }
+.platz > .textseite { grid-area: 1 / 3; }
+.verstehen .platz > .griff.quer { grid-area: 2 / 1 / 3 / -1; }
+.platz > .detail { grid-area: 3 / 1 / 4 / -1; }
+.textseite { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; min-height: 0; }
+.textseite header { height: auto; width: 100%; max-width: none; margin: 0; padding: 2px 6px 2px 12px; border-bottom: 1px solid var(--linie); gap: 2px; }
+.textseite h2 { font-size: 16px; }
+.textseite .cm-editor { min-height: 0; height: 100%; outline: none; font-size: 13.5px; }
+.textseite .cm-scroller { overflow: auto; font-family: ui-monospace, Menlo, Consolas, monospace; line-height: 1.55; }
+.textseite .cm-gutters { border: 0; background: var(--papier); color: inherit; }
+.textseite .cm-lineNumbers { opacity: .65; }
+.textseite .cm-content { padding: 6px 0; caret-color: currentColor; }
+.textseite .cm-cursor { border-color: currentColor; }
+.textseite .cm-line { padding-left: 8px; border-left: 4px solid transparent; }
+.textseite .gemeint { border-left-color: var(--rot); background: color-mix(in srgb, var(--rot) 10%, transparent); }
+.textseite .dran { border-left-color: var(--knopf); background: color-mix(in srgb, var(--knopf) 15%, transparent); }
+.textseite .zeigt-her { background: color-mix(in srgb, #ffbf00 38%, transparent); outline: 1px solid #a87d00; }
+.textseite .falsch { text-decoration: underline wavy var(--fehler); text-underline-offset: 3px; }
+.textseite .unschoen { text-decoration: underline dotted var(--warn) 2px; text-underline-offset: 3px; }
+.textstand:empty { display: none; }
+.textstand { display: flex; align-items: flex-start; gap: 8px; max-height: 96px; padding: 8px 12px; overflow: auto; border-top: 1px solid var(--linie); background: var(--grau); }
+.textstand.schlecht, .verstehen .textstand.schlecht .verweis { color: var(--fehler); font-weight: 600; }
+.textstand.hinweis, .verstehen .textstand.hinweis .verweis { color: var(--warn); }
+.zielzeile { display: grid; gap: 4px; max-width: 420px; padding: 8px 10px; background: var(--papier); color: var(--schwarz); font: 14px/1.4 'Untitled Sans', Arial, Helvetica, sans-serif; }
+.zielzeile code { font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+
+.detail { display: grid; grid-template-columns: minmax(250px, 36%) minmax(0, 1fr); min-height: 0; }
+.tabelle { min-height: 0; padding: 10px 12px; overflow: auto; border-right: 1px solid var(--linie); }
+.werte { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.werte header { display: block; height: auto; max-width: none; margin: 0; padding: 0; overflow-wrap: anywhere; font-weight: 400; }
+.werte table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.werte :is(th, td) { padding: 4px 8px 4px 0; border-top: 1px solid var(--linie); text-align: left; vertical-align: top; white-space: normal; overflow-wrap: anywhere; }
+.werte th { width: 42%; font-weight: 600; }
+.werte th small { display: block; font-weight: 400; }
+.werte td small { display: block; }
+.werte .nr { width: 22px; opacity: .65; }
+.werte col.name { width: 42%; }
+.werte .aus th { width: auto; padding-top: 8px; font-size: 13px; font-weight: 400; color: var(--gut); }
+
+/* Bild der Beziehungen */
+.netz { position: relative; display: grid; grid-template: 1fr auto / minmax(100%, max-content); container-type: inline-size; min-width: 0; min-height: 0; overflow: auto; }
+.netzflaeche { position: relative; display: flex; align-items: stretch; justify-content: safe center; gap: var(--luft, 90px); width: max-content; min-width: 100%; padding: 14px 20px; }
+.netzflaeche svg { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+.netzflaeche path { fill: none; stroke: var(--rand); stroke-width: 1.5; }
+.netzflaeche path.an { stroke: var(--schwarz); stroke-width: 2; }
+.netzflaeche marker path { fill: context-stroke; stroke: none; }
+.spalte { display: flex; flex-direction: column; justify-content: center; gap: 10px; width: 142px; }
+.kasten { position: relative; display: grid; gap: 0; padding: 5px 9px; border: 1.5px solid var(--sorte); border-left-width: 6px; line-height: 1.25; overflow-wrap: anywhere; }
+.kasten strong { font-size: 13px; }
+.kasten span { font-size: 13px; }
+.kasten small { font-size: 12px; }
+.kasten.beziehung { border-radius: 16px; border-left-width: 1.5px; background: color-mix(in srgb, var(--sorte) 12%, var(--papier)); text-align: center; }
+.verstehen .kasten[aria-current=true] { outline: 3px solid var(--knopf); outline-offset: 2px; }
+.objekt { --sorte: var(--knopf); }
+.beziehung { --sorte: var(--rot); }
+.merkmal { --sorte: var(--gut); }
+.form { --sorte: var(--warn); }
+.sonst { --sorte: var(--rand); }
+.kante { position: absolute; z-index: 1; padding: 0 3px; background: var(--papier); font-size: 11px; line-height: 1.2; white-space: nowrap; transform: translate(-50%, calc(-100% - 2px)); pointer-events: none; }
+.kante.an { font-weight: 600; }
+.netzlegende { position: sticky; left: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 2px 14px; width: 100cqw; padding: 4px 12px; background: var(--papier); font-size: 13px; }
+.netzlegende span { display: inline-flex; align-items: center; gap: 6px; }
+.netzlegende i { width: 12px; height: 12px; background: var(--sorte); }
+.netzlegende .beziehung i { border-radius: 6px; }
+
+/* Eigene Übungen */
+.erstellen { width: min(1100px, 96vw); max-width: none; height: 92vh; }
+.erstellen[open] { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto auto; gap: 10px; }
+.erstellen .spalten { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 2.4fr); gap: 20px; min-height: 0; }
+.erstellen .spalten > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; min-height: 0; overflow: auto; padding: 2px 6px 12px 2px; }
+.erstellen label { display: grid; gap: 2px; font-size: 14px; }
+.erstellen :is(input:not([type=radio]), textarea, select) { width: 100%; min-width: 0; }
+.erstellen .zeilenkopf { display: flex; align-items: flex-end; gap: 4px; }
+.erstellen .zeilenkopf > label { flex: 1; min-width: 0; }
+.erstellen ol { margin: 0; padding: 0; list-style: none; }
+.erstellen li { display: flex; }
+.erstellen li > button:first-child { flex: 1; min-width: 0; border: 0; }
+.erstellen li.jetzt > button:first-child { background: var(--knopf); color: #fff; }
+.erstellen .kasten2 { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--linie); }
+.erstellen .ziel { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 4px; align-items: center; }
+
+@media (max-width: 1100px) {
+  .verstehen .zurmodell span { display: none; }
+}
+@media (max-width: 800px) {
+  body.verstehen { grid-template-columns: minmax(0, 1fr); }
+  .verstehen #kopf { gap: 6px; }
+  .verstehen #kopf .zurmodell, .verstehen .inhalte { padding: 0 8px; }
+  .verstehen #kopf a:first-child span, .verstehen .inhalte span, .verstehen .ort { display: none; }
+  .verstehen main.uebung { display: block; overflow: auto; }
+  .verstehen main .griff { display: none !important; }
+  .fuehrung { display: block; }
+  .schritt { overflow: visible; }
+  .fuss { position: sticky; bottom: 0; background: var(--papier); }
+  .platz { display: block; border-top: 1px solid var(--linie); }
+  .platz > .mitte { height: 42vh; }
+  .textseite { height: 52vh; border-block: 1px solid var(--linie); }
+  .detail { display: block; }
+  .tabelle { border: 0; }
+  .netz { min-height: 220px; border-top: 1px solid var(--linie); }
+}

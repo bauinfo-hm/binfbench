@@ -447,6 +447,7 @@ const ki = () => pruefe('KI fragen: Zustimmung, Antworten zeigen ins Modell, Skr
   // Trennen löscht den Schlüssel, und ohne ihn geht der Weg über die Zwischenablage.
   await k(s, 'Trennen').click();
   await s.locator('dialog').getByRole('button', { name: 'Trennen' }).click();
+  await s.getByText('dein Schlüssel ist gelöscht').first().waitFor();
   gleich(await s.evaluate(() => localStorage.getItem('binfbench-ki-zugang')), null, 'Schlüssel nach dem Trennen');
   await fragen('Ohne Schlüssel');
   await k(s, 'Ohne Schlüssel fragen').click();
@@ -497,6 +498,9 @@ const einbetten = () => pruefe('Eingebettet in eine Lektion: Modelle, Ansicht, A
   const neuer = await tun('ansicht', { ansicht: { ...ansicht, auswahl: [wand, 'gibtesnichtgibtesnicht'] } });
   gleich([neuer.fehlen >= 1 && neuer.fehlen < 6, (await lesen()).auswahl], [true, [wand]], 'Ansicht in der neuen Fassung');
   gleich(await Promise.all([{ ifcAnsicht: 2 }, { ifcAnsicht: 1, auswahl: 'x' }, { ifcAnsicht: 1, kamera: { ort: [1], ziel: [] } }].map(async a => !!(await tun('ansicht', { ansicht: a })).fehler)), [true, true, true], 'falsche Ansichten');
+
+  await tun('ansicht', { ansicht: { ifcAnsicht: 1, farben: 'LoadBearing' } });
+  gleich(await i.locator('.legende p').textContent(), 'tragend oder nicht', 'Überschrift der Legende');
 
   // Prüfen
   await laden('beispielhaus.ifc');

@@ -279,7 +279,7 @@ export class Werkzeuge {
     if (leg) {
       const wahl = this.karten.querySelector('select');
       wahl && (wahl.value = u.farbmodus);
-      leg.replaceChildren(...(u.ergebnis ? [el('p', '', u.ergebnis.titel)] : []), ...u.legende.map(l => {
+      leg.replaceChildren(...(u.ergebnis ? [el('p', '', u.ergebnis.titel)] : wahl || !u.farbmodus ? [] : [el('p', '', MODI.find(([m]) => m === u.farbmodus)![1])]), ...u.legende.map(l => {
         const k = knopf('', () => u.waehlen(l.teile), '', 'Diese Bauteile auswählen');
         const punkt = el('i');
         punkt.style.background = l.farbe;

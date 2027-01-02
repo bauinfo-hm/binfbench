@@ -167,6 +167,14 @@ In der [IFC-Modell-Umgebung](https://bauinfo-hm.github.io/binfbench/ifc/) zeigst
 | alle zu einer Frage holen | „Abstimmen lassen“ oder „Wer ist fertig?“ |
 | dass sie selbst suchen | „Wer ist fertig?“ stellen. Wer dreht oder klickt, schaut allein weiter und kommt mit „Zurück zur Ansicht von vorn“ wieder zu dir. |
 
+**Die Grundlagen von IFC** haben einen eigenen Bereich: [IFC verstehen](https://bauinfo-hm.github.io/binfbench/ifc/?verstehen), auch oben rechts in der IFC-Modell-Umgebung. Jede Übung startet für sich und dauert 5 bis 10 Minuten: Frage oder Änderung im Text der Datei, und das Modell daneben antwortet. Ein Link mit Nummer führt direkt hinein, `ifc/?verstehen#6` zum Beispiel zur Beziehung als eigenem Objekt.
+
+Eigene Übungen dazu:
+
+1. Oben rechts auf den Namen der Sammlung klicken, „Dozentenmodus einschalten“, „Eigene Übungen“. Dort lassen sich die mitgelieferten ändern, löschen, umsortieren und neue anlegen, auch mit einem eigenen Modell (`.ifc` bis 5 MB).
+2. Eine Aufgabe entsteht durch Vormachen: Fenster schließen, die Änderung im Text selbst machen, wieder öffnen und im Schritt „Meine Änderung ist die Lösung“ anklicken. Die Seite erkennt sie danach bei den Studierenden.
+3. „Datei speichern“ und die Datei in Moodle stellen. Studierende öffnen sie oben rechts mit „Datei öffnen“. Liegt sie öffentlich im Netz, zum Beispiel auf GitHub, geht auch ein Link: `ifc/?verstehen=ADRESSE`. Lösungen stehen lesbar in der Datei, für Prüfungen ist das nichts.
+
 **Ideen für Übungen**, alle mit dem Beispielhaus oder dem eigenen Export der Studierenden:
 
 | Thema | Aufgabe |
