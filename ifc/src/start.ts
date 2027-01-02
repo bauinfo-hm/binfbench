@@ -60,7 +60,7 @@ export function startseite(w: IWege): HTMLElement {
           w.link(a);
         }
       })),
-    el('p', 'lernen', lernen('IFC verstehen'), ' Übungen zum Aufbau der Datei, zu Merkmalen, Beziehungen und Formen, mit Modell und Text nebeneinander'),
+    el('p', 'lernen', lernen('IFC verstehen'), ': Übungen zum Aufbau der Datei, zu Merkmalen, Beziehungen und Formen, mit Modell und Text nebeneinander'),
     satz('Du kannst Dateien auch ins Fenster ziehen, mehrere auf einmal. Es gehen .ifc und .ifczip in IFC2x3, IFC4 und IFC4.3. Alles bleibt auf deinem Gerät.'),
     el('details', '', el('summary', '', 'Was ist eine IFC-Datei?'), satz('IFC ist ein offenes Dateiformat für Bauwerksmodelle. Darin steht nicht nur, wie eine Wand aussieht, sondern auch, dass sie eine Wand ist, in welchem Geschoss sie steht, woraus sie besteht und ob sie trägt. Programme wie Revit, Archicad, Allplan oder Tekla können IFC-Dateien schreiben und lesen.'),
       satz('**IDS** beschreibt, welche Angaben ein Modell haben muss. Damit prüfst du ein Modell automatisch. **BCF** ist das Format für Anmerkungen: Blick ins Modell, Bauteil und Text dazu.')));
