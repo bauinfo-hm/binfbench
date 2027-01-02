@@ -167,13 +167,24 @@ Ein Thema braucht nur `station`, alles andere ist freiwillig:
 
 | Feld | Bedeutung |
 |---|---|
-| `station` | das Werkzeug: `netz`, `rundung`, `kurven`, `freiform`, `ziehen`, `verbinden`, `schnitt`, `bewegen`, `kette`, `exemplare`, `wand`, `treppe`, `darstellungen` oder `werkstatt` |
+| `station` | das Werkzeug: `netz`, `rundung`, `kurven`, `freiform`, `ziehen`, `verbinden`, `schnitt`, `bewegen`, `kette`, `exemplare`, `wand`, `treppe`, `darstellungen`, `ki` oder `werkstatt` |
 | `titel`, `kurz`, `text` | Titel, Satz auf der Karte, Text im Bedienfeld |
 | `zustand` | womit das Werkzeug beginnt. Was fehlt, kommt aus dem Code der Station (`start`), Unpassendes wird übergangen. |
 | `varianten` | Beispiele zum Umschalten, je `name` und `zustand` |
 | `vermuten` | `frage`, `antworten` (2 bis 6), `richtig` (0 ist die erste), `danach` |
 | `aufgaben` | je `text`, `ziele`, `tipp`, `danach`. Ohne `ziele` prüft die Seite nichts und lässt gleich weitergehen. |
 | `mitnehmen`, `begriffe` | Merksatz und Begriffe mit `wort` und `heisst` |
+
+**Skizzen bei `ziehen` und `ki`:** `zustand` enthält `koerper` (der Reihe nach verrechnet), `jetzt` (welcher gewählt ist, ab 0) und `einheit` (`m` oder `mm`). Am einfachsten zeichnest du und nimmst „Stand als Anfang“. Je Körper:
+
+| Feld | Bedeutung |
+|---|---|
+| `name`, `op`, `an` | Name, `plus`, `minus` oder `schnitt`, mitrechnen oder nicht |
+| `art` | `extrusion`, `rotation`, `bahn` oder `loft`, dazu `laenge`, `neigung`, `oben`, `verdrehung`, `winkel`, `oberkante` |
+| `richtung`, `x`, `y`, `z`, `w` | `hoch`, `vorn` oder `seite`, Lage und Drehung |
+| `skizze`, `bahn`, `ende` | Skizzen mit `punkte`, `elemente` und `bedingungen` |
+
+In einer Skizze ist Punkt 0 immer der Nullpunkt. Ein Element hat `art` (`linie`, `kreis`, `bogen`), `p` mit drei Nummern von Punkten (Linie: Anfang, Ende; Kreis: Mitte; Bogen: Mitte, Anfang, Ende gegen den Uhrzeiger; Leeres ist -1), `r` beim Kreis und `hilf` für Hilfslinien. Eine Bedingung hat `art`, `a` mit drei Nummern und `wert`. Welche es gibt und was sie brauchen, steht oben in `geometrie/src/skizze.ts`.
 
 Ein Ziel ist `{ "wert": "volumen", "ist": "genau", "zahl": 3.3, "toleranz": 0.01 }`. `ist` kann `genau`, `mindestens` oder `hoechstens` sein. Welche Werte eine Station prüfen kann, zeigt die Auswahl im Dozentenmodus. Im Code stehen sie unter `werte`.
 

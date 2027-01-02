@@ -1,6 +1,6 @@
 import type { IAnzeige, IArbeit } from './arbeit';
 import { anweisung, Modus } from './funktionen';
-import type { IZugang } from './verbindung';
+import type { IZugang } from './anbieter';
 
 const MAX_SCHRITTE = 16;
 
