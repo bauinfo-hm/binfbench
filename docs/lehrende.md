@@ -223,6 +223,29 @@ Hier rechnet ein echtes, kleines deutsches Sprachmodell auf dem Gerät der Studi
 
 Das Modell hat aus Texten im Internet gelernt und redet ungefiltert, auch mit Vorurteilen. Die Station „Ertappen“ macht das zum Thema. Probier eigene Sätze vorher aus.
 
+## 11. Geometrie-Labor
+
+Das [Geometrie-Labor](https://bauinfo-hm.github.io/binfbench/geometrie/) zeigt in 14 Themen und einer Werkstatt, wie geometrische Modellierung funktioniert. Jedes Thema dauert etwa fünf bis zehn Minuten und steht für sich.
+
+**Am Beamer:** Thema öffnen, die Frage unter dem Bild stellen und abstimmen lassen, dann ausprobieren und erst danach „Auflösen“. Mit dem Mausrad gehst du näher heran, mit der Maus drehst du. Die Knöpfe oben links stellen die Ansicht wieder gerade.
+
+| Aussage | Womit du sie zeigst |
+|---|---|
+| Ein Modell ist Bauanleitung oder Ergebnis. | „Bauanleitung oder Ergebnis?“: Wand dicker stellen, dann als Netz exportieren und dasselbe noch einmal versuchen |
+| Rundungen kosten Genauigkeit oder Speicher. | „Aus rund wird eckig“: Wie viele Ecken, bis weniger als 1 % Beton fehlt? |
+| Zusammenhang ist wichtiger als Aussehen. | „Ecken, Kanten, Flächen“: „Fehler 1“ bis „Fehler 3“ wählen und die Prüfungen vorlesen lassen |
+| Regeln sind mehr wert als Maße. | „Regeln statt Maße“: Geschosshöhe ändern, mit und ohne Regeln |
+| Beim Austausch geht Wissen verloren. | Werkstatt: als IFC speichern, in der IFC-Modell-Umgebung öffnen und nach den Schritten suchen |
+
+**Eigene Inhalte:** Oben rechts auf den Namen der Inhalte klicken, „Dozentenmodus einschalten“, „Diese Inhalte ändern“.
+
+1. Themen weglassen, umordnen oder dazunehmen. Dasselbe Werkzeug darf mehrfach vorkommen.
+2. Auf der Bühne einstellen, womit es losgehen soll, und „Stand als Anfang“ oder „Stand als Beispiel“ wählen.
+3. Frage und Aufgaben schreiben. Mit einem Ziel, etwa „Volumen genau 2 m³“, erkennt die Seite selbst, wenn es geschafft ist.
+4. „Ausprobieren“, dann „Datei speichern“ und in Moodle stellen. Die Studierenden öffnen sie über denselben Knopf oben rechts. Liegt sie öffentlich auf GitHub, geht auch ein [Link](nachschlagen.md#zusätze-im-link-des-geometrie-labors).
+
+Gut zu wissen: Welche Aufgaben geschafft sind, merkt sich nur der Browser der Studierenden. Du siehst davon nichts. Die Grenzwerte bei Treppe und Wand sind Beispiele für den Unterricht.
+
 ## Wenn etwas hakt
 
 | Was du siehst | Was hilft |

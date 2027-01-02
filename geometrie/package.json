@@ -1,0 +1,20 @@
+{
+  "name": "binfbench-geometrie",
+  "version": "0.1.0",
+  "description": "Geometrie-Labor: Grundlagen der geometrischen Modellierung zum Anfassen",
+  "license": "BSD-3-Clause",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "manifold-3d": "4.0.0",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.188.0",
+    "typescript": "~5.9.3",
+    "vite": "8.4.6"
+  }
+}
