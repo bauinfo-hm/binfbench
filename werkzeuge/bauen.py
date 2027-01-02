@@ -167,7 +167,7 @@ def main() -> None:
     lauf(sys.executable, "-m", "jupyterlite_core", "build")
 
     seite_anpassen()
-    for seite in ("ifc", "geometrie"):
+    for seite in ("ifc", "geometrie", "zwilling"):
         shutil.copytree(WURZEL / seite / "dist", DIST / seite, ignore=shutil.ignore_patterns("stand"))
     lauf("node", "tests/ki-bilder.mjs")
     lauf("node", "tests/ki-sprache.mjs")

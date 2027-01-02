@@ -24,6 +24,7 @@ Kein Server rechnet, keine Datenbank speichert Dateien von Studierenden. Zwei kl
 | `ifc/` | IFC-Modell-Umgebung, eine eigene Seite ohne JupyterLab. Teilt mit dem Rest nur Aussehen, Dozentenmodus und die Verbindung zur Live-Runde. |
 | `ki/` | „KI erleben“, eigene Seiten ohne Bausteine von außen: Auswahl, `bilder/` und `sprache/`. Teilt mit dem Rest nur Aussehen und Dozentenmodus. |
 | `geometrie/` | Geometrie-Labor, eine eigene Seite. Teilt mit dem Rest nur Aussehen und Dozentenmodus. |
+| `zwilling/` | Zwillings-Werkstatt, eine eigene Seite. Nimmt kleine Bausteine, Aussehen und das Format der Aufgaben aus `geometrie/src/`. |
 | `pakete/binf/` | macht übliche Notebooks im Browser lauffähig: `pip install`, `input()`, Dateien, Debugger, SQLite, Selbstcheck der Lektionen |
 | `pakete/tkinter/`, `pakete/open3d/` | Nachbauten, weil es die Originale für den Browser nicht gibt |
 | `pakete/*.txt` | Listen der mitgelieferten Pakete |
@@ -36,7 +37,7 @@ Kein Server rechnet, keine Datenbank speichert Dateien von Studierenden. Zwei kl
 `werkzeuge/bauen.py` erledigt alles nacheinander:
 
 1. `pyodide_holen.py` lädt Pyodide und die Pakete, vergleicht Prüfsummen und legt sie unter `static/pyodide` ab.
-2. `teile.py` baut die IFC-Modell-Umgebung, das Geometrie-Labor und die Erweiterungen mit npm, aber nur die, an denen sich etwas geändert hat.
+2. `teile.py` baut die IFC-Modell-Umgebung, das Geometrie-Labor, die Zwillings-Werkstatt und die Erweiterungen mit npm, aber nur die, an denen sich etwas geändert hat.
 3. JupyterLite setzt daraus `dist/` zusammen, gesteuert von `jupyter_lite_config.json`, `jupyter-lite.json` und `overrides.json`.
 4. Die Seiten aus `seite/` kommen dazu, fehlende deutsche Texte werden ergänzt, `kurse.json` wird geprüft.
 5. `workshops_bauen()` legt aus `dist/lab` die Workshops unter `dist/workshop` an, siehe [unten](#workshops-neben-der-programmierumgebung).

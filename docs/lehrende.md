@@ -253,6 +253,32 @@ Das [Geometrie-Labor](https://bauinfo-hm.github.io/binfbench/geometrie/) zeigt i
 
 Gut zu wissen: Welche Aufgaben geschafft sind, merkt sich nur der Browser der Studierenden. Du siehst davon nichts. Die Grenzwerte bei Treppe und Wand sind Beispiele für den Unterricht.
 
+## 12. Zwillings-Werkstatt
+
+Die [Zwillings-Werkstatt](https://bauinfo-hm.github.io/binfbench/zwilling/) führt den ganzen Weg vom Sensor bis zur Entscheidung vor: messen, übertragen, verstehen, erproben. Links ist das Bauwerk, daneben sein Zwilling, der nur weiß, was angekommen ist. Es gibt 14 Fälle an einer Brücke und einem Haus. Ein Fall dauert etwa fünf bis fünfzehn Minuten, der Prüfstand länger.
+
+**Am Beamer:** Fall öffnen, die Frage unter den Kurven stellen und abstimmen lassen, dann ausprobieren und erst danach auflösen. Die blaue Linie in den Kurven ist „jetzt“, ziehen verschiebt sie.
+
+| Aussage | Womit du sie zeigst |
+|---|---|
+| Ein Bauwerk bewegt sich auch ohne Schaden. | „Die Brücke, die sich jeden Tag bewegt“: erst feste Grenzen, dann „was der Zwilling erwartet“ |
+| Reichweite, Batterie und Datenmenge hängen zusammen. | „Der nächste Empfang ist 4 km weit weg“ |
+| Aus 4 Byte Messwert wird ein Vielfaches im Netz. | „Eine Nachricht auspacken“ |
+| Ein offener Broker nimmt alles an. | „Funkstille und falsche Werte“: Anmeldung aus- und einschalten |
+| Ein Alarm ist noch keine Diagnose. | „Die Brücke schwingt schneller“, „Das Lager steht still“, „Nach dem Hochwasser“ |
+| Ein Zwilling ist nur so gut wie seine Sensoren und seine Lernzeit. | „Die Brücke auf dem Prüfstand“: Sensoren weglassen, Lernzeit kürzen, vergleichen |
+
+„Unbekannter Fall“ würfelt jedes Mal neu und eignet sich als Wettbewerb: Wer liegt fünfmal richtig? Die Messwerte lassen sich als CSV mitnehmen und im Notebook mit pandas auswerten.
+
+**Eigene Anwendungsfälle:** Oben rechts auf den Namen der Inhalte klicken, „Dozentenmodus einschalten“, „Diese Inhalte ändern“.
+
+1. In einer freien Werkstatt Sensoren und Netz einstellen und unter „Erproben“ etwas passieren lassen.
+2. „Diese Inhalte ändern“, „Fall dazu“. Der neue Fall beginnt mit dem, was gerade eingestellt ist.
+3. Frage, Aufgaben und Diagnose schreiben. „Geheim halten, was passiert“ macht daraus einen Kriminalfall.
+4. „Ausprobieren“, „Datei speichern“ und in Moodle stellen. Die Studierenden öffnen sie über denselben Knopf. Liegt sie öffentlich auf GitHub, geht auch ein [Link](nachschlagen.md#zusätze-im-link-der-zwillings-werkstatt).
+
+**Was vereinfacht ist:** Bauwerke, Wetter, Schäden, Preise und Batterien sind Modelle mit runden Beispielwerten, kein Nachweis nach Norm. Der Zwilling rechnet mit einem gelernten Zusammenhang, nicht mit Finiten Elementen. Sendezeit bei LoRaWAN und Aufbau der MQTT-Nachricht sind dagegen so gerechnet wie in echt. Verschickt wird nichts.
+
 ## Wenn etwas hakt
 
 | Was du siehst | Was hilft |

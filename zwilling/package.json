@@ -1,0 +1,22 @@
+{
+  "name": "binfbench-zwilling",
+  "version": "0.1.0",
+  "description": "Zwillings-Werkstatt: Sensoren, Funk, MQTT und digitale Zwillinge zum Anfassen",
+  "license": "BSD-3-Clause",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.188.0",
+    "typescript": "~5.9.3",
+    "vite": "8.4.6"
+  },
+  "binf": {
+    "tests": ["tests/zwilling.mjs"]
+  }
+}

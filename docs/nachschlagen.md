@@ -11,6 +11,7 @@
 | `ifc/` | die IFC-Modell-Umgebung |
 | `ki/` | KI erleben |
 | `geometrie/` | das Geometrie-Labor |
+| `zwilling/` | die Zwillings-Werkstatt |
 | `moodle.html` | Links für Moodle erzeugen |
 | `installieren.html` | Anleitung zum Installieren, je nach Gerät |
 | `impressum.html`, `datenschutz.html`, `lizenzen.html` | Rechtsseiten |
@@ -61,6 +62,10 @@ Sie gehören an `ki/bilder/` oder `ki/sprache/`. An `ki/` führen sie zu den Bil
 | `satz=ADRESSE` | lädt nach einer Rückfrage diese Inhalte. Nur mit `https`, und der Server muss Zugriffe von anderen Seiten erlauben, GitHub tut das. |
 | `modus=dozent` | schaltet in diesem Browser den Dozentenmodus ein |
 | `#3` am Ende | öffnet gleich das dritte Thema |
+
+### Zusätze im Link der Zwillings-Werkstatt
+
+Dieselben wie beim Geometrie-Labor: `satz=ADRESSE`, `modus=dozent` und `#3` für den dritten Fall.
 
 ## jupyter-lite.json
 
@@ -188,6 +193,31 @@ Ein Thema braucht nur `station`, alles andere ist freiwillig:
 In einer Skizze ist Punkt 0 immer der Nullpunkt. Ein Element hat `art` (`linie`, `kreis`, `bogen`), `p` mit drei Nummern von Punkten (Linie: Anfang, Ende; Kreis: Mitte; Bogen: Mitte, Anfang, Ende gegen den Uhrzeiger; Leeres ist -1), `r` beim Kreis und `hilf` für Hilfslinien. Eine Bedingung hat `art`, `a` mit drei Nummern und `wert`. Welche es gibt und was sie brauchen, steht oben in `geometrie/src/skizze.ts`.
 
 Ein Ziel ist `{ "wert": "volumen", "ist": "genau", "zahl": 3.3, "toleranz": 0.01 }`. `ist` kann `genau`, `mindestens` oder `hoechstens` sein. Welche Werte eine Station prüfen kann, zeigt die Auswahl im Dozentenmodus. Im Code stehen sie unter `werte`.
+
+## Inhalte für die Zwillings-Werkstatt (.json)
+
+Die Datei legt fest, welche Anwendungsfälle es gibt. Zusammenstellen lässt sie sich im Dozentenmodus ohne diese Tabelle. Das Beispiel steht in [zwilling/public/beispiele/grundlagen.json](../zwilling/public/beispiele/grundlagen.json). `format` ist `"binf-zwilling"`, `version` ist `1`. `titel`, `ueberschrift`, `text`, `kapitel`, `vermuten`, `aufgaben`, `mitnehmen` und `begriffe` funktionieren wie beim [Geometrie-Labor](#inhalte-für-das-geometrie-labor-json). Ein Fall in `blaetter` hat außerdem:
+
+| Feld | Bedeutung |
+|---|---|
+| `titel` | nötig, alles andere ist freiwillig |
+| `reiter` | sichtbare Bereiche: `messen`, `uebertragen`, `verstehen`, `erproben`. Der erste ist offen. |
+| `ansicht` | `bauwerk` oder `netz` |
+| `verdeckt` | `true`: Was passiert, bleibt geheim, bis die Diagnose steht |
+| `zufall` | `true`: Jedes Mal ein anderer Fall mit den Sensoren aus `stand` |
+| `diagnose` | wie `vermuten`, kommt nach den Aufgaben |
+| `stand` | womit es losgeht, siehe unten. Unpassendes wird übergangen. |
+
+| Feld in `stand` | Bedeutung |
+|---|---|
+| `bauwerk`, `jahreszeit`, `tage`, `saat` | `bruecke` oder `haus`, `winter` bis `herbst`, 20 bis 120 Tage, Zahl für den Zufall |
+| `sensoren` | je `id`, `platz`, `groesse`, wahlweise eigenes `funk`, `intervall` und `roh` (Schwingung als Rohdaten) |
+| `netz` | `funk` (`kabel`, `wlan`, `lora`, `mobil`), `sf` (7, 9, 12), `abstand` in km, `intervall` in Minuten (10, 60, 360, 1440), `format` (`json`, `kompakt`), `qos`, `puffer`, `sicher` |
+| `deutung` | `art` (`fest`, `zwilling`), `lernen` in Tagen, `grenze`, `folge`, `quer`, `stumm`, `vorsicht` |
+| `ereignisse` | je `art`, `tag`, `dauer`, `staerke` (1 ist üblich), `platz` oder `sensor`. Welche es gibt, steht unter `ARTEN` in `zwilling/src/welt.ts`. |
+| `abo` | womit das Mithören beginnt, etwa `bruecke/feld2/#` |
+
+Prüfbare Ziele wie `schaden`, `fehlalarme`, `kosten` oder `batterie` stehen unter `WERTE` in `zwilling/src/deutung.ts`.
 
 ## Weitere Dateien in der Umgebung
 

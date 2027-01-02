@@ -9,6 +9,7 @@ extension/labextension/
 /static/
 /ifc/dist/
 /geometrie/dist/
+/zwilling/dist/
 /lite-config/
 test-results/
 __pycache__/

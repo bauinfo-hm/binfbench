@@ -77,7 +77,7 @@ const dateien = (s, ordner = '') => s.evaluate(async o => {
 }, ordner);
 
 await pruefe('Startseite führt in beide Umgebungen', async s => {
-  wahr(await s.locator('.eingaenge li').count() === (statSync(join(wurzel, 'ifc/index.html'), { throwIfNoEntry: false }) ? 5 : 4), 'Zahl der Eingänge');
+  wahr(await s.locator('.eingaenge li').count() === (statSync(join(wurzel, 'ifc/index.html'), { throwIfNoEntry: false }) ? 6 : 5), 'Zahl der Eingänge');
   await s.getByRole('link', { name: 'Roboter-Umgebung öffnen' }).click();
   await fenster(s).waitFor({ timeout: 60_000 });
   await s.locator('#binf-marke').click();
