@@ -124,7 +124,7 @@ await pruefe('Roboter-Umgebung ohne Internet', {}, async (seite, kontext) => {
     netz = 'aus';
     await seite.goto(`${basis}workshop/index.html?workshop=robotik`);
     const zeile = seite.locator('#binf-roboter');
-    await seite.locator('.jp-NotebookPanel').getByRole('button', { name: 'Roboter' }).click({ timeout: 60_000 });
+    await seite.locator('.jp-NotebookPanel').getByRole('button', { name: 'Roboter', exact: true }).click({ timeout: 60_000 });
     await zeile.getByRole('button', { name: 'Verbinden' }).first().click();
     await zeile.getByText('startet auch ohne Internet').waitFor();
     // Auch das Einrichten braucht kein Internet.
