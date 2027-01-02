@@ -196,8 +196,9 @@ def fahrt(probe: bool, schwarz: int) -> None:
     werte, zuletzt = {}, [0.0]
 
     def messen(**neu):
+        erstmals = not neu.keys() <= werte.keys()
         werte.update(neu)
-        if time.monotonic() - zuletzt[0] > 0.1 or "ton" in neu:
+        if time.monotonic() - zuletzt[0] > 0.1 or erstmals or "ton" in neu:
             zuletzt[0] = time.monotonic()
             melden(werte=werte)
 
