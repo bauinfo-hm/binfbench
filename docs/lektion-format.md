@@ -84,7 +84,17 @@ Das Modell steht neben dem Notebook und beim Vorführen auf dem Beamer.
 
 Beispiel: `{ "art": "loesen", "titel": "Tragende Wand", "auftrag": "Welche Wand trägt?", "modell": "haus.ifc", "gesucht": ["0vusBcb2z8FgdHq2ZzEmb8"] }`
 
-Im Leeren Skript, im Selbststudium und in der Live-Runde steckt das Modell im Notebook. Zusammen dürfen die Modelle gepackt 8 MB haben, in der Live-Runde 5 MB.
+### Andere Anwendungen der BINF Bench
+
+| Feld | Bedeutung |
+|---|---|
+| `anwendung` | `{ "name": "ki-bilder", "datei": "risse.json", "start": { "station": "austricksen" } }`, statt eines IFC-Modells |
+
+- `name`: bisher nur `ki-bilder`, „Bilder erkennen“ aus „KI erleben“. Adressen nimmt eine Lektion nicht an.
+- `datei`: Fotosatz aus demselben Ordner. Ohne Angabe das mitgelieferte Beispiel.
+- `start`: womit der Schritt beginnt. Entsteht im Formular mit „Anfang einstellen …“, von Hand genügt die Station (`malen`, `zeigen`, `lernen`, `hineinschauen`, `austricksen` oder `mitnehmen`). Ohne Angabe geht es dort weiter, wo der Schritt davor aufgehört hat.
+
+Im Leeren Skript, im Selbststudium und in der Live-Runde stecken Modelle und Fotosätze im Notebook. Zusammen dürfen sie gepackt 8 MB haben, in der Live-Runde 5 MB.
 
 ### Fragen und Übungen
 

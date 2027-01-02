@@ -593,7 +593,7 @@ await Promise.all([
       wahr((await gleich(`Getippt in Lücke ${nr}`)).alle.some(z => z.includes(`# getippt ${nr}`)), 'Getipptes ist nicht im Bild');
       if (nr === 2) await bild(seite, '14-luecke'), await bild(beamer, '14-luecke-beamer');
     }
-    await seite.waitForTimeout(300);
+    await seite.waitForTimeout(1000); // Getipptes hält die Ansicht noch 700 ms (RUHE in publikum.ts).
     await rollen(-9000);
     wahr((await gleich('Weggerollt')).alle.some(z => z.includes('def momente')) , 'Die Ansicht springt zurück');
     await seite.waitForTimeout(900);
@@ -1101,6 +1101,66 @@ await pruefe('IFC-Modell: einstellen, vorführen mit Beamer, suchen und weiterge
   await innen.waitFor({ timeout: 60_000 });
   await bild(studi, 'ifc-skript');
   wahr(!(await studi.getByRole('button', { name: 'Lösung im Modell zeigen' }).count()), 'Leeres Skript zeigt die Lösung');
+}, { leer: true, dozent: true });
+await pruefe('KI: Bilder erkennen im Schritt, Beamer gleich, eigener Fotosatz im Notebook', async (seite, kontext) => {
+  await seite.evaluate(async () => {
+    const c = window.jupyterapp.serviceManager.contents;
+    const datei = (path, content) => c.save(path, { type: 'file', format: 'text', path, name: path, content });
+    await datei('risse.json', await (await fetch('../ki/bilder/beispiele/risse.json')).text());
+    await c.save('ki.ipynb', { type: 'notebook', format: 'json', path: 'ki.ipynb', name: 'ki.ipynb', content: { nbformat: 4, nbformat_minor: 5, metadata: { kernelspec: { name: 'python', display_name: 'Python' } }, cells: [] } });
+    await datei('ki.lektion', JSON.stringify({ format: 'binf-lektion', version: 1, titel: 'KI', notebook: 'ki.ipynb', schritte: [
+      { art: 'loesen', titel: 'Sammeln', auftrag: 'Sortiert die Fotos.' }, { art: 'loesen', titel: 'Austricksen', auftrag: 'Täuscht sie.', anwendung: { name: 'ki-bilder', datei: 'risse.json', start: { station: 'austricksen' } } }, { art: 'erklaeren', titel: 'Weiter', auftrag: 'Was fällt auf?', anwendung: { name: 'ki-bilder', datei: 'risse.json' } }, { art: 'erklaeren', titel: 'Ende', auftrag: 'Nur Text.' }] }));
+  });
+  await oeffnen(seite, 'ki.lektion');
+  const form = seite.locator('.binf-lektion-seite:visible'), dialog = seite.locator('.binf-modell-einstellen');
+  await form.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+  await form.locator('.binf-lektion-titel').first().click();
+  await form.getByRole('button', { name: '+ KI: Bilder erkennen' }).click();
+  await form.getByLabel('Fotosatz').selectOption('risse.json');
+  await form.getByRole('button', { name: 'Anfang einstellen …' }).click();
+  await dialog.locator('.binf-modell-meldung').waitFor({ state: 'hidden', timeout: 60_000 });
+  await bild(seite, 'ki-einstellen');
+  await dialog.getByRole('button', { name: 'So beginnt der Schritt' }).click();
+  await form.getByText('Gespeichert: So beginnt der Schritt.').waitFor();
+  await form.getByLabel('Fotosatz').scrollIntoViewIfNeeded(); await bild(seite, 'ki-formular'); await lesbar(seite, 'Formular mit KI');
+  const [weg] = await Promise.all([seite.waitForEvent('download'), form.getByRole('button', { name: 'Leeres Skript' }).click()]);
+  const skript = JSON.parse(readFileSync(await weg.path(), 'utf8'));
+  wahr(skript.metadata.binf_modelle?.['risse.json'], 'Der Fotosatz fehlt im Leeren Skript');
+
+  const beamer = await vorfuehren(seite, kontext, form.getByRole('button', { name: 'Vorführen', exact: true }));
+  const gehe = nr => seite.locator('.binf-regie-ablauf button').nth(nr - 1).click();
+  const hier = seite.frameLocator('.jp-NotebookPanel:visible .binf-modell:visible iframe'), vorn = beamer.frameLocator('.binf-publikum-seite iframe');
+  const station = f => f.locator('#schritte [aria-current]').innerText();
+  const gleichauf = async was => { for (let i = 0; i < 100; i++) { const [a, b] = await Promise.all([station(hier), station(vorn)].map(p => p.catch(() => null))); if (a && a === b && (!was || a.includes(was))) return; await seite.waitForTimeout(200); } throw new Error(`Beamer zeigt eine andere Station: ${await station(hier)} / ${await station(vorn)}`); };
+  await gleichauf();
+  await gehe(2);
+  await gleichauf('Austricksen');
+  await bild(seite, 'ki-regie'); await bild(beamer, 'ki-beamer');
+  // Was hier geklickt wird, kommt vorn an. Der nächste Schritt macht an derselben Stelle weiter.
+  await hier.locator('#schritte button').first().click();
+  const erste = await station(hier);
+  await gleichauf(erste);
+  await gehe(3);
+  await seite.waitForTimeout(500);
+  wahr(await station(hier) === erste, 'Ohne eigenen Anfang springt der Schritt zurück');
+  await gehe(4);
+  await beamer.locator('.binf-publikum-seite iframe').waitFor({ state: 'detached' });
+  await gehe(3);
+  await gleichauf(erste);
+  await beamer.close();
+
+  const studi = await kontext.newPage();
+  await studi.goto(`${basis}/lab/index.html`);
+  await studi.waitForFunction(() => window.jupyterapp?.restored.then(() => true), null, { timeout: 60_000 });
+  await studi.evaluate(async content => {
+    const c = window.jupyterapp.serviceManager.contents;
+    await c.delete('risse.json');
+    await c.save('skript.ipynb', { type: 'notebook', format: 'json', path: 'skript.ipynb', name: 'skript.ipynb', content });
+  }, skript);
+  await oeffnen(studi, 'skript.ipynb');
+  await studi.locator('.jp-NotebookPanel:visible').getByLabel('Zu einem Schritt springen').selectOption('1');
+  await studi.frameLocator('.jp-NotebookPanel:visible .binf-modell iframe').locator('#schritte [aria-current]', { hasText: 'Austricksen' }).waitFor({ timeout: 60_000 });
+  await bild(studi, 'ki-studi');
 }, { leer: true, dozent: true });
 await browser.close();
 server.close();

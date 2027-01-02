@@ -67,6 +67,11 @@ assert.deepEqual(stufen(suchheft.metadata[MERKMAL].schritte[0], true).at(-1).art
 assert.ok(zusammenbauen(lesen(JSON.stringify({ ...l, schritte: [{ ...suche, start: 'x = 1' }] })), nb, () => 'z').cells.some(c => c.cell_type === 'code'));
 for (const falsch of ['../haus.ifc', 'haus.txt', 3, ['a.ifc', null]]) assert.throws(() => lesen(JSON.stringify({ ...l, schritte: [{ ...suche, modell: falsch }] })), /modell/);
 
+const app = anwendung => lesen(JSON.stringify({ ...l, schritte: [{ art: 'loesen', titel: 'KI', anwendung }] }));
+assert.ok(!zusammenbauen(app({ name: 'ki-bilder' }), nb, () => 'z').cells.some(c => c.cell_type === 'code'), 'Neben einer Anwendung steht keine leere Zelle');
+for (const falsch of [{ name: 'https://x.de' }, {}, { name: 'ki-bilder', datei: '../x.json' }, { name: 'ki-bilder', start: 'x' }]) assert.throws(() => app(falsch), /Anwendung|JSON|Anfang/);
+assert.throws(() => lesen(JSON.stringify({ ...l, schritte: [{ ...suche, anwendung: { name: 'ki-bilder' } }] })), /nicht beides/);
+
 const spaeter = { ...l, neu: { a: 1 }, schritte: [{ ...l.schritte[0], neu: ['b'] }] };
 assert.deepEqual(JSON.parse(schreiben(lesen(JSON.stringify(spaeter)))), JSON.parse(schreiben(spaeter)), 'Unbekannte Felder gehen verloren');
 
