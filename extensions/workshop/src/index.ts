@@ -9,6 +9,7 @@ import { type IErgebnis, istErgebnis, MIME, ZIEL } from './fahrt';
 import { karten } from './karte';
 import { bereitstellen, type IWorkshop, workshops } from './material';
 import { Parcours } from './parcours';
+import { Roboter } from './roboter';
 
 const NUMMER = 'meine_strecke.txt'; // liest pakete/raspbot
 
@@ -59,6 +60,35 @@ const plugin: JupyterFrontEndPlugin<void> = {
         fenster?.hinweis('Führe eine Zelle mit fahren(run) aus, dann siehst du hier die Fahrt.');
       }
     };
+    /** Das zuletzt virtuell gefahrene Programm. Was auf den echten Roboter kommt, ist also schon einmal im Parcours gefahren. */
+    const programmHolen = async (): Promise<{ name: string; code: string }> => {
+      const kernel = panel?.sessionContext.session?.kernel;
+      if (!kernel || kernel.status === 'starting') {
+        throw new Error('Python startet noch. Versuch es gleich noch einmal.');
+      }
+      if (kernel.status === 'busy') {
+        throw new Error('Python rechnet gerade noch. Warte, bis die virtuelle Fahrt fertig ist.');
+      }
+      let text = '';
+      let fehler = '';
+      const lauf = kernel.requestExecute({ code: 'print(__import__("raspbot.abgabe", fromlist=["_"]).fuer_roboter())', store_history: false, silent: false }, true);
+      lauf.onIOPub = ({ header, content }) => {
+        if (header.msg_type === 'stream') {
+          text += (content as any).text;
+        } else if (header.msg_type === 'error') {
+          fehler = (content as any).evalue;
+        }
+      };
+      await lauf.done;
+      if (fehler) {
+        throw new Error(fehler);
+      }
+      const programm = JSON.parse(text);
+      if (!programm.code) {
+        throw new Error('Fahre dein Programm zuerst virtuell, mit fahren(run). Dasselbe Programm kommt dann auf den Roboter.');
+      }
+      return programm;
+    };
     const nummerMerken = async (nummer: string) => {
       if (!panel) {
         return;
@@ -70,7 +100,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
     const oeffnen = async (p: NotebookPanel, nachVorn = false) => {
       panel = p;
       if (!fenster) {
-        const neu = new Parcours(nummerMerken);
+        const neu = new Parcours(nummerMerken, new Roboter(programmHolen, async () => commands.hasCommand('binfbench:app-bereit') ? commands.execute('binfbench:app-bereit') : 'tab'));
         fenster = neu;
         neu.disposed.connect(() => {
           fenster = null;

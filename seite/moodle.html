@@ -13,7 +13,7 @@
   <header><a href="index.html"><img src="logo.svg" alt="">BINF Bench</a></header>
   <main class="werkzeug">
     <h1>Links für Moodle</h1>
-    <label for="kurs">Kurs oder Workshop</label>
+    <label for="kurs">Kurs oder Umgebung</label>
     <select id="kurs"><option value="">Kein Kurs, oder ein anderes Git-Repo</option></select>
     <label for="repo">Git-Repo mit deinem Kursmaterial (öffentlich, darf leer bleiben)</label>
     <input id="repo" type="url" placeholder="https://github.com/name/repo">
@@ -45,7 +45,7 @@
       const workshop = $('kurs').selectedOptions[0].dataset.workshop;
       const link = new URL(workshop ? 'workshop/index.html' : 'lab/index.html', location.href);
       const kurs = $('kurs').value;
-      a.textContent = workshop ? 'Workshop öffnen' : 'Programmierumgebung öffnen';
+      a.textContent = workshop ? 'Roboter-Umgebung öffnen' : 'Programmierumgebung öffnen';
       const repo = !kurs && $('repo').value.trim();
       if (workshop) {
         link.searchParams.set('workshop', workshop);

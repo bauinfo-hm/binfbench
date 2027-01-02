@@ -6,7 +6,8 @@
 |---|---|
 | `index.html` | Startseite mit den Eingängen |
 | `lab/index.html` | die Programmierumgebung |
-| `workshop/index.html` | die Workshops |
+| `workshop/index.html` | die Roboter-Umgebung |
+| `roboter/raspbot_bench.py` | Programm für den Raspbot, siehe [roboter.md](roboter.md) |
 | `ifc/` | die IFC-Modell-Umgebung |
 | `ki/` | KI erleben |
 | `geometrie/` | das Geometrie-Labor |

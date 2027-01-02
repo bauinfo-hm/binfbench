@@ -74,11 +74,11 @@ Das LRZ-GitLab ist zeitweise nur im Netz der Hochschule oder mit VPN erreichbar.
 
 Als Ausweg kannst du das Kursmaterial als ZIP in Moodle stellen: im GitLab-Repo auf „Code“, dann „zip“. Studierende öffnen es ohne Anmeldung über „ZIP öffnen“ in der Fehlermeldung oder über „Laden“. Es landet im selben Kursordner wie sonst, eigene Änderungen bleiben, und der nächste Abgleich mit GitLab macht dort weiter.
 
-## Workshops
+## Roboter-Umgebung
 
-Neben der Programmierumgebung gibt es auf der Startseite die Workshops: eine größere Aufgabe mit eigener Simulation, in derselben Oberfläche. Ihre Dateien sind von der Programmierumgebung getrennt.
+Neben der Programmierumgebung gibt es auf der Startseite die Roboter-Umgebung, in derselben Oberfläche, aber mit getrennten Dateien.
 
-Der erste ist der Robotik-Workshop, die Modularbeit in Bauinformatik 2. Studierende programmieren im Notebook einen Inspektionsrover. Im Fenster „Parcours“ sehen sie jede Fahrt, können zurückspulen und an jeder Stelle nachsehen, was der Rover gemessen hat.
+Darin liegt der Robotik-Workshop, die Modularbeit in Bauinformatik 2. Studierende programmieren im Notebook einen Inspektionsrover. Im Fenster „Parcours“ sehen sie jede Fahrt, können zurückspulen und an jeder Stelle nachsehen, was der Rover gemessen hat.
 
 | Befehl | Was er tut |
 |---|---|
@@ -87,7 +87,9 @@ Der erste ist der Robotik-Workshop, die Modularbeit in Bauinformatik 2. Studiere
 | `abgabe(run)` | schreibt `controller.py` aus der Zelle mit `run` und prüft, ob sie für sich allein läuft |
 | `strecke_zeigen()` | zeigt die Strecke, ohne zu fahren |
 
-Direktlink für Moodle: `workshop/index.html?workshop=robotik`. Weitere Workshops trägt man in [`workshops/workshops.json`](workshops/workshops.json) ein. Wie Lehrende damit arbeiten, steht in der [Anleitung für Lehrende](docs/lehrende.md#8-den-robotik-workshop-einsetzen).
+Dasselbe Programm fährt danach auf einem echten Raspbot V2, auch ohne Internet: [Echte Raspbots anschließen](docs/roboter.md).
+
+Direktlink für Moodle: `workshop/index.html?workshop=robotik`. Wie Lehrende damit arbeiten, steht in der [Anleitung für Lehrende](docs/lehrende.md#8-den-robotik-workshop-einsetzen).
 
 ## Git im Terminal
 
@@ -312,7 +314,7 @@ Der Knopf „Feedback“ öffnet ein Fenster: Problem, Idee oder Lob wählen, ei
 
 ## Wo die Dateien der Studierenden liegen
 
-Im Speicher des jeweiligen Browsers, für Programmierumgebung und Workshops getrennt. „Ordner verbinden“ gleicht sie mit einem Ordner auf dem Rechner ab (Chrome und Edge). „Sichern“ und „Laden“ gehen in jedem Browser über eine ZIP-Datei. An einem fremden Rechner sollte man vor dem Gehen sichern.
+Im Speicher des jeweiligen Browsers, für Programmierumgebung und Roboter-Umgebung getrennt. „Ordner verbinden“ gleicht sie mit einem Ordner auf dem Rechner ab (Chrome und Edge). „Sichern“ und „Laden“ gehen in jedem Browser über eine ZIP-Datei. An einem fremden Rechner sollte man vor dem Gehen sichern.
 
 ### Sicherung im OneDrive (ausgeschaltet)
 

@@ -4,6 +4,8 @@ import { createReadStream, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 import * as playwright from 'playwright';
 
+import { roboterStarten } from './roboter.mjs';
+
 const [name = 'chromium', dist = 'dist', nur = ''] = process.argv.slice(2);
 const wurzel = resolve(dist);
 const arten = {
@@ -75,12 +77,9 @@ const dateien = (s, ordner = '') => s.evaluate(async o => {
 }, ordner);
 
 await pruefe('Startseite führt in beide Umgebungen', async s => {
-  wahr(await s.locator('.eingaenge li').count() === (statSync(join(wurzel, 'ifc/index.html'), { throwIfNoEntry: false }) ? 4 : 3), 'Zahl der Eingänge');
-  await s.getByRole('link', { name: 'Workshops öffnen' }).click();
-  await s.getByRole('button', { name: /Robotik-Workshop/ }).waitFor({ timeout: 60_000 });
-  wahr(!(await s.getByText('für Lehrende').count()), 'Karte für Lehrende ohne Dozentenmodus');
-  await s.getByRole('button', { name: /Robotik-Workshop/ }).click();
-  await fenster(s).waitFor();
+  wahr(await s.locator('.eingaenge li').count() === (statSync(join(wurzel, 'ifc/index.html'), { throwIfNoEntry: false }) ? 5 : 4), 'Zahl der Eingänge');
+  await s.getByRole('link', { name: 'Roboter-Umgebung öffnen' }).click();
+  await fenster(s).waitFor({ timeout: 60_000 });
   await s.locator('#binf-marke').click();
   await s.getByRole('link', { name: 'Programmierumgebung öffnen' }).click();
   await s.getByRole('button', { name: /Python-Crashkurs/ }).waitFor({ timeout: 60_000 });
@@ -122,6 +121,53 @@ await pruefe('Strecke, Fahrt und Ergebnis', async s => {
   await s.getByText('Fahrt ansehen').last().click();
   await fenster(s).getByRole('button', { name: 'Pause' }).waitFor({ timeout: 30_000 });
 });
+
+await pruefe('Echter Roboter', async s => {
+  const roboter = await roboterStarten(basis);
+  try {
+    await bereit(s);
+    const zeile = fenster(s).getByLabel('Echter Roboter');
+    await zeile.getByText('Kein Roboter verbunden').waitFor();
+    const verbinden = async code => {
+      if (!(await zeile.getByLabel('Zugangscode').isVisible())) await zeile.getByRole('button', { name: 'Verbinden' }).click();
+      await zeile.getByLabel('Adresse des Roboters').fill(`localhost:${roboter.port}`);
+      await zeile.getByLabel('Zugangscode').fill(code);
+      await zeile.locator('form').getByRole('button', { name: 'Verbinden' }).click();
+    };
+    await verbinden(roboter.code === '000000' ? '000001' : '000000');
+    await zeile.getByText('Der Zugangscode stimmt nicht').waitFor();
+    await verbinden(roboter.code);
+    await zeile.getByText('Mit Roboter 3 verbunden').waitFor();
+    await zeile.getByText('Linie, echt').waitFor();
+    await zeile.getByText('Internet: ja').waitFor();
+    const fahren = zeile.getByRole('button', { name: 'Auf dem Roboter fahren' });
+    await fahren.click();
+    await zeile.getByText('zuerst virtuell').waitFor({ timeout: 60_000 });
+    await ausfuehren(s, 'strecke_zeigen()');
+    await (await ausfuehren(s, 'ausprobieren')).getByText('Fahrt ansehen').waitFor({ timeout: 60_000 });
+    await fahren.click();
+    await zeile.getByText('Roboter 3 fährt', { exact: true }).waitFor();
+    await zeile.getByText('Das Programm ist zu Ende').waitFor({ timeout: 10_000 });
+    wahr((await zeile.getByText(/Abstand in mm/).count()) === 2, 'Ausgaben vom Roboter fehlen');
+    await ausfuehren(s, 'from collections');
+    await (await ausfuehren(s, /^fahren\(run\)$/)).getByText('Fahrt ansehen').waitFor({ timeout: 60_000 });
+    await fahren.click();
+    await s.waitForTimeout(700);
+    await s.screenshot({ path: 'test-results/roboter-faehrt.png' });
+    await zeile.getByRole('button', { name: 'Stopp' }).click();
+    await zeile.getByText('Angehalten.').waitFor();
+    await fahren.click();
+    await zeile.getByText('Der Roboter fährt „run“').waitFor();
+    roboter.beenden(); // wie ein Wechsel des WLANs
+    await zeile.getByText('nicht erreichbar').waitFor();
+    await roboter.neu();
+    await zeile.getByText('Mit Roboter 3 verbunden').waitFor({ timeout: 10_000 });
+    await zeile.getByRole('button', { name: 'Trennen' }).click();
+    await zeile.getByText('Kein Roboter verbunden').waitFor();
+  } finally {
+    roboter.beenden();
+  }
+}, { groesse: { width: 1512, height: 860 } });
 
 await pruefe('Fehler, Testen und Abgabe', async (s, kontext) => {
   await bereit(s);

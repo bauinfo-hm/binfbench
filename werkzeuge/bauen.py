@@ -42,12 +42,12 @@ def kurse_pruefen() -> None:
 
 
 def workshops_bauen() -> None:
-    """Die Workshops: dieselbe Umgebung unter workshop/, mit eigenem Speicher und einer Erweiterung mehr."""
+    """Die Roboter-Umgebung: dieselbe Oberfläche unter workshop/, mit eigenem Speicher und einer Erweiterung mehr."""
     ziel = DIST / "workshop"
     shutil.copytree(DIST / "lab", ziel)
     seite = ziel / "index.html"
-    text = ersetzen(seite.read_text("utf-8"), r"<title>.*?</title>", "<title>BINF Workshops</title>", seite)
-    seite.write_text(ersetzen(text, r"Programmierumgebung wird geladen", "Workshop-Umgebung wird geladen", seite), "utf-8")
+    text = ersetzen(seite.read_text("utf-8"), r"<title>.*?</title>", "<title>BINF Robotik</title>", seite)
+    seite.write_text(ersetzen(text, r"Programmierumgebung wird geladen", "Roboter-Umgebung wird geladen", seite), "utf-8")
 
     # Nur hier eintragen, damit die Programmierumgebung die Erweiterung nie lädt.
     wurzel = DIST / "jupyter-lite.json"
@@ -62,7 +62,7 @@ def workshops_bauen() -> None:
     datei = ziel / "jupyter-lite.json"
     inhalt = json.loads(datei.read_text("utf-8"))
     inhalt["jupyter-config-data"] |= {
-        "appName": "BINF Workshops", "appUrl": "/workshop", "binfBereich": "workshop", "binfOnedriveApp": "", "federated_extensions": eigene,
+        "appName": "BINF Robotik", "appUrl": "/workshop", "binfBereich": "workshop", "binfOnedriveApp": "", "federated_extensions": eigene,
         "contentsStorageName": "binfbench-workshop-inhalte", "settingsStorageName": "binfbench-workshop-einstellungen",
         "workspacesStorageName": "binfbench-workshop-arbeitsbereich",
     }
