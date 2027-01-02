@@ -71,6 +71,7 @@ Die Warnung `MODULE_TYPELESS_PACKAGE_JSON` ist harmlos.
 | `node tests/workshop.spec.mjs chromium dist` | Workshops, Robotik, getrennter Speicher |
 | `node tests/ifc.spec.mjs chromium dist` | IFC-Modell-Umgebung. Mit `PFAD/hosting/bench-live` am Ende auch deren Live-Runde, `NUR=Wort` wählt aus. |
 | `node tests/ki.spec.mjs chromium dist` | KI erleben mit beiden Werkzeugen, `NUR=Wort` davor wählt aus |
+| `node tests/geometrie.spec.mjs chromium dist` | Geometrie-Labor: löst jede Aufgabe, prüft Mengen, Export, Dozentenmodus, Kontrast und Handy. `NUR=Wort` davor wählt aus. |
 | `node tests/live.spec.mjs PFAD/hosting/bench-live` | Live-Runden, braucht den Dienst aus dem privaten Repo |
 
 Statt `chromium` geht auch `firefox` oder `webkit`. Ein Wort am Ende wählt Prüfungen nach ihrem Titel aus. Bei `editor.spec.mjs` und `bloecke.spec.mjs` steht es direkt hinter dem Browser, sie nehmen kein `dist`.
@@ -218,6 +219,27 @@ Beide Seiten sprechen über `postMessage`, nur unter derselben Adresse (`locatio
 - Ändert sich das Format, zählt `ifcAnsicht` hoch, und die alte Fassung muss lesbar bleiben.
 
 **Spiegeln auf den Beamer:** Das Bild ist `canvas.modellbild`, `captureStream()` liefert es ohne ein zweites Modell. Gezeichnet wird nur, wenn sich etwas ändert. Nach dem Verbinden deshalb einmal `neuZeichnen` schicken. Legende, Maßzahl und Schnittgriff liegen als HTML darüber und sind im gespiegelten Bild nicht dabei.
+
+## Geometrie-Labor
+
+Liegt in `geometrie/`, gebaut mit Vite und TypeScript, und landet in `dist/geometrie/`. Zum Entwickeln reicht `npm ci --ignore-scripts` und `npm run build` dort, danach `geometrie/dist` nach `dist/geometrie` kopieren.
+
+| Datei in `geometrie/src/` | Inhalt |
+|---|---|
+| `haupt.ts` | Auswahl, Ablauf eines Themas (vermuten, Aufgaben, mitnehmen), Rückgängig, Inhalte laden |
+| `satz.ts` | liest, prüft und schreibt die Inhaltsdatei. Kennt das Format, sonst niemand. |
+| `station.ts` | was eine Station ist, und die Bedienelemente dafür |
+| `stationen/` | ein Werkzeug je Datei, Liste in `index.ts` |
+| `kern.ts` | Manifold: Körper rechnen, Netze holen, OBJ und STL schreiben. Immer innerhalb von `rechnen()`, das gibt den Speicher wieder frei. |
+| `buehne.ts`, `brett.ts` | 3D-Ansicht mit Griffen, Zeichenfläche |
+| `ifc.ts` | schreibt IFC4 |
+| `bilder.ts` | Bilder der Karten |
+| `erstellen.ts` | Inhalte zusammenstellen (nur Dozentenmodus, lädt erst dann) |
+
+- **Neue Station:** Datei in `stationen/` mit `start`, `felder`, `werte` und `auf()`, Eintrag in `index.ts`, Bild in `bilder.ts`. Startzustand, Dozentenmodus und prüfbare Ziele gehen damit von selbst.
+- Inhaltliches gehört in `public/beispiele/grundlagen.json`, nicht in den Code. Wer dort eine Aufgabe ändert, trägt in `tests/geometrie.spec.mjs` auch die Lösung nach. So ist sicher, dass sie lösbar ist.
+- Was aus einer fremden Datei kommt, geht durch `lesen()` und `zustandLesen()` und nur als Text auf die Seite.
+- Umrisse für `extrude` laufen gegen den Uhrzeiger, sonst kommt ein leerer Körper heraus.
 
 ## KI erleben
 

@@ -9,6 +9,7 @@
 | `workshop/index.html` | die Workshops |
 | `ifc/` | die IFC-Modell-Umgebung |
 | `ki/` | KI erleben |
+| `geometrie/` | das Geometrie-Labor |
 | `moodle.html` | Links für Moodle erzeugen |
 | `installieren.html` | Anleitung zum Installieren, je nach Gerät |
 | `impressum.html`, `datenschutz.html`, `lizenzen.html` | Rechtsseiten |
@@ -51,6 +52,14 @@ Sie gehören an `ki/bilder/` oder `ki/sprache/`. An `ki/` führen sie zu den Bil
 | `satz=ADRESSE` | lädt nach einer Rückfrage diesen Foto- oder Textsatz. Nur mit `https`, und der Server muss Zugriffe von anderen Seiten erlauben, GitHub tut das. |
 | `modus=dozent` | schaltet in diesem Browser den Dozentenmodus ein |
 | `eingebettet` | nur `ki/bilder/`: als Fenster in einer anderen Seite von uns, siehe [Entwickeln](entwickeln.md#bilder-erkennen-in-eine-andere-seite-einbetten) |
+
+### Zusätze im Link des Geometrie-Labors
+
+| Zusatz | Wirkung |
+|---|---|
+| `satz=ADRESSE` | lädt nach einer Rückfrage diese Inhalte. Nur mit `https`, und der Server muss Zugriffe von anderen Seiten erlauben, GitHub tut das. |
+| `modus=dozent` | schaltet in diesem Browser den Dozentenmodus ein |
+| `#3` am Ende | öffnet gleich das dritte Thema |
 
 ## jupyter-lite.json
 
@@ -143,6 +152,30 @@ Ein Textsatz legt alle Sätze und Fragen in „Sprache“ fest. Zusammenstellen 
 | `woerter` | Wörter für „Was liegt nah beieinander?“ |
 | `fragen` | je `anfang` und `wahr`, also was stimmt |
 | `vergleiche` | je zwei Anfänge `a` und `b` |
+
+## Inhalte für das Geometrie-Labor (.json)
+
+Die Datei legt fest, welche Themen es gibt und was darin gefragt wird. Zusammenstellen lässt sie sich im Dozentenmodus ohne diese Tabelle. Das Beispiel steht in [geometrie/public/beispiele/grundlagen.json](../geometrie/public/beispiele/grundlagen.json).
+
+| Feld | Bedeutung |
+|---|---|
+| `format`, `version` | immer `"binf-geometrie"` und `1` |
+| `titel`, `ueberschrift`, `text` | Name der Inhalte, Überschrift und Einleitung der Auswahl |
+| `kapitel` | je `titel`, `text` und `blaetter`, das sind die Themen |
+
+Ein Thema braucht nur `station`, alles andere ist freiwillig:
+
+| Feld | Bedeutung |
+|---|---|
+| `station` | das Werkzeug: `netz`, `rundung`, `kurven`, `freiform`, `ziehen`, `verbinden`, `schnitt`, `bewegen`, `kette`, `exemplare`, `wand`, `treppe`, `darstellungen` oder `werkstatt` |
+| `titel`, `kurz`, `text` | Titel, Satz auf der Karte, Text im Bedienfeld |
+| `zustand` | womit das Werkzeug beginnt. Was fehlt, kommt aus dem Code der Station (`start`), Unpassendes wird übergangen. |
+| `varianten` | Beispiele zum Umschalten, je `name` und `zustand` |
+| `vermuten` | `frage`, `antworten` (2 bis 6), `richtig` (0 ist die erste), `danach` |
+| `aufgaben` | je `text`, `ziele`, `tipp`, `danach`. Ohne `ziele` prüft die Seite nichts und lässt gleich weitergehen. |
+| `mitnehmen`, `begriffe` | Merksatz und Begriffe mit `wort` und `heisst` |
+
+Ein Ziel ist `{ "wert": "volumen", "ist": "genau", "zahl": 3.3, "toleranz": 0.01 }`. `ist` kann `genau`, `mindestens` oder `hoechstens` sein. Welche Werte eine Station prüfen kann, zeigt die Auswahl im Dozentenmodus. Im Code stehen sie unter `werte`.
 
 ## Weitere Dateien in der Umgebung
 

@@ -266,6 +266,22 @@ Unter https://bauinfo-hm.github.io/binfbench/ki/ probiert man KI selbst aus und 
 - Anleitung: [docs/lehrende.md](docs/lehrende.md#10-ki-erleben). Dateiformat: [docs/nachschlagen.md](docs/nachschlagen.md#fotosätze-für-ki-erleben-json).
 - Grenzen: zwei Gruppen, graue Bilder mit 32 × 32 Punkten. Was sich nur an Farbe oder Form im Großen unterscheidet, lernt sie nicht.
 
+## Geometrie-Labor
+
+Unter https://bauinfo-hm.github.io/binfbench/geometrie/ fasst man geometrische Modellierung an: an Ecken ziehen, Körper abziehen, Modelle aufschneiden und kaputt machen. Zu jedem Thema gehören eine Vermutung vorab, Aufgaben, die die Seite selbst erkennt, und ein Satz zum Mitnehmen. Alles rechnet auf dem eigenen Gerät, ohne Anmeldung.
+
+| Kapitel | Themen |
+|---|---|
+| Woraus besteht eine Form? | Ecken, Kanten und Flächen mit der echten Datei daneben, Rundungen aus Dreiecken, Kurven, freie Flächen |
+| Wie entsteht ein Körper? | Profile ziehen, drehen und entlangführen, Körper verbinden und abziehen, nach Vorlage bauen, Schnitt und Grundriss |
+| Wo liegt etwas? | Reihenfolge beim Bewegen, Ketten von Lagen, Typ und Exemplar |
+| Was weiß das Modell? | Bauanleitung oder Netz, Regeln am Beispiel der Treppe, Netz, Würfel und Punktwolke im Vergleich |
+| Werkstatt | frei bauen, mitnehmen als STL, OBJ, IFC oder als Programm für OpenSCAD |
+
+- Themen, Reihenfolge, Startwerte, Fragen und Aufgaben stehen in einer Datei. Im Dozentenmodus lässt sie sich ohne Programmieren ändern, die Studierenden öffnen sie aus Moodle oder über einen Link.
+- Anleitung: [docs/lehrende.md](docs/lehrende.md#11-geometrie-labor). Dateiformat: [docs/nachschlagen.md](docs/nachschlagen.md#inhalte-für-das-geometrie-labor-json).
+- Grenzen: Die Werkstatt rechnet mit Netzen, Rundungen sind also fein geteilte Vielecke. Die IFC-Datei enthält das Ergebnis als Netz, nicht die Schritte. Grenzwerte wie bei der Treppe sind Beispiele für den Unterricht und ersetzen keine Norm.
+
 ## Helles und dunkles Design
 
 Der Knopf „Dunkel“ oder „Hell“ oben rechts wechselt das Design, in beiden Ansichten und auf der Startseite. Wer nie umschaltet, bekommt das Design seines Geräts. Die Wahl bleibt in diesem Browser gespeichert.

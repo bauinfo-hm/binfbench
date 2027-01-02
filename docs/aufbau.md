@@ -23,6 +23,7 @@ Kein Server rechnet, keine Datenbank speichert Dateien von Studierenden. Zwei kl
 | `pakete/raspbot/` | virtueller Rover des Robotik-Workshops: der Simulator `raspbot_sim.py` und die Befehle für das Notebook |
 | `ifc/` | IFC-Modell-Umgebung, eine eigene Seite ohne JupyterLab. Teilt mit dem Rest nur Aussehen, Dozentenmodus und die Verbindung zur Live-Runde. |
 | `ki/` | „KI erleben“, eigene Seiten ohne Bausteine von außen: Auswahl, `bilder/` und `sprache/`. Teilt mit dem Rest nur Aussehen und Dozentenmodus. |
+| `geometrie/` | Geometrie-Labor, eine eigene Seite. Teilt mit dem Rest nur Aussehen und Dozentenmodus. |
 | `pakete/binf/` | macht übliche Notebooks im Browser lauffähig: `pip install`, `input()`, Dateien, Debugger, SQLite, Selbstcheck der Lektionen |
 | `pakete/tkinter/`, `pakete/open3d/` | Nachbauten, weil es die Originale für den Browser nicht gibt |
 | `pakete/*.txt` | Listen der mitgelieferten Pakete |
@@ -35,7 +36,7 @@ Kein Server rechnet, keine Datenbank speichert Dateien von Studierenden. Zwei kl
 `werkzeuge/bauen.py` erledigt alles nacheinander:
 
 1. `pyodide_holen.py` lädt Pyodide und die Pakete, vergleicht Prüfsummen und legt sie unter `static/pyodide` ab.
-2. `teile.py` baut die IFC-Modell-Umgebung und die Erweiterungen mit npm, aber nur die, an denen sich etwas geändert hat.
+2. `teile.py` baut die IFC-Modell-Umgebung, das Geometrie-Labor und die Erweiterungen mit npm, aber nur die, an denen sich etwas geändert hat.
 3. JupyterLite setzt daraus `dist/` zusammen, gesteuert von `jupyter_lite_config.json`, `jupyter-lite.json` und `overrides.json`.
 4. Die Seiten aus `seite/` kommen dazu, fehlende deutsche Texte werden ergänzt, `kurse.json` wird geprüft.
 5. `workshops_bauen()` legt aus `dist/lab` die Workshops unter `dist/workshop` an, siehe [unten](#workshops-neben-der-programmierumgebung).
@@ -59,6 +60,7 @@ Beim Start fragt die Seite nur die eigene Adresse an. Verbindungen nach außen e
 | Dienst für Feedback | beim Abschicken von Feedback |
 | Dienst für Live-Runden | beim Starten einer Runde oder beim Teilnehmen |
 | Server eines Foto- oder Textsatzes für „KI erleben“ | wenn jemand einen Link dazu öffnet und bestätigt |
+| Server einer Inhaltsdatei für das Geometrie-Labor | wenn jemand einen Link dazu öffnet und bestätigt |
 | Server eines IFC-Modells | wenn jemand einen Link zu einem Modell öffnet und bestätigt, in einer Live-Runde beim Holen |
 | Server des Kurses, PyPI, jsDelivr, Microsoft oder KI-Anbieter | je nach Thema, wenn jemand die Fehlersuche benutzt |
 
@@ -89,6 +91,8 @@ Im Robotik-Workshop rechnet Python eine Fahrt zuerst vollständig aus und gibt s
 | „Bilder erkennen“ rechnet mit einem winzigen eigenen Netz (205 Zahlen) statt mit einer Bibliothek | Es lernt auf jedem Laptop in Sekunden, jede Zahl lässt sich zeigen, und seine Fehler sind echt. |
 | „Sprache“ benutzt german-gpt2 (MIT) mit eigenem Rechenkern (9 KB WebAssembly) | Klein genug für den Browser, offen lizenziert, gut genug im Deutschen. Fertige Bibliotheken zeigen weder Zwischenstände noch lassen sie Schichten abschalten, und sie sind größer. |
 | Das Sprachmodell liegt auf der Seite und nicht im Repo | 87 MB blieben für immer in der Geschichte des Repos. Ein Abruf beim Anbieter verriete ihm die IP-Adressen. |
+| Geometrie-Labor rechnet mit Manifold (Apache-2.0, 600 KB WebAssembly), Three.js zeichnet | Manifold liefert beim Verbinden und Abziehen immer dichte Körper, dazu Volumen, Schnitt und Zahl der Durchbrüche. Ein CAD-Kern wie OpenCascade wäre um ein Vielfaches größer. |
+| Stationen des Geometrie-Labors sind Werkzeuge, alle Texte und Aufgaben stehen in einer Datei | Jede Lehrperson legt ihre Inhalte selbst fest. |
 | Modelle gehen nur für eine Live-Runde und nur auf Klick hinaus | Alle sollen dieselbe Datei haben, ohne dass sie dauerhaft auf einem Server liegt. |
 | Python 3.13 und JupyterLite 0.7 bleiben fest | IfcOpenShell gibt es für den Browser nur für Python 3.13. Neuere Pyodide-Kernel bringen 3.14 mit. |
 | Pakete unter Adressen mit Prüfsumme | Ein offener Tab kann nie eine alte Paketliste mit neuen Paketen mischen. |

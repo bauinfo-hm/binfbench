@@ -1,0 +1,1641 @@
+{
+ "format": "binf-geometrie",
+ "version": 1,
+ "titel": "Grundlagen",
+ "ueberschrift": "Form verstehen, indem du sie baust",
+ "text": "Jedes Gebäudemodell besteht aus Geometrie. Hier fasst du sie an: vermuten, ausprobieren, kaputt machen, verstehen.",
+ "kapitel": [
+  {
+   "titel": "Woraus besteht eine Form?",
+   "text": "Explizit: Gespeichert ist das Ergebnis, also Punkte, Kanten und Flächen.",
+   "blaetter": [
+    {
+     "station": "netz",
+     "kurz": "Was in einer 3D-Datei steht, und wann daraus ein Körper wird.",
+     "text": "Du siehst einen Körper und die Datei, in der er steht. Zieh an einer Ecke oder klick auf eine Fläche.",
+     "varianten": [
+      {
+       "name": "Würfel",
+       "zustand": {
+        "text": "# Würfel\nv 0 0 0\nv 2 0 0\nv 2 2 0\nv 0 2 0\nv 0 0 2\nv 2 0 2\nv 2 2 2\nv 0 2 2\nf 4 3 2 1\nf 5 6 7 8\nf 1 2 6 5\nf 2 3 7 6\nf 3 4 8 7\nf 4 1 5 8"
+       }
+      },
+      {
+       "name": "Haus",
+       "zustand": {
+        "text": "# Haus mit Satteldach\nv 0 0 0\nv 4 0 0\nv 4 3 0\nv 0 3 0\nv 0 0 2.5\nv 4 0 2.5\nv 4 3 2.5\nv 0 3 2.5\nv 0 1.5 4\nv 4 1.5 4\nf 4 3 2 1\nf 1 2 6 5\nf 3 4 8 7\nf 2 3 7 10 6\nf 4 1 5 9 8\nf 5 6 10 9\nf 7 8 9 10"
+       }
+      },
+      {
+       "name": "Rahmen",
+       "zustand": {
+        "text": "# Rahmen mit Öffnung\nv 0 0 0\nv 3 0 0\nv 3 0 3\nv 0 0 3\nv 1 0 1\nv 2 0 1\nv 2 0 2\nv 1 0 2\nv 0 0.5 0\nv 3 0.5 0\nv 3 0.5 3\nv 0 0.5 3\nv 1 0.5 1\nv 2 0.5 1\nv 2 0.5 2\nv 1 0.5 2\nf 1 2 6 5\nf 2 3 7 6\nf 3 4 8 7\nf 4 1 5 8\nf 10 9 13 14\nf 11 10 14 15\nf 12 11 15 16\nf 9 12 16 13\nf 2 1 9 10\nf 3 2 10 11\nf 4 3 11 12\nf 1 4 12 9\nf 5 6 14 13\nf 6 7 15 14\nf 7 8 16 15\nf 8 5 13 16"
+       }
+      },
+      {
+       "name": "Fehler 1",
+       "zustand": {
+        "text": "# Würfel\nv 0 0 0\nv 2 0 0\nv 2 2 0\nv 0 2 0\nv 0 0 2\nv 2 0 2\nv 2 2 2\nv 0 2 2\nf 4 3 2 1\nf 5 6 7 8\nf 1 2 6 5\nf 2 3 7 6\nf 4 1 5 8"
+       }
+      },
+      {
+       "name": "Fehler 2",
+       "zustand": {
+        "text": "# Würfel\nv 0 0 0\nv 2 0 0\nv 2 2 0\nv 0 2 0\nv 0 0 2\nv 2 0 2\nv 2 2 2\nv 0 2 2\nf 4 3 2 1\nf 8 7 6 5\nf 1 2 6 5\nf 2 3 7 6\nf 3 4 8 7\nf 4 1 5 8"
+       }
+      },
+      {
+       "name": "Fehler 3",
+       "zustand": {
+        "text": "# Würfel\nv 0 0 0\nv 2 0 0\nv 2 2 0\nv 0 2 0\nv 0 0 2\nv 2 0 2\nv 2 2 2\nv 0 2 2\nf 4 3 2 1\nf 5 6 7 8\nf 1 2 6 5\nf 2 3 7 9\nf 3 4 8 7\nf 4 1 5 8"
+       }
+      }
+     ],
+     "vermuten": {
+      "frage": "Du ziehst eine Ecke des Würfels nach oben. Was ändert sich in der Datei?",
+      "antworten": [
+       "Eine Zeile",
+       "Vier Zeilen",
+       "Alle Zeilen"
+      ],
+      "richtig": 0,
+      "danach": "Nur die v-Zeile dieser Ecke. Die Flächen nennen bloß Nummern, sie ziehen von selbst mit."
+     },
+     "aufgaben": [
+      {
+       "text": "Wähle „Fehler 1“ und schließ das Loch. Schreib dazu die fehlende f-Zeile.",
+       "ziele": [
+        {
+         "wert": "offen",
+         "ist": "hoechstens",
+         "zahl": 0
+        },
+        {
+         "wert": "fehler",
+         "ist": "hoechstens",
+         "zahl": 0
+        },
+        {
+         "wert": "flaechen",
+         "ist": "genau",
+         "zahl": 6
+        },
+        {
+         "wert": "ecken",
+         "ist": "genau",
+         "zahl": 8
+        }
+       ],
+       "tipp": "Rot markiert sind vier offene Kanten. Ihre vier Ecken bilden die Fläche. Ist sie danach rot, schreib die Nummern in umgekehrter Reihenfolge.",
+       "danach": "Ein Netz ist erst dicht, wenn jede Kante zwei Flächen hat. Ohne das gibt es kein Volumen."
+      },
+      {
+       "text": "Nimm den Würfel und setz ihm ein Satteldach auf: zehn Ecken, sieben Flächen, alle Prüfungen bestanden.",
+       "ziele": [
+        {
+         "wert": "ecken",
+         "ist": "genau",
+         "zahl": 10
+        },
+        {
+         "wert": "flaechen",
+         "ist": "genau",
+         "zahl": 7
+        },
+        {
+         "wert": "fehler",
+         "ist": "hoechstens",
+         "zahl": 0
+        }
+       ],
+       "tipp": "Zwei neue Ecken für den First. Die Deckfläche fällt weg, zwei Dachflächen kommen dazu, und zwei Wände bekommen eine fünfte Ecke. „Haus“ zeigt, wie es aussehen kann.",
+       "danach": "So entstehen Modelle im Kern: Ecken setzen, Flächen verbinden."
+      }
+     ],
+     "mitnehmen": "Geometrie sagt, wo etwas liegt. Topologie sagt, was zusammengehört. Erst beides zusammen ergibt einen Körper mit Volumen.",
+     "begriffe": [
+      {
+       "wort": "Explizit",
+       "heisst": "Gespeichert ist das Ergebnis: die Oberfläche mit Ecken, Kanten und Flächen."
+      },
+      {
+       "wort": "B-Rep",
+       "heisst": "Boundary Representation, Beschreibung eines Körpers durch seinen Rand. Ein Netz ist die einfachste Form davon. Ein B-Rep mit gekrümmten Flächen kann auch Rundungen exakt beschreiben."
+      },
+      {
+       "wort": "Mannigfaltig",
+       "heisst": "An jeder Kante treffen sich genau zwei Flächen, wie bei einem wirklichen Gegenstand."
+      },
+      {
+       "wort": "Euler-Formel",
+       "heisst": "Ecken − Kanten + Flächen ergibt bei einem Körper ohne Durchbruch immer 2. Jeder Durchbruch zieht 2 ab."
+      }
+     ]
+    },
+    {
+     "station": "rundung",
+     "kurz": "Wie viel Beton fehlt, wenn eine runde Stütze aus Dreiecken besteht.",
+     "text": "Bildschirme und viele Programme kennen nur Dreiecke. Jede Rundung wird dabei zum Vieleck.",
+     "vermuten": {
+      "frage": "Wie viele Ecken braucht der Kreis, damit weniger als 1 % Beton fehlt?",
+      "antworten": [
+       "etwa 8",
+       "etwa 26",
+       "etwa 96"
+      ],
+      "richtig": 1,
+      "danach": "Bei 26 Ecken fehlt knapp 1 %. Mit doppelt so vielen Ecken fehlt nur noch ein Viertel davon."
+     },
+     "aufgaben": [
+      {
+       "text": "Bring den Mengenfehler der Stütze unter 1 %, mit so wenig Ecken wie möglich.",
+       "ziele": [
+        {
+         "wert": "fehler",
+         "ist": "hoechstens",
+         "zahl": 1
+        },
+        {
+         "wert": "segmente",
+         "ist": "hoechstens",
+         "zahl": 26
+        },
+        {
+         "wert": "volumenExakt",
+         "ist": "genau",
+         "zahl": 0.377,
+         "toleranz": 0.001
+        }
+       ],
+       "tipp": "Fang grob an und geh einzeln weiter, sobald die Zahl klein wird.",
+       "danach": "Bei tausend Stützen ist auch 1 % noch viel Beton. Deshalb rechnet man Mengen besser aus der Bauanleitung."
+      },
+      {
+       "text": "Schalte „Glatt schattieren“ ein und stell die Stütze auf 8 Ecken. Woran erkennst du noch, dass sie eckig ist?",
+       "ziele": [],
+       "tipp": "Schau auf den oberen Rand."
+      }
+     ],
+     "mitnehmen": "Aus einer Rundung werden Dreiecke, und das kostet Genauigkeit oder Speicher. Die Bauanleitung „Kreis, Radius, Höhe“ bleibt winzig und genau.",
+     "begriffe": [
+      {
+       "wort": "Tessellierung",
+       "heisst": "Zerlegen einer Fläche in Dreiecke."
+      },
+      {
+       "wort": "STL",
+       "heisst": "Dateiformat für den 3D-Druck. Speichert jedes Dreieck einzeln, gemeinsame Ecken also mehrfach, und kennt keine Einheiten."
+      },
+      {
+       "wort": "OBJ",
+       "heisst": "Textformat mit einer Liste von Ecken und Flächen, die auf deren Nummern verweisen."
+      }
+     ]
+    },
+    {
+     "station": "kurven",
+     "kurz": "Aus vier Punkten wird ein Schwung. Plane damit einen Radweg.",
+     "text": "Eine freie Kurve speichert der Computer nicht als Strich, sondern als ein paar Punkte und eine Rechenregel. 1 Kästchen sind 5 m.",
+     "varianten": [
+      {
+       "name": "Vier Punkte",
+       "zustand": {}
+      },
+      {
+       "name": "Sieben Punkte",
+       "zustand": {
+        "art": "bspline",
+        "punkte": [
+         [
+          4,
+          8
+         ],
+         [
+          10,
+          28
+         ],
+         [
+          18,
+          34
+         ],
+         [
+          25,
+          20
+         ],
+         [
+          32,
+          8
+         ],
+         [
+          40,
+          14
+         ],
+         [
+          46,
+          32
+         ]
+        ]
+       }
+      },
+      {
+       "name": "Radweg",
+       "zustand": {
+        "art": "bspline",
+        "punkte": [
+         [
+          4,
+          6
+         ],
+         [
+          16,
+          12
+         ],
+         [
+          34,
+          28
+         ],
+         [
+          46,
+          34
+         ]
+        ],
+        "hindernisse": [
+         [
+          17,
+          14,
+          4
+         ],
+         [
+          32,
+          25,
+          4
+         ]
+        ]
+       }
+      }
+     ],
+     "vermuten": {
+      "frage": "Sieben Punkte, ein B-Spline. Du ziehst am zweiten Punkt. Was bewegt sich?",
+      "antworten": [
+       "Nur das Stück in der Nähe",
+       "Die ganze Kurve",
+       "Nur der Punkt"
+      ],
+      "richtig": 0,
+      "danach": "Beim B-Spline wirkt jeder Punkt nur in seiner Umgebung. Bei einer Bézierkurve bewegt sich alles mit. Schalte um und vergleiche."
+     },
+     "aufgaben": [
+      {
+       "text": "Wähle „Radweg“. Führ ihn an beiden Bäumen vorbei, mit mindestens 10 m Radius.",
+       "ziele": [
+        {
+         "wert": "beruehrt",
+         "ist": "hoechstens",
+         "zahl": 0
+        },
+        {
+         "wert": "radius",
+         "ist": "mindestens",
+         "zahl": 10
+        },
+        {
+         "wert": "radius",
+         "ist": "hoechstens",
+         "zahl": 2000
+        },
+        {
+         "wert": "punkte",
+         "ist": "mindestens",
+         "zahl": 4
+        }
+       ],
+       "tipp": "Schalte den Kamm ein. Wo er am längsten ist, ist die Kurve am engsten. Zieh die Punkte dort weiter auseinander.",
+       "danach": "So arbeitet auch die Trassierung: Die Krümmung entscheidet, wie schnell man fahren kann."
+      },
+      {
+       "text": "Zurück zu „Vier Punkte“: Schalte „Zeigen, wie die Kurve entsteht“ ein und lass sie zeichnen. Welche Linie berührt die Kurve immer?",
+       "ziele": [],
+       "tipp": "Achte auf die letzte Strecke vor dem roten Punkt.",
+       "danach": "Die letzte Strecke ist immer die Tangente."
+      }
+     ],
+     "mitnehmen": "Wenige Punkte und eine Regel beschreiben eine glatte Kurve exakt. NURBS in CAD-Programmen arbeiten nach demselben Prinzip.",
+     "begriffe": [
+      {
+       "wort": "Kontrollpunkt",
+       "heisst": "Ein Punkt, der die Kurve zu sich zieht, ohne dass sie ihn berühren muss."
+      },
+      {
+       "wort": "Krümmung",
+       "heisst": "Der Kehrwert des Radius. Eine Gerade hat die Krümmung null."
+      },
+      {
+       "wort": "NURBS",
+       "heisst": "B-Splines, deren Punkte zusätzlich ein Gewicht haben. Damit gehen auch exakte Kreise."
+      }
+     ]
+    },
+    {
+     "station": "freiform",
+     "kurz": "Forme ein Dach und finde heraus, ob es sich aus ebenem Glas bauen lässt.",
+     "text": "Zieh die blauen Punkte nach oben oder unten.",
+     "varianten": [
+      {
+       "name": "Kuppel",
+       "zustand": {}
+      },
+      {
+       "name": "Sattel",
+       "zustand": {
+        "hoehen": [
+         1,
+         3,
+         5,
+         7,
+         3,
+         3.5,
+         4.5,
+         5,
+         5,
+         4.5,
+         3.5,
+         3,
+         7,
+         5,
+         3,
+         1
+        ]
+       }
+      },
+      {
+       "name": "Welle",
+       "zustand": {
+        "hoehen": [
+         2,
+         7,
+         1,
+         5,
+         2,
+         7,
+         1,
+         5,
+         2,
+         7,
+         1,
+         5,
+         2,
+         7,
+         1,
+         5
+        ]
+       }
+      },
+      {
+       "name": "Flach",
+       "zustand": {
+        "hoehen": [
+         3,
+         3,
+         3,
+         3,
+         3,
+         3,
+         3,
+         3,
+         3,
+         3,
+         3,
+         3,
+         3,
+         3,
+         3,
+         3
+        ]
+       }
+      }
+     ],
+     "vermuten": {
+      "frage": "Bei welchem dieser Dächer sind alle viereckigen Scheiben eben?",
+      "antworten": [
+       "Kuppel",
+       "Sattel",
+       "Welle"
+      ],
+      "richtig": 2,
+      "danach": "Die Welle ist nur in eine Richtung gekrümmt. Solche Flächen lassen sich aus ebenen Streifen bauen."
+     },
+     "aufgaben": [
+      {
+       "text": "Nimm die Kuppel und teil sie so, dass keine viereckige Scheibe mehr als 20 mm verwunden ist.",
+       "ziele": [
+        {
+         "wert": "verwindung",
+         "ist": "hoechstens",
+         "zahl": 20
+        },
+        {
+         "wert": "verwindung",
+         "ist": "mindestens",
+         "zahl": 1
+        },
+        {
+         "wert": "hoechster",
+         "ist": "mindestens",
+         "zahl": 4
+        }
+       ],
+       "tipp": "Kleinere Scheiben sind weniger verwunden.",
+       "danach": "Doppelt so viele Scheiben je Seite, und die Verwindung sinkt auf etwa ein Viertel. Dafür brauchst du viermal so viele Scheiben."
+      },
+      {
+       "text": "Form selbst ein Dach, das an der höchsten Stelle mindestens 5 m hoch ist und bei 6 × 6 Scheiben unter 20 mm Verwindung bleibt.",
+       "ziele": [
+        {
+         "wert": "hoechster",
+         "ist": "mindestens",
+         "zahl": 5
+        },
+        {
+         "wert": "verwindung",
+         "ist": "hoechstens",
+         "zahl": 20
+        },
+        {
+         "wert": "verwindung",
+         "ist": "mindestens",
+         "zahl": 0
+        },
+        {
+         "wert": "scheibenzahl",
+         "ist": "genau",
+         "zahl": 36
+        }
+       ],
+       "tipp": "Zieh immer ganze Reihen gleich weit, so wie bei der Welle.",
+       "danach": "Das ist der Unterschied zwischen schön und baubar."
+      }
+     ],
+     "mitnehmen": "Eine freie Fläche ist schnell gezeichnet. Bauen muss man sie aus Teilen, und die sind oft eben.",
+     "begriffe": [
+      {
+       "wort": "Abwickelbar",
+       "heisst": "Eine Fläche, die sich ohne Dehnen flach ausbreiten lässt, wie ein gebogenes Blatt Papier."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "titel": "Wie entsteht ein Körper?",
+   "text": "Implizit: Gespeichert ist die Bauanleitung, nicht das Ergebnis.",
+   "blaetter": [
+    {
+     "station": "ziehen",
+     "kurz": "Ein Profil hochziehen, drehen oder an einer Bahn entlangführen.",
+     "text": "Fast jedes Bauteil im BIM-Modell beginnt als flaches Profil.",
+     "varianten": [
+      {
+       "name": "Winkel",
+       "zustand": {}
+      },
+      {
+       "name": "Träger",
+       "zustand": {
+        "profil": [
+         [
+          0.5,
+          0
+         ],
+         [
+          1.5,
+          0
+         ],
+         [
+          1.5,
+          0.2
+         ],
+         [
+          1.1,
+          0.2
+         ],
+         [
+          1.1,
+          1.6
+         ],
+         [
+          1.5,
+          1.6
+         ],
+         [
+          1.5,
+          1.8
+         ],
+         [
+          0.5,
+          1.8
+         ],
+         [
+          0.5,
+          1.6
+         ],
+         [
+          0.9,
+          1.6
+         ],
+         [
+          0.9,
+          0.2
+         ],
+         [
+          0.5,
+          0.2
+         ]
+        ],
+        "laenge": 6
+       }
+      },
+      {
+       "name": "Turm",
+       "zustand": {
+        "profil": [
+         [
+          0.5,
+          0.2
+         ],
+         [
+          1.5,
+          0.2
+         ],
+         [
+          1.5,
+          1.2
+         ],
+         [
+          0.5,
+          1.2
+         ]
+        ],
+        "laenge": 8,
+        "verdrehung": 90,
+        "oben": 60
+       }
+      },
+      {
+       "name": "Kuppel",
+       "zustand": {
+        "art": "rotation",
+        "profil": [
+         [
+          1.9,
+          0
+         ],
+         [
+          2.1,
+          0
+         ],
+         [
+          1.95,
+          0.8
+         ],
+         [
+          1.5,
+          1.5
+         ],
+         [
+          0.8,
+          1.95
+         ],
+         [
+          0,
+          2.1
+         ],
+         [
+          0,
+          1.9
+         ],
+         [
+          0.72,
+          1.77
+         ],
+         [
+          1.36,
+          1.36
+         ],
+         [
+          1.77,
+          0.72
+         ]
+        ]
+       }
+      },
+      {
+       "name": "Bordstein",
+       "zustand": {
+        "art": "bahn",
+        "profil": [
+         [
+          0.6,
+          0
+         ],
+         [
+          1.2,
+          0
+         ],
+         [
+          1.2,
+          0.5
+         ],
+         [
+          0.9,
+          0.5
+         ],
+         [
+          0.6,
+          0.35
+         ]
+        ]
+       }
+      }
+     ],
+     "vermuten": {
+      "frage": "Du ziehst ein Profil 3 m lang, aber um 60° geneigt. Wie viel Volumen hat der Körper im Vergleich zu senkrecht?",
+      "antworten": [
+       "Gleich viel",
+       "Die Hälfte",
+       "Das Doppelte"
+      ],
+      "richtig": 1,
+      "danach": "Es zählt nur die senkrechte Höhe, und die ist bei 60° halb so groß."
+     },
+     "aufgaben": [
+      {
+       "text": "Zieh ein Profil hoch, das genau 3,3 m³ ergibt.",
+       "ziele": [
+        {
+         "wert": "volumen",
+         "ist": "genau",
+         "zahl": 3.3,
+         "toleranz": 0.01
+        },
+        {
+         "wert": "gueltig",
+         "ist": "genau",
+         "zahl": 1
+        }
+       ],
+       "tipp": "Volumen = Fläche × Länge. Lies die Fläche ab und rechne die Länge aus.",
+       "danach": "So rechnet auch das BIM-Modell die Menge: direkt aus Profil und Länge."
+      },
+      {
+       "text": "Mach das Profil kaputt: Zieh eine Ecke über die gegenüberliegende Seite.",
+       "ziele": [
+        {
+         "wert": "gueltig",
+         "ist": "genau",
+         "zahl": 0
+        }
+       ],
+       "tipp": "Die Ränder müssen sich kreuzen.",
+       "danach": "Solche Profile sind ein häufiger Grund, warum ein Bauteil nach dem Export fehlt."
+      }
+     ],
+     "mitnehmen": "Profil und Weg genügen. Das ist klein, genau und jederzeit änderbar.",
+     "begriffe": [
+      {
+       "wort": "Implizit",
+       "heisst": "Gespeichert ist die Vorschrift, wie der Körper entsteht. Achtung: In der Computergrafik meint „implizite Fläche“ etwas anderes, nämlich eine Gleichung f(x, y, z) = 0."
+      },
+      {
+       "wort": "Extrusion",
+       "heisst": "Ein Profil entlang einer Richtung ziehen. In IFC: IfcExtrudedAreaSolid."
+      },
+      {
+       "wort": "Sweep",
+       "heisst": "Ein Profil an einer beliebigen Bahn entlangführen."
+      },
+      {
+       "wort": "Loft",
+       "heisst": "Zwischen verschiedenen Profilen überblenden."
+      }
+     ]
+    },
+    {
+     "station": "verbinden",
+     "kurz": "Aus zwei einfachen Körpern wird durch Plus und Minus ein schwieriger.",
+     "text": "Blau ist Körper A, orange Körper B. Zieh B durch A und wechsle die Rechenart.",
+     "varianten": [
+      {
+       "name": "Nische oder Fenster",
+       "zustand": {}
+      },
+      {
+       "name": "Rohr durch Decke",
+       "zustand": {
+        "a": {
+         "form": "quader",
+         "b": 4,
+         "t": 4,
+         "h": 0.4,
+         "x": 0,
+         "y": 0,
+         "z": 0,
+         "w": 0
+        },
+        "b": {
+         "form": "zylinder",
+         "b": 0.8,
+         "t": 0.8,
+         "h": 2,
+         "x": 0,
+         "y": 0,
+         "z": -0.8,
+         "w": 0
+        }
+       }
+      },
+      {
+       "name": "Dach aufsetzen",
+       "zustand": {
+        "op": "plus",
+        "a": {
+         "form": "quader",
+         "b": 4,
+         "t": 3,
+         "h": 2.5,
+         "x": 0,
+         "y": 0,
+         "z": 0,
+         "w": 0
+        },
+        "b": {
+         "form": "dach",
+         "b": 4.6,
+         "t": 3.4,
+         "h": 1.8,
+         "x": 0,
+         "y": 0,
+         "z": 2.3,
+         "w": 0
+        }
+       }
+      },
+      {
+       "name": "Kreuzgewölbe",
+       "zustand": {
+        "op": "schnitt",
+        "a": {
+         "form": "rohr",
+         "b": 4,
+         "t": 4,
+         "h": 4,
+         "x": 0,
+         "y": 0,
+         "z": 0,
+         "w": 0
+        },
+        "b": {
+         "form": "rohr",
+         "b": 4,
+         "t": 4,
+         "h": 4,
+         "x": 0,
+         "y": 0,
+         "z": 0,
+         "w": 90
+        }
+       }
+      }
+     ],
+     "vermuten": {
+      "frage": "A hat 4 m³, B hat 1 m³. Du vereinigst beide, und sie überlappen sich. Was kommt heraus?",
+      "antworten": [
+       "Genau 5 m³",
+       "Weniger als 5 m³",
+       "Mehr als 5 m³"
+      ],
+      "richtig": 1,
+      "danach": "Was in beiden steckt, zählt nur einmal. Zwei Wände an einer Ecke doppelt zu zählen ist ein klassischer Fehler bei der Menge."
+     },
+     "aufgaben": [
+      {
+       "text": "Mach aus der Nische ein Fenster: B soll ganz durch A gehen.",
+       "ziele": [
+        {
+         "wert": "durchbrueche",
+         "ist": "mindestens",
+         "zahl": 1
+        },
+        {
+         "wert": "teile",
+         "ist": "genau",
+         "zahl": 1
+        }
+       ],
+       "tipp": "Mach B tiefer oder schieb ihn mit dem Pfeil nach hinten.",
+       "danach": "In der Praxis macht man den Abzugskörper etwas dicker als die Wand. Dann bleibt an keiner Seite eine hauchdünne Haut stehen."
+      },
+      {
+       "text": "Zerteil A mit B in zwei getrennte Stücke.",
+       "ziele": [
+        {
+         "wert": "teile",
+         "ist": "mindestens",
+         "zahl": 2
+        }
+       ],
+       "tipp": "B muss höher und tiefer sein als A."
+      }
+     ],
+     "mitnehmen": "Plus, Minus und Gemeinsam genügen für erstaunlich viel. Hintereinander geschrieben ergeben sie einen Baum, den CSG-Baum.",
+     "begriffe": [
+      {
+       "wort": "CSG",
+       "heisst": "Constructive Solid Geometry: Körper aus Grundkörpern und Rechenarten zusammensetzen."
+      },
+      {
+       "wort": "Boolesche Operationen",
+       "heisst": "Vereinigung, Differenz und Schnittmenge."
+      }
+     ]
+    },
+    {
+     "station": "werkstatt",
+     "titel": "Bauplan-Rätsel",
+     "kurz": "Bau einen Körper nach. Wie viele Schritte brauchst du?",
+     "text": "Grün siehst du die Vorlage. Bau sie aus Grundkörpern nach. Es gibt mehrere richtige Wege.",
+     "zustand": {
+      "schritte": [
+       {
+        "op": "plus",
+        "an": true,
+        "form": "quader",
+        "b": 3,
+        "t": 1,
+        "h": 1,
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 0
+       }
+      ],
+      "vorlage": [
+       {
+        "op": "plus",
+        "an": true,
+        "form": "quader",
+        "b": 4,
+        "t": 1,
+        "h": 2.5,
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 0
+       },
+       {
+        "op": "minus",
+        "an": true,
+        "form": "quader",
+        "b": 1.2,
+        "t": 2,
+        "h": 1.2,
+        "x": 0.8,
+        "y": 0,
+        "z": 0.8,
+        "w": 0
+       },
+       {
+        "op": "minus",
+        "an": true,
+        "form": "quader",
+        "b": 1,
+        "t": 0.5,
+        "h": 1.8,
+        "x": -1,
+        "y": -0.5,
+        "z": 0,
+        "w": 0
+       }
+      ]
+     },
+     "varianten": [
+      {
+       "name": "Wand mit Nische",
+       "zustand": {}
+      },
+      {
+       "name": "Köcherfundament",
+       "zustand": {
+        "schritte": [
+         {
+          "op": "plus",
+          "an": true,
+          "form": "quader",
+          "b": 2,
+          "t": 2,
+          "h": 1,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 0
+         }
+        ],
+        "vorlage": [
+         {
+          "op": "plus",
+          "an": true,
+          "form": "quader",
+          "b": 3,
+          "t": 3,
+          "h": 0.6,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 0
+         },
+         {
+          "op": "plus",
+          "an": true,
+          "form": "quader",
+          "b": 1.6,
+          "t": 1.6,
+          "h": 1,
+          "x": 0,
+          "y": 0,
+          "z": 0.6,
+          "w": 0
+         },
+         {
+          "op": "minus",
+          "an": true,
+          "form": "quader",
+          "b": 0.9,
+          "t": 0.9,
+          "h": 1.2,
+          "x": 0,
+          "y": 0,
+          "z": 0.5,
+          "w": 0
+         }
+        ]
+       }
+      },
+      {
+       "name": "Bogenbrücke",
+       "zustand": {
+        "schritte": [
+         {
+          "op": "plus",
+          "an": true,
+          "form": "quader",
+          "b": 4,
+          "t": 2,
+          "h": 2,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 0
+         }
+        ],
+        "vorlage": [
+         {
+          "op": "plus",
+          "an": true,
+          "form": "quader",
+          "b": 7,
+          "t": 2,
+          "h": 2.6,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 0
+         },
+         {
+          "op": "minus",
+          "an": true,
+          "form": "rohr",
+          "b": 5,
+          "t": 3,
+          "h": 4,
+          "x": 0,
+          "y": 0,
+          "z": -2,
+          "w": 0
+         }
+        ]
+       }
+      }
+     ],
+     "aufgaben": [
+      {
+       "text": "Triff die Vorlage zu mindestens 98 %.",
+       "ziele": [
+        {
+         "wert": "treffer",
+         "ist": "mindestens",
+         "zahl": 98
+        }
+       ],
+       "tipp": "Fang mit dem größten Körper an. Was fehlt, ziehst du ab.",
+       "danach": "Vergleich deinen Bauplan mit dem von anderen: gleiches Ergebnis, andere Bauanleitung. Aus dem Ergebnis allein lässt sich nicht sagen, wie es entstanden ist."
+      }
+     ],
+     "mitnehmen": "Zu einem Ergebnis gibt es viele Bauanleitungen. Deshalb ist der Weg von der Bauanleitung zum Netz leicht, der Rückweg aber schwer."
+    },
+    {
+     "station": "schnitt",
+     "kurz": "Grundriss und Schnitt entstehen von selbst, wenn man ein Modell schneidet.",
+     "text": "Zieh die Schnittebene durchs Haus und schau auf die Zeichnung daneben.",
+     "vermuten": {
+      "frage": "Auf welcher Höhe schneidet man einen Grundriss, damit Fenster und Türen zu sehen sind?",
+      "antworten": [
+       "Am Boden",
+       "Etwa auf 1 m",
+       "Unter der Decke"
+      ],
+      "richtig": 1,
+      "danach": "Hier ist es etwas mehr, weil das kleine Badfenster erst in 1,50 m Höhe beginnt."
+     },
+     "aufgaben": [
+      {
+       "text": "Finde den waagerechten Schnitt, der am meisten Öffnungen zeigt: Die Wände zerfallen in 5 getrennte Stücke.",
+       "ziele": [
+        {
+         "wert": "stuecke",
+         "ist": "mindestens",
+         "zahl": 5
+        }
+       ],
+       "tipp": "Die Fenster beginnen unterschiedlich hoch. Alle müssen getroffen sein.",
+       "danach": "Auf einem Plan stünde jetzt jede Öffnung."
+      },
+      {
+       "text": "Schneide den Brückenträger quer zur Fahrbahn, sodass der Hohlraum zu sehen ist.",
+       "ziele": [
+        {
+         "wert": "raeume",
+         "ist": "genau",
+         "zahl": 1
+        },
+        {
+         "wert": "flaeche",
+         "ist": "genau",
+         "zahl": 5.76,
+         "toleranz": 0.01
+        }
+       ],
+       "tipp": "Wähl „Brückenträger“ und probier die drei Richtungen.",
+       "danach": "Aus dieser Fläche rechnet man Gewicht und Steifigkeit."
+      }
+     ],
+     "mitnehmen": "Im BIM-Modell ist die Zeichnung eine Auswertung. Wer das Modell ändert, ändert alle Pläne zugleich."
+    }
+   ]
+  },
+  {
+   "titel": "Wo liegt etwas?",
+   "text": "Dieselbe Form kann überall stehen. Die Lage ist getrennt gespeichert.",
+   "blaetter": [
+    {
+     "station": "bewegen",
+     "kurz": "Erst schieben oder erst drehen? Das Ergebnis ist ein anderes.",
+     "text": "Das blaue Haus führt deine Schritte nacheinander aus. Gedreht wird um den Nullpunkt.",
+     "vermuten": {
+      "frage": "Das Haus wird 4 m verschoben, dann um 60° gedreht. Was passiert, wenn du die Reihenfolge tauschst?",
+      "antworten": [
+       "Dasselbe Ergebnis",
+       "Gleiche Drehung, anderer Ort",
+       "Gleicher Ort, andere Drehung"
+      ],
+      "richtig": 1,
+      "danach": "Die Drehung bewegt alles um den Nullpunkt. Wer vorher schon weg war, fliegt im Bogen mit."
+     },
+     "aufgaben": [
+      {
+       "text": "Schalte das Ziel ein und stell das Haus genau auf das grüne Grundstück.",
+       "ziele": [
+        {
+         "wert": "abweichung",
+         "ist": "hoechstens",
+         "zahl": 0.05
+        }
+       ],
+       "tipp": "Dreh zuerst, solange das Haus am Nullpunkt steht. Dann schieb es hin.",
+       "danach": "Erst drehen, dann schieben: So legen auch CAD-Programme Bauteile ab."
+      }
+     ],
+     "mitnehmen": "Beim Bewegen zählt die Reihenfolge. Das Ergebnis passt immer in eine einzige Tabelle mit 16 Zahlen.",
+     "begriffe": [
+      {
+       "wort": "Transformation",
+       "heisst": "Verschieben, Drehen, Vergrößern oder eine Folge davon."
+      },
+      {
+       "wort": "Transformationsmatrix",
+       "heisst": "Eine Tabelle aus 4 × 4 Zahlen, die eine ganze Folge zusammenfasst."
+      }
+     ]
+    },
+    {
+     "station": "kette",
+     "kurz": "Warum das Fenster mitkommt, wenn du das Gebäude drehst.",
+     "text": "Das Fenster hängt an der Wand, die Wand am Geschoss, das Geschoss am Gebäude. Blau ist, was du bewegst, orange, was mitkommt.",
+     "vermuten": {
+      "frage": "Du drehst das Gebäude. Wie viele der vier gespeicherten Lagen ändern sich?",
+      "antworten": [
+       "Eine",
+       "Zwei",
+       "Alle vier"
+      ],
+      "richtig": 0,
+      "danach": "Nur die des Gebäudes. Alles andere ist im Verhältnis dazu gespeichert und zieht mit."
+     },
+     "aufgaben": [
+      {
+       "text": "Dreh das Gebäude um 30°. Beobachte dabei beide Spalten der Tabelle.",
+       "ziele": [
+        {
+         "wert": "drehung",
+         "ist": "genau",
+         "zahl": 30
+        },
+        {
+         "wert": "abgerissen",
+         "ist": "hoechstens",
+         "zahl": 0.01
+        }
+       ],
+       "danach": "Links hat sich eine Zeile geändert, rechts fast alles."
+      },
+      {
+       "text": "Schalte „Lagen hängen aneinander“ aus und verschieb das Gebäude.",
+       "ziele": [
+        {
+         "wert": "abgerissen",
+         "ist": "mindestens",
+         "zahl": 1
+        }
+       ],
+       "danach": "So sieht es aus, wenn beim Austausch die Kette verloren geht oder jemand den falschen Nullpunkt nimmt."
+      }
+     ],
+     "mitnehmen": "Jede Lage gilt im Verhältnis zum Übergeordneten. Ändert sich oben etwas, folgt unten alles.",
+     "begriffe": [
+      {
+       "wort": "Lokales Koordinatensystem",
+       "heisst": "Ein eigener Nullpunkt mit eigenen Achsen für ein Bauteil. In IFC: IfcLocalPlacement."
+      }
+     ]
+    },
+    {
+     "station": "exemplare",
+     "kurz": "Vierzig gleiche Fenster: vierzig Formen oder eine?",
+     "text": "Eine Fassade mit vielen gleichen Fenstern. Ändere die Breite und schau, was passiert.",
+     "vermuten": {
+      "frage": "40 Fenster als Kopien oder als Verweise auf einen Typ. Wie viel kleiner wird die Datei?",
+      "antworten": [
+       "Etwa halb so groß",
+       "Weniger als ein Viertel",
+       "Gleich groß"
+      ],
+      "richtig": 1,
+      "danach": "Die Form steht nur einmal darin. Jeder Verweis kostet nur wenige Zeichen."
+     },
+     "aufgaben": [
+      {
+       "text": "Mach alle Fenster mit einer einzigen Änderung 90 cm breit.",
+       "ziele": [
+        {
+         "wert": "breite",
+         "ist": "genau",
+         "zahl": 90
+        },
+        {
+         "wert": "verweise",
+         "ist": "genau",
+         "zahl": 1
+        }
+       ],
+       "tipp": "Wie müssen die Fenster gespeichert sein, damit alle folgen?",
+       "danach": "Das ist das Prinzip von Familien, Typen und Blöcken."
+      }
+     ],
+     "mitnehmen": "Ein Typ, viele Exemplare. Das spart Speicher, vor allem aber Arbeit und Fehler.",
+     "begriffe": [
+      {
+       "wort": "Instanz",
+       "heisst": "Ein Exemplar, das auf die gemeinsame Form verweist und nur seine eigene Lage kennt. In IFC: IfcMappedItem."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "titel": "Was weiß das Modell?",
+   "text": "Zwei Modelle können gleich aussehen und völlig Verschiedenes wissen.",
+   "blaetter": [
+    {
+     "station": "wand",
+     "kurz": "Exportiere eine Wand als Netz und versuch dann, sie dicker zu machen.",
+     "text": "Diese Wand ist als Bauanleitung gespeichert: Quader, Öffnung, abziehen.",
+     "vermuten": {
+      "frage": "Die Wand soll 6 cm dicker werden. Wie viele Ecken musst du bewegen, wenn nur noch das Netz da ist?",
+      "antworten": [
+       "Keine",
+       "8",
+       "16"
+      ],
+      "richtig": 1,
+      "danach": "Alle Ecken der Rückseite, auch die vier an der Öffnung. Jede einzeln, und jede genau gleich weit."
+     },
+     "aufgaben": [
+      {
+       "text": "Mach die Wand mit dem Regler 30 cm dick.",
+       "ziele": [
+        {
+         "wert": "dicke",
+         "ist": "genau",
+         "zahl": 30
+        },
+        {
+         "wert": "netz",
+         "ist": "genau",
+         "zahl": 0
+        }
+       ],
+       "danach": "Eine Zahl geändert, der Rest folgt."
+      },
+      {
+       "text": "Jetzt exportiere sie als Netz und verzieh mindestens zwei Ecken von Hand.",
+       "ziele": [
+        {
+         "wert": "netz",
+         "ist": "genau",
+         "zahl": 1
+        },
+        {
+         "wert": "bewegt",
+         "ist": "mindestens",
+         "zahl": 2
+        }
+       ],
+       "danach": "Die Wand ist schief, und nichts warnt dich. Das Netz weiß nicht, dass es eine Wand sein soll."
+      }
+     ],
+     "mitnehmen": "Von der Bauanleitung zum Netz ist es ein Klick. Zurück führt kein sicherer Weg. Wer ein Modell bestellt, sollte sagen, was davon er braucht."
+    },
+    {
+     "station": "treppe",
+     "kurz": "Ändere die Geschosshöhe, und die Treppe rechnet sich neu.",
+     "text": "Hier sind keine Stufen gespeichert, sondern die Regeln, aus denen sie folgen.",
+     "vermuten": {
+      "frage": "Das Geschoss wird höher, die Anzahl der Stufen bleibt. Was passiert mit dem Auftritt?",
+      "antworten": [
+       "Er wird tiefer",
+       "Er bleibt gleich",
+       "Er wird schmaler"
+      ],
+      "richtig": 2,
+      "danach": "Die Steigung wächst, und weil das Schrittmaß gleich bleiben soll, muss der Auftritt schrumpfen."
+     },
+     "aufgaben": [
+      {
+       "text": "Stell 3,30 m Geschosshöhe ein. Mit wie wenigen Steigungen hält die Treppe alle Grenzwerte ein?",
+       "ziele": [
+        {
+         "wert": "hoehe",
+         "ist": "genau",
+         "zahl": 3.3
+        },
+        {
+         "wert": "verstoesse",
+         "ist": "hoechstens",
+         "zahl": 0
+        },
+        {
+         "wert": "anzahl",
+         "ist": "hoechstens",
+         "zahl": 18
+        },
+        {
+         "wert": "luecke",
+         "ist": "genau",
+         "zahl": 0,
+         "toleranz": 0.4
+        }
+       ],
+       "tipp": "Höchstens 19 cm je Steigung: Teil die Höhe dadurch und runde auf.",
+       "danach": "330 ÷ 19 = 17,4, also 18 Steigungen."
+      },
+      {
+       "text": "Schalte die Regeln aus und mach das Geschoss höher.",
+       "ziele": [
+        {
+         "wert": "luecke",
+         "ist": "mindestens",
+         "zahl": 10
+        }
+       ],
+       "danach": "Die Form sieht noch nach Treppe aus, aber sie weiß nichts mehr von dem Geschoss, zu dem sie führt."
+      }
+     ],
+     "mitnehmen": "Parametrik heißt Regeln statt Maße. Das Fachwissen steckt in den Regeln, nicht in der Form.",
+     "begriffe": [
+      {
+       "wort": "Parameter",
+       "heisst": "Ein Wert, den man einstellt und von dem andere abhängen."
+      },
+      {
+       "wort": "Abhängigkeitsgraph",
+       "heisst": "Zeigt, was aus was folgt. Dynamo und Grasshopper arbeiten genau so."
+      }
+     ]
+    },
+    {
+     "station": "darstellungen",
+     "kurz": "Netz, Würfel, Punktwolke: Schneid sie auf und sieh nach, was drinsteckt.",
+     "text": "Dreimal dasselbe Haus. Was davon taugt für Mengen, was für den Bestand, was für eine Simulation?",
+     "vermuten": {
+      "frage": "Ein Laserscanner hat das Haus aufgenommen. Wie viel Volumen hat die Punktwolke?",
+      "antworten": [
+       "Dasselbe wie das Haus",
+       "Ungefähr dasselbe",
+       "Gar keines"
+      ],
+      "richtig": 2,
+      "danach": "Punkte haben weder Fläche noch Inneres. Ein Volumen gibt es erst, wenn jemand daraus Flächen macht."
+     },
+     "aufgaben": [
+      {
+       "text": "Speichere das Haus in Würfeln mit höchstens 2 % Mengenfehler.",
+       "ziele": [
+        {
+         "wert": "fehler",
+         "ist": "hoechstens",
+         "zahl": 2
+        },
+        {
+         "wert": "weite",
+         "ist": "mindestens",
+         "zahl": 1
+        },
+        {
+         "wert": "fehler",
+         "ist": "mindestens",
+         "zahl": 0.01
+        }
+       ],
+       "tipp": "Die Feinheit ist nicht alles. Manchmal passt eine Würfelgröße zufällig gut zur Form.",
+       "danach": "Doppelte Feinheit braucht achtmal so viele Würfel."
+      },
+      {
+       "text": "Schneide alle drei auf. Bei welcher Art ist innen etwas?",
+       "ziele": []
+      }
+     ],
+     "mitnehmen": "Es gibt nicht die eine richtige Darstellung. Mengen brauchen Körper, der Bestand liefert Punkte, Simulationen rechnen oft in Zellen.",
+     "begriffe": [
+      {
+       "wort": "Voxel",
+       "heisst": "Ein Würfel in einem Raumraster, das 3D-Gegenstück zum Bildpunkt."
+      },
+      {
+       "wort": "Punktwolke",
+       "heisst": "Messpunkte ohne Verbindung, etwa vom Laserscanner oder aus Fotos."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "titel": "Werkstatt",
+   "text": "Alles zusammen, ohne Aufgabe.",
+   "blaetter": [
+    {
+     "station": "werkstatt",
+     "titel": "Frei bauen",
+     "kurz": "Bau, was du willst, und nimm es für den 3D-Druck oder die IFC-Umgebung mit.",
+     "text": "Setz Körper zusammen und zieh andere davon ab. Klick auf ein Teil, um es zu ändern.",
+     "zustand": {
+      "schritte": [
+       {
+        "op": "plus",
+        "an": true,
+        "form": "quader",
+        "b": 3,
+        "t": 3,
+        "h": 0.6,
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 0
+       },
+       {
+        "op": "plus",
+        "an": true,
+        "form": "zylinder",
+        "b": 1,
+        "t": 1,
+        "h": 2.5,
+        "x": 0,
+        "y": 0,
+        "z": 0.6,
+        "w": 0
+       },
+       {
+        "op": "minus",
+        "an": true,
+        "form": "rohr",
+        "b": 0.5,
+        "t": 2,
+        "h": 0.5,
+        "x": 0,
+        "y": 0,
+        "z": 1.6,
+        "w": 0
+       }
+      ]
+     },
+     "varianten": [
+      {
+       "name": "Leer anfangen",
+       "zustand": {
+        "schritte": [
+         {
+          "op": "plus",
+          "an": true,
+          "form": "quader",
+          "b": 2,
+          "t": 2,
+          "h": 1,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 0
+         }
+        ]
+       }
+      },
+      {
+       "name": "Haus",
+       "zustand": {
+        "schritte": [
+         {
+          "op": "plus",
+          "an": true,
+          "form": "quader",
+          "b": 5,
+          "t": 4,
+          "h": 2.6,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 0
+         },
+         {
+          "op": "plus",
+          "an": true,
+          "form": "dach",
+          "b": 5.6,
+          "t": 4.6,
+          "h": 2,
+          "x": 0,
+          "y": 0,
+          "z": 2.6,
+          "w": 0
+         },
+         {
+          "op": "minus",
+          "an": true,
+          "form": "quader",
+          "b": 4.4,
+          "t": 3.4,
+          "h": 2.4,
+          "x": 0,
+          "y": 0,
+          "z": 0.2,
+          "w": 0
+         },
+         {
+          "op": "minus",
+          "an": true,
+          "form": "quader",
+          "b": 1,
+          "t": 1,
+          "h": 2.1,
+          "x": -1.2,
+          "y": -2,
+          "z": 0.2,
+          "w": 0
+         },
+         {
+          "op": "minus",
+          "an": true,
+          "form": "quader",
+          "b": 1.4,
+          "t": 1,
+          "h": 1.2,
+          "x": 1,
+          "y": -2,
+          "z": 1,
+          "w": 0
+         }
+        ]
+       }
+      },
+      {
+       "name": "Turm",
+       "zustand": {
+        "schritte": [
+         {
+          "op": "plus",
+          "an": true,
+          "form": "quader",
+          "b": 2.4,
+          "t": 2.4,
+          "h": 0.8,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "w": 0
+         },
+         {
+          "op": "plus",
+          "an": true,
+          "form": "quader",
+          "b": 2.2,
+          "t": 2.2,
+          "h": 0.8,
+          "x": 0,
+          "y": 0,
+          "z": 0.8,
+          "w": 15
+         },
+         {
+          "op": "plus",
+          "an": true,
+          "form": "quader",
+          "b": 2,
+          "t": 2,
+          "h": 0.8,
+          "x": 0,
+          "y": 0,
+          "z": 1.6,
+          "w": 30
+         },
+         {
+          "op": "plus",
+          "an": true,
+          "form": "quader",
+          "b": 1.8,
+          "t": 1.8,
+          "h": 0.8,
+          "x": 0,
+          "y": 0,
+          "z": 2.4,
+          "w": 45
+         },
+         {
+          "op": "plus",
+          "an": true,
+          "form": "quader",
+          "b": 1.6,
+          "t": 1.6,
+          "h": 0.8,
+          "x": 0,
+          "y": 0,
+          "z": 3.2,
+          "w": 60
+         },
+         {
+          "op": "plus",
+          "an": true,
+          "form": "quader",
+          "b": 1.4,
+          "t": 1.4,
+          "h": 0.8,
+          "x": 0,
+          "y": 0,
+          "z": 4,
+          "w": 75
+         },
+         {
+          "op": "plus",
+          "an": true,
+          "form": "quader",
+          "b": 1.2,
+          "t": 1.2,
+          "h": 0.8,
+          "x": 0,
+          "y": 0,
+          "z": 4.8,
+          "w": 90
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

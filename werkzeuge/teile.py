@@ -30,7 +30,7 @@ MIT_VERWEISEN = {".ts", ".tsx", ".js", ".mjs", ".cjs", ".css", ".json", ".html"}
 
 
 def teile() -> list[Path]:
-    ordner = [WURZEL / "extension", WURZEL / "ifc", *sorted((WURZEL / "extensions").iterdir())]
+    ordner = [WURZEL / "extension", WURZEL / "ifc", WURZEL / "geometrie", *sorted((WURZEL / "extensions").iterdir())]
     return [o for o in ordner if (o / "package.json").exists()]
 
 
