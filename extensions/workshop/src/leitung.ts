@@ -79,8 +79,8 @@ export class Leitung {
     return s;
   }
 
-  /** Warum antwortet niemand? „leer“: Der Roboter ist da, aber noch nicht eingerichtet. „gesperrt“: Der Browser darf nicht ins lokale Netz. */
-  async ursache(): Promise<'leer' | 'gesperrt' | ''> {
+  /** Warum antwortet niemand? „stumm“: Sein Programm läuft, aber die Anfrage der Bench scheitert. „leer“: Der Roboter ist da, das Programm läuft nicht. „gesperrt“: Der Browser darf nicht ins lokale Netz. */
+  async ursache(): Promise<'stumm' | 'leer' | 'gesperrt' | ''> {
     if (this.ueberFenster) {
       return '';
     }
@@ -90,13 +90,9 @@ export class Leitung {
         return 'gesperrt';
       }
     }
-    try {
-      // Nur ob sein Jupyter antwortet, der Inhalt bleibt verborgen.
-      await fetch(`http://${new URL(this.adresse).hostname}:${JUPYTER}/`, { method: 'POST', mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(GEDULD), targetAddressSpace: this.raum } as RequestInit);
-      return 'leer';
-    } catch {
-      return '';
-    }
+    // Nur ob jemand antwortet, der Inhalt bleibt verborgen.
+    const da = (adresse: string) => fetch(adresse, { method: 'POST', mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(GEDULD), targetAddressSpace: this.raum } as RequestInit).then(() => true, () => false);
+    return (await da(`${this.adresse}/stand`)) ? 'stumm' : (await da(`http://${new URL(this.adresse).hostname}:${JUPYTER}/`)) ? 'leer' : '';
   }
 
   async start(name: string, code: string): Promise<void> {
@@ -137,6 +133,7 @@ export class Leitung {
       : status === 429 ? new Stoerung('Zu viele falsche Zugangscodes. Warte eine Minute.')
       : status === 409 ? new Stoerung('Der Roboter fährt gerade ein anderes Programm. Warte, bis er steht.')
       : status === 503 ? new Stoerung('Die Platine des Roboters antwortet nicht. Schalte ihn aus und wieder ein.')
+      : status === 500 ? new Stoerung(`Im Programm des Roboters ist ein Fehler. Schick diesen Text an die Person, die den Workshop betreut: ${(antwort as { fehler?: string })?.fehler}`)
       : status === 413 ? new Stoerung('Dein Programm ist zu lang für den Roboter.')
       : status === 0 ? new Stoerung('Der Roboter antwortet nicht.', true)
       : new Stoerung(`Der Roboter antwortet unerwartet (${status}).`);

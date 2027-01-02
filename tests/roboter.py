@@ -1,11 +1,14 @@
 """Prüft das Programm auf dem Raspbot ohne Roboter: python tests/roboter.py"""
 
+import contextlib
+import io
 import json
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -156,4 +159,21 @@ try:
     assert fragen("/stand", {})[0] == 429
 finally:
     dienst.terminate()
+
+
+# ---- Ein unerwarteter Fehler kommt als Antwort an, sonst hielte die Bench den Roboter für abwesend ----
+class Kaputt:
+    probe, laeuft, nummer, ausgaben = True, False, 0, []
+    lebenszeichen = staticmethod(lambda kunde: None)
+    messwerte = staticmethod(lambda: 1 / 0)
+
+
+rb.traceback.print_exc = lambda: None
+server = rb.ThreadingHTTPServer(("127.0.0.1", 0), rb.annahme(Kaputt, "Kaputt", "", rb.BENCH))
+threading.Thread(target=server.serve_forever, daemon=True).start()
+ausgabe = io.StringIO()
+with contextlib.redirect_stdout(ausgabe):
+    assert not rb.selbsttest(server.server_port, "")
+assert "Fehler 500" in ausgabe.getvalue() and "ZeroDivisionError" in ausgabe.getvalue(), ausgabe.getvalue()
+server.shutdown()
 print("roboter: in Ordnung")

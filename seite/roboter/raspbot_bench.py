@@ -32,6 +32,8 @@ import sys
 import threading
 import time
 import traceback
+import urllib.error
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -628,6 +630,15 @@ def annahme(aufsicht: Aufsicht, name: str, code: str, bench: list[str]):
                     "ab": ab, "ausgaben": aufsicht.ausgaben[ab:], "stellung": aufsicht.stellung, "rechner": rechner.stand(), "ende": "" if laeuft else aufsicht.ende}
 
         def do_POST(self):
+            try:
+                self._annehmen()
+            except (ConnectionError, TimeoutError):  # die Bench ist weg
+                self.close_connection = True
+            except Exception as fehler:  # ohne Antwort sähe es in der Bench so aus, als gäbe es den Roboter nicht
+                traceback.print_exc()
+                self._antwort(500, {"fehler": f"{type(fehler).__name__}: {fehler}"})
+
+        def _annehmen(self):
             laenge = self.headers.get("Content-Length", "0")
             laenge = int(laenge) if laenge.isdigit() else 0
             if laenge > GROESSE:
@@ -663,7 +674,40 @@ def annahme(aufsicht: Aufsicht, name: str, code: str, bench: list[str]):
     return Annahme
 
 
-def einrichten(name: str, rest: list[str]) -> None:
+def selbsttest(port: int, code: str) -> bool:
+    """Fragt das laufende Programm so, wie es die Bench tut, auf jeder Adresse dieses Rechners."""
+    try:
+        adressen = [a for a in subprocess.run(["hostname", "-I"], capture_output=True, text=True).stdout.split() if ":" not in a]
+    except OSError:
+        adressen = []
+    netz = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    gut = False
+    for adresse in ["127.0.0.1", *adressen]:
+        frage = urllib.request.Request(f"http://{adresse}:{port}/stand", b"{}", {"X-Zugang": code or "-", "Origin": BENCH[0], "Content-Type": "application/json"})
+        try:
+            with netz.open(frage, timeout=8) as antwort:
+                werte = json.loads(antwort.read())["werte"]
+                gut = True
+                text = f"antwortet, Messwerte: {werte or 'keine, die Platine schweigt'}"
+        except urllib.error.HTTPError as fehler:
+            text = f"Fehler {fehler.code}: {fehler.read().decode('utf-8', 'replace')[:300]}"
+        except (OSError, ValueError, KeyError) as fehler:
+            text = f"keine Antwort ({fehler})"
+        print(f"  http://{adresse}:{port}  {text}")
+    return gut
+
+
+def laeuft_cron() -> bool:
+    for eintrag in Path("/proc").glob("[0-9]*/comm"):
+        try:
+            if eintrag.read_text().strip() in ("cron", "crond"):
+                return True
+        except OSError:
+            pass
+    return False
+
+
+def einrichten(name: str, rest: list[str], port: int, code: str) -> None:
     """Startet das Programm jetzt und nach jedem Einschalten. Ein früher eingerichtetes wird ersetzt."""
     datei = str(Path(__file__).resolve())
     befehl = shlex.join([sys.executable, datei, "--name", name, *rest])
@@ -671,7 +715,7 @@ def einrichten(name: str, rest: list[str]) -> None:
         alt = subprocess.run(["crontab", "-l"], capture_output=True, text=True).stdout.splitlines()
         zeilen = [z for z in alt if "raspbot_bench.py" not in z] + [f"@reboot {befehl} > {shlex.quote(str(PROTOKOLL))} 2>&1".replace("%", "\\%")]
         subprocess.run(["crontab", "-"], input="\n".join(zeilen) + "\n", text=True, check=True)
-        immer = True
+        immer = laeuft_cron()
     except (OSError, subprocess.CalledProcessError):
         immer = False
     for eintrag in Path("/proc").glob("[0-9]*/cmdline"):
@@ -690,7 +734,8 @@ def einrichten(name: str, rest: list[str]) -> None:
         if "ist bereit" in text or prozess.poll() is not None:
             break
     print(text)
-    if "ist bereit" not in text:
+    print(f"Python {sys.version.split()[0]}, Benutzer {os.environ.get('USER', '?')}, {datei}{', im Container' if Path('/.dockerenv').exists() else ''}, {'mit' if immer else 'ohne'} Autostart")
+    if "ist bereit" not in text or not selbsttest(port, code):
         sys.exit("Noch nicht fertig: Das Programm läuft nicht oder erreicht die Platine nicht. Schalte den Roboter aus und wieder ein und führe das hier noch einmal aus. Bleibt es dabei, schick diesen Text an die Person, die den Workshop betreut.")
     print("Fertig. " + ("Ab jetzt ist der Roboter nach jedem Einschalten bereit." if immer else "Nach dem nächsten Einschalten musst du das hier noch einmal ausführen.") + " Geh zurück zur Bench, sie verbindet sich gleich.")
 
@@ -721,7 +766,7 @@ def main() -> None:
         sys.exit("Der Zugangscode muss aus 6 Ziffern bestehen.")
     if a.einrichten:
         rest = [*(["--schwarz", str(a.schwarz)] if a.schwarz is not None else []), "--zeit", f"{a.zeit:g}", "--port", str(a.port), *(["--code", a.code] if a.code else []), *(["--probe"] if a.probe else [])]
-        return einrichten(a.name, rest + [x for b in a.bench for x in ("--bench", b)])
+        return einrichten(a.name, rest + [x for b in a.bench for x in ("--bench", b)], a.port, a.code)
     for versuch in range(30):  # kurz nach dem Einschalten ist die Platine vielleicht noch nicht da
         try:
             aufsicht = Aufsicht(a.probe, schwarz, a.zeit)
