@@ -519,7 +519,7 @@ SEITE = """<!DOCTYPE html>
 <h1>@NAME@</h1>
 <p id="stand" role="status">Verbinde …</p>
 <button>Stopp</button>
-<p id="bench">Programme kommen aus der BINF Bench. Dort im Fenster „Parcours“ auf „Verbinden“ klicken.</p>
+<p id="bench">Programme kommen aus der BINF Bench. Dort im Fenster „Roboter“ auf „Verbinden“ klicken.</p>
 <script>
   const BENCH = @BENCH@, stand = document.getElementById('stand');
   document.querySelector('button').onclick = () => fetch('/stopp', { method: 'POST' });

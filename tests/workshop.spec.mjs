@@ -131,7 +131,7 @@ await pruefe('Echter Roboter', async s => {
     // Nur sein Jupyter antwortet: eingeschaltet, aber noch nicht eingerichtet
     const jupyter = createServer((_, antwort) => antwort.writeHead(405).end()).listen(8889, '127.0.0.1');
     const leer = await verbinden(s, { port: 1999 });
-    await leer.getByText('noch nicht für die Bench eingerichtet').waitFor();
+    await leer.getByText('sein Programm für die Bench antwortet nicht').waitFor();
     await leer.getByText('Run All Cells').waitFor();
     await s.screenshot({ path: 'test-results/roboter-leer.png' });
     jupyter.close();
@@ -184,6 +184,13 @@ await pruefe('Echter Roboter', async s => {
     await r.getByText('Mit Roboter 3 verbunden').waitFor({ timeout: 10_000 });
     await r.getByRole('button', { name: 'Trennen' }).click();
     await r.getByText('Kein Roboter verbunden').waitFor();
+    // Sperrt der Browser das lokale Netz, geht es über die Seite des Roboters
+    await s.route(`http://localhost:${roboter.port}/**`, weg => weg.abort());
+    await verbinden(s, roboter, '123456');
+    const [klein] = await Promise.all([s.waitForEvent('popup'), r.getByRole('button', { name: 'Über ein Fenster verbinden' }).click()]);
+    await r.getByText('Mit Roboter 3 verbunden').waitFor();
+    await klein.getByText('Lass dieses Fenster offen').waitFor();
+    await r.getByRole('button', { name: 'Trennen' }).click();
   } finally {
     roboter.beenden();
   }

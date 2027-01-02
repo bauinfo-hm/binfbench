@@ -44,6 +44,10 @@ export class Roboter extends Widget {
   private zustaende = el('dl', 'binf-p-werte');
   private ausgaben = el('ol', 'binf-p-ausgaben');
   private offline = el('p');
+  /** Die Seite des Roboters als Fenster braucht keine Freigabe für das lokale Netz. */
+  private umweg = el('div', 'binf-r-umweg',
+    el('p', '', 'Klappt es nicht? Die Bench kann auch über ein kleines Fenster mit dem Roboter sprechen. Erscheint darin ein roter Stopp-Knopf, ist der Roboter bereit. Lass es dann offen.'),
+    knopf('strecke', 'Über ein Fenster verbinden', () => this.leitung && this.aufbauen(this.leitung.adresse, sessionStorage.getItem(CODE) ?? '', true)));
   private umkehren = knopf('neustart', 'Umkehren', () => this.leitung?.umkehren().catch(f => this.sagen(f.message, true)));
   private bild = el('img');
   private bildText = el('p', 'binf-p-leer', 'Die Kamera startet …');
@@ -268,6 +272,7 @@ export class Roboter extends Widget {
         el('li', '', 'Schalte den Roboter ein und warte auf den Signalton.'),
         el('li', '', 'Wähle auf deinem Rechner sein WLAN, es heißt „Raspbot-“ und seine Nummer. Das Passwort steht in den Kursunterlagen.'),
         el('li', '', kannDirekt() ? 'Die Bench findet ihn dann von selbst. Fragt der Browser nach Geräten im lokalen Netzwerk, wähle „Zulassen“.' : 'Die Bench findet ihn dann über das kleine Fenster, das sich geöffnet hat. Lass es offen.')),
+      this.umweg,
       this.offline,
       auf('Roboter zum ersten Mal einrichten',
         el('p', '', 'Das ist je Roboter nur einmal nötig. Danach ist er nach jedem Einschalten bereit.'),
@@ -315,6 +320,7 @@ export class Roboter extends Widget {
     sessionStorage.setItem(CODE, code);
     this.sagen('');
     this.formular.hidden = false;
+    this.umweg.hidden = true;
     void this.offlineZeigen();
     this.setzen('sucht');
     this.netzPruefen();
@@ -377,11 +383,13 @@ export class Roboter extends Widget {
         if (leitung !== this.leitung) {
           return;
         }
+        this.umweg.hidden = leitung.ueberFenster;
         if (grund === 'leer') {
           this.formular.querySelector('details')!.open = true;
         }
-        this.sagen(grund === 'leer' ? 'Dein WLAN stimmt und der Roboter ist da, aber er ist noch nicht für die Bench eingerichtet. Geh unten die vier Schritte durch. Die Bench verbindet sich danach von selbst.'
-          : grund === 'gesperrt' ? 'Dein Browser lässt die Bench nicht ins lokale Netz. Klick neben der Adresse auf das Symbol für die Website-Einstellungen, erlaube „Lokales Netzwerk“ und lade neu.'
+        this.sagen(grund === 'leer' ? 'Dein WLAN stimmt und der Roboter ist da, aber sein Programm für die Bench antwortet nicht. Richte ihn unten in vier Schritten ein. Die Bench verbindet sich danach von selbst.'
+          : grund === 'gesperrt' ? 'Dein Browser lässt die Bench nicht ins lokale Netz. Klick neben der Adresse auf das Symbol für die Website-Einstellungen, erlaube „Lokales Netzwerk“ und lade neu. Oder verbinde unten über ein Fenster.'
+          : leitung.ueberFenster ? 'Noch keine Antwort. Steht im kleinen Fenster keine Seite mit rotem Stopp-Knopf, bist du nicht im WLAN des Roboters oder er ist noch nicht eingerichtet.'
           : 'Kein Roboter in diesem WLAN gefunden. Bist du im WLAN „Raspbot-“ mit seiner Nummer? Die Bench sucht weiter.', grund !== '');
       }
       pause = 1500;

@@ -123,5 +123,8 @@
 .binf-r details { margin-top: 8px; }
 /* Ein Knopf mehr über dem Notebook als in der Programmierumgebung */
 @container (max-width: 680px) { .binf-notebookleiste button:not(.binf-haupt) { padding: 0 3px; } }
+.binf-p-nummer .binf-r-umweg { display: block; margin-top: 8px; }
+.binf-p-nummer .binf-r-umweg[hidden] { display: none; }
+.binf-r-umweg button { margin-top: 6px; }
 .binf-r-feld { min-width: 0; }
 .binf-r-feld input { box-sizing: border-box; width: 100%; min-width: 0; }
