@@ -4,7 +4,7 @@ import { createReadStream, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 import * as playwright from 'playwright';
 
-import { roboterStarten } from './roboter.mjs';
+import { roboterStarten, verbinden } from './roboter.mjs';
 
 const [name = 'chromium', dist = 'dist', nur = ''] = process.argv.slice(2);
 const wurzel = resolve(dist);
@@ -124,47 +124,56 @@ await pruefe('Strecke, Fahrt und Ergebnis', async s => {
 });
 
 await pruefe('Echter Roboter', async s => {
-  const roboter = await roboterStarten(basis);
+  const roboter = await roboterStarten(basis, '--code', '123456');
   try {
     await bereit(s);
-    const zeile = fenster(s).getByLabel('Echter Roboter');
-    await zeile.getByText('Kein Roboter verbunden').waitFor();
-    const verbinden = async code => {
-      if (!(await zeile.getByLabel('Zugangscode').isVisible())) await zeile.getByRole('button', { name: 'Verbinden' }).click();
-      await zeile.getByLabel('Adresse des Roboters').fill(`localhost:${roboter.port}`);
-      await zeile.getByLabel('Zugangscode').fill(code);
-      await zeile.locator('form').getByRole('button', { name: 'Verbinden' }).click();
-    };
-    await verbinden(roboter.code === '000000' ? '000001' : '000000');
-    await zeile.getByText('Der Zugangscode stimmt nicht').waitFor();
-    await verbinden(roboter.code);
-    await zeile.getByText('Mit Roboter 3 verbunden').waitFor();
-    await zeile.getByText('Linie, echt').waitFor();
-    await zeile.getByText('Internet: ja').waitFor();
-    const fahren = zeile.getByRole('button', { name: 'Auf dem Roboter fahren' });
+    wahr(!(await fenster(s).getByText('Verbinden').count()), 'Im Parcours geht es um den echten Roboter');
+    const r = await verbinden(s, roboter);
+    await r.getByText('verlangt einen Zugangscode').waitFor();
+    await verbinden(s, roboter, '123456');
+    await r.getByText('Mit Roboter 3 verbunden').waitFor();
+    for (const text of ['Internet: ja', 'Abstand', 'Fernbedienung', 'Eingeschaltet seit']) await r.getByText(text).first().waitFor();
+    await r.getByAltText('Bild der Kamera').waitFor();
+    // Von Hand: fährt nur, solange gedrückt ist
+    const vor = r.getByRole('button', { name: 'Vorwärts' });
+    await vor.hover();
+    await s.mouse.down();
+    await s.waitForTimeout(1200);
+    await r.getByText('80, 80, 80, 80').waitFor();
+    await s.mouse.up();
+    await r.getByText('stehen', { exact: true }).waitFor();
+    await r.getByLabel('Höhe').fill('60');
+    await r.getByRole('button', { name: 'Blau' }).click();
+    await s.screenshot({ path: 'test-results/roboter-tafel.png' });
+    // Das eigene Programm
+    const fahren = r.getByRole('button', { name: 'Auf dem Roboter fahren' });
     await fahren.click();
-    await zeile.getByText('zuerst virtuell').waitFor({ timeout: 60_000 });
+    await r.getByText('zuerst virtuell').waitFor({ timeout: 60_000 });
     await ausfuehren(s, 'strecke_zeigen()');
     await (await ausfuehren(s, 'ausprobieren')).getByText('Fahrt ansehen').waitFor({ timeout: 60_000 });
     await fahren.click();
-    await zeile.getByText('Roboter 3 fährt', { exact: true }).waitFor();
-    await zeile.getByText('Das Programm ist zu Ende').waitFor({ timeout: 10_000 });
-    wahr((await zeile.getByText(/Abstand in mm/).count()) === 2, 'Ausgaben vom Roboter fehlen');
+    await r.getByText('Roboter 3 fährt', { exact: true }).waitFor();
+    wahr(await vor.isDisabled(), 'Von Hand fahren, während das Programm läuft');
+    await r.getByText('Das Programm ist zu Ende').waitFor({ timeout: 10_000 });
+    wahr((await r.getByText(/Abstand in mm/).count()) === 2, 'Ausgaben vom Roboter fehlen');
     await ausfuehren(s, 'from collections');
     await (await ausfuehren(s, /^fahren\(run\)$/)).getByText('Fahrt ansehen').waitFor({ timeout: 60_000 });
     await fahren.click();
-    await s.waitForTimeout(700);
-    await s.screenshot({ path: 'test-results/roboter-faehrt.png' });
-    await zeile.getByRole('button', { name: 'Stopp' }).click();
-    await zeile.getByText('Angehalten.').waitFor();
+    await r.getByText('Roboter 3 fährt', { exact: true }).waitFor();
+    await r.getByRole('button', { name: 'Stopp' }).click();
+    await r.getByText('Angehalten.').waitFor();
+    await s.evaluate(kontrast);
+    const { aus } = await s.evaluate(() => window.kontrast());
+    const blass = Object.entries(aus).filter(([wer]) => !wer.includes('jp-InputPrompt'));
+    wahr(!blass.length, `zu blass: ${blass.map(b => b.join(' ')).join(', ')}`);
     await fahren.click();
-    await zeile.getByText('Der Roboter fährt „run“').waitFor();
+    await r.getByText('Der Roboter fährt „run“').waitFor();
     roboter.beenden(); // wie ein Wechsel des WLANs
-    await zeile.getByText('nicht erreichbar').waitFor();
+    await r.getByText('nicht erreichbar').waitFor();
     await roboter.neu();
-    await zeile.getByText('Mit Roboter 3 verbunden').waitFor({ timeout: 10_000 });
-    await zeile.getByRole('button', { name: 'Trennen' }).click();
-    await zeile.getByText('Kein Roboter verbunden').waitFor();
+    await r.getByText('Mit Roboter 3 verbunden').waitFor({ timeout: 10_000 });
+    await r.getByRole('button', { name: 'Trennen' }).click();
+    await r.getByText('Kein Roboter verbunden').waitFor();
   } finally {
     roboter.beenden();
   }

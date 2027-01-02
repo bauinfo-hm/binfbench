@@ -80,21 +80,46 @@
 .binf-fahrt table { width: 100%; border: 0; border-collapse: collapse; font: inherit; }
 .binf-fahrt :is(th, td) { padding: 6px 12px 6px 0; border: 0; border-bottom: 1px solid var(--jp-border-color1); background: none !important; text-align: left; vertical-align: middle; white-space: normal; }
 
-/* ---- Echter Roboter ---- */
-.binf-r { flex: none; border-bottom: 1px solid var(--jp-border-color1); }
-.binf-r-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 12px; }
-.binf-r-stand { display: flex; align-items: center; gap: 8px; margin-right: auto; font-weight: 600; }
-.binf-r-stand::before { content: ''; flex: none; box-sizing: border-box; width: 11px; height: 11px; border: 2px solid var(--binf-rand); border-radius: 50%; }
-.binf-r:is([data-stand='bereit'], [data-stand='faehrt']) .binf-r-stand::before { border-color: var(--binf-gruen); background: var(--binf-gruen); }
-.binf-r[data-stand='weg'] .binf-r-stand::before { border-color: var(--binf-rot-kraeftig); background: var(--binf-rot-kraeftig); }
+/* ---- Fenster „Roboter“ ---- */
+.binf-r-kopf { position: sticky; top: 0; z-index: 1; display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 12px; border-bottom: 1px solid var(--jp-border-color1); background: var(--jp-layout-color1); }
+.binf-r-stand { display: flex; align-items: center; gap: 8px; margin-right: auto; font-size: 16px; font-weight: 600; }
+.binf-r-stand::before, .binf-r-punkt::before { content: ''; flex: none; box-sizing: border-box; width: 11px; height: 11px; border: 2px solid var(--binf-rand); border-radius: 50%; }
+.binf-r:is([data-stand='bereit'], [data-stand='faehrt']) .binf-r-stand::before, .binf-r-da::before { border-color: var(--binf-gruen); background: var(--binf-gruen); }
+.binf-r[data-stand='weg'] .binf-r-stand::before, .binf-r-weg::before { border-color: var(--binf-rot-kraeftig); background: var(--binf-rot-kraeftig); }
+.binf-r-punkt { display: flex !important; align-items: center; justify-content: center; }
 .binf-r-netz { color: var(--jp-ui-font-color2); }
 .binf-parcours button.binf-r-stopp { min-height: 44px; padding: 0 28px; border-color: #c62828; background: #c62828; color: #fff; font-weight: 600; }
 .binf-parcours button.binf-r-stopp:hover { background: #a31f1f; }
-.binf-r-meldung { margin: 0; padding: 0 12px 8px; }
-.binf-r-wichtig { padding-block: 8px; background: var(--binf-gelb); }
-.binf-r .binf-p-werte { border-bottom: 0; }
-.binf-r .binf-p-ausgaben { max-height: 120px; border-top: 1px solid var(--jp-border-color1); }
-.binf-r .binf-p-ausgaben li { padding: 1px 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.binf-parcours button:disabled, .binf-parcours fieldset:disabled button { border-color: var(--jp-border-color1); background: var(--jp-layout-color2); color: var(--jp-ui-font-color2); cursor: default; }
+.binf-r-meldung { flex: none; margin: 0; padding: 8px 12px; }
+.binf-r-wichtig { background: var(--binf-gelb); }
+.binf-r form { flex: none; }
+.binf-r form :is(details, ol, p) { margin: 8px 0 0; }
 .binf-p-nummer .binf-r-felder { align-items: flex-end; }
 .binf-p-nummer .binf-r-feld { display: block; flex: 1 1 130px; }
 .binf-p-nummer .binf-r-feld input { width: 100%; max-width: none; }
+.binf-r .binf-r-schritte { padding-left: 22px; }
+.binf-r .binf-r-schritte li { margin-bottom: 6px; }
+.binf-r .binf-r-schritte li div { margin-top: 6px; }
+.binf-r summary { min-height: 24px; cursor: pointer; font-weight: 600; }
+.binf-r summary:focus-visible { outline: 2px solid var(--jp-brand-color1); outline-offset: 1px; }
+.binf-r-tafel { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); align-items: start; gap: 20px 24px; padding: 12px; }
+.binf-r-tafel fieldset { display: contents; }
+.binf-r-tafel h2 { margin: 0 0 8px; font: 600 15px/1.4 var(--binf-schrift); }
+.binf-r-tafel p { margin: 6px 0; }
+.binf-r-tafel .binf-p-werte { grid-template-columns: repeat(2, 1fr); }
+.binf-r-tafel .binf-p-ausgaben { max-height: 150px; margin-top: 8px; border-top: 1px solid var(--jp-border-color1); }
+.binf-r .binf-p-ausgaben li { padding: 1px 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.binf-r-bild { display: flex; aspect-ratio: 4 / 3; border: 1px solid var(--jp-border-color1); background: var(--jp-layout-color2); }
+.binf-r-bild img { width: 100%; height: 100%; object-fit: contain; }
+.binf-r-bild p { padding: 12px; }
+.binf-r-feldkreuz { display: grid; grid-template-columns: repeat(3, 64px); gap: 6px; }
+.binf-parcours .binf-r-feldkreuz button { min-height: 52px; font-size: 22px; touch-action: none; user-select: none; }
+.binf-parcours .binf-r-feldkreuz button:active { border-color: var(--binf-flaeche); background: var(--binf-flaeche); color: #fff; }
+.binf-r-regler { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.binf-r-regler span { min-width: 48px; }
+.binf-r-regler input { flex: 1; min-width: 60px; max-width: 220px; accent-color: var(--binf-flaeche); }
+.binf-r-farben { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.binf-r details { margin-top: 8px; }
+/* Ein Knopf mehr über dem Notebook als in der Programmierumgebung */
+@container (max-width: 680px) { .binf-notebookleiste button:not(.binf-haupt) { padding: 0 3px; } }

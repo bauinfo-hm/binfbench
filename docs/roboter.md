@@ -1,47 +1,27 @@
 # Echte Raspbots anschließen
 
-In der [Roboter-Umgebung](https://bauinfo-hm.github.io/binfbench/workshop/index.html?workshop=robotik) fährt ein Programm zuerst virtuell. Danach schickt „Auf dem Roboter fahren“ dasselbe `run(bot)` an einen Raspbot V2. Oben im Fenster „Parcours“ steht, ob ein Roboter verbunden ist und ob es gerade Internet gibt.
+In der [Roboter-Umgebung](https://bauinfo-hm.github.io/binfbench/workshop/index.html?workshop=robotik) liegen rechts zwei Fenster: „Parcours“ für den virtuellen Rover und „Roboter“ für den echten Raspbot V2. Dort siehst du Kamera, Sensoren und Zustand, fährst von Hand und schickst mit „Auf dem Roboter fahren“ dasselbe `run(bot)` an ihn, das zuletzt virtuell gefahren ist. Der Punkt im Reiter ist grün, solange ein Roboter verbunden ist.
 
 **Stand 2. Januar 2027: nur mit einem nachgestellten Roboter geprüft, noch nicht am echten Gerät.** Beim ersten Mal die Räder in der Luft lassen und die Liste [Am Gerät prüfen](#am-gerät-prüfen) durchgehen.
 
+## Verbinden
+
+1. Roboter einschalten, auf den Signalton warten und den Rechner mit seinem WLAN „Raspbot-Nummer“ verbinden.
+2. Im Fenster „Roboter“ auf „Verbinden“ klicken. Die Bench sucht unter `192.168.1.11`.
+
+## Einen Roboter einrichten
+
+Einmal je Roboter, alles aus der Umgebung heraus: „Verbinden“, dann „Roboter zum ersten Mal einrichten“. Die Bench erzeugt ein Notebook, das man in das Jupyter des Roboters zieht und dort ausführt. Es legt `raspbot_bench.py` ab, startet es und trägt es mit `crontab` für jedes Einschalten ein. Noch einmal einrichten ersetzt die alte Fassung. Andere Programme, die den Roboter steuern, etwa die App von Yahboom, vorher beenden.
+
+Hängen Roboter in einem gemeinsamen WLAN, steht ihre Adresse unter „Andere Adresse oder Zugangscode“.
+
 ## Ohne Roboter ausprobieren
 
-[raspbot_bench.py](https://bauinfo-hm.github.io/binfbench/roboter/raspbot_bench.py) herunterladen und im Terminal starten, auf Mac oder Linux:
+[raspbot_bench.py](https://bauinfo-hm.github.io/binfbench/roboter/raspbot_bench.py) herunterladen und auf Mac oder Linux im Terminal starten, dann als andere Adresse `localhost` eintragen:
 
 ```bash
 python3 raspbot_bench.py --probe --name "Roboter 3"
 ```
-
-In der Roboter-Umgebung auf „Verbinden“ klicken, als Adresse `localhost` und den angezeigten Zugangscode eintragen.
-
-## Einen Roboter einrichten
-
-Einmal je Roboter, in dessen Terminal und mit Internet:
-
-```bash
-curl -O https://bauinfo-hm.github.io/binfbench/roboter/raspbot_bench.py
-python3 raspbot_bench.py --name "Roboter 3"
-```
-
-Das Programm zeigt den Zugangscode, er bleibt auch nach einem Neustart gleich. Name, Adresse und Code am besten auf den Roboter kleben. Andere Programme, die den Roboter steuern, etwa die App von Yahboom, vorher beenden.
-
-Damit es nach dem Einschalten von selbst läuft, `/etc/systemd/system/raspbot-bench.service` anlegen. `pi` ist der Name des Kontos auf dem Roboter, nicht `root`:
-
-```ini
-[Unit]
-Description=BINF Bench auf dem Raspbot
-After=network.target
-
-[Service]
-User=pi
-ExecStart=/usr/bin/python3 /home/pi/raspbot_bench.py --name "Roboter 3"
-Restart=on-failure
-
-[Install]
-WantedBy=multi-user.target
-```
-
-Danach `sudo systemctl enable --now raspbot-bench`. Den Code zeigt `systemctl status raspbot-bench`.
 
 ## WLAN und Internet
 
@@ -56,15 +36,15 @@ Chrome und Edge fragen beim ersten Mal nach Geräten im lokalen Netzwerk: „Zul
 
 ## Sicherheit
 
-Der Roboter hält an, wenn das Programm endet oder einen Fehler hat, jemand „Stopp“ drückt, die Bench drei Sekunden lang nichts von sich hören lässt oder 180 Sekunden um sind (`--zeit`). Den großen Stopp-Knopf gibt es ohne Zugangscode auch auf der Seite des Roboters, `http://ADRESSE:8765`, etwa auf einem Handy. Stürzt der ganze Raspberry Pi ab, hilft nur der Schalter.
+Der Roboter hält an, wenn das Programm endet oder einen Fehler hat, jemand „Stopp“ drückt, die Bench drei Sekunden lang nichts von sich hören lässt oder 180 Sekunden um sind (`--zeit`). Von Hand fährt er nur, solange der Knopf gedrückt ist. Den großen Stopp-Knopf gibt es auch auf der Seite des Roboters, `http://ADRESSE:8765`, etwa auf einem Handy. Stürzt der ganze Raspberry Pi ab, hilft nur der Schalter.
 
-Wer den Zugangscode kennt, kann auf dem Roboter Programme ausführen. Code und Programme gehen unverschlüsselt durchs WLAN. Deshalb: eigenes WLAN mit Passwort, Standardpasswörter des Roboters ändern, nichts Vertrauliches auf dem Roboter, nie mit `sudo` starten. `--neuer-code` vergibt einen neuen Code.
+Fremde Webseiten kommen an den Roboter nicht heran. Wer aber in seinem WLAN ist, kann ihn steuern, Programme darauf ausführen und durch die Kamera sehen, genau wie über sein Jupyter. Alles geht unverschlüsselt durchs WLAN. Deshalb: eigenes WLAN mit Passwort und nichts Vertrauliches auf dem Roboter. In einem WLAN mit Fremden das Programm mit `--code 123456` (eigene sechs Ziffern) und `--einrichten` im Terminal starten, dann fragt es nach diesem Code.
 
 ## Am Gerät prüfen
 
-1. **Linie:** Verbinden und den Roboter von Hand über das Band schieben. Über dem Band muss 0 stehen. Ist es umgekehrt, mit `--schwarz 1` starten.
+1. **Linie:** Verbinden und den Roboter von Hand über das Band schieben. Über dem Band muss 0 stehen. Ist es umgekehrt, unter „Stimmt die Linie?“ umkehren.
 2. **Reihenfolge:** Der linke Punkt gehört zum linken Sensor.
-3. **Räder in der Luft:** `bot.set_motors(80, 0, 0, 0)` dreht nur vorne links, und zwar vorwärts.
+3. **Räder in der Luft:** „Vorwärts“ dreht alle vier nach vorn, „Links drehen“ die linken zurück und die rechten vor.
 4. **Stopp:** während der Fahrt „Stopp“ drücken, danach einmal das WLAN am Laptop ausschalten.
 5. **Werte:** Geschwindigkeit und Lenkung sind am echten Roboter anders als im Simulator und müssen nachgestellt werden.
 

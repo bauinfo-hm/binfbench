@@ -1,113 +1,297 @@
-/** Die Zeile „Echter Roboter“ im Fenster „Parcours“: verbunden oder nicht, Messwerte, Fahren und Stopp. */
+/** Das Fenster „Roboter“: alles, was der echte Roboter sieht, misst und kann. Der virtuelle Parcours bleibt davon getrennt. */
+import { Widget } from '@lumino/widgets';
+
 import { el, knopf } from './bau';
 import { deutsch } from './fahrt';
+import { einrichtungLaden } from './einrichtung';
 import { adresseLesen, internet, type IStand, kannDirekt, Leitung, Stoerung } from './leitung';
 
 const ADRESSE = 'binfbench-roboter'; // die Adresse bleibt, der Zugangscode nur bis zum Schließen der App
 const CODE = 'binfbench-roboter-code';
+const STANDARD = '192.168.1.11'; // so heißt jeder Raspbot in seinem eigenen WLAN
 const ZEILEN = 200;
 
 type Zustand = 'getrennt' | 'sucht' | 'bereit' | 'faehrt' | 'weg';
+const FARBEN = ['Rot', 'Grün', 'Blau', 'Gelb', 'Lila', 'Türkis', 'Weiß'];
+/** Richtung, Zeichen und Vorzeichen der Räder: vorne links, hinten links, vorne rechts, hinten rechts */
+const WEGE: [name: string, zeichen: string, raeder: number[]][] = [
+  ['Links drehen', '↺', [-1, -1, 1, 1]], ['Vorwärts', '↑', [1, 1, 1, 1]], ['Rechts drehen', '↻', [1, 1, -1, -1]],
+  ['Nach links', '←', [-1, 1, 1, -1]], ['Rückwärts', '↓', [-1, -1, -1, -1]], ['Nach rechts', '→', [1, -1, -1, 1]]
+];
 
-export class Roboter {
-  readonly node = el('section', 'binf-r');
+export class Roboter extends Widget {
   private leitung: Leitung | null = null;
   private zustand: Zustand = 'getrennt';
   private letzter: IStand | null = null;
   private uhr = 0;
   private netzUhr = 0;
+  private handUhr = 0;
   private lauf = 0;
   private zahl = 0;
   private sendet = false;
+  private filmt = false;
 
   private anzeige = el('span', 'binf-r-stand');
   private netz = el('span', 'binf-r-netz');
-  private verbinden = knopf('strecke', 'Verbinden', () => this.formularZeigen());
+  private verbinden = knopf('strecke', 'Verbinden', () => this.gleichVerbinden());
   private trennen = knopf('trennen', 'Trennen', () => this.beenden());
   private fahren = knopf('ausfuehren', 'Auf dem Roboter fahren', () => this.los(), 'Schickt das Programm, das du zuletzt virtuell gefahren hast, an den Roboter');
   private stopp = knopf('anhalten', 'Stopp', () => this.halt(), 'Hält den Roboter sofort an');
   private meldung = el('p', 'binf-r-meldung');
   private formular = el('form', 'binf-p-nummer');
-  private werte = el('dl', 'binf-p-werte');
+  private tafel = el('div', 'binf-r-tafel');
+  private sensoren = el('dl', 'binf-p-werte');
+  private zustaende = el('dl', 'binf-p-werte');
   private ausgaben = el('ol', 'binf-p-ausgaben');
   private offline = el('p');
+  private umkehren = knopf('neustart', 'Umkehren', () => this.leitung?.umkehren().catch(f => this.sagen(f.message, true)));
+  private bild = el('img');
+  private bildText = el('p', 'binf-p-leer', 'Die Kamera startet …');
+  private tempo = el('input');
+  private schwenk = el('input');
+  private neigung = el('input');
+  private hand = el('fieldset');
 
   /** holen: Name und Code des zuletzt virtuell gefahrenen Programms. bereit: Läuft die Umgebung ohne Internet? */
   constructor(private holen: () => Promise<{ name: string; code: string }>, private bereit: () => Promise<string>) {
-    this.node.setAttribute('aria-label', 'Echter Roboter');
+    super();
+    this.id = 'binf-roboter';
+    this.addClass('binf-parcours');
+    this.addClass('binf-r');
+    this.title.label = 'Roboter';
+    this.title.caption = 'Der echte Roboter';
     this.anzeige.setAttribute('role', 'status');
     this.meldung.setAttribute('role', 'status');
     this.ausgaben.setAttribute('aria-label', 'Ausgaben vom Roboter');
     this.fahren.classList.add('binf-haupt');
+    this.verbinden.classList.add('binf-haupt');
     this.stopp.classList.add('binf-r-stopp');
-    this.node.append(el('div', 'binf-r-kopf', this.anzeige, this.netz, this.verbinden, this.fahren, this.stopp, this.trennen), this.meldung, this.formular, this.werte, this.ausgaben);
+    this.tafelBauen();
+    this.node.append(el('div', 'binf-r-kopf', this.anzeige, this.netz, this.verbinden, this.trennen, this.stopp), this.meldung, this.formular, this.tafel);
     this.formularBauen();
     this.formular.hidden = true;
+    this.sagen('');
     this.malen();
     window.addEventListener('online', this.netzPruefen);
     window.addEventListener('offline', this.netzPruefen);
+    window.addEventListener('blur', this.loslassen);
     // Nach dem Neuladen gleich wieder da, sofern es ohne Klick geht.
     const adresse = localStorage.getItem(ADRESSE);
     const code = sessionStorage.getItem(CODE);
-    if (adresse && code && kannDirekt()) {
+    if (adresse && code !== null && kannDirekt()) {
       this.aufbauen(adresse, code, false);
     }
   }
 
   dispose(): void {
+    if (this.isDisposed) {
+      return;
+    }
     window.removeEventListener('online', this.netzPruefen);
     window.removeEventListener('offline', this.netzPruefen);
-    if (this.zustand === 'faehrt') {
-      void this.leitung?.stopp().catch(() => undefined);
-    }
+    window.removeEventListener('blur', this.loslassen);
     this.beenden(false);
+    super.dispose();
+  }
+
+  protected onAfterShow(): void {
+    void this.filmen();
+  }
+
+  protected onBeforeHide(): void {
+    this.loslassen();
+  }
+
+  // ---- Tafel: alles, was der Roboter hat ---------------------------------------------------------
+  private tafelBauen(): void {
+    const teil = (titel: string, ...inhalt: Node[]) => el('section', '', el('h2', '', titel), ...inhalt);
+    const regler = (r: HTMLInputElement, text: string, von: number, bis: number, wert: number, tun?: (w: number) => void) => {
+      r.type = 'range';
+      r.min = String(von);
+      r.max = String(bis);
+      r.value = String(wert);
+      tun && r.addEventListener('input', () => tun(Number(r.value)));
+      return el('label', 'binf-r-regler', el('span', '', text), r);
+    };
+    const senden = (was: Parameters<Leitung['steuern']>[0], wert: unknown) => this.leitung?.steuern(was, wert).catch(f => this.sagen((f as Error).message, true));
+    /** Nur der letzte Wert zählt, solange die vorige Anfrage noch läuft. */
+    const gebremst = (was: 'schwenk' | 'neigung') => {
+      let offen: number | null = null;
+      let laeuft = false;
+      return async (wert: number) => {
+        offen = wert;
+        while (!laeuft && offen !== null) {
+          laeuft = true;
+          const w: number = offen;
+          offen = null;
+          await senden(was, w);
+          laeuft = false;
+        }
+      };
+    };
+    this.bild.alt = 'Bild der Kamera';
+    this.bild.hidden = true;
+    const mitte = knopf('loesen', 'Geradeaus', () => {
+      this.schwenk.value = '90';
+      this.neigung.value = '25';
+      void senden('schwenk', 90);
+      void senden('neigung', 25);
+    });
+    const kamera = teil('Kamera', el('div', 'binf-r-bild', this.bild, this.bildText));
+    // Nach rechts ziehen heißt nach rechts schauen: Der Servo zählt andersherum.
+    this.schwenk.style.direction = 'rtl';
+
+    const feld = el('div', 'binf-r-feldkreuz');
+    for (const [name, zeichen, raeder] of WEGE) {
+      const k = el('button', '', zeichen);
+      k.type = 'button';
+      k.title = name;
+      k.setAttribute('aria-label', name);
+      const an = () => this.handfahren(raeder);
+      k.addEventListener('pointerdown', e => {
+        k.setPointerCapture(e.pointerId);
+        an();
+      });
+      for (const ende of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur', 'keyup']) {
+        k.addEventListener(ende, this.loslassen);
+      }
+      k.addEventListener('keydown', e => {
+        if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+          e.preventDefault();
+          an();
+        }
+      });
+      k.addEventListener('contextmenu', e => e.preventDefault());
+      feld.append(k);
+    }
+    const farben = el('div', 'binf-r-farben');
+    [...FARBEN, 'Aus'].forEach((name, i) => {
+      const k = el('button', '', name);
+      k.type = 'button';
+      k.addEventListener('click', () => senden('licht', i < FARBEN.length ? i : -1));
+      farben.append(k);
+    });
+    const hupe = knopf('live', 'Hupen', async () => {
+      await senden('ton', true);
+      setTimeout(() => void senden('ton', false), 300);
+    });
+    this.hand.append(
+      teil('Von Hand fahren', el('p', '', 'Gedrückt halten. Beim Loslassen bleibt er stehen.'), feld, regler(this.tempo, 'Tempo', 40, 200, 80)),
+      teil('Kamera drehen', regler(this.schwenk, 'Seite', 0, 180, 90, gebremst('schwenk')), regler(this.neigung, 'Höhe', 0, 110, 25, gebremst('neigung')), mitte),
+      teil('Licht und Ton', farben, hupe)
+    );
+    const linie = el('details', '', el('summary', '', 'Stimmt die Linie?'), el('p', '', 'Schieb den Roboter von Hand über das schwarze Band. Über dem Band muss 0 stehen und der Punkt ausgefüllt sein. Ist es andersherum, kehre die Werte um. Der Roboter merkt es sich.'), this.umkehren);
+    this.tafel.append(
+      teil('Dein Programm', this.fahren, this.ausgaben), kamera, teil('Sensoren', this.sensoren, linie), this.hand, teil('Zustand', this.zustaende)
+    );
+  }
+
+  /** Schickt die Räder immer wieder, solange die Taste gedrückt ist. Bleibt der Nachschub aus, hält der Roboter selbst an. */
+  private handfahren(raeder: number[]): void {
+    this.loslassen();
+    const senden = () => {
+      const tempo = Number(this.tempo.value);
+      void this.leitung?.steuern('raeder', raeder.map(r => r * tempo)).catch(f => {
+        this.loslassen();
+        this.sagen((f as Error).message, true);
+      });
+    };
+    senden();
+    this.handUhr = window.setInterval(senden, 200);
+  }
+
+  private loslassen = (): void => {
+    if (this.handUhr) {
+      clearInterval(this.handUhr);
+      this.handUhr = 0;
+      void this.leitung?.steuern('raeder', [0, 0, 0, 0]).catch(() => undefined);
+    }
+  };
+
+  /** Ein Bild nach dem anderen, und nur, solange das Fenster zu sehen ist. */
+  private async filmen(): Promise<void> {
+    if (this.filmt) {
+      return;
+    }
+    this.filmt = true;
+    while (this.leitung && this.isVisible && !document.hidden && (this.zustand === 'bereit' || this.zustand === 'faehrt')) {
+      let pause = 60;
+      try {
+        const { art, bild, grund } = await this.leitung.bild();
+        const gut = !!bild && ['image/jpeg', 'image/svg+xml'].includes(art);
+        if (gut) {
+          this.bild.src = `data:${art};base64,${bild}`;
+        } else {
+          pause = 700;
+        }
+        this.bild.hidden = !gut;
+        this.bildText.hidden = gut;
+        this.bildText.textContent = grund || 'Die Kamera startet …';
+      } catch {
+        pause = 1000;
+      }
+      await new Promise(r => setTimeout(r, pause));
+    }
+    this.filmt = false;
   }
 
   // ---- Verbinden ------------------------------------------------------------------------------
   private formularBauen(): void {
-    const feld = (id: string, text: string, platz: string) => {
+    const feld = (id: string, text: string, wert: string) => {
       const f = el('input');
       f.id = id;
-      f.placeholder = platz;
+      f.value = wert;
       f.autocomplete = 'off';
       f.spellcheck = false;
       const b = el('label', '', text);
       b.htmlFor = id;
       return [f, el('div', 'binf-r-feld', b, f)] as const;
     };
-    const [adresse, a] = feld('binf-r-adresse', 'Adresse des Roboters', '192.168.1.11');
-    const [code, c] = feld('binf-r-code', 'Zugangscode', '6 Ziffern');
+    const auf = (titel: string, ...inhalt: Node[]) => el('details', '', el('summary', '', titel), ...inhalt);
+    const gemerkt = (localStorage.getItem(ADRESSE) ?? `http://${STANDARD}`).replace(/^http:\/\/|:8765$/g, '');
+    const [adresse, a] = feld('binf-r-adresse', 'Adresse', gemerkt);
+    const [code, c] = feld('binf-r-code', 'Zugangscode, falls nötig', '');
+    const [name, n] = feld('binf-r-name', 'Name des Roboters', 'Roboter 1');
     code.inputMode = 'numeric';
-    adresse.value = (localStorage.getItem(ADRESSE) ?? '').replace(/^http:\/\/|:8765$/g, '');
-    const ok = el('button', 'binf-haupt', 'Verbinden');
-    const zu = el('button', '', 'Abbrechen');
-    zu.type = 'button';
-    zu.addEventListener('click', () => (this.formular.hidden = true));
-    const hilfe = el('p', '', kannDirekt()
-      ? 'Verbinde deinen Rechner zuerst mit dem WLAN des Roboters. Fragt der Browser nach Geräten im lokalen Netzwerk, wähle „Zulassen“.'
-      : 'Verbinde deinen Rechner zuerst mit dem WLAN des Roboters. Es öffnet sich ein kleines Fenster, lass es offen: Die Bench spricht darüber mit dem Roboter.');
-    this.formular.append(el('div', 'binf-r-felder', a, c, ok, zu), hilfe, this.offline);
+    name.maxLength = 30;
+    const ok = el('button', '', 'Verbinden');
+    const laden = knopf('sichern', 'Einrichtung herunterladen', async () => {
+      try {
+        await einrichtungLaden(name.value.trim() || 'Roboter');
+      } catch {
+        this.sagen('Die Einrichtung ließ sich nicht laden. Hol sie, solange du noch Internet hast.', true);
+      }
+    });
+    const jupyter = knopf('dateien', 'Jupyter des Roboters öffnen', () => window.open(`http://${new URL(adresseLesen(adresse.value) ?? `http://${STANDARD}`).hostname}:8889/`, '_blank', 'noopener'));
+    this.formular.append(
+      el('ol', 'binf-r-schritte',
+        el('li', '', 'Schalte den Roboter ein und warte auf den Signalton.'),
+        el('li', '', 'Wähle auf deinem Rechner sein WLAN, es heißt „Raspbot-“ und seine Nummer. Das Passwort steht in den Kursunterlagen.'),
+        el('li', '', kannDirekt() ? 'Die Bench findet ihn dann von selbst. Fragt der Browser nach Geräten im lokalen Netzwerk, wähle „Zulassen“.' : 'Die Bench findet ihn dann über das kleine Fenster, das sich geöffnet hat. Lass es offen.')),
+      this.offline,
+      auf('Roboter zum ersten Mal einrichten',
+        el('p', '', 'Das ist je Roboter nur einmal nötig. Danach ist er nach jedem Einschalten bereit.'),
+        el('ol', 'binf-r-schritte',
+          el('li', '', 'Lade die Einrichtung herunter, das geht auch ohne Internet.', el('div', 'binf-r-felder', n, laden)),
+          el('li', '', 'Öffne im WLAN des Roboters sein Jupyter. Das Kennwort steht in den Kursunterlagen.', el('div', '', jupyter)),
+          el('li', '', 'Zieh die Datei „Roboter-einrichten.ipynb“ dort links in die Dateiliste und öffne sie mit einem Doppelklick.'),
+          el('li', '', 'Klick im Menü auf „Run“ und dann auf „Run All Cells“. Nach ein paar Sekunden steht dort „Fertig“, und die Bench verbindet sich.'))),
+      auf('Andere Adresse oder Zugangscode', el('div', 'binf-r-felder', a, c, ok))
+    );
     this.formular.addEventListener('submit', e => {
       e.preventDefault();
       const ziel = adresseLesen(adresse.value);
       if (!ziel) {
-        this.sagen('Das ist keine Adresse. Sie sieht zum Beispiel so aus: 192.168.1.11', true);
+        this.sagen(`Das ist keine Adresse. Sie sieht zum Beispiel so aus: ${STANDARD}`, true);
         return adresse.focus();
-      }
-      if (!/^\d{6}$/.test(code.value.trim())) {
-        this.sagen('Der Zugangscode hat 6 Ziffern.', true);
-        return code.focus();
       }
       this.aufbauen(ziel, code.value.trim(), !kannDirekt());
     });
   }
 
-  private formularZeigen(): void {
-    this.formular.hidden = !this.formular.hidden;
-    if (!this.formular.hidden) {
-      this.formular.querySelector('input')!.focus();
-      void this.offlineZeigen();
-    }
+  /** Ein Klick genügt: Die Bench sucht sofort und zeigt daneben, was dafür nötig ist. */
+  private gleichVerbinden(): void {
+    this.aufbauen(localStorage.getItem(ADRESSE) ?? `http://${STANDARD}:8765`, sessionStorage.getItem(CODE) ?? '', !kannDirekt());
   }
 
   private async offlineZeigen(): Promise<void> {
@@ -130,6 +314,8 @@ export class Roboter {
     localStorage.setItem(ADRESSE, adresse);
     sessionStorage.setItem(CODE, code);
     this.sagen('');
+    this.formular.hidden = false;
+    void this.offlineZeigen();
     this.setzen('sucht');
     this.netzPruefen();
     this.netzUhr = window.setInterval(this.netzPruefen, 10_000);
@@ -137,6 +323,7 @@ export class Roboter {
   }
 
   private beenden(merken = true): void {
+    this.loslassen();
     clearTimeout(this.uhr);
     clearInterval(this.netzUhr);
     if (this.zustand === 'faehrt') {
@@ -150,6 +337,7 @@ export class Roboter {
     if (merken) {
       sessionStorage.removeItem(CODE);
     }
+    this.formular.hidden = true;
     this.ausgaben.replaceChildren();
     this.netz.textContent = '';
     this.setzen('getrennt');
@@ -174,6 +362,7 @@ export class Roboter {
       if (!f.weg) {
         this.beenden();
         this.formular.hidden = false;
+        this.formular.querySelector<HTMLDetailsElement>('details:last-of-type')!.open = true;
         return this.sagen(f.message, true);
       }
       if (leitung.fensterZu) {
@@ -184,7 +373,7 @@ export class Roboter {
         this.sagen('Der Roboter hält von selbst an, wenn er nichts mehr von dir hört. Bist du noch im richtigen WLAN? Die Bench versucht es weiter.', true);
         this.setzen('weg');
       } else {
-        this.sagen('Noch keine Antwort. Ist der Roboter an, und bist du in seinem WLAN? Die Bench versucht es weiter.', true);
+        this.sagen('Noch nicht gefunden. Die Bench sucht weiter, geh solange die Schritte durch.');
       }
       pause = 1500;
     }
@@ -231,7 +420,7 @@ export class Roboter {
       return;
     }
     this.sendet = true;
-    this.fahren.disabled = true;
+    this.malen();
     this.sagen('Dein Programm wird übertragen …');
     try {
       const { name, code } = await this.holen();
@@ -242,7 +431,7 @@ export class Roboter {
       this.sagen((fehler as Error).message, true);
     }
     this.sendet = false;
-    this.fahren.disabled = false;
+    this.malen();
   }
 
   private async halt(): Promise<void> {
@@ -277,20 +466,41 @@ export class Roboter {
     }
     this.node.dataset.stand = z;
     const da = z === 'bereit' || z === 'faehrt';
+    // Der Punkt im Reiter sagt auch neben dem Parcours, ob ein Roboter verbunden ist.
+    this.title.iconClass = `binf-r-punkt binf-r-${da ? 'da' : z}`;
+    this.title.caption = text;
     this.verbinden.hidden = z !== 'getrennt';
     this.trennen.hidden = z === 'getrennt' || z === 'faehrt';
-    this.fahren.hidden = z !== 'bereit';
-    this.stopp.hidden = z !== 'faehrt';
-    this.ausgaben.hidden = !da || !this.ausgaben.childElementCount;
-    const w = da ? this.letzter?.werte : undefined;
-    this.werte.hidden = !w?.ir && w?.us === undefined;
-    if (!this.werte.hidden) {
-      const sensoren = el('span', 'binf-p-linie', ...(w!.ir ?? []).map(i => el('i', i ? '' : 'binf-an')), ` ${(w!.ir ?? []).join(', ')}`);
-      const paar = (titel: string, wert: Node | string, nah = false) => el('div', nah ? 'binf-nah' : '', el('dt', '', titel), el('dd', '', wert));
-      this.werte.replaceChildren(
-        paar('Linie, echt', w!.ir ? sensoren : 'nicht gemessen'), paar('Abstand, echt', w!.us === undefined ? 'nicht gemessen' : `${w!.us} mm`, (w!.us ?? 9999) < 400),
-        paar('Ton', w!.ton ? 'an' : 'aus', !!w!.ton)
-      );
+    this.stopp.hidden = !da;
+    this.fahren.disabled = z !== 'bereit' || this.sendet;
+    this.hand.disabled = this.umkehren.disabled = z !== 'bereit';
+    this.tafel.hidden = !da && z !== 'weg';
+    this.ausgaben.hidden = !this.ausgaben.childElementCount;
+    if (this.letzter && da) {
+      this.messwerte(this.letzter);
+      void this.filmen();
     }
+  }
+
+  private messwerte({ werte: w, rechner: r, stellung }: IStand): void {
+    const paar = (titel: string, wert: Node | string, nah = false) => el('div', nah ? 'binf-nah' : '', el('dt', '', titel), el('dd', '', wert));
+    const ir = w.ir && el('span', 'binf-p-linie', ...w.ir.map(i => el('i', i ? '' : 'binf-an')), ` ${w.ir.join(', ')}`);
+    const raeder = this.zustand === 'faehrt' ? w.raeder : stellung.raeder;
+    this.sensoren.replaceChildren(
+      paar('Linie', ir ?? 'nicht gemessen'),
+      paar('Abstand', w.us === undefined ? 'nicht gemessen' : w.us >= 4000 ? 'frei' : `${w.us} mm`, (w.us ?? 9999) < 400),
+      paar('Räder', raeder?.some(x => x) ? raeder.join(', ') : 'stehen'),
+      paar('Ton', w.ton ? 'an' : 'aus', !!w.ton),
+      paar('Taste am Roboter', w.taste === undefined ? 'nicht gemessen' : w.taste ? 'gedrückt' : 'nicht gedrückt'),
+      paar('Fernbedienung', w.fern === undefined ? 'nicht gemessen' : w.fern ? `Code ${w.fern}` : 'kein Signal')
+    );
+    const s = r.laufzeit ?? 0;
+    const zeilen: [string, string | undefined, boolean?][] = [
+      ['Temperatur', r.temperatur === undefined ? undefined : `${r.temperatur} °C`, (r.temperatur ?? 0) >= 80],
+      ['Auslastung', r.cpu === undefined ? undefined : `${r.cpu} %`], ['Speicher', r.speicher === undefined ? undefined : `${r.speicher} % belegt`],
+      ['WLAN', r.wlan === undefined ? undefined : `${r.wlan} dBm`], ['Eingeschaltet seit', r.laufzeit === undefined ? undefined : s < 3600 ? `${Math.round(s / 60)} min` : `${deutsch(s / 3600)} h`],
+      ['Adresse', this.leitung!.adresse.replace(/^http:\/\/|:8765$/g, '')]
+    ];
+    this.zustaende.replaceChildren(...zeilen.flatMap(([titel, wert, nah]) => (wert === undefined ? [] : [paar(titel, wert, nah)])));
   }
 }

@@ -74,7 +74,7 @@ assert umgekehrt.read_ir() == (0, 1, 1, 1)
 PORT = 18765
 BENCH = "https://bauinfo-hm.github.io"
 dienst = subprocess.Popen(
-    [sys.executable, PROGRAMM, "--probe", "--name", "Probe", "--port", str(PORT), "--zeit", "5"],
+    [sys.executable, PROGRAMM, "--probe", "--name", "Probe", "--port", str(PORT), "--zeit", "5", "--code", "123456"],
     stdout=subprocess.PIPE, text=True, env={**os.environ, "HOME": tempfile.mkdtemp()})
 code = next(z for z in dienst.stdout if z.startswith("Zugangscode")).split()[-1]
 
@@ -102,11 +102,14 @@ def fahren(programm, sekunden=6, melden=True, name="run"):
 
 
 try:
-    assert fragen("/stand", zugang=None)[1] == {"fassung": 1, "name": "Probe", "laeuft": False}
+    assert fragen("/stand", zugang=None)[1] == {"fassung": 2, "name": "Probe", "laeuft": False}
     assert fragen("/stand", {}, zugang="abc")[0] == 401
-    assert fragen("/start", {"code": "", "name": "run", "kunde": "k"}, zugang=None)[0] == 401
+    assert fragen("/start", {"code": "", "name": "run", "kunde": "k"}, zugang=None)[0] == 403
     status, _, kopf = fragen("/start", methode="OPTIONS", zugang=None, Origin=BENCH)
     assert status == 204 and kopf["Access-Control-Allow-Origin"] == BENCH and kopf["Access-Control-Allow-Private-Network"] == "true"
+    assert fragen("/stand", {}, Origin="https://example.com")[0] == 403
+    assert fragen("/stand", {}, Host="boese.example:18765")[0] == 403
+    assert fragen("/stand", {}, Origin=f"http://127.0.0.1:{PORT}")[0] == 200
     assert "Access-Control-Allow-Origin" not in fragen("/stand", Origin="https://example.com")[2]
     assert len(fragen("/stand", {})[1]["werte"]["ir"]) == 4
 
@@ -117,6 +120,22 @@ try:
     assert fahren("def run(bot):\n    halt_an()")["ende"].startswith("Fehler in Zeile 2"), "Fehler"
     assert "Zeile 1" in fahren("def run(bot)\n  pass")["ende"]
     assert "nur im Simulator" in fahren("def run(bot):\n    bot.pose()")["ende"]
+    vorher = sum(fragen("/stand", {})[1]["werte"]["ir"])
+    assert fragen("/umkehren", {})[0] == 200
+    assert (vorher, sum(fragen("/stand", {})[1]["werte"]["ir"])) == (3, 1)
+    assert fahren("def run(bot):\n    print(sum(bot.read_ir()))")["ausgaben"][0][1] == "1"
+    fragen("/umkehren", {})
+    # Von Hand: Ohne Nachschub stehen die Räder nach 0,6 Sekunden
+    assert fragen("/steuern", {"was": "raeder", "wert": [80, 80, 999, 80]})[0] == 200
+    assert fragen("/stand", {})[1]["stellung"]["raeder"] == [80, 80, 255, 80]
+    time.sleep(0.9)
+    s = fragen("/stand", {})[1]
+    assert s["stellung"]["raeder"] == [0, 0, 0, 0] and {"taste", "fern", "raeder"} <= s["werte"].keys() and "speicher" in s["rechner"], s
+    for was, wert, soll in (("schwenk", 200, 180), ("neigung", 200, 110), ("licht", 2, 2)):
+        fragen("/steuern", {"was": was, "wert": wert})
+        assert fragen("/stand", {})[1]["stellung"][was] == soll
+    assert fragen("/steuern", {"was": "raeder", "wert": "x"})[0] == 400
+    assert fragen("/bild", {})[1]["bild"]
     # Es hört in jedem Fall auf, auch ohne bot.step()
     endlos = "def run(bot):\n    bot.set_motors(80, 80, 80, 80)\n    while True: pass"
     assert "abgerissen" in fahren(endlos, 4.5, melden=False)["ende"]

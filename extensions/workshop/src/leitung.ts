@@ -2,7 +2,7 @@
 import { PageConfig } from '@jupyterlab/coreutils';
 
 const PORT = 8765;
-const FASSUNG = 1; // gemeinsam mit raspbot_bench.py hochzählen
+const FASSUNG = 2; // gemeinsam mit raspbot_bench.py hochzählen
 const GEDULD = 2500;
 
 export interface IStand {
@@ -11,7 +11,10 @@ export interface IStand {
   laeuft: boolean;
   lauf: number;
   programm: string;
-  werte: { ir?: number[]; us?: number; ton?: boolean };
+  werte: { ir?: number[]; us?: number; ton?: boolean; raeder?: number[]; taste?: boolean; fern?: number };
+  /** was die Bench zuletzt eingestellt hat */
+  stellung: { raeder: number[]; schwenk: number; neigung: number; licht: number };
+  rechner: { temperatur?: number; cpu?: number; speicher?: number; wlan?: number; laufzeit?: number };
   ab: number;
   ausgaben: [sekunden: number, text: string][];
   ende: string;
@@ -39,6 +42,7 @@ export function adresseLesen(eingabe: string): string | null {
 export class Leitung {
   private fenster: Window | null = null;
   private fensterBereit = false;
+  private geladen = performance.now();
   private nr = 0;
   private offen = new Map<number, (a: { status: number; daten?: any }) => void>();
   private kunde = crypto.randomUUID();
@@ -69,13 +73,26 @@ export class Leitung {
   async stand(lauf: number, ab: number): Promise<IStand> {
     const s = (await this.fragen('/stand', { kunde: this.kunde, lauf, ab })) as IStand;
     if (s.fassung !== FASSUNG) {
-      throw new Stoerung('Auf dem Roboter läuft eine andere Fassung des Programms. Lade raspbot_bench.py neu herunter.');
+      throw new Stoerung('Auf dem Roboter läuft noch eine andere Fassung. Richte ihn unten einmal neu ein.');
     }
     return s;
   }
 
   async start(name: string, code: string): Promise<void> {
     await this.fragen('/start', { name, code, kunde: this.kunde });
+  }
+
+  /** Vertauscht 0 und 1 der Liniensensoren. Der Roboter merkt es sich. */
+  async umkehren(): Promise<void> {
+    await this.fragen('/umkehren', {});
+  }
+
+  async steuern(was: 'raeder' | 'schwenk' | 'neigung' | 'licht' | 'ton', wert: unknown): Promise<void> {
+    await this.fragen('/steuern', { was, wert });
+  }
+
+  async bild(): Promise<{ art: string; bild: string; grund?: string }> {
+    return (await this.fragen('/bild', {})) as { art: string; bild: string; grund?: string };
   }
 
   async stopp(): Promise<void> {
@@ -90,14 +107,15 @@ export class Leitung {
 
   /** Immer POST: Ein GET nähme der Service Worker von JupyterLite an sich, und der darf nicht ins lokale Netz. */
   private async fragen(pfad: string, daten: unknown): Promise<unknown> {
-    const mehr = { method: 'POST', headers: { 'x-zugang': this.zugang, 'content-type': 'application/json' }, body: JSON.stringify(daten) };
+    const mehr = { method: 'POST', headers: { 'x-zugang': this.zugang || '-', 'content-type': 'application/json' }, body: JSON.stringify(daten) };
     const { status, daten: antwort } = await (this.ueberFenster ? this.durchsFenster(pfad, mehr) : this.direkt(pfad, mehr));
     if (status === 200) {
       return antwort;
     }
-    throw status === 401 ? new Stoerung('Der Zugangscode stimmt nicht. Er steht auf dem Roboter oder du bekommst ihn von deiner Lehrperson.')
+    throw status === 401 ? new Stoerung('Dieser Roboter verlangt einen Zugangscode. Trag ihn unten ein, du bekommst ihn von deiner Lehrperson.')
       : status === 429 ? new Stoerung('Zu viele falsche Zugangscodes. Warte eine Minute.')
       : status === 409 ? new Stoerung('Der Roboter fährt gerade ein anderes Programm. Warte, bis er steht.')
+      : status === 503 ? new Stoerung('Die Platine des Roboters antwortet nicht. Schalte ihn aus und wieder ein.')
       : status === 413 ? new Stoerung('Dein Programm ist zu lang für den Roboter.')
       : status === 0 ? new Stoerung('Der Roboter antwortet nicht.', true)
       : new Stoerung(`Der Roboter antwortet unerwartet (${status}).`);
@@ -117,6 +135,11 @@ export class Leitung {
 
   private durchsFenster(pfad: string, mehr: unknown): Promise<{ status: number; daten?: unknown }> {
     if (this.fensterZu || !this.fensterBereit) {
+      // Der Roboter war beim Öffnen noch nicht da: Das Fenster versucht es alle paar Sekunden neu.
+      if (this.fenster && !this.fensterZu && performance.now() - this.geladen > 6000) {
+        this.geladen = performance.now();
+        this.fenster.location.href = this.adresse;
+      }
       return Promise.resolve({ status: 0 });
     }
     return new Promise(fertig => {
