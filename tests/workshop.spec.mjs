@@ -75,7 +75,7 @@ const dateien = (s, ordner = '') => s.evaluate(async o => {
 }, ordner);
 
 await pruefe('Startseite führt in beide Umgebungen', async s => {
-  wahr(await s.locator('.eingaenge li').count() === (statSync(join(wurzel, 'ifc/index.html'), { throwIfNoEntry: false }) ? 4 : 3), 'Zahl der Eingänge');
+  wahr(await s.locator('.eingaenge li').count() === (statSync(join(wurzel, 'ifc/index.html'), { throwIfNoEntry: false }) ? 6 : 5), 'Zahl der Eingänge');
   await s.getByRole('link', { name: 'Workshops öffnen' }).click();
   await s.getByRole('button', { name: /Robotik-Workshop/ }).waitFor({ timeout: 60_000 });
   wahr(!(await s.getByText('für Lehrende').count()), 'Karte für Lehrende ohne Dozentenmodus');

@@ -285,6 +285,21 @@ Unter https://bauinfo-hm.github.io/binfbench/geometrie/ fasst man geometrische M
 - Anleitung: [docs/lehrende.md](docs/lehrende.md#11-geometrie-labor). Dateiformat: [docs/nachschlagen.md](docs/nachschlagen.md#inhalte-für-das-geometrie-labor-json).
 - Grenzen: Gerechnet wird mit Netzen, Rundungen sind also fein geteilte Vielecke. Die IFC-Datei enthält das Ergebnis als Netz, nicht die Schritte. Grenzwerte wie bei der Treppe sind Beispiele für den Unterricht und ersetzen keine Norm.
 
+## Zwillings-Werkstatt
+
+Unter https://bauinfo-hm.github.io/binfbench/zwilling/ baut man einer Brücke oder einem Haus einen digitalen Zwilling: Sensoren setzen, Werte durchs Netz schicken, auswerten und entscheiden, ob es das Wetter, ein kaputter Sensor oder ein echter Schaden ist. Alles rechnet auf dem eigenen Gerät, ohne Anmeldung und ohne echte Sensoren.
+
+| Bereich | Was man einstellt |
+|---|---|
+| Messen | 13 Messgrößen an sieben Orten der Brücke und sechs im Haus, mit Kosten |
+| Übertragen | Kabel, WLAN, LoRaWAN oder Mobilfunk, Takt, JSON oder kompakt, MQTT mit QoS, Puffer, Verschlüsselung. Jede Nachricht lässt sich Byte für Byte auspacken, am Broker kann man mithören. |
+| Verstehen | feste Grenzen oder Erwartung des Zwillings, Lernzeit, Empfindlichkeit, Vergleich der Sensoren |
+| Erproben | Wetter, Schäden, Defekte und Ausfälle auslösen, vor Ort nachsehen, 36 Läufe auf dem Prüfstand, Messwerte als CSV |
+
+- Fälle, Fragen und Aufgaben stehen in einer Datei. Im Dozentenmodus lässt sie sich ohne Programmieren ändern.
+- Anleitung: [docs/lehrende.md](docs/lehrende.md#12-zwillings-werkstatt). Dateiformat: [docs/nachschlagen.md](docs/nachschlagen.md#inhalte-für-die-zwillings-werkstatt-json).
+- Grenzen: Bauwerke, Wetter und Schäden sind vereinfacht, Preise und Batterien runde Beispielwerte. Für die Überwachung echter Bauwerke ist das nicht gedacht.
+
 ## Helles und dunkles Design
 
 Der Knopf „Dunkel“ oder „Hell“ oben rechts wechselt das Design, in beiden Ansichten und auf der Startseite. Wer nie umschaltet, bekommt das Design seines Geräts. Die Wahl bleibt in diesem Browser gespeichert.

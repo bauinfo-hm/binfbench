@@ -73,6 +73,8 @@ Die Warnung `MODULE_TYPELESS_PACKAGE_JSON` ist harmlos.
 | `node tests/ifc.spec.mjs chromium dist` | IFC-Modell-Umgebung. Mit `PFAD/hosting/bench-live` am Ende auch deren Live-Runde, `NUR=Wort` wählt aus. |
 | `node tests/ki.spec.mjs chromium dist` | KI erleben mit beiden Werkzeugen, `NUR=Wort` davor wählt aus |
 | `node tests/geometrie.spec.mjs chromium dist` | Geometrie-Labor: löst jede Aufgabe, prüft Mengen, Export, Dozentenmodus, Kontrast und Handy. `NUR=Wort` davor wählt aus. |
+| `node tests/zwilling.mjs` | Zwillings-Werkstatt ohne Browser: Funk, MQTT, Auswertung, jede Aufgabe lösbar |
+| `node tests/zwilling.spec.mjs chromium dist` | Zwillings-Werkstatt: löst jeden Fall über das Bedienfeld, prüft Dozentenmodus, fremde Dateien, Kontrast und Handy. `NUR=Wort` davor wählt aus. |
 | `node tests/live.spec.mjs PFAD/hosting/bench-live` | Live-Runden, braucht den Dienst aus dem privaten Repo |
 
 Statt `chromium` geht auch `firefox` oder `webkit`. Ein Wort am Ende wählt Prüfungen nach ihrem Titel aus. Bei `editor.spec.mjs` und `bloecke.spec.mjs` steht es direkt hinter dem Browser, sie nehmen kein `dist`.
@@ -248,6 +250,30 @@ Liegt in `geometrie/`, gebaut mit Vite und TypeScript, und landet in `dist/geome
 - **Löser:** Jede Bedingung ist eine Gleichung, die null werden muss. Gauß-Newton verschiebt dabei so wenig wie möglich, der Rang der Ableitungen ergibt die Freiheiten. Eine neue Bedingung ist ein Eintrag in `BEDINGUNGEN` und ein Zweig in `gleichungen()`.
 - **KI:** Sie antwortet mit JSON nach `anweisung()` in `kiplan.ts`. Code führt die Seite nie aus. `ausPlan()` begrenzt Zahlen und Längen, `maengel()` rechnet nach und gibt Fehler höchstens zweimal zurück. Anbieter und Schlüssel stehen für alle Umgebungen in `extensions/ki-fragen/src/anbieter.ts`.
 - Umrisse für `extrude` laufen gegen den Uhrzeiger, sonst kommt ein leerer Körper heraus.
+
+## Zwillings-Werkstatt
+
+Liegt in `zwilling/`, gebaut wie das Geometrie-Labor, und landet in `dist/zwilling/`. Bausteine, Aussehen und die Prüfung der Aufgaben kommen aus `geometrie/src/` (`helfer.ts`, `stil.css`, `satz.ts`). Dafür braucht es `npm ci --ignore-scripts` nur in `zwilling/`.
+
+Der Weg eines Werts: `Welt` (was wirklich ist) → Sensor mit Rauschen und Defekten → Netz mit Verlust, Puffer und Ausfall → Zwilling (was zu erwarten war) → Meldung. Alles ist bei gleicher `saat` immer gleich.
+
+| Datei in `zwilling/src/` | Inhalt |
+|---|---|
+| `welt.ts` | Messgrößen, Orte, Ereignisse und die Wirklichkeit im Takt von zehn Minuten |
+| `netz.ts` | Funk, Sendezeit, Batterie, Kosten, Nutzdaten, echte MQTT-Bytes, Themen mit `+` und `#` |
+| `deutung.ts` | der Zwilling: lernt den Zusammenhang mit Temperatur und Uhrzeit, meldet, ordnet ein. Dazu Kennzahlen (`WERTE`) und Prüfstand. |
+| `stand.ts` | alles, was eingestellt ist, und die Prüfung fremder Angaben |
+| `satz.ts` | liest, prüft und schreibt die Inhaltsdatei |
+| `haupt.ts` | Auswahl, Ablauf eines Falls, Zeit, Rückgängig, gewürfelte Fälle |
+| `tafel.ts` | Bedienfeld mit Messen, Übertragen, Verstehen, Erproben |
+| `szene.ts`, `kurven.ts`, `netzbild.ts` | 3D mit Wirklichkeit und Zwilling, Messkurven, Netz |
+| `erstellen.ts` | Inhalte zusammenstellen (nur Dozentenmodus, lädt erst dann) |
+
+- **Neues Ereignis:** Eintrag in `ARTEN` und seine Wirkung in `Welt.reihe()`. Für gewürfelte Fälle außerdem in `auswuerfeln()` eintragen, welche Sensoren es bemerken.
+- **Neue prüfbare Zahl:** Eintrag in `WERTE` und Berechnung in `kennzahlen()`. Dozentenmodus und Ziele kennen sie dann von selbst.
+- Ob eine Meldung stimmt, entscheidet eine zweite Rechnung ohne Schäden und Defekte. Der Zwilling selbst sieht die Wirklichkeit nie.
+- Fälle gehören in `public/beispiele/grundlagen.json`, ihre Lösung in `tests/zwilling-loesungen.mjs`.
+- `welt`, `netz`, `deutung`, `stand` und `satz` lädt Node direkt für den Test. Dort geht nur TypeScript, das sich durch Weglassen der Typen ergibt.
 
 ## KI erleben
 

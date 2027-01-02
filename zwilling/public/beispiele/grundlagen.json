@@ -1,0 +1,1032 @@
+{
+ "format": "binf-zwilling",
+ "version": 1,
+ "titel": "Brücke und Haus",
+ "ueberschrift": "Bau einem Bauwerk seinen Zwilling",
+ "text": "Setz Sensoren an eine Brücke oder in ein Haus, schick ihre Werte durchs Netz und finde heraus, was dein Zwilling merkt und was nicht.",
+ "kapitel": [
+  {
+   "titel": "Was ist normal?",
+   "blaetter": [
+    {
+     "titel": "Die Brücke, die sich jeden Tag bewegt",
+     "kurz": "Warum feste Grenzen ständig Alarm schlagen und ein Zwilling nicht.",
+     "text": "Am östlichen Ende liegt die Brücke auf einem Lager, das gleiten kann. Ein Sensor misst, wie weit sie sich dort verschiebt.",
+     "reiter": [
+      "verstehen",
+      "messen"
+     ],
+     "stand": {
+      "bauwerk": "bruecke",
+      "jahreszeit": "herbst",
+      "saat": 5,
+      "sensoren": [
+       {
+        "id": 1,
+        "platz": "ost",
+        "groesse": "weg"
+       },
+       {
+        "id": 2,
+        "platz": "feld2",
+        "groesse": "temperatur"
+       }
+      ],
+      "netz": {
+       "funk": "lora",
+       "sf": 9,
+       "abstand": 1
+      },
+      "deutung": {
+       "art": "fest",
+       "lernen": 14,
+       "grenze": 4,
+       "quer": false
+      },
+      "ereignisse": [
+       {
+        "art": "frost",
+        "tag": 22,
+        "dauer": 8
+       },
+       {
+        "art": "lager",
+        "tag": 45
+       }
+      ]
+     },
+     "vermuten": {
+      "frage": "Die Brücke ist 100 m lang. Wie viel länger ist sie bei 30 °C als bei 10 °C?",
+      "antworten": [
+       "etwa 2 mm",
+       "etwa 2 cm",
+       "etwa 20 cm"
+      ],
+      "richtig": 1,
+      "danach": "Beton dehnt sich je Meter und Grad um ungefähr ein Hundertstel Millimeter. 100 Meter und 20 Grad ergeben 20 Millimeter. Auch eine gesunde Brücke bewegt sich also ständig."
+     },
+     "aufgaben": [
+      {
+       "text": "Bis zum 16. November ist die Brücke gesund, dann klemmt ihr Lager. Stell die Werkstatt so ein, dass sie den Schaden meldet und vorher nichts.",
+       "ziele": [
+        {
+         "wert": "schaden",
+         "ist": "mindestens",
+         "zahl": 1
+        },
+        {
+         "wert": "fehlalarme",
+         "ist": "hoechstens",
+         "zahl": 0
+        }
+       ],
+       "tipp": "Schalte unter „Was gilt als normal?“ um und schau, wie sich das graue Band verändert.",
+       "danach": "Das Band folgt jetzt der Temperatur. Klemmt das Lager, bleibt der Wert stehen, und das Band läuft ihm davon."
+      }
+     ],
+     "mitnehmen": "Ein Messwert allein sagt wenig. Erst der Vergleich mit dem, was man bei diesem Wetter erwartet, zeigt, ob etwas nicht stimmt.",
+     "begriffe": [
+      {
+       "wort": "Digitaler Zwilling",
+       "heisst": "Ein Modell, das laufend Daten vom echten Bauwerk bekommt und daraus schließt, wie es ihm geht. Ohne Verbindung zum Original ist es nur ein Modell."
+      },
+      {
+       "wort": "Lernzeit",
+       "heisst": "Die ersten Tage, in denen der Zwilling sammelt, was normal ist."
+      }
+     ]
+    },
+    {
+     "titel": "Drei Sensoren müssen reichen",
+     "kurz": "Du entscheidest, was gemessen wird und wo.",
+     "text": "In Feld 2 gibt es einen feinen Riss. Im Herbst beginnt er zu wachsen. Noch weiß dein Zwilling von nichts.",
+     "reiter": [
+      "messen",
+      "verstehen"
+     ],
+     "stand": {
+      "bauwerk": "bruecke",
+      "jahreszeit": "herbst",
+      "saat": 8,
+      "sensoren": [],
+      "netz": {
+       "funk": "lora",
+       "sf": 9,
+       "abstand": 1
+      },
+      "deutung": {
+       "art": "zwilling",
+       "quer": false
+      },
+      "ereignisse": [
+       {
+        "art": "hitze",
+        "tag": 20,
+        "dauer": 7
+       },
+       {
+        "art": "risswaechst",
+        "tag": 36,
+        "platz": "feld2"
+       }
+      ]
+     },
+     "aufgaben": [
+      {
+       "text": "Bau höchstens drei Sensoren ein. Der wachsende Riss muss gemeldet werden, ohne einen einzigen Fehlalarm.",
+       "ziele": [
+        {
+         "wert": "schaden",
+         "ist": "mindestens",
+         "zahl": 1
+        },
+        {
+         "wert": "fehlalarme",
+         "ist": "hoechstens",
+         "zahl": 0
+        },
+        {
+         "wert": "sensoren",
+         "ist": "hoechstens",
+         "zahl": 3
+        }
+       ],
+       "tipp": "Der Zwilling braucht zweierlei: einen Wert, der sich durch den Schaden ändert, und einen, der ihm das Wetter verrät.",
+       "danach": "Ohne Temperatur hätte er die warmen Tage für einen Schaden gehalten oder den Schaden für Wetter."
+      }
+     ],
+     "mitnehmen": "Zuerst kommt die Frage, dann der Sensor. Wer nicht misst, was den Wert sonst noch verändert, kann ihn nicht deuten."
+    }
+   ]
+  },
+  {
+   "titel": "Wie kommen die Werte an?",
+   "blaetter": [
+    {
+     "titel": "Eine Nachricht auspacken",
+     "kurz": "Messwert, JSON, MQTT, TLS: Was wirklich durchs Netz geht.",
+     "text": "Jeder Sensor schickt seine Werte an einen Broker. Wer etwas wissen will, abonniert dort ein Thema. So heißt das bei MQTT.",
+     "reiter": [
+      "uebertragen"
+     ],
+     "ansicht": "netz",
+     "stand": {
+      "bauwerk": "bruecke",
+      "jahreszeit": "fruehling",
+      "sensoren": [
+       {
+        "id": 1,
+        "platz": "feld2",
+        "groesse": "temperatur"
+       },
+       {
+        "id": 2,
+        "platz": "feld2",
+        "groesse": "riss"
+       },
+       {
+        "id": 3,
+        "platz": "feld2",
+        "groesse": "dehnung"
+       },
+       {
+        "id": 4,
+        "platz": "feld1",
+        "groesse": "temperatur"
+       },
+       {
+        "id": 5,
+        "platz": "feld3",
+        "groesse": "temperatur"
+       },
+       {
+        "id": 6,
+        "platz": "ost",
+        "groesse": "weg"
+       }
+      ],
+      "netz": {
+       "funk": "mobil",
+       "format": "json"
+      }
+     },
+     "vermuten": {
+      "frage": "Ein Messwert passt in 4 Byte. Wie viel geht dafür insgesamt ins Internet?",
+      "antworten": [
+       "4 Byte, was sonst",
+       "etwa 20 Byte",
+       "weit über 100 Byte"
+      ],
+      "richtig": 2,
+      "danach": "Pack rechts eine Nachricht aus: Zeit und Einheit, das Thema, Verschlüsselung, Absender und Empfänger. Das meiste ist Verpackung."
+     },
+     "aufgaben": [
+      {
+       "text": "Abonniere alle Temperaturen der Brücke und sonst nichts.",
+       "ziele": [
+        {
+         "wert": "abo",
+         "ist": "genau",
+         "zahl": 3
+        },
+        {
+         "wert": "aboarten",
+         "ist": "genau",
+         "zahl": 1
+        }
+       ],
+       "tipp": "Die Themen heißen Bauwerk/Ort/Messgröße/Nummer. Ein + steht für genau eine Ebene.",
+       "danach": "Der Zwilling muss nicht wissen, wie viele Thermometer es gibt. Kommt eines dazu, hört er es von selbst."
+      },
+      {
+       "text": "Jetzt alles aus Feld 2, egal was dort gemessen wird.",
+       "ziele": [
+        {
+         "wert": "abo",
+         "ist": "genau",
+         "zahl": 3
+        },
+        {
+         "wert": "aboarten",
+         "ist": "genau",
+         "zahl": 3
+        }
+       ],
+       "tipp": "# am Ende steht für alles, was folgt.",
+       "danach": "Sender und Empfänger kennen sich nicht, sie kennen nur das Thema. Deshalb lässt sich so ein Netz leicht erweitern."
+      },
+      {
+       "text": "Mach die Nachrichten kleiner: höchstens 60 Byte für MQTT.",
+       "ziele": [
+        {
+         "wert": "bytes",
+         "ist": "hoechstens",
+         "zahl": 60
+        }
+       ],
+       "tipp": "Schau unter „Für alle Nachrichten“ auf die Schreibweise.",
+       "danach": "Kompakt heißt: eine nackte Zahl. Was sie bedeutet, steht nirgends mehr. Das muss der Empfänger wissen."
+      }
+     ],
+     "mitnehmen": "Ein Protokoll ist eine Abmachung, wie man spricht. Meist stecken mehrere ineinander: eines für die Bedeutung, eines fürs Verteilen, eines für den Weg.",
+     "begriffe": [
+      {
+       "wort": "MQTT",
+       "heisst": "Ein schlankes Protokoll zum Verteilen von Nachrichten. Sensoren veröffentlichen unter einem Thema, der Broker verteilt an alle, die es abonniert haben."
+      },
+      {
+       "wort": "Broker",
+       "heisst": "Die Poststelle im Netz. Alle sprechen nur mit ihm, niemand direkt miteinander."
+      },
+      {
+       "wort": "JSON",
+       "heisst": "Eine Schreibweise für Daten, die Menschen und Programme lesen können."
+      },
+      {
+       "wort": "Andere Sprachen",
+       "heisst": "In Gebäuden trifft man auch KNX, BACnet und Modbus, in der Industrie OPC UA. Ein Gateway übersetzt zwischen ihnen."
+      }
+     ]
+    },
+    {
+     "titel": "Der nächste Empfang ist 4 km weit weg",
+     "kurz": "Reichweite, Batterie und Größe der Nachricht gleichzeitig hinbekommen.",
+     "text": "An der Brücke gibt es keinen Strom und kein WLAN. Das Gateway steht auf dem Dach des Betriebshofs, 4 km entfernt.",
+     "reiter": [
+      "uebertragen"
+     ],
+     "ansicht": "netz",
+     "stand": {
+      "bauwerk": "bruecke",
+      "jahreszeit": "fruehling",
+      "sensoren": [
+       {
+        "id": 1,
+        "platz": "feld2",
+        "groesse": "temperatur"
+       },
+       {
+        "id": 2,
+        "platz": "feld2",
+        "groesse": "riss"
+       },
+       {
+        "id": 3,
+        "platz": "pfeiler2",
+        "groesse": "neigung"
+       },
+       {
+        "id": 4,
+        "platz": "ost",
+        "groesse": "weg"
+       }
+      ],
+      "netz": {
+       "funk": "lora",
+       "sf": 7,
+       "abstand": 4,
+       "intervall": 10,
+       "format": "json"
+      }
+     },
+     "vermuten": {
+      "frage": "Wie erreicht man bei LoRaWAN ein Gateway, das weiter weg ist?",
+      "antworten": [
+       "Lauter senden",
+       "Langsamer sprechen",
+       "Öfter senden"
+      ],
+      "richtig": 1,
+      "danach": "Lauter darf man nicht, die Sendeleistung ist begrenzt. Langsame Signale hört der Empfänger aber noch, wenn sie tief im Rauschen stecken."
+     },
+     "aufgaben": [
+      {
+       "text": "Bleib bei LoRaWAN und 4 km. Mindestens 95 % der Nachrichten sollen ankommen und die Batterien fünf Jahre halten.",
+       "ziele": [
+        {
+         "wert": "angekommen",
+         "ist": "mindestens",
+         "zahl": 95
+        },
+        {
+         "wert": "batterie",
+         "ist": "mindestens",
+         "zahl": 5
+        }
+       ],
+       "tipp": "Drei Dinge hängen zusammen: wie langsam gesprochen wird, wie groß die Nachricht ist und wie oft gesendet wird.",
+       "danach": "Langsam kommt weit, braucht aber Strom und lässt wenig Platz. Also klein schreiben und seltener senden."
+      }
+     ],
+     "mitnehmen": "Es gibt kein bestes Funknetz. Reichweite, Datenmenge und Batterie ziehen in verschiedene Richtungen, und die Aufgabe entscheidet.",
+     "begriffe": [
+      {
+       "wort": "LoRaWAN",
+       "heisst": "Funk für kleine Nachrichten über Kilometer. Der Spreizfaktor SF7 bis SF12 sagt, wie langsam gesendet wird."
+      },
+      {
+       "wort": "Gateway",
+       "heisst": "Der Übergang zwischen zwei Netzen, hier vom Funk ins Internet."
+      }
+     ]
+    },
+    {
+     "titel": "Funkstille und falsche Werte",
+     "kurz": "Das Gateway fällt aus, und jemand mischt sich ein.",
+     "text": "Nach drei Wochen fällt für vier Tage das Gateway aus. Zwei Wochen später tauchen an Pfeiler 2 seltsame Werte auf.",
+     "reiter": [
+      "uebertragen",
+      "verstehen"
+     ],
+     "stand": {
+      "bauwerk": "bruecke",
+      "jahreszeit": "fruehling",
+      "sensoren": [
+       {
+        "id": 1,
+        "platz": "pfeiler2",
+        "groesse": "neigung"
+       },
+       {
+        "id": 2,
+        "platz": "feld2",
+        "groesse": "temperatur"
+       },
+       {
+        "id": 3,
+        "platz": "feld2",
+        "groesse": "riss"
+       }
+      ],
+      "netz": {
+       "funk": "lora",
+       "sf": 9,
+       "abstand": 1,
+       "sicher": false,
+       "qos": 0
+      },
+      "deutung": {
+       "art": "zwilling"
+      },
+      "ereignisse": [
+       {
+        "art": "gateway",
+        "tag": 21,
+        "dauer": 4
+       },
+       {
+        "art": "fremd",
+        "tag": 38,
+        "dauer": 6,
+        "sensor": 1
+       }
+      ]
+     },
+     "aufgaben": [
+      {
+       "text": "Sorg dafür, dass durch den Ausfall keine Werte verloren gehen. Die längste Lücke soll höchstens 6 Stunden dauern.",
+       "ziele": [
+        {
+         "wert": "luecke",
+         "ist": "hoechstens",
+         "zahl": 6
+        }
+       ],
+       "tipp": "Die Sensoren müssten ihre Werte behalten, bis sie jemand bestätigt.",
+       "danach": "Die Werte kommen nach, aber vier Tage zu spät. In dieser Zeit war der Zwilling blind, und das muss er auch zeigen."
+      },
+      {
+       "text": "Die seltsamen Werte kommen nicht vom Sensor. Jemand schickt sie unter seinem Namen. Halt sie auf.",
+       "ziele": [
+        {
+         "wert": "gefaelscht",
+         "ist": "hoechstens",
+         "zahl": 0
+        }
+       ],
+       "tipp": "Zurzeit darf jeder an den Broker schicken.",
+       "danach": "Ohne Anmeldung glaubt der Broker jedem. Ein gefälschter Messwert kann eine Brücke sperren oder einen Schaden verdecken."
+      }
+     ],
+     "mitnehmen": "Ein digitaler Zwilling ist nur so gut wie die Leitung zu ihm. Er muss wissen, wie alt seine Werte sind und von wem sie kommen."
+    }
+   ]
+  },
+  {
+   "titel": "Temperatur, Sensor oder Schaden?",
+   "text": "Bei diesen Fällen verrät dir niemand, was passiert ist. Schau auf alle Kurven gleichzeitig, schick jemanden hin und leg dich dann fest.",
+   "blaetter": [
+    {
+     "titel": "Die Brücke schwingt schneller",
+     "kurz": "Der Zwilling schlägt Alarm. Muss die Brücke gesperrt werden?",
+     "text": "Der Zwilling meldet: Die Brücke schwingt anders als erwartet. Was tust du?",
+     "reiter": [
+      "verstehen",
+      "erproben"
+     ],
+     "verdeckt": true,
+     "stand": {
+      "bauwerk": "bruecke",
+      "jahreszeit": "herbst",
+      "saat": 12,
+      "sensoren": [
+       {
+        "id": 1,
+        "platz": "feld2",
+        "groesse": "frequenz"
+       },
+       {
+        "id": 2,
+        "platz": "feld2",
+        "groesse": "temperatur"
+       },
+       {
+        "id": 3,
+        "platz": "feld2",
+        "groesse": "riss"
+       },
+       {
+        "id": 4,
+        "platz": "feld2",
+        "groesse": "dehnung"
+       }
+      ],
+      "netz": {
+       "funk": "lora",
+       "sf": 9,
+       "abstand": 1
+      },
+      "deutung": {
+       "art": "zwilling",
+       "quer": false
+      },
+      "ereignisse": [
+       {
+        "art": "frost",
+        "tag": 38,
+        "dauer": 9,
+        "staerke": 1
+       }
+      ]
+     },
+     "diagnose": {
+      "frage": "Warum schwingt sie anders?",
+      "antworten": [
+       "Nur das Wetter oder der Alltag",
+       "Ein Sensor ist kaputt",
+       "Am Bauwerk ist wirklich etwas"
+      ],
+      "richtig": 0,
+      "danach": "Unter null wird der Asphalt hart und versteift die Brücke, also schwingt sie schneller. Ein Schaden hätte sie weicher und langsamer gemacht. In der Lernzeit hat es nie gefroren, deshalb war das für den Zwilling neu."
+     },
+     "mitnehmen": "Der Zwilling kennt nur, was er erlebt hat. An der Z24-Brücke in der Schweiz veränderte das Wetter die Schwingung stärker als die Schäden, die man ihr absichtlich zufügte."
+    },
+    {
+     "titel": "Das Lager steht still",
+     "kurz": "Seit Tagen derselbe Lagerweg. Verrostet oder etwas anderes?",
+     "text": "Der Lagerweg ändert sich nicht mehr, obwohl es wärmer und kälter wird. Bei einem festgefahrenen Lager müsste man bald handeln.",
+     "reiter": [
+      "verstehen",
+      "erproben"
+     ],
+     "verdeckt": true,
+     "stand": {
+      "bauwerk": "bruecke",
+      "jahreszeit": "fruehling",
+      "saat": 4,
+      "sensoren": [
+       {
+        "id": 1,
+        "platz": "ost",
+        "groesse": "weg"
+       },
+       {
+        "id": 2,
+        "platz": "feld2",
+        "groesse": "temperatur"
+       },
+       {
+        "id": 3,
+        "platz": "feld3",
+        "groesse": "dehnung"
+       },
+       {
+        "id": 4,
+        "platz": "feld1",
+        "groesse": "dehnung"
+       },
+       {
+        "id": 5,
+        "platz": "pfeiler2",
+        "groesse": "neigung"
+       }
+      ],
+      "netz": {
+       "funk": "lora",
+       "sf": 9,
+       "abstand": 1
+      },
+      "deutung": {
+       "art": "zwilling",
+       "quer": false
+      },
+      "ereignisse": [
+       {
+        "art": "haengt",
+        "tag": 33,
+        "sensor": 1
+       }
+      ]
+     },
+     "diagnose": {
+      "frage": "Was ist mit dem Lager?",
+      "antworten": [
+       "Nur das Wetter oder der Alltag",
+       "Ein Sensor ist kaputt",
+       "Am Bauwerk ist wirklich etwas"
+      ],
+      "richtig": 1,
+      "danach": "Ein klemmendes Lager hält die Brücke fest. Dann müsste sich bei jedem Grad die Dehnung ändern, und die Pfeiler würden sich neigen. Beides bleibt ruhig. Außerdem zeigt der Sensor immer exakt dieselbe Zahl, und echte Messwerte zittern."
+     },
+     "mitnehmen": "Ein Schaden hinterlässt fast nie nur an einer Stelle Spuren. Wer zwei verschiedene Größen misst, kann Sensor und Bauwerk auseinanderhalten."
+    },
+    {
+     "titel": "Nach dem Hochwasser",
+     "kurz": "Das Wasser ist wieder weg. Ist auch alles wieder gut?",
+     "text": "Der Fluss stand hoch. Seitdem meldet der Zwilling mehreres auf einmal.",
+     "reiter": [
+      "verstehen",
+      "erproben"
+     ],
+     "verdeckt": true,
+     "stand": {
+      "bauwerk": "bruecke",
+      "jahreszeit": "fruehling",
+      "saat": 9,
+      "sensoren": [
+       {
+        "id": 1,
+        "platz": "pfeiler2",
+        "groesse": "pegel"
+       },
+       {
+        "id": 2,
+        "platz": "pfeiler2",
+        "groesse": "neigung"
+       },
+       {
+        "id": 3,
+        "platz": "pfeiler1",
+        "groesse": "neigung"
+       },
+       {
+        "id": 4,
+        "platz": "feld2",
+        "groesse": "temperatur"
+       },
+       {
+        "id": 5,
+        "platz": "feld2",
+        "groesse": "frequenz"
+       }
+      ],
+      "netz": {
+       "funk": "lora",
+       "sf": 9,
+       "abstand": 1
+      },
+      "deutung": {
+       "art": "zwilling",
+       "quer": false
+      },
+      "ereignisse": [
+       {
+        "art": "hochwasser",
+        "tag": 30,
+        "dauer": 5
+       },
+       {
+        "art": "setzung",
+        "tag": 32,
+        "platz": "pfeiler2"
+       }
+      ]
+     },
+     "diagnose": {
+      "frage": "Was steckt dahinter?",
+      "antworten": [
+       "Nur das Wetter oder der Alltag",
+       "Ein Sensor ist kaputt",
+       "Am Bauwerk ist wirklich etwas"
+      ],
+      "richtig": 2,
+      "danach": "Der Fluss hat Boden am Fundament von Pfeiler 2 weggespült. Der Pfeiler neigt sich, die Brücke schwingt langsamer, und nichts davon geht mit dem Wasser zurück."
+     },
+     "mitnehmen": "Achte auf die Reihenfolge und darauf, ob etwas zurückgeht. Wetter kommt und geht, ein Schaden bleibt."
+    },
+    {
+     "titel": "Unbekannter Fall",
+     "kurz": "Jedes Mal ein anderer. Wie oft liegst du richtig?",
+     "text": "Gewürfelt: Wetter, kaputter Sensor oder echter Schaden. Alles, was du brauchst, steckt in den Kurven.",
+     "reiter": [
+      "verstehen",
+      "erproben"
+     ],
+     "verdeckt": true,
+     "zufall": true,
+     "stand": {
+      "bauwerk": "bruecke",
+      "jahreszeit": "herbst",
+      "sensoren": [
+       {
+        "id": 1,
+        "platz": "feld2",
+        "groesse": "temperatur"
+       },
+       {
+        "id": 2,
+        "platz": "feld2",
+        "groesse": "riss"
+       },
+       {
+        "id": 3,
+        "platz": "feld2",
+        "groesse": "dehnung"
+       },
+       {
+        "id": 4,
+        "platz": "feld2",
+        "groesse": "frequenz"
+       },
+       {
+        "id": 5,
+        "platz": "ost",
+        "groesse": "weg"
+       },
+       {
+        "id": 6,
+        "platz": "pfeiler2",
+        "groesse": "neigung"
+       },
+       {
+        "id": 7,
+        "platz": "pfeiler1",
+        "groesse": "neigung"
+       },
+       {
+        "id": 8,
+        "platz": "feld3",
+        "groesse": "dehnung"
+       },
+       {
+        "id": 9,
+        "platz": "feld1",
+        "groesse": "dehnung"
+       }
+      ],
+      "netz": {
+       "funk": "lora",
+       "sf": 9,
+       "abstand": 1
+      },
+      "deutung": {
+       "art": "zwilling",
+       "quer": false
+      }
+     },
+     "mitnehmen": "Drei Fragen helfen fast immer: Geht es mit dem Wetter? Machen andere Sensoren mit? Geht es wieder weg?"
+    }
+   ]
+  },
+  {
+   "titel": "Dasselbe im Haus",
+   "blaetter": [
+    {
+     "titel": "Wasser in der Nacht",
+     "kurz": "Ein kleines Leck finden, das im Alltag untergeht.",
+     "text": "Im Keller tropft ein Rohr, 14 Liter in der Stunde. Tagsüber laufen Dusche, Küche und Waschmaschine.",
+     "reiter": [
+      "verstehen",
+      "messen"
+     ],
+     "stand": {
+      "bauwerk": "haus",
+      "jahreszeit": "herbst",
+      "saat": 6,
+      "sensoren": [
+       {
+        "id": 1,
+        "platz": "technik",
+        "groesse": "wasser"
+       }
+      ],
+      "netz": {
+       "funk": "wlan",
+       "intervall": 60
+      },
+      "deutung": {
+       "art": "fest",
+       "grenze": 3,
+       "quer": false
+      },
+      "ereignisse": [
+       {
+        "art": "party",
+        "tag": 24.75,
+        "dauer": 0.2
+       },
+       {
+        "art": "leck",
+        "tag": 35,
+        "platz": "technik"
+       }
+      ]
+     },
+     "vermuten": {
+      "frage": "Wann fällt so ein Leck am ehesten auf?",
+      "antworten": [
+       "Morgens, wenn alle duschen",
+       "Abends",
+       "Nachts"
+      ],
+      "richtig": 2,
+      "danach": "Nachts braucht niemand Wasser. Jeder Liter ist dann verdächtig, während er am Morgen in der Dusche untergeht."
+     },
+     "aufgaben": [
+      {
+       "text": "Stell die Werkstatt so ein, dass sie das Leck meldet, die Feier am 27. Oktober aber nicht.",
+       "ziele": [
+        {
+         "wert": "schaden",
+         "ist": "mindestens",
+         "zahl": 1
+        },
+        {
+         "wert": "fehlalarme",
+         "ist": "hoechstens",
+         "zahl": 0
+        }
+       ],
+       "tipp": "Ein Zwilling kann für jede Stunde etwas anderes erwarten. Und eine Feier dauert nicht die ganze Nacht.",
+       "danach": "Mehrere Messungen hintereinander abzuwarten hält kurze Ausreißer fern. Dafür kommt die Meldung ein paar Stunden später."
+      }
+     ],
+     "mitnehmen": "Schnell melden und selten falsch melden geht nicht beides zugleich. Wo man die Grenze zieht, hängt davon ab, was ein Fehler kostet."
+    },
+    {
+     "titel": "Der Keller riecht",
+     "kurz": "Nasse Wand oder nur ein schwüler Sommer?",
+     "text": "Die Luft im Keller wird immer feuchter. Muss die Wand aufgegraben werden? Das kostet schnell fünfstellig.",
+     "reiter": [
+      "verstehen",
+      "erproben"
+     ],
+     "verdeckt": true,
+     "stand": {
+      "bauwerk": "haus",
+      "jahreszeit": "sommer",
+      "saat": 3,
+      "sensoren": [
+       {
+        "id": 1,
+        "platz": "keller",
+        "groesse": "feuchte"
+       },
+       {
+        "id": 2,
+        "platz": "keller",
+        "groesse": "wand"
+       },
+       {
+        "id": 3,
+        "platz": "aussen",
+        "groesse": "temperatur"
+       },
+       {
+        "id": 4,
+        "platz": "aussen",
+        "groesse": "feuchte"
+       }
+      ],
+      "netz": {
+       "funk": "wlan"
+      },
+      "deutung": {
+       "art": "fest",
+       "quer": false
+      },
+      "ereignisse": [
+       {
+        "art": "hitze",
+        "tag": 30,
+        "dauer": 12
+       }
+      ]
+     },
+     "diagnose": {
+      "frage": "Woher kommt die Feuchte?",
+      "antworten": [
+       "Vom Wetter",
+       "Der Sensor ist kaputt",
+       "Die Wand ist undicht"
+      ],
+      "richtig": 0,
+      "danach": "Warme Luft bringt viel Wasser mit. Im kühlen Keller steigt damit die Luftfeuchte, besonders wenn man tagsüber lüftet. Die Wand selbst bleibt trocken, das zeigt der Sensor darin."
+     },
+     "mitnehmen": "Ein zweiter Sensor für hundert Euro kann eine teure falsche Entscheidung verhindern."
+    }
+   ]
+  },
+  {
+   "titel": "Deine Werkstatt",
+   "blaetter": [
+    {
+     "titel": "Die Brücke auf dem Prüfstand",
+     "kurz": "Bau einen Zwilling, der 36 mögliche Zukünfte besteht.",
+     "text": "Jetzt planst du selbst. Der Prüfstand unter „Erproben“ zeigt, was dein Zwilling taugt.",
+     "reiter": [
+      "messen",
+      "uebertragen",
+      "verstehen",
+      "erproben"
+     ],
+     "stand": {
+      "bauwerk": "bruecke",
+      "jahreszeit": "herbst",
+      "sensoren": [],
+      "netz": {
+       "funk": "lora",
+       "sf": 9,
+       "abstand": 2
+      }
+     },
+     "aufgaben": [
+      {
+       "text": "Erkenne mindestens 10 von 12 Schäden, bei höchstens 10 Fehlalarmen im Jahr und höchstens 5.000 € in fünf Jahren.",
+       "ziele": [
+        {
+         "wert": "pruefschaden",
+         "ist": "mindestens",
+         "zahl": 10
+        },
+        {
+         "wert": "prueffehl",
+         "ist": "hoechstens",
+         "zahl": 10
+        },
+        {
+         "wert": "kosten",
+         "ist": "hoechstens",
+         "zahl": 5000
+        }
+       ],
+       "tipp": "Ein Schaden kann in jedem Feld, an jedem Pfeiler und am Lager entstehen. Die Eigenfrequenz spürt Schäden an der ganzen Brücke, ein Risssensor nur an seiner Stelle.",
+       "danach": "Du hast abgewogen, was man messen, was man übersehen und was man bezahlen will. Genau das ist die Aufgabe."
+      }
+     ],
+     "mitnehmen": "Ein digitaler Zwilling ersetzt niemanden, der hinschaut. Er sagt, wann und wo sich das Hinschauen lohnt."
+    },
+    {
+     "titel": "Freie Werkstatt: Brücke",
+     "kurz": "Alles einstellen, alles kaputt machen. Dein Stand bleibt gespeichert.",
+     "reiter": [
+      "messen",
+      "uebertragen",
+      "verstehen",
+      "erproben"
+     ],
+     "stand": {
+      "bauwerk": "bruecke",
+      "jahreszeit": "herbst",
+      "sensoren": [
+       {
+        "id": 1,
+        "platz": "feld2",
+        "groesse": "temperatur"
+       },
+       {
+        "id": 2,
+        "platz": "feld2",
+        "groesse": "riss"
+       },
+       {
+        "id": 3,
+        "platz": "ost",
+        "groesse": "weg"
+       },
+       {
+        "id": 4,
+        "platz": "pfeiler2",
+        "groesse": "neigung"
+       }
+      ],
+      "netz": {
+       "funk": "lora",
+       "sf": 9,
+       "abstand": 2
+      }
+     }
+    },
+    {
+     "titel": "Freie Werkstatt: Haus",
+     "kurz": "Heizung, Luft, Wasser und Keller im Blick.",
+     "reiter": [
+      "messen",
+      "uebertragen",
+      "verstehen",
+      "erproben"
+     ],
+     "stand": {
+      "bauwerk": "haus",
+      "jahreszeit": "herbst",
+      "sensoren": [
+       {
+        "id": 1,
+        "platz": "aussen",
+        "groesse": "temperatur"
+       },
+       {
+        "id": 2,
+        "platz": "wohnen",
+        "groesse": "temperatur"
+       },
+       {
+        "id": 3,
+        "platz": "wohnen",
+        "groesse": "fenster"
+       },
+       {
+        "id": 4,
+        "platz": "schlafen",
+        "groesse": "co2"
+       },
+       {
+        "id": 5,
+        "platz": "technik",
+        "groesse": "heizung"
+       },
+       {
+        "id": 6,
+        "platz": "technik",
+        "groesse": "wasser"
+       },
+       {
+        "id": 7,
+        "platz": "keller",
+        "groesse": "feuchte"
+       },
+       {
+        "id": 8,
+        "platz": "keller",
+        "groesse": "wand"
+       }
+      ],
+      "netz": {
+       "funk": "wlan"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
