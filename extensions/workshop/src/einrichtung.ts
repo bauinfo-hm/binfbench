@@ -10,6 +10,8 @@ export async function einrichtungLaden(name: string): Promise<void> {
   const code = [
     `PROGRAMM = ${JSON.stringify(await antwort.text())}`,
     'import subprocess, sys',
+    'if sys.platform == "emscripten":',
+    '    sys.exit("Das hier ist die BINF Bench in deinem Browser, nicht der Roboter. Öffne im WLAN des Roboters http://192.168.1.11:8889, zieh diese Datei dort hinein und führe sie dort aus.")',
     'from pathlib import Path',
     'datei = Path.home() / "raspbot_bench.py"',
     'datei.write_text(PROGRAMM, "utf-8")',

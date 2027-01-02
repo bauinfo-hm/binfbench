@@ -2,6 +2,7 @@
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -17,6 +18,11 @@ sys.dont_write_bytecode = True
 
 import raspbot_bench as rb  # noqa: E402
 from raspbot_sim import RaspbotSim, SimulationTimeout  # noqa: E402
+
+
+# ---- Auf dem Roboter läuft Python 3.11, dort ist manche neuere Schreibweise ein Fehler -----------
+assert shutil.which("python3.11"), "Für diese Prüfung braucht es python3.11"
+subprocess.run(["python3.11", "-c", "import sys; compile(open(sys.argv[1], encoding='utf-8').read(), sys.argv[1], 'exec')", str(PROGRAMM)], check=True)
 
 
 # ---- Derselbe Code fährt über die Platine genau wie im Simulator -------------------------------

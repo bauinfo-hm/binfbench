@@ -2,6 +2,7 @@
 import { PageConfig } from '@jupyterlab/coreutils';
 
 const PORT = 8765;
+export const JUPYTER = 8889;
 const FASSUNG = 2; // gemeinsam mit raspbot_bench.py hochzählen
 const GEDULD = 2500;
 
@@ -78,6 +79,26 @@ export class Leitung {
     return s;
   }
 
+  /** Warum antwortet niemand? „leer“: Der Roboter ist da, aber noch nicht eingerichtet. „gesperrt“: Der Browser darf nicht ins lokale Netz. */
+  async ursache(): Promise<'leer' | 'gesperrt' | ''> {
+    if (this.ueberFenster) {
+      return '';
+    }
+    for (const name of ['local-network', 'local-network-access']) {
+      const recht = await navigator.permissions.query({ name: name as PermissionName }).catch(() => null);
+      if (recht?.state === 'denied') {
+        return 'gesperrt';
+      }
+    }
+    try {
+      // Nur ob sein Jupyter antwortet, der Inhalt bleibt verborgen.
+      await fetch(`http://${new URL(this.adresse).hostname}:${JUPYTER}/`, { method: 'POST', mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(GEDULD), targetAddressSpace: this.raum } as RequestInit);
+      return 'leer';
+    } catch {
+      return '';
+    }
+  }
+
   async start(name: string, code: string): Promise<void> {
     await this.fragen('/start', { name, code, kunde: this.kunde });
   }
@@ -122,14 +143,16 @@ export class Leitung {
   }
 
   private async direkt(pfad: string, mehr: RequestInit): Promise<{ status: number; daten?: unknown }> {
-    const hier = /^http:\/\/(localhost|127\.)/.test(this.adresse);
     try {
-      const a = await fetch(this.adresse + pfad, { ...mehr, cache: 'no-store', signal: AbortSignal.timeout(this.erste ? 60_000 : GEDULD), targetAddressSpace: hier ? 'loopback' : 'local' } as RequestInit);
+      const a = await fetch(this.adresse + pfad, { ...mehr, cache: 'no-store', signal: AbortSignal.timeout(this.erste ? 60_000 : GEDULD), targetAddressSpace: this.raum } as RequestInit);
       this.erste = false;
       return { status: a.status, daten: await a.json() };
     } catch {
       return { status: 0 };
     }
+  }
+  private get raum(): string {
+    return /^http:\/\/(localhost|127\.)/.test(this.adresse) ? 'loopback' : 'local';
   }
   private erste = true; // so lange darf die Rückfrage des Browsers offen stehen
 

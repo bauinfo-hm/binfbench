@@ -128,6 +128,16 @@ await pruefe('Echter Roboter', async s => {
   try {
     await bereit(s);
     wahr(!(await fenster(s).getByText('Verbinden').count()), 'Im Parcours geht es um den echten Roboter');
+    // Nur sein Jupyter antwortet: eingeschaltet, aber noch nicht eingerichtet
+    const jupyter = createServer((_, antwort) => antwort.writeHead(405).end()).listen(8889, '127.0.0.1');
+    const leer = await verbinden(s, { port: 1999 });
+    await leer.getByText('noch nicht für die Bench eingerichtet').waitFor();
+    await leer.getByText('Run All Cells').waitFor();
+    await s.screenshot({ path: 'test-results/roboter-leer.png' });
+    jupyter.close();
+    jupyter.closeAllConnections();
+    await leer.getByText('Kein Roboter in diesem WLAN').waitFor({ timeout: 15_000 });
+    await leer.getByRole('button', { name: 'Trennen' }).click();
     const r = await verbinden(s, roboter);
     await r.getByText('verlangt einen Zugangscode').waitFor();
     await verbinden(s, roboter, '123456');

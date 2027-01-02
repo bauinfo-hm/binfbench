@@ -13,7 +13,7 @@ export async function roboterStarten(bench, ...mehr) {
   const HOME = mkdtempSync(join(tmpdir(), 'roboter-'));
   let prozess;
   const neu = () => new Promise((ok, nein) => {
-    prozess = spawn('python3', [programm, '--probe', '--name', 'Roboter 3', '--port', port, '--bench', bench, ...mehr], { env: { ...process.env, HOME }, stdio: ['ignore', 'pipe', 'inherit'] });
+    prozess = spawn('python3.11', [programm, '--probe', '--name', 'Roboter 3', '--port', port, '--bench', bench, ...mehr], { env: { ...process.env, HOME }, stdio: ['ignore', 'pipe', 'inherit'] });
     prozess.on('exit', code => nein(new Error(`Programm des Roboters beendet: ${code}`)));
     prozess.stdout.on('data', text => {
       /ist bereit/.test(text) && ok();

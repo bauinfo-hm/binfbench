@@ -4,7 +4,7 @@ import { Widget } from '@lumino/widgets';
 import { el, knopf } from './bau';
 import { deutsch } from './fahrt';
 import { einrichtungLaden } from './einrichtung';
-import { adresseLesen, internet, type IStand, kannDirekt, Leitung, Stoerung } from './leitung';
+import { adresseLesen, internet, type IStand, JUPYTER, kannDirekt, Leitung, Stoerung } from './leitung';
 
 const ADRESSE = 'binfbench-roboter'; // die Adresse bleibt, der Zugangscode nur bis zum Schließen der App
 const CODE = 'binfbench-roboter-code';
@@ -262,7 +262,7 @@ export class Roboter extends Widget {
         this.sagen('Die Einrichtung ließ sich nicht laden. Hol sie, solange du noch Internet hast.', true);
       }
     });
-    const jupyter = knopf('dateien', 'Jupyter des Roboters öffnen', () => window.open(`http://${new URL(adresseLesen(adresse.value) ?? `http://${STANDARD}`).hostname}:8889/`, '_blank', 'noopener'));
+    const jupyter = knopf('dateien', 'Jupyter des Roboters öffnen', () => window.open(`http://${new URL(adresseLesen(adresse.value) ?? `http://${STANDARD}`).hostname}:${JUPYTER}/`, '_blank', 'noopener'));
     this.formular.append(
       el('ol', 'binf-r-schritte',
         el('li', '', 'Schalte den Roboter ein und warte auf den Signalton.'),
@@ -273,8 +273,8 @@ export class Roboter extends Widget {
         el('p', '', 'Das ist je Roboter nur einmal nötig. Danach ist er nach jedem Einschalten bereit.'),
         el('ol', 'binf-r-schritte',
           el('li', '', 'Lade die Einrichtung herunter, das geht auch ohne Internet.', el('div', 'binf-r-felder', n, laden)),
-          el('li', '', 'Öffne im WLAN des Roboters sein Jupyter. Das Kennwort steht in den Kursunterlagen.', el('div', '', jupyter)),
-          el('li', '', 'Zieh die Datei „Roboter-einrichten.ipynb“ dort links in die Dateiliste und öffne sie mit einem Doppelklick.'),
+          el('li', '', 'Öffne im WLAN des Roboters sein Jupyter. Es sieht der Bench ähnlich, läuft aber auf dem Roboter. Das Kennwort steht in den Kursunterlagen.', el('div', '', jupyter)),
+          el('li', '', 'Zieh die Datei „Roboter-einrichten.ipynb“ dort links in die Dateiliste, nicht hier in der Bench. Öffne sie mit einem Doppelklick.'),
           el('li', '', 'Klick im Menü auf „Run“ und dann auf „Run All Cells“. Nach ein paar Sekunden steht dort „Fertig“, und die Bench verbindet sich.'))),
       auf('Andere Adresse oder Zugangscode', el('div', 'binf-r-felder', a, c, ok))
     );
@@ -373,7 +373,16 @@ export class Roboter extends Widget {
         this.sagen('Der Roboter hält von selbst an, wenn er nichts mehr von dir hört. Bist du noch im richtigen WLAN? Die Bench versucht es weiter.', true);
         this.setzen('weg');
       } else {
-        this.sagen('Noch nicht gefunden. Die Bench sucht weiter, geh solange die Schritte durch.');
+        const grund = await leitung.ursache();
+        if (leitung !== this.leitung) {
+          return;
+        }
+        if (grund === 'leer') {
+          this.formular.querySelector('details')!.open = true;
+        }
+        this.sagen(grund === 'leer' ? 'Dein WLAN stimmt und der Roboter ist da, aber er ist noch nicht für die Bench eingerichtet. Geh unten die vier Schritte durch. Die Bench verbindet sich danach von selbst.'
+          : grund === 'gesperrt' ? 'Dein Browser lässt die Bench nicht ins lokale Netz. Klick neben der Adresse auf das Symbol für die Website-Einstellungen, erlaube „Lokales Netzwerk“ und lade neu.'
+          : 'Kein Roboter in diesem WLAN gefunden. Bist du im WLAN „Raspbot-“ mit seiner Nummer? Die Bench sucht weiter.', grund !== '');
       }
       pause = 1500;
     }
