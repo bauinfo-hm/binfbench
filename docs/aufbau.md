@@ -69,6 +69,8 @@ Was eigener Code aufruft, zum Beispiel Karten mit folium, kommt hinzu. Die volls
 
 ## Workshops neben der Programmierumgebung
 
+`workshop/` heißt auf der Seite „Roboter-Umgebung“ und ist nur für den Robotik-Workshop da. Ein anderer Workshop bekommt eine eigene Umgebung mit eigenem Eingang auf der Startseite. Der Ordnername bleibt, weil Links und gespeicherte Dateien daran hängen.
+
 `workshop/index.html` ist dieselbe Oberfläche mit denselben Dateien, demselben Python und denselben Erweiterungen wie `lab/index.html`. Zusätzliche Downloads entstehen kaum. Der Unterschied steht in `workshop/jupyter-lite.json`, das `werkzeuge/bauen.py` schreibt:
 
 - eigene Namen für Dateien, Einstellungen und offene Fenster. Beide Umgebungen können gleichzeitig offen sein und sehen die Dateien der anderen nicht.

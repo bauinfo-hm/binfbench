@@ -9,6 +9,7 @@ Hier steht alles, was man braucht, um die BINF Bench zu verstehen, selbst aufzus
 | zeigen, wie eine KI lernt und wie ein Sprachmodell schreibt, mit eigenen Bildern und Texten | [lehrende.md, „KI erleben“](lehrende.md#10-ki-erleben) |
 | geometrische Modellierung zeigen und üben lassen | [lehrende.md, „Geometrie-Labor“](lehrende.md#11-geometrie-labor) |
 | mit Sensordaten, IoT und digitalen Zwillingen üben lassen | [lehrende.md, „Zwillings-Werkstatt“](lehrende.md#12-zwillings-werkstatt) |
+| echte Raspbots anschließen | [roboter.md](roboter.md) |
 | den Robotik-Workshop einsetzen und Abgaben prüfen | [lehrende.md, „Den Robotik-Workshop einsetzen“](lehrende.md#8-den-robotik-workshop-einsetzen) |
 | einen Kurs eintragen oder einen Link für Moodle bauen | [README, „In Moodle einbinden“ und „Kurse pflegen“](../README.md#in-moodle-einbinden) |
 | eine Lektion von Hand, mit Skript oder KI schreiben | [lektion-format.md](lektion-format.md) |
