@@ -3,6 +3,8 @@ import { Dialog, ICommandPalette, Notification, showDialog } from '@jupyterlab/a
 import { PageConfig, URLExt } from '@jupyterlab/coreutils';
 import { Widget } from '@lumino/widgets';
 
+import { WORKSHOP } from './bereich';
+
 /** Kommt aus seite/installieren.js, das auch die Startseite benutzt. */
 interface IBinfApp {
   installiert(): boolean;
@@ -28,6 +30,8 @@ const FERTIG = 'binfbench-app-fertig';
 
 const adresse = (pfad: string) => URLExt.join(PageConfig.getBaseUrl(), pfad);
 const schluessel = (pfad: string, summe: string) => adresse(pfad) + (summe ? `?binf=${summe}` : '');
+/** In der Roboter-Umgebung muss ihr eigener Teil immer dabei sein: Im WLAN des Roboters gibt es kein Internet. */
+const inRobotik = (pfad: string) => WORKSHOP && /^(workshop|extensions\/binfbench-workshop)\/|\/raspbot-[^/]*\.whl$/.test(pfad);
 /** Auf Handys zählt der Speicher, dort kommt nur dazu, was man benutzt oder ausdrücklich lädt. */
 const sparsam = () => /Android|iPhone|iPad/.test(navigator.userAgent) || navigator.maxTouchPoints > 1 && navigator.platform === 'MacIntel';
 
@@ -45,7 +49,7 @@ async function abgleichen(alles: boolean, melden: (anteil: number) => void = () 
   const alt = (await (await kopie.match(adresse('__app__/stand')))?.json()) as IStand | undefined;
   const da = new Set((await kopie.keys()).map(a => a.url));
 
-  const offen = Object.entries(neu.dateien).filter(([pfad, [, summe, spaeter]]) => (alles || !spaeter) && !da.has(new URL(schluessel(pfad, summe)).href));
+  const offen = Object.entries(neu.dateien).filter(([pfad, [, summe, spaeter]]) => (alles || !spaeter || inRobotik(pfad)) && !da.has(new URL(schluessel(pfad, summe)).href));
   const gesamt = offen.reduce((n, [, [groesse]]) => n + groesse, 0) || 1;
   let geladen = 0;
   const arbeiter = async () => {
@@ -122,6 +126,24 @@ export const appPlugin: JupyterFrontEndPlugin<void> = {
         await navigator.locks.request('binfbench-app', () => abgleichen(alles, melden));
       }));
 
+    commands.addCommand('binfbench:app-bereit', {
+      ...args,
+      label: 'Startet diese Umgebung ohne Internet?',
+      isVisible: () => false,
+      /** 'tab': nicht installiert, 'laedt': es fehlt noch etwas, 'bereit': alles für den Start ohne Internet ist da */
+      execute: async () => {
+        if (!installiert()) {
+          return 'tab';
+        }
+        const kopie = (await caches.has(ABLAGE)) ? await caches.open(ABLAGE) : null;
+        const stand = (await (await kopie?.match(adresse('__app__/stand')))?.json()) as IStand | undefined;
+        if (!kopie || !stand) {
+          return 'laedt';
+        }
+        const da = new Set((await kopie.keys()).map(a => a.url));
+        return Object.entries(stand.dateien).every(([pfad, [, summe, spaeter]]) => (spaeter && !inRobotik(pfad)) || da.has(new URL(schluessel(pfad, summe)).href)) ? 'bereit' : 'laedt';
+      }
+    });
     const allesDabei = () => localStorage.getItem(ALLES) === '1';
     commands.addCommand('binfbench:app-alles', {
       ...args,

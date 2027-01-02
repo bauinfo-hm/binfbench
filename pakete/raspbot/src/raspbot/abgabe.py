@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import ast
 import csv
+import json
 import linecache
 import re
 import sys
 import zipfile
 from pathlib import Path
 
-from .fahrt import Leitung, _pruefen, als_text, bestanden, eine_fahrt, zeigen
+from .fahrt import ZULETZT, Leitung, _pruefen, als_text, bestanden, eine_fahrt, zeigen
 from .rover import Rover
 
 DATEI = "controller.py"
@@ -53,16 +54,31 @@ def laden(code: str, name: str = DATEI):
     return raum["run"]
 
 
-def abgabe(run):
-    """Schreibt controller.py aus der Zelle, in der run steht, und lässt genau diese Datei einmal auf deiner Strecke fahren."""
-    _pruefen(run)
+def zelle_von(run) -> str:
+    """Der Code der Zelle, in der die Funktion steht, ohne das, was nur ins Notebook gehört."""
+    name = getattr(run, "__name__", "run")
     try:
         zelle = "".join(linecache.getlines(run.__code__.co_filename))
     except AttributeError:
         zelle = ""
-    if "def run" not in zelle:
-        raise AbgabeFehlt("Ich finde die Zelle mit „def run(bot):“ nicht. Führe sie noch einmal aus und dann diese hier.")
-    code = quelltext(zelle)
+    if not re.search(rf"def {re.escape(name)}\b", zelle):
+        raise AbgabeFehlt(f"Ich finde die Zelle mit „def {name}(bot):“ nicht. Führe sie noch einmal aus und dann diese hier.")
+    return quelltext(zelle)
+
+
+def fuer_roboter() -> str:
+    """Name und Code des zuletzt virtuell gefahrenen Programms, in der Fassung, die jetzt gilt. Fragt das Fenster „Parcours“ ab."""
+    if not ZULETZT:
+        return "{}"
+    run = ZULETZT[0]
+    name = getattr(run, "__name__", "run")
+    return json.dumps({"name": name, "code": zelle_von(getattr(run, "__globals__", {}).get(name, run))})
+
+
+def abgabe(run):
+    """Schreibt controller.py aus der Zelle, in der run steht, und lässt genau diese Datei einmal auf deiner Strecke fahren."""
+    _pruefen(run)
+    code = zelle_von(run)
     fehlt = "Auf {} greift dein Programm zu, aber in der Zelle mit run(bot) kommt es nicht vor. Kopiere den Teil mit in diese Zelle, denn abgegeben wird nur sie."
     leitung = Leitung()
     try:

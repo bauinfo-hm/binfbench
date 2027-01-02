@@ -180,7 +180,7 @@ class Start extends Widget {
     const kursteil = document.createElement('section');
     kursteil.hidden = true;
     const kurstitel = document.createElement('h2');
-    kurstitel.textContent = WORKSHOP ? 'Wähle einen Workshop' : 'Wähle deinen Kurs';
+    kurstitel.textContent = WORKSHOP ? 'Robotik' : 'Wähle deinen Kurs';
     const kursliste = document.createElement('div');
     kursteil.append(kurstitel, kursliste);
     const karte = (text: string, hilfe: string, id: string, args = {}, wohin = liste) => {

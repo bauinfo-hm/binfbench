@@ -215,9 +215,13 @@ def zeigen(art: str, klartext: str, **daten):
     display({MIME: {"art": art, **daten}, "text/plain": klartext}, raw=True)
 
 
+ZULETZT = []  # das zuletzt virtuell gefahrene Programm, es darf danach auf den echten Roboter
+
+
 def _pruefen(run):
     if not callable(run):
         raise TypeError("Gib die Funktion ohne Klammern an: fahren(run), nicht fahren(run()).")
+    ZULETZT[:] = [run]
 
 
 def fahren(run, strecke=None, *, zeit: float = 120, wettkampf: bool = True):

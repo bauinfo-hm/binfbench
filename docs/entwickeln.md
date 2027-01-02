@@ -69,7 +69,8 @@ Die Warnung `MODULE_TYPELESS_PACKAGE_JSON` ist harmlos.
 | `node tests/onedrive.spec.mjs chromium dist` | OneDrive, mit nachgebildetem Microsoft |
 | `node extensions/ki-fragen/test.spec.mjs` | KI fragen, mit nachgebildeter KI |
 | `node tests/open3d/ansicht.spec.mjs chromium dist` | Nachbau von Open3D |
-| `node tests/workshop.spec.mjs chromium dist` | Workshops, Robotik, getrennter Speicher |
+| `node tests/workshop.spec.mjs chromium dist` | Roboter-Umgebung, echter Roboter (nachgestellt), getrennter Speicher |
+| `python tests/roboter.py` | das Programm auf dem Raspbot, ohne Roboter |
 | `node tests/ifc.spec.mjs chromium dist` | IFC-Modell-Umgebung. Mit `PFAD/hosting/bench-live` am Ende auch deren Live-Runde, `NUR=Wort` wählt aus. |
 | `node tests/ki.spec.mjs chromium dist` | KI erleben mit beiden Werkzeugen, `NUR=Wort` davor wählt aus |
 | `node tests/geometrie.spec.mjs chromium dist` | Geometrie-Labor: löst jede Aufgabe, prüft Mengen, Export, Dozentenmodus, Kontrast und Handy. `NUR=Wort` davor wählt aus. |
@@ -129,6 +130,8 @@ Pakete mit kompilierten Teilen laufen nur, wenn es sie für Pyodide gibt. Brauch
 Erweiterungen rufen sich nur über Befehle auf, zum Beispiel `binfbench:fehlersuche` mit `{ thema, meldung }`. Vorher mit `commands.hasCommand` fragen, damit eine fehlende Erweiterung nichts stört.
 
 ## Einen Workshop ergänzen
+
+`workshop/` ist allein für die Robotik. Ein Workshop zu einem anderen Thema bekommt eine eigene Umgebung: eigener Ordner unter `dist/`, eigene Namen für den Speicher (Vorbild: `workshops_bauen()`), eigener Eingang in `seite/index.html`. Für eine weitere Aufgabe zur Robotik:
 
 1. Unter `workshops/` einen Ordner mit dem Notebook anlegen und in `workshops.json` eintragen.
 2. Braucht er eine eigene Simulation, gehört sie als Python-Paket nach `pakete/`, mit Namen in `EIGEN` in `werkzeuge/lizenzen.py`.

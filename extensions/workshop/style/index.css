@@ -79,3 +79,22 @@
 .binf-fahrt .binf-f-rollen { flex-basis: 100%; overflow-x: auto; }
 .binf-fahrt table { width: 100%; border: 0; border-collapse: collapse; font: inherit; }
 .binf-fahrt :is(th, td) { padding: 6px 12px 6px 0; border: 0; border-bottom: 1px solid var(--jp-border-color1); background: none !important; text-align: left; vertical-align: middle; white-space: normal; }
+
+/* ---- Echter Roboter ---- */
+.binf-r { flex: none; border-bottom: 1px solid var(--jp-border-color1); }
+.binf-r-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 12px; }
+.binf-r-stand { display: flex; align-items: center; gap: 8px; margin-right: auto; font-weight: 600; }
+.binf-r-stand::before { content: ''; flex: none; box-sizing: border-box; width: 11px; height: 11px; border: 2px solid var(--binf-rand); border-radius: 50%; }
+.binf-r:is([data-stand='bereit'], [data-stand='faehrt']) .binf-r-stand::before { border-color: var(--binf-gruen); background: var(--binf-gruen); }
+.binf-r[data-stand='weg'] .binf-r-stand::before { border-color: var(--binf-rot-kraeftig); background: var(--binf-rot-kraeftig); }
+.binf-r-netz { color: var(--jp-ui-font-color2); }
+.binf-parcours button.binf-r-stopp { min-height: 44px; padding: 0 28px; border-color: #c62828; background: #c62828; color: #fff; font-weight: 600; }
+.binf-parcours button.binf-r-stopp:hover { background: #a31f1f; }
+.binf-r-meldung { margin: 0; padding: 0 12px 8px; }
+.binf-r-wichtig { padding-block: 8px; background: var(--binf-gelb); }
+.binf-r .binf-p-werte { border-bottom: 0; }
+.binf-r .binf-p-ausgaben { max-height: 120px; border-top: 1px solid var(--jp-border-color1); }
+.binf-r .binf-p-ausgaben li { padding: 1px 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.binf-p-nummer .binf-r-felder { align-items: flex-end; }
+.binf-p-nummer .binf-r-feld { display: block; flex: 1 1 130px; }
+.binf-p-nummer .binf-r-feld input { width: 100%; max-width: none; }

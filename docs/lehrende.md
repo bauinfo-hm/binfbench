@@ -137,11 +137,13 @@ Mit einzelnen Dateien in Moodle kommst du weit. Für ein ganzes Semester ist ein
 
 Der Workshop enthält die Modularbeit als Notebook und daneben das Fenster „Parcours“ mit dem virtuellen Rover.
 
-**Verteilen:** Auf der Seite [Links für Moodle](https://bauinfo-hm.github.io/binfbench/moodle.html) unter „Kurs oder Workshop“ den Robotik-Workshop wählen. Mehr brauchen die Studierenden nicht.
+**Verteilen:** Auf der Seite [Links für Moodle](https://bauinfo-hm.github.io/binfbench/moodle.html) unter „Kurs oder Umgebung“ den Robotik-Workshop wählen. Mehr brauchen die Studierenden nicht.
+
+**Auf echten Robotern fahren:** siehe [Echte Raspbots anschließen](roboter.md).
 
 **In der Vorlesung zeigen:** Öffne den Workshop und führe die Zellen wie gewohnt aus. Mit dem Regler im Parcours spulst du an die Stelle, über die ihr sprecht. `fahren(run, strecke=42)` ergibt auf jedem Gerät dieselbe Strecke. Eine Lektion und eine Live-Runde legst du zu diesem Notebook genauso an wie zu jedem anderen.
 
-**Abgaben prüfen:** Studierende geben `controller.py` ab. Im Dozentenmodus gibt es in der Workshop-Auswahl die Karte „für Lehrende“. Das Notebook dort fährt alle Abgaben aus dem ZIP von Moodle auf Strecken, deren Nummern du selbst einträgst, und schreibt eine Tabelle für Excel. Die Nummern stehen nirgends in der BINF Bench. Gib sie nicht weiter und speichere sie nicht in einem öffentlichen Repo.
+**Abgaben prüfen:** Studierende geben `controller.py` ab. Im Dozentenmodus gibt es auf der Startansicht der Roboter-Umgebung die Karte „für Lehrende“. Das Notebook dort fährt alle Abgaben aus dem ZIP von Moodle auf Strecken, deren Nummern du selbst einträgst, und schreibt eine Tabelle für Excel. Die Nummern stehen nirgends in der BINF Bench. Gib sie nicht weiter und speichere sie nicht in einem öffentlichen Repo.
 
 ## 9. IFC-Modelle zeigen
 
