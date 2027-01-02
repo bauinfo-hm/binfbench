@@ -1,17 +1,26 @@
 # Echte Raspbots anschließen
 
-In der [Roboter-Umgebung](https://bauinfo-hm.github.io/binfbench/workshop/index.html?workshop=robotik) liegen rechts zwei Fenster: „Parcours“ für den virtuellen Rover und „Roboter“ für den echten Raspbot V2. Dort siehst du Kamera, Sensoren und Zustand, fährst von Hand und schickst mit „Auf dem Roboter fahren“ dasselbe `run(bot)` an ihn, das zuletzt virtuell gefahren ist. Der Punkt im Reiter ist grün, solange ein Roboter verbunden ist.
+In der [Roboter-Umgebung](https://bauinfo-hm.github.io/binfbench/workshop/index.html?workshop=robotik) liegen rechts zwei Fenster: „Parcours“ für den virtuellen Rover und „Roboter“ für den echten Raspbot V2. Dort siehst du Kamera, Sensoren und Zustand, und fährst von Hand. Der Punkt im Reiter ist grün, solange ein Roboter verbunden ist.
 
-**Stand 2. Januar 2027: nur mit einem nachgestellten Roboter geprüft, noch nicht am echten Gerät.** Beim ersten Mal die Räder in der Luft lassen und die Liste [Am Gerät prüfen](#am-gerät-prüfen) durchgehen.
+**Stand 2. Januar 2027:** Einrichten und Verbinden klappen an einem echten Raspbot V2 (Python 3.11), Linien- und Abstandssensor liefern Werte. Fahren, Kamera und Licht sind dort noch nicht geprüft. Beim ersten Mal die Räder in der Luft lassen und die Liste [Am Gerät prüfen](#am-gerät-prüfen) durchgehen.
 
 ## Verbinden
 
 1. Roboter einschalten, auf den Signalton warten und den Rechner mit seinem WLAN „Raspbot-Nummer“ verbinden.
 2. Im Fenster „Roboter“ auf „Verbinden“ klicken. Die Bench sucht unter `192.168.1.11`.
 
+## Fahren
+
+Unter jeder Zelle, die `fahren(…)` aufruft oder eine Funktion wie `run(bot)` enthält, stehen zwei Knöpfe:
+
+- **Im Parcours** führt die Zelle aus und lässt den virtuellen Rover fahren.
+- **Auf dem Roboter** führt dieselbe Zelle aus und lässt den echten fahren. Ohne Verbindung ist der Knopf grau und öffnet das Verbinden, während der Fahrt stoppt er.
+
+„Ausführen“ und Umschalt + Enter fahren immer virtuell. Auf den Roboter kommt nur diese eine Zelle, sie muss also alles enthalten, was das Programm braucht.
+
 ## Einen Roboter einrichten
 
-Einmal je Roboter, alles aus der Umgebung heraus: „Verbinden“, dann „Roboter zum ersten Mal einrichten“. Die Bench erzeugt ein Notebook, das man in das Jupyter des Roboters zieht und dort ausführt. Es legt `raspbot_bench.py` ab, startet es und trägt es mit `crontab` für jedes Einschalten ein. Noch einmal einrichten ersetzt die alte Fassung. Andere Programme, die den Roboter steuern, etwa die App von Yahboom, vorher beenden.
+Einmal je Roboter, alles aus der Umgebung heraus: „Verbinden“, dann „Roboter zum ersten Mal einrichten“. Die Bench erzeugt ein Notebook, das man in das Jupyter des Roboters zieht und dort ausführt. Einzutippen ist nichts, der Roboter heißt wie sein WLAN, und die Datei passt für alle. Es legt `raspbot_bench.py` ab, startet es und trägt es mit `crontab` für jedes Einschalten ein. Noch einmal einrichten ersetzt die alte Fassung. Andere Programme, die den Roboter steuern, etwa die App von Yahboom, vorher beenden.
 
 Hängen Roboter in einem gemeinsamen WLAN, steht ihre Adresse unter „Andere Adresse oder Zugangscode“.
 
@@ -50,4 +59,4 @@ Fremde Webseiten kommen an den Roboter nicht heran. Wer aber in seinem WLAN ist,
 
 ## Wie es gebaut ist
 
-`seite/roboter/raspbot_bench.py` läuft auf dem Roboter, `extensions/workshop/src/leitung.ts` ist die Gegenseite in der Bench. Ändert sich, was sie austauschen, `FASSUNG` in beiden hochzählen. `tests/roboter.py` prüft das Programm, `tests/workshop.spec.mjs` und `tests/app.spec.mjs` die Verbindung, auch ohne Internet.
+`seite/roboter/raspbot_bench.py` läuft auf dem Roboter, `extensions/workshop/src/leitung.ts` ist die Gegenseite in der Bench. Die Knöpfe an der Zelle stehen in `startleiste.ts`, die Wahl des Ziels in `pakete/raspbot/src/raspbot/wohin.py`. Ändert sich, was sie austauschen, `FASSUNG` in beiden hochzählen. `tests/roboter.py` prüft das Programm, `tests/workshop.spec.mjs` und `tests/app.spec.mjs` die Verbindung, auch ohne Internet.

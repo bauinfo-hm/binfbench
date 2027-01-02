@@ -4,14 +4,13 @@ from __future__ import annotations
 
 import ast
 import csv
-import json
 import linecache
 import re
 import sys
 import zipfile
 from pathlib import Path
 
-from .fahrt import ZULETZT, Leitung, _pruefen, als_text, bestanden, eine_fahrt, zeigen
+from .fahrt import Leitung, _pruefen, als_text, bestanden, eine_fahrt, zeigen
 from .rover import Rover
 
 DATEI = "controller.py"
@@ -64,15 +63,6 @@ def zelle_von(run) -> str:
     if not re.search(rf"def {re.escape(name)}\b", zelle):
         raise AbgabeFehlt(f"Ich finde die Zelle mit „def {name}(bot):“ nicht. Führe sie noch einmal aus und dann diese hier.")
     return quelltext(zelle)
-
-
-def fuer_roboter() -> str:
-    """Name und Code des zuletzt virtuell gefahrenen Programms, in der Fassung, die jetzt gilt. Fragt das Fenster „Parcours“ ab."""
-    if not ZULETZT:
-        return "{}"
-    run = ZULETZT[0]
-    name = getattr(run, "__name__", "run")
-    return json.dumps({"name": name, "code": zelle_von(getattr(run, "__globals__", {}).get(name, run))})
 
 
 def abgabe(run):

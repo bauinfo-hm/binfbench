@@ -161,6 +161,11 @@ finally:
     dienst.terminate()
 
 
+# ---- Der Roboter heißt wie sein WLAN ----------------------------------------------------------------
+IW = "phy#0\n\tInterface wlan1\n\t\tssid eduroam\n\t\ttype managed\n\tInterface wlan0\n\t\tifindex 3\n\t\tssid Raspbot-4\n\t\ttype AP\n\t\tchannel 6\n"
+assert rb.wlan_name(IW) == "Raspbot-4" and rb.wlan_name("") == "" and rb.eigener_name()
+
+
 # ---- Ein unerwarteter Fehler kommt als Antwort an, sonst hielte die Bench den Roboter für abwesend ----
 class Kaputt:
     probe, laeuft, nummer, ausgaben = True, False, 0, []

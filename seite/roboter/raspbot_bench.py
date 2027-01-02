@@ -425,6 +425,7 @@ class Aufsicht:
             except OSError as fehler:
                 self.ende = f"Achtung, die Motoren ließen sich nicht anhalten. Schalte den Roboter aus. ({fehler})"
             self.werte = {**self.werte, "ton": False}
+            self._gemessen = 0.0  # gleich wieder selbst messen
             self._prozess = None
 
     def _hand(self, *raeder) -> None:
@@ -674,6 +675,25 @@ def annahme(aufsicht: Aufsicht, name: str, code: str, bench: list[str]):
     return Annahme
 
 
+def wlan_name(iw: str) -> str:
+    """Aus der Ausgabe von „iw dev“: das WLAN, das dieser Rechner selbst aufspannt."""
+    for teil in iw.split("Interface ")[1:]:
+        ssid = re.search(r"^\s*ssid (.+)$", teil, re.M)
+        if ssid and re.search(r"^\s*type AP$", teil, re.M):
+            return ssid[1].strip()
+    return ""
+
+
+def eigener_name() -> str:
+    """So heißt der Roboter in der Bench wie sein WLAN, und niemand muss etwas eintippen."""
+    try:
+        weg = {**os.environ, "PATH": os.environ.get("PATH", "") + ":/usr/sbin:/sbin"}
+        name = wlan_name(subprocess.run("iw dev", shell=True, env=weg, capture_output=True, text=True, timeout=5).stdout)
+    except (OSError, subprocess.SubprocessError):
+        name = ""
+    return name or os.uname().nodename
+
+
 def selbsttest(port: int, code: str) -> bool:
     """Fragt das laufende Programm so, wie es die Bench tut, auf jeder Adresse dieses Rechners."""
     try:
@@ -742,7 +762,7 @@ def einrichten(name: str, rest: list[str], port: int, code: str) -> None:
 
 def main() -> None:
     p = argparse.ArgumentParser(description="Verbindet einen Raspbot V2 mit der BINF Bench.")
-    p.add_argument("--name", default=os.uname().nodename, help="steht in der Bench, etwa „Roboter 3“")
+    p.add_argument("--name", default="", help="steht in der Bench, sonst der Name seines WLANs, etwa „Raspbot-4“")
     p.add_argument("--probe", action="store_true", help="ohne Roboter ausprobieren")
     p.add_argument("--schwarz", type=int, choices=(0, 1), help="was der Sensor über schwarzem Band liefert (Standard: 0, oder was in der Bench umgekehrt wurde)")
     p.add_argument("--zeit", type=float, default=180, help="längste Fahrt in Sekunden")
@@ -754,6 +774,7 @@ def main() -> None:
     if sys.platform == "emscripten":
         sys.exit("Das hier ist die BINF Bench in deinem Browser. Das Programm muss im Jupyter des Roboters laufen: http://192.168.1.11:8889")
     a = p.parse_args()
+    a.name = a.name or eigener_name()
     if a.fahrt:
         return fahrt(a.probe, a.schwarz)
     schwarz = a.schwarz

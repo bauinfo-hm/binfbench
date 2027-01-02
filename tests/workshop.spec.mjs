@@ -128,6 +128,12 @@ await pruefe('Echter Roboter', async s => {
   try {
     await bereit(s);
     wahr(!(await fenster(s).getByText('Verbinden').count()), 'Im Parcours geht es um den echten Roboter');
+    // Ohne Verbindung führt der Knopf an der Zelle zum Verbinden
+    await zelle(s, 'ausprobieren').scrollIntoViewIfNeeded();
+    await zelle(s, 'ausprobieren').getByText('Kein Roboter verbunden').waitFor();
+    await s.screenshot({ path: 'test-results/roboter-zelle-ohne.png' });
+    await zelle(s, 'ausprobieren').getByRole('button', { name: 'Auf dem Roboter' }).click();
+    await s.locator('#binf-roboter').getByText('Suche den Roboter').waitFor();
     // Nur sein Jupyter antwortet: eingeschaltet, aber noch nicht eingerichtet
     const jupyter = createServer((_, antwort) => antwort.writeHead(405).end()).listen(8889, '127.0.0.1');
     const leer = await verbinden(s, { port: 1999 });
@@ -160,27 +166,39 @@ await pruefe('Echter Roboter', async s => {
     await r.getByRole('button', { name: 'Blau' }).click();
     await s.screenshot({ path: 'test-results/roboter-tafel.png' });
     // Das eigene Programm
-    const fahren = r.getByRole('button', { name: 'Auf dem Roboter fahren' });
-    await fahren.click();
-    await r.getByText('zuerst virtuell').waitFor({ timeout: 60_000 });
+    const klick = async (text, name) => {
+      const z = zelle(s, text);
+      await z.scrollIntoViewIfNeeded();
+      await z.getByRole('button', { name }).click();
+      return z;
+    };
     await ausfuehren(s, 'strecke_zeigen()');
-    await (await ausfuehren(s, 'ausprobieren')).getByText('Fahrt ansehen').waitFor({ timeout: 60_000 });
-    await fahren.click();
-    await r.getByText('Roboter 3 fährt', { exact: true }).waitFor();
+    wahr(!(await zelle(s, 'strecke_zeigen()').getByRole('button', { name: 'Auf dem Roboter' }).isVisible()), 'Knopf an einer Zelle, die nicht fährt');
+    let z = await klick('ausprobieren', 'Auf dem Roboter');
+    await r.getByText('Roboter 3 fährt', { exact: true }).waitFor({ timeout: 60_000 });
     wahr(await vor.isDisabled(), 'Von Hand fahren, während das Programm läuft');
+    await z.getByText('geht an den echten Roboter').waitFor();
+    await s.screenshot({ path: 'test-results/roboter-zelle.png' });
     await r.getByText('Das Programm ist zu Ende').waitFor({ timeout: 10_000 });
     wahr((await r.getByText(/Abstand in mm/).count()) === 2, 'Ausgaben vom Roboter fehlen');
-    await ausfuehren(s, 'from collections');
-    await (await ausfuehren(s, /^fahren\(run\)$/)).getByText('Fahrt ansehen').waitFor({ timeout: 60_000 });
-    await fahren.click();
+    wahr(!(await z.getByText('Fahrt ansehen').count()), 'Der virtuelle Rover ist mitgefahren');
+    // Dieselbe Zelle fährt danach wieder virtuell, mit dem Knopf wie mit Umschalt + Enter
+    await klick('ausprobieren', 'Im Parcours');
+    await z.getByText('Fahrt ansehen').waitFor({ timeout: 60_000 });
+    await (await ausfuehren(s, 'ausprobieren')).getByText('Fahrt ansehen').waitFor({ timeout: 60_000 });
+    wahr(!(await z.getByText('geht an den echten').count()), 'Umschalt + Enter fuhr auf dem Roboter');
+    // Eine Zelle, die run(bot) nur beschreibt, fährt mit den Knöpfen auch
+    z = await klick('from collections', 'Im Parcours');
+    await z.getByText('Fahrt ansehen').waitFor({ timeout: 90_000 });
+    await klick('from collections', 'Auf dem Roboter');
     await r.getByText('Roboter 3 fährt', { exact: true }).waitFor();
-    await r.getByRole('button', { name: 'Stopp' }).click();
+    await zelle(s, 'from collections').getByRole('button', { name: 'Roboter stoppen' }).click();
     await r.getByText('Angehalten.').waitFor();
     await s.evaluate(kontrast);
     const { aus } = await s.evaluate(() => window.kontrast());
     const blass = Object.entries(aus).filter(([wer]) => !wer.includes('jp-InputPrompt'));
     wahr(!blass.length, `zu blass: ${blass.map(b => b.join(' ')).join(', ')}`);
-    await fahren.click();
+    await r.getByRole('button', { name: 'Noch einmal fahren' }).click();
     await r.getByText('Der Roboter fährt „run“').waitFor();
     roboter.beenden(); // wie ein Wechsel des WLANs
     await r.getByText('nicht erreichbar').waitFor();
