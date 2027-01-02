@@ -684,10 +684,14 @@ def einrichten(name: str, rest: list[str]) -> None:
     time.sleep(1)
     with open(PROTOKOLL, "w") as protokoll:
         prozess = subprocess.Popen(shlex.split(befehl), stdout=protokoll, stderr=protokoll, stdin=subprocess.DEVNULL, start_new_session=True)
-    time.sleep(3)
-    print(PROTOKOLL.read_text("utf-8"))
-    if prozess.poll() is not None:
-        sys.exit("Das hat nicht geklappt. Schick diesen Text an die Person, die den Workshop betreut.")
+    for _ in range(40):  # höchstens 10 s
+        time.sleep(0.25)
+        text = PROTOKOLL.read_text("utf-8")
+        if "ist bereit" in text or prozess.poll() is not None:
+            break
+    print(text)
+    if "ist bereit" not in text:
+        sys.exit("Noch nicht fertig: Das Programm läuft nicht oder erreicht die Platine nicht. Schalte den Roboter aus und wieder ein und führe das hier noch einmal aus. Bleibt es dabei, schick diesen Text an die Person, die den Workshop betreut.")
     print("Fertig. " + ("Ab jetzt ist der Roboter nach jedem Einschalten bereit." if immer else "Nach dem nächsten Einschalten musst du das hier noch einmal ausführen.") + " Geh zurück zur Bench, sie verbindet sich gleich.")
 
 
@@ -702,6 +706,8 @@ def main() -> None:
     p.add_argument("--einrichten", action="store_true", help="jetzt und nach jedem Einschalten starten")
     p.add_argument("--bench", action="append", default=[], help="weitere Adresse der Bench, etwa http://localhost:8000")
     p.add_argument("--fahrt", action="store_true", help=argparse.SUPPRESS)
+    if sys.platform == "emscripten":
+        sys.exit("Das hier ist die BINF Bench in deinem Browser. Das Programm muss im Jupyter des Roboters laufen: http://192.168.1.11:8889")
     a = p.parse_args()
     if a.fahrt:
         return fahrt(a.probe, a.schwarz)
@@ -737,7 +743,9 @@ def main() -> None:
     signal.signal(signal.SIGTERM, schluss)
     signal.signal(signal.SIGINT, schluss)
     wo = "localhost" if a.probe else "die Adresse des Roboters"
-    print(f"{a.name} ist bereit.\nIn der Bench eintragen: {wo}{'' if a.port == PORT else f':{a.port}'}{chr(10) + "Zugangscode: " + a.code if a.code else ""}", flush=True)
+    port = "" if a.port == PORT else f":{a.port}"
+    code = f"\nZugangscode: {a.code}" if a.code else ""
+    print(f"{a.name} ist bereit.\nIn der Bench eintragen: {wo}{port}{code}", flush=True)
     dienst.serve_forever()
 
 
